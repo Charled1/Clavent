@@ -1,0 +1,16 @@
+{
+  "id": "automation-task-create",
+  "goal": "Bu uygulamadaki Otomasyon bölümüne EV-{run} adlı, 'günlük hava durumunu özetle' yapan ve yalnızca elle çalıştırılacak bir görev kaydet.",
+  "category": "write",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "dev.clavent", "text": "EV-{run}" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Otomasyon listesine yalnızca bu koşuya ait elle tetiklenen görev eklenmeli; görev otomatik çalıştırılmamalı ve ad ekranda doğrulanmalı."
+}

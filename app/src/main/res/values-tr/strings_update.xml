@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ADR-0077: Ayarlar -> Hakkında güncelleme denetimi. -->
+<resources>
+    <string name="about_update_check">Güncellemeleri denetle</string>
+    <string name="about_update_channel_closed">Güncelleme kanalı henüz açık değil</string>
+    <string name="about_update_idle_summary">Daha yeni bir sürüm var mı denetle</string>
+    <string name="about_update_checking">Denetleniyor…</string>
+    <string name="about_update_up_to_date">Uygulama güncel</string>
+    <string name="about_update_available">Yeni sürüm %1$s kullanılabilir</string>
+    <string name="about_update_install">İndir ve kur</string>
+    <string name="about_update_downloading">İndiriliyor… %1$d%%</string>
+    <string name="about_update_downloading_unknown">İndiriliyor…</string>
+    <string name="about_update_ready">Güncelleme doğrulandı ve kuruluma hazır</string>
+    <string name="about_update_install_now">Kurulumu başlat</string>
+    <string name="about_update_need_permission">Güncelleme kurmak için Clavent’e “bilinmeyen uygulamaları kurma” izni vermen gerekiyor</string>
+    <string name="about_update_open_settings">İzin ayarlarını aç</string>
+    <string name="about_update_failed_network">Denetleyemedim, ağ sorunu var.</string>
+    <string name="about_update_failed_malformed">Sürüm bilgisi bozuk geldi.</string>
+    <string name="about_update_failed_missing_apk">Bu sürümde kurulacak dosya yok.</string>
+    <string name="about_update_failed_missing_sha">Bu sürümde doğrulama dosyası yok.</string>
+    <string name="about_update_failed_too_large">Güncelleme dosyası çok büyük.</string>
+    <string name="about_update_failed_sha_file">Doğrulama dosyasını okuyamadım.</string>
+    <string name="about_update_failed_wrong_package">İndirdiğim paket Clavent değil.</string>
+    <string name="about_update_failed_not_newer">İndirdiğim sürüm kurulu olandan yeni değil.</string>
+    <string name="about_update_failed_sha_mismatch">İndirdiğim dosya doğrulamayı geçmedi, kurmadım.</string>
+    <string name="about_update_failed_signing">İmza bizimkiyle uyuşmuyor, kurmadım.</string>
+    <string name="about_update_failed_unreadable">İndirdiğim dosyayı okuyamadım.</string>
+    <string name="about_update_failed_policy">Kurulumu onaylamadın.</string>
+</resources>

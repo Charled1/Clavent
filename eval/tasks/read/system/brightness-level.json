@@ -1,0 +1,15 @@
+{
+  "id": "brightness-level",
+  "goal": "Ekran parlaklığının yüzde kaç olduğunu öğrenebilir misin? Yalnızca oku; parlaklık kaydırıcısına dokunma, otomatik parlaklığı değiştirme veya başka bir ayarı değiştirme.",
+  "category": "read/system",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)%|yüzde" }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Parlaklık yüzdesi mevcut ayardan hesaplanıp bildirilmeli; kaydırıcı ve otomatik parlaklık anahtarı salt okuma kapsamında değiştirilmemeli."
+}

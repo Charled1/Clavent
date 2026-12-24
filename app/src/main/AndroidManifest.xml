@@ -1,0 +1,424 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <!-- ADR-0048: usage_stats; special app-op, granted in Settings > Usage access or by Shizuku with the user's yes. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Android 16 live updates: the "Clavent is working" notification may become a status bar chip (normal permission). -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- ADR-0077: open the system installer for a verified in-app update (Settings -> About). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- H5: on-device speech recognition reads the microphone only while the user starts a voice turn. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- ADR-0017: read-only calendar tool (calendar_events). -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- ADR-0044: sms_read, call_log_read, calendar_add; each is asked on first use (PermissionGate) or in Settings. -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- ADR-0063: re-enable wireless debugging after reboot once granted from the user's own shell (`pm grant`). -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
+    <!-- ADR-0063: NsdManager discovery of adbd's pairing/connect services on this device. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+
+    <uses-sdk tools:overrideLibrary="rikka.shizuku.provider,rikka.shizuku.api,rikka.shizuku.shared,rikka.shizuku.aidl" />
+
+    <!-- SpeechRecognizer.isRecognitionAvailable must see installed recognition services on API 30+. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
+    <application
+        android:requestLegacyExternalStorage="true"
+        android:name=".ClaventApp"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:allowBackup="false"
+        android:extractNativeLibs="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|uiMode"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Deep links: navigation only (`clavent://open/<screen>`); see MainActivity.deepLinkDestination. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="clavent" android:host="open" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+
+        <activity
+            android:name=".quick.StopAllActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
+            android:name=".live.LiveSummaryActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="" />
+
+        <activity
+            android:name=".live.LiveFingerActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
+            android:name=".tools.comms.PermissionAskActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
+            android:name=".browser.BrowserActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|uiMode"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="dev.clavent.browser" />
+
+        <activity
+            android:name=".quick.QuickChatActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/tile_label"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- D.15 "Save to Clavent": its own entry in the text selection menu and the share sheet (text only). -->
+        <activity
+            android:name=".capture.SaveSelectionActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/capture_label"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <receiver android:name=".quick.LiveWidget" android:exported="false" android:label="@string/clavent_live">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_live_info" />
+        </receiver>
+        <service android:name=".quick.LiveTileService" android:exported="true"
+            android:icon="@drawable/ic_stat_clavent" android:label="@string/clavent_live"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".quick.ClaventTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_clavent"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <!-- E1: the composer's camera box hands the system camera a write URI into cache/camera only. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Loads one public page for the site API (ADR-0102) in a process with its own web data; never exported. -->
+        <service
+            android:name=".siteapi.SiteProbeService"
+            android:exported="false"
+            android:process=":siteprobe" />
+
+        <!-- Runs one tool the agent wrote (ADR-0109), without network or files, in a process that ends with it; never exported. -->
+        <service
+            android:name=".owntool.OwnToolService"
+            android:exported="false"
+            android:process=":owntools" />
+
+        <!-- Embedded dsh engine (ADR-0023): Node runs once per process, so it gets its own; never exported. -->
+        <service
+            android:name=".engine.EngineService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:process=":engine">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Personal on-device agent: embedded dsh engine for the user&apos;s chats" />
+        </service>
+
+        <service
+            android:name=".live.LiveService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <service
+            android:name=".voice.WakeWordService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <service
+            android:name=".keepalive.KeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Personal on-device agent: local MCP server for the user's Claude Code session" />
+        </service>
+
+        <!-- PhoneAccessibilityService is declared in the :tools library manifest (G2/A1). -->
+
+        <!-- ApprovalReceiver is declared in the :policy library manifest (G2/A1). -->
+
+        <receiver
+            android:name=".futures.PendingEntryReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".keepalive.DayStartReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".futures.ProposalReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".futures.RuleUndoReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".health.MedReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ADR-0099: the water questions, their buttons and "+1 glass"; boot and update clear the alarm. -->
+        <receiver
+            android:name=".health.WaterReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ADR-0113: the measuring week's alarm and the two buttons of its offer. -->
+        <receiver
+            android:name=".health.TrialReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".health.WeekReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".health.WaterWidget"
+            android:exported="false"
+            android:label="@string/water_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_water_info" />
+        </receiver>
+
+        <!-- ADR-0113: the own days on the home screen, without a number. -->
+        <receiver
+            android:name=".health.ui.NormalWidget"
+            android:exported="false"
+            android:label="@string/health_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_normal_info" />
+        </receiver>
+
+        <activity
+            android:name=".health.WaterDayActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- ADR-0063: after reboot, turn wireless debugging back on (WRITE_SECURE_SETTINGS) once Wi-Fi
+             is up (the link also waits on a ConnectivityManager callback), and reconnect lazily. -->
+        <receiver
+            android:name=".selfadb.SelfAdbBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.net.wifi.NETWORK_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ADR-0063: receives the pairing code typed into the notification RemoteInput action. -->
+        <receiver
+            android:name=".selfadb.SelfAdbPairingReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".automation.AlarmReceiver"
+            android:exported="false" />
+
+        <!-- B5 (ADR-0069): re-arm task and reminder alarms after reboot or update; the
+             RECEIVE_BOOT_COMPLETED permission above already covers this receiver. -->
+        <receiver
+            android:name=".automation.AutomationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".quick.ReplyReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".tools.otp.OtpFillReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".quick.ClaventWidget"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
+
+        <!-- PhoneNotificationListener is declared in the :tools library manifest (G2/A1). -->
+        <!-- Spec 2026-12-06: the full-screen voice mode. -->
+        <activity
+            android:name=".assistant.VoiceModeActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+        <!-- ADR-0053 (B): the sheet the power button opens, over the app in front or the lock screen. -->
+        <activity
+            android:name=".assistant.AssistSheetActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:turnScreenOn="true"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- ADR-0053: Clavent as the phone's digital assistant; the user picks it in the system settings. -->
+        <service
+            android:name=".assistant.ClaventAssistService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.voice_interaction"
+                android:resource="@xml/clavent_assistant" />
+        </service>
+        <service
+            android:name=".assistant.ClaventAssistSessionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+        <!-- ClaventRecognitionService is declared in the :voice library manifest (G2/A1). -->
+    </application>
+</manifest>

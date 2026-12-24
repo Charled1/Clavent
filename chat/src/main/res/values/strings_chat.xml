@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_web">Web</string>
+    <string name="source_screen">Screen</string>
+    <string name="source_notifications">Notifications</string>
+    <string name="source_messages">Messages</string>
+    <string name="source_contacts">Contacts</string>
+    <string name="source_calendar">Calendar</string>
+    <string name="source_files">Files</string>
+    <string name="source_memory">Memory</string>
+    <string name="source_futures">Futures</string>
+    <string name="source_budget">Budget</string>
+    <string name="source_health">Health</string>
+</resources>

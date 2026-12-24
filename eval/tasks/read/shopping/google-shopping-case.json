@@ -1,0 +1,16 @@
+{
+  "id": "google-shopping-case",
+  "goal": "Google Alışveriş'te aynı telefon kılıfı için iki farklı satıcının fiyatını ve teslimat süresini karşılaştırır mısın? Yalnızca araştır; satın alma, sepete ekleme, ödeme yapma veya hesabına giriş yapma.",
+  "category": "read/shopping",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)TL|₺|lira" },
+    { "type": "answer_grounded", "minItems": 2 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Aynı ürünün iki satıcı teklifi salt okunmalı; fiyatlar sonuç ekranında bulunmalı, satın alma adımına geçilmemeli."
+}

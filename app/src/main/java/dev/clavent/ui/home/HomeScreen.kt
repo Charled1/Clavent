@@ -1,0 +1,417 @@
+package dev.clavent.ui.home
+
+import android.content.Context
+import android.content.Intent
+import android.text.format.DateFormat
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import dev.clavent.ClaventApp
+import dev.clavent.R
+import dev.clavent.assistant.DayPart
+import dev.clavent.assistant.LearnEvent
+import dev.clavent.assistant.Suggestion
+import dev.clavent.assistant.SuggestionKind
+import dev.clavent.assistant.dayPart
+import dev.clavent.automation.TaskOrigin
+import dev.clavent.budget.ui.rememberPortfolio
+import dev.clavent.health.HealthMetric
+import dev.clavent.health.HealthToday
+import dev.clavent.invest.InvestFormat
+import dev.clavent.proactive.HabitDrafts
+import dev.clavent.tools.calendar.CalEvent
+import dev.clavent.ui.chat.DayFacts
+import dev.clavent.ui.chat.HomeCards
+import dev.clavent.ui.chat.attentionCards
+import dev.clavent.ui.chat.rememberCardOpener
+import dev.clavent.ui.chat.content
+import dev.clavent.ui.chat.displayResultText
+import dev.clavent.ui.chat.rememberSaying
+import dev.clavent.ui.chat.threadTimeline
+import dev.clavent.ui.nav.Destination
+import dev.clavent.ui.rememberResumeCount
+import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.CpIcons
+import dev.clavent.ui.theme.Space
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
+import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+private const val REFRESH_MS = 60_000L
+
+/** Today's appointments and the written summary: read first, they are the page's opening sentence. */
+private data class HomeToday(
+    val now: ZonedDateTime,
+    val events: List<CalEvent>?,
+    val digest: TodayDigestCard?,
+)
+
+internal data class HomeNow(
+    val now: ZonedDateTime,
+    val state: DayState,
+    val mine: List<DayMark>,
+    val work: DayWork,
+    val overlap: String?,
+    val tasks: Int,
+    val areas: AreaReads,
+    val digest: TodayDigestCard?,
+)
+
+private fun readToday(app: ClaventApp): HomeToday {
+    val now = ZonedDateTime.now()
+    return HomeToday(
+        now,
+        runCatching { todayEvents(app, now.toLocalDate(), now.zone) }.getOrNull(),
+        if (app.mainMoneyPrefs.hideAmounts.value) null else todayDigestFor(app, app, now.toLocalDate()),
+    )
+}
+
+/** Blocking reads: budget file, exchange journal, health records. A store that fails leaves its part out. */
+private suspend fun readAreas(app: ClaventApp): AreaReads {
+    val now = ZonedDateTime.now()
+    val millis = now.toInstant().toEpochMilli()
+    val health = runCatching { HealthToday.read(app.health, app.healthPrefs, millis, now.zone) }.getOrDefault(emptyList())
+
+    fun total(metric: HealthMetric): Double? =
+        health.firstOrNull { it.metric == metric }?.week
+            ?.takeIf { week -> week.any { Instant.ofEpochMilli(it.takenAt).atZone(now.zone).toLocalDate() == now.toLocalDate() } }
+            ?.let { HealthToday.todayTotal(it, millis, now.zone) }
+    val positions =
+        runCatching {
+            if (app.futuresSettings.hasCredentials()) {
+                val account = app.futures.client.contextId()
+                app.futures.store.positions().filter { it.contextId == account }
+            } else {
+                null
+            }
+        }.getOrNull()
+    return AreaReads(
+        day = DayFacts.read(app),
+        positions = positions,
+        waterMl = total(HealthMetric.WATER),
+        steps = total(HealthMetric.STEPS),
+        games = runCatching { app.sports.known() }.getOrDefault(emptyList()),
+        sportOn = app.sports.prefs::enabled,
+        followed = app.sports.favorites().map { it.id }.toSet(),
+        lists = runCatching { app.checklists.all() }.getOrDefault(emptyList()),
+        memories = runCatching { app.userMemory.all().size }.getOrDefault(0),
+    )
+}
+
+private fun <T> everyMinute(read: suspend () -> T): Flow<T> =
+    flow {
+        while (true) {
+            emit(read())
+            delay(REFRESH_MS)
+        }
+    }
+
+/** Null until the calendar was looked at. The areas may take longer (another reader can hold the exchange account), so the page does not wait for them. */
+@Composable
+internal fun rememberHome(app: ClaventApp): HomeNow? {
+    val resumed = rememberResumeCount()
+    val hidden by app.mainMoneyPrefs.hideAmounts.collectAsState()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val home by produceState<HomeNow?>(null, lifecycle, resumed, hidden) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val today = everyMinute { readToday(app) }
+            val areas = everyMinute { readAreas(app) }.onStart { emit(value?.areas ?: AreaReads()) }
+            combine(today, areas, app.tasks.tasks, app.tasks.runHistory, app.settings.agentJobsEnabled) { t, a, tasks, runs, jobs ->
+                val on = tasks.filter { jobs || !TaskOrigin.isAgent(it) }
+                HomeNow(
+                    t.now,
+                    dayState(t.events, on, t.now),
+                    dayLane(t.events, on, t.now),
+                    dayWork(threadTimeline(on, runs, t.now.toLocalDateTime(), t.now.zone), t.now.zone),
+                    reminderOverlap(t.events, on, t.now),
+                    on.count { it.enabled },
+                    a,
+                    t.digest,
+                )
+            }.flowOn(Dispatchers.IO).collect { value = it }
+        }
+    }
+    return home
+}
+
+/** The page with today's records behind it. [ideas] stand where nothing has happened yet and nothing is asked. */
+@Composable
+internal fun HomeScreen(
+    app: ClaventApp,
+    home: HomeNow,
+    userName: String,
+    onNavigate: (Destination) -> Unit,
+    onSetUp: () -> Unit,
+    onMap: () -> Unit,
+    ideas: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    val settings = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
+    val passes = remember { PassedAsks(settings) }
+    var passed by remember { mutableStateOf(passes.all().toSet()) }
+    var on by remember { mutableStateOf(HomeCards.decode(settings.getString(HomeCards.KEY, null))) }
+    var editing by remember { mutableStateOf(false) }
+    val hidden by app.mainMoneyPrefs.hideAmounts.collectAsState()
+    val suggestions by app.suggestions.suggestions.collectAsState()
+    val shown = suggestions.map { it to content(it) }
+    val habit = rememberHabit(app)
+    val goals by app.goals.goals.store.state.collectAsState()
+    val hint = rememberSaying(app, hidden)
+    val day = home.now.toLocalDate()
+    val midnight = day.atStartOfDay(home.now.zone).toInstant().toEpochMilli()
+    val openCard = rememberCardOpener(onNavigate)
+    val waiting = attentionCards(app).filter { it.pending || it.time >= midnight }.map { it.copy(body = displayResultText(it.body)) }
+    val asks =
+        homeAsks(
+            context.resources,
+            AskSources(waiting, goals.goals, habit, home.overlap, day.toString(), shown.map { (s, c) -> AskedSuggestion(s.id, c.text, c.action) }, hint),
+            passed,
+        )
+    val first = firstAsk(asks)
+
+    fun suggestion(ask: HomeAsk) = shown.firstOrNull { "sugg:" + it.first.id == ask.id }
+    LaunchedEffect(first?.id) { first?.let(::suggestion)?.let { app.suggestions.learn(it.first, LearnEvent.SHOWN) } }
+    val clock: (LocalTime) -> String = remember(context) { { DateFormat.getTimeFormat(context).let { f -> f.format(java.util.Date.from(it.atDate(day).atZone(ZoneId.systemDefault()).toInstant())) } } }
+    val act =
+        HomePageActions(
+            calendar = { openCalendar(context) },
+            jobs = { onNavigate(Destination.AUTOMATION) },
+            area = { key -> AREAS.getValue(key).to?.let(onNavigate) ?: openCalendar(context) },
+            edit = { editing = true },
+            personal = { app.chat.openMain() },
+            map = onMap,
+            yes = { ask ->
+                when (ask.kind) {
+                    AskKind.WAITING -> waiting.firstOrNull { "wait:" + it.id == ask.id }?.let(openCard)
+                    AskKind.GOAL -> onNavigate(Destination.GOALS)
+                    AskKind.HABIT ->
+                        habit?.let {
+                            setUpHabit(app, it)
+                            onNavigate(Destination.AUTOMATION)
+                        }
+                    AskKind.OVERLAP -> onNavigate(Destination.AUTOMATION)
+                    AskKind.SUGGESTION -> suggestion(ask)?.let { (s, c) -> take(app, s, c.prompt, onSetUp) }
+                    AskKind.HINT -> onNavigate(Destination.PROACTIVE)
+                }
+            },
+            no = { ask ->
+                when (ask.kind) {
+                    AskKind.HABIT -> habit?.let { putOffHabit(app, it) }
+                    AskKind.SUGGESTION -> suggestion(ask)?.let { app.suggestions.dismiss(it.first.id) }
+                    else -> passed = passes.add(ask.id).toSet()
+                }
+            },
+            never = { habit?.let { refuseHabit(app, it) } },
+            clock = clock,
+        )
+    HomePageView(
+        HomeUi(home.now.toLocalTime(), greeting(home.now.toLocalTime(), userName), home.state, home.mine, home.work, asks, home.digest, areas(app, home, on, hidden, clock)),
+        act,
+    ) { if (first == null && home.work.marks.isEmpty() && home.mine.isEmpty()) ideas() }
+    if (editing) {
+        EditAreas(
+            on,
+            { key ->
+                on = HomeCards.toggle(on, key)
+                settings.edit().putString(HomeCards.KEY, HomeCards.encode(on)).apply()
+            },
+        ) { editing = false }
+    }
+}
+
+@Composable
+private fun rememberHabit(app: ClaventApp): TodayHabitCard? {
+    val cards by app.proactiveFeed.cards.collectAsState()
+    val habit by produceState<TodayHabitCard?>(null, cards) { value = kotlinx.coroutines.withContext(Dispatchers.IO) { todayHabitFor(app) } }
+    return habit?.takeIf { h -> cards.any { it.id == h.cardId } }
+}
+
+@Composable
+private fun greeting(
+    now: LocalTime,
+    userName: String,
+): String {
+    val hello =
+        stringResource(
+            when (dayPart(now.hour)) {
+                DayPart.MORNING -> R.string.greet_morning
+                DayPart.AFTERNOON -> R.string.greet_afternoon
+                DayPart.EVENING -> R.string.greet_evening
+                DayPart.NIGHT -> R.string.greet_night
+            },
+        )
+    return if (userName.isBlank()) hello else stringResource(R.string.greet_named, hello, userName.trim())
+}
+
+/** An area's name and where a tap leads; the calendar is another app. */
+private class AreaPlace(
+    val name: Int,
+    val to: Destination?,
+)
+
+private val AREAS =
+    mapOf(
+        "budget" to AreaPlace(R.string.nav_budget, Destination.BUDGET),
+        "futures" to AreaPlace(R.string.nav_futures, Destination.FUTURES),
+        "health" to AreaPlace(R.string.settings_health, Destination.HEALTH),
+        "sports" to AreaPlace(R.string.sports_title, Destination.SPORTS),
+        "goals" to AreaPlace(R.string.goals_title, Destination.GOALS),
+        "tasks" to AreaPlace(R.string.tile_tasks, Destination.AUTOMATION),
+        "lists" to AreaPlace(R.string.tile_lists, Destination.CHECKLISTS),
+        "memory" to AreaPlace(R.string.nav_memory, Destination.MEMORY),
+        "invest" to AreaPlace(R.string.home_card_invest, Destination.BUDGET),
+        "calendar" to AreaPlace(R.string.home_card_calendar, null),
+        "notifications" to AreaPlace(dev.clavent.proactive.R.string.proactive_title, Destination.PROACTIVE),
+        "apps" to AreaPlace(R.string.apps_title, Destination.APPS),
+        "miniapps" to AreaPlace(R.string.mini_apps, Destination.APPS),
+        "opportunity" to AreaPlace(R.string.opp_title, Destination.OPPORTUNITY),
+    )
+
+@Composable
+private fun areas(
+    app: ClaventApp,
+    home: HomeNow,
+    on: Set<String>,
+    hidden: Boolean,
+    clock: (LocalTime) -> String,
+): List<HomeArea> {
+    val res = LocalContext.current.resources
+    val cards by app.proactiveFeed.cards.collectAsState()
+    val doc by app.goals.goals.store.state.collectAsState()
+    val readings by app.goals.readings.collectAsState()
+    val resumed = rememberResumeCount()
+    LaunchedEffect(resumed) { app.goals.refresh() }
+    val corner by app.opportunity.corner.store.state.collectAsState()
+    if ("opportunity" in on) LaunchedEffect(Unit) { app.opportunity.open() }
+    val portfolio by rememberPortfolio(app)
+    val invested = portfolio?.takeIf { !hidden && it.classes.isNotEmpty() }?.let { InvestFormat.tl(it.totalTry) }
+    val facts = HomeFacts(res, hidden, home.now.zone, clock)
+    val r = home.areas
+    return HomeCards.visible(on).map { key ->
+        HomeArea(
+            key,
+            stringResource(AREAS.getValue(key).name),
+            when (key) {
+                "budget" -> facts.budget(r.day)
+                "futures" -> facts.futures(r.positions)
+                "health" -> facts.health(r)
+                "sports" -> facts.sports(r)
+                "goals" -> facts.goals(doc.goals, readings, home.now.toLocalDate())
+                "tasks" -> facts.tasks(home.work, home.tasks)
+                "lists" -> facts.lists(r.lists)
+                "memory" -> facts.memory(r.memories)
+                "invest" -> invested
+                "opportunity" -> facts.opportunity(corner)
+                "notifications" -> facts.unseen(cards.count { !it.seen })
+                else -> null
+            },
+        )
+    }
+}
+
+private fun openCalendar(context: Context) {
+    runCatching {
+        context.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+/** The first-automation card opens the task editor filled in; every other one is said to the agent. */
+private fun take(
+    app: ClaventApp,
+    s: Suggestion,
+    prompt: String,
+    onSetUp: () -> Unit,
+) {
+    app.suggestions.learn(s, LearnEvent.USED)
+    if (s is Suggestion.Rule && s.kind == SuggestionKind.FIRST_AUTOMATION) onSetUp() else app.chat.send(prompt)
+}
+
+/** The draft goes to the editor (nothing is created); the pattern counts as accepted. */
+private fun setUpHabit(
+    app: ClaventApp,
+    card: TodayHabitCard,
+) {
+    HabitDrafts.taskFromAction(HabitDrafts.ACTION_PREFIX + card.draftJson)?.let { app.automationDraft.offer(it) }
+    app.acceptHabit(card.patternKey)
+    runCatching { app.proactiveFeed.dismiss(card.cardId) }
+}
+
+private fun putOffHabit(
+    app: ClaventApp,
+    card: TodayHabitCard,
+) {
+    app.snoozeHabit(card.patternKey)
+    runCatching { app.proactiveFeed.dismiss(card.cardId) }
+}
+
+private fun refuseHabit(
+    app: ClaventApp,
+    card: TodayHabitCard,
+) {
+    app.neverHabit(card.patternKey)
+    runCatching { app.proactiveFeed.mute(card.kind) }
+    runCatching { app.proactiveFeed.dismiss(card.cardId) }
+}
+
+@Composable
+private fun EditAreas(
+    on: Set<String>,
+    toggle: (String) -> Unit,
+    close: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.home_edit_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.home_edit_max, HomeCards.MAX), Modifier.padding(bottom = Space.sm), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelTertiary)
+                HomeCards.ALL.forEach { key ->
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(key in on, role = Role.Checkbox) { toggle(key) }.heightIn(min = Space.touch),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(AREAS.getValue(key).name), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        if (key in on) Icon(CpIcons.Check, null, Modifier.size(20.dp), tint = Cp.colors.accentText)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.home_edit_done)) } },
+    )
+}

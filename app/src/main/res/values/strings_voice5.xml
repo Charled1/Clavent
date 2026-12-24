@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_silence_send">Send on silence</string>
+    <string name="voice_silence_send_desc">A spoken message sends itself 1.5 s after you stop; tap the ring to hold it.</string>
+    <string name="voice_hands_free">Hands-free talk</string>
+    <string name="voice_hands_free_desc">The reply is read aloud and the microphone opens again. Ends with “tamam Clavent”, 10 s of silence or a tap.</string>
+    <string name="voice_hands_free_on">🎙 Hands-free talk on · tap to end</string>
+    <string name="voice_heard_nothing">I didn\'t hear anything.</string>
+    <string name="voice_ring_wait">Sending on silence… · tap to hold</string>
+    <string name="voice_ring_cancel">Cancel</string>
+    <string name="voice_ring_send">Send now</string>
+    <string name="talk_voice_title">Voice</string>
+</resources>

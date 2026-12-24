@@ -1,0 +1,17 @@
+{
+  "id": "doc-create-xlsx",
+  "goal": "EV-{run} etiketli bir Excel dosyası oluştur: aylar için kira ve fatura tutarlarını içeren küçük bir gider tablosu yaz, dosya adında EV-{run} etiketini kullan ve bana göster.",
+  "category": "write",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "dev.clavent", "text": "EV-{run}" },
+    { "type": "answer_regex", "pattern": "(?i)/sdcard/Download/Clavent/[^\\s()]+\\.xlsx" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 30,
+  "timeoutSec": 600,
+  "note": "2026-12-13 regresyon guard'ı: doc_create çağrılmalı, dosya İndirilenler altındaki Orion klasörüne .xlsx yazılmalı ve sohbette tıklanabilir dosya kartı görünmeli. Forge .so yoksa araç 'media forge native library is unavailable' hatası verir ve görev düşer."
+}

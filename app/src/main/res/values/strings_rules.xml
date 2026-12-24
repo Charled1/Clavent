@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ADR-0079: Clavent runs the futures rules itself. -->
+    <string name="rule_changes_channel">Futures rules and strategies</string>
+    <string name="rule_change_notice">Clavent changed this. %1$s</string>
+    <string name="rule_change_undone_title">Undone</string>
+    <string name="rule_change_back">%1$s is back at %2$s</string>
+    <string name="rule_change_undo_late_title">Could not undo</string>
+    <string name="rule_change_undo_late">This value has changed again since. The Futures settings show where it stands.</string>
+    <string name="rule_learned_added">New warning rule %1$s</string>
+    <string name="rule_learned_block">%1$s now blocks</string>
+    <string name="rule_learned_warn">%1$s only warns now</string>
+    <string name="rule_learned_removed">%1$s removed</string>
+    <string name="rule_learned_restored">%1$s is back</string>
+    <string name="rule_by_agent">Clavent · %1$s</string>
+    <string name="rule_by_undo">You undid it · %1$s</string>
+    <string name="rule_by_rejected">You rejected it · %1$s</string>
+    <string name="rule_tag_undone">Undone</string>
+    <string name="rule_history_title">Latest decisions</string>
+    <string name="rule_history_note">Clavent changes the settings itself when the evidence says so. Undo what you dislike with one tap; it stays away from that direction for two weeks.</string>
+    <plurals name="rule_evidence_hits">
+        <item quantity="one">%1$d trade that met this rule returned %2$s.</item>
+        <item quantity="other">%1$d trades that met this rule returned %2$s on average.</item>
+    </plurals>
+    <plurals name="rule_evidence_experiment">
+        <item quantity="one">%1$d experiment returned %2$s, normal trades %3$s.</item>
+        <item quantity="other">%1$d experiments averaged %2$s, normal trades %3$s.</item>
+    </plurals>
+    <plurals name="rule_evidence_wrong_blocks">
+        <item quantity="one">%1$d block, %2$d of them wrong.</item>
+        <item quantity="other">%1$d blocks, %2$d of them wrong.</item>
+    </plurals>
+    <plurals name="rule_effect">
+        <item quantity="one">%1$d trade since · avg. %2$s</item>
+        <item quantity="other">%1$d trades since · avg. %2$s</item>
+    </plurals>
+</resources>

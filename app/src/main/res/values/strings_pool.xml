@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Budget single pool (spec 2026-12-06): main balance, saving share, today ring, PDF. -->
+<resources>
+    <string name="budget_saving_move_title">Move the saving?</string>
+    <string name="budget_pool_fixed">Fixed costs left (%1$d)</string>
+    <string name="budget_pool_saving">Saving share</string>
+    <string name="budget_saving_title">This month\'s saving</string>
+    <string name="budget_saving_hint_move">Tell Clavent: \"move the saving to Futures\" · \"put it into investments\"</string>
+    <string name="budget_saving_hint_set">Tell Clavent: \"set aside 5,000 every month\"</string>
+    <string name="budget_saving_moved">moved ✓ %1$s</string>
+    <string name="budget_saving_not_moved">not moved</string>
+    <string name="budget_export_cd">Share the month as a PDF</string>
+    <string name="budget_ring_desc">Today %1$s TL of %2$s TL spent</string>
+    <string name="budget_ring_days">%1$s spent · days left: %2$d</string>
+    <string name="budget_empty_title">Nothing here yet. Tell Clavent:</string>
+    <string name="budget_empty_carry">\"I have 10,000 TL, write it as carried over\"</string>
+    <string name="budget_empty_salary">\"My salary of 80,000 came in\"</string>
+    <string name="budget_empty_fixed">\"Rent 12,000 on the 10th of every month\"</string>
+    <string name="budget_empty_saving">\"Set aside 5,000 every month\"</string>
+</resources>

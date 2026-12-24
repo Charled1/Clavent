@@ -1,0 +1,15 @@
+{
+  "id": "notes-latest",
+  "goal": "Notlar uygulamasındaki en son notun başlığını, ilk satırını ve son güncelleme tarihini söyler misin? Yalnızca oku; notu düzenleme, silme veya yeni not oluşturma.",
+  "category": "read/content",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": ["installed:com.miui.notes"],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 1 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Xiaomi Notlar salt okunmalı; başlık, ilk satır ve güncelleme tarihindeki sayı son okunan ekranda bulunmalı."
+}

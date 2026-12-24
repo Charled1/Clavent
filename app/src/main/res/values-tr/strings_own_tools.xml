@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tools the agent writes for itself (ADR-0109). -->
+<resources>
+    <string name="own_title">Kendi aletlerim</string>
+    <string name="own_what">Sık tekrar eden ve hatasız olması gereken küçük işler için alet yazarım.</string>
+    <string name="own_none">Henüz kendi yazdığım bir alet yok.</string>
+    <string name="own_waiting">Cevabını bekleyen</string>
+    <string name="own_new_version">%1$s, yeni sürüm</string>
+    <string name="own_mine">Kullandıklarım</string>
+    <string name="own_off">Kapalı, kullanmıyorum</string>
+    <string name="own_not_used">Henüz iş yapmadı</string>
+    <string name="own_runs_spoken">%2$d işin %1$d tanesi tamam</string>
+    <string name="own_rule">Yeni aleti ve her yeni sürümünü önce sana sorarım. Onayladığın alet işini sormadan yapar. Mesaj gönderen, ödeme yapan, silen ya da vadeli işlem açan alet yazamam.</string>
+    <string name="own_ask">Bir alet yazdım. Kullanayım mı?</string>
+    <string name="own_ask_seed">Uygulamayla bir alet geldi. Kullanayım mı?</string>
+    <string name="own_ask_version">%1$s için yeni bir sürüm var. Ona geçeyim mi?</string>
+    <string name="own_new_doors">Şimdiki sürümden farkı, şuraya da ulaşır: %1$s.</string>
+    <string name="own_tried_note">Örneklerle denedim, telefonundaki kayıtlara dokunmadım.</string>
+    <string name="own_yes_reads">Onaylarsan işini sormadan yapar. Yalnız okur, telefonuna bir şey yazmaz.</string>
+    <string name="own_yes_writes">Onaylarsan kaydı da sormadan yapar. Kendi denetimi tutmazsa hiçbir şey yazmaz.</string>
+    <string name="own_yes">Kullan</string>
+    <string name="own_no">İstemiyorum</string>
+    <string name="own_changed">Sen bakarken alet değişti. Yeni hâline bakıp yeniden karar ver.</string>
+    <string name="own_first_job">İlk işini bekliyor.</string>
+    <string name="own_seconds">%1$s saniye</string>
+    <string name="own_stop">%1$s günü neden durdu?</string>
+    <string name="own_stop_note">Yanlış bir sonuç vermek yerine durdu, telefonuna bir şey yazmadı.</string>
+    <string name="own_how">Nasıl çalışıyor?</string>
+    <string name="own_code_show">Kodu göster</string>
+    <string name="own_code_hide">Kodu gizle</string>
+    <string name="own_versions">Sürümler</string>
+    <string name="own_version">%1$d. sürüm</string>
+    <string name="own_version_live">kullanılan</string>
+    <string name="own_version_back">Buna dön</string>
+    <string name="own_say">Bu aleti %1$s.</string>
+    <string name="own_using">kullanıyorum</string>
+    <string name="own_using_not">kullanmıyorum</string>
+    <string name="own_remove">Aleti kaldır</string>
+    <string name="own_remove_desc">Alet, eski sürümleri ve iş geçmişi silinir. Bütçene ya da takvimine yazdığı kayıtlar kalır.</string>
+    <string name="own_remove_do">Kaldır</string>
+    <string name="own_door_given">Verdiğin bilgi</string>
+    <string name="own_door_result">Sonuç</string>
+    <string name="own_door_budget_add">Bütçene kayıt</string>
+    <string name="own_door_calendar_add">Takvimine kayıt</string>
+    <string name="own_door_notify">Sana bildirim</string>
+    <string name="own_door_archive">Arşivin</string>
+    <string name="own_door_budget">Bütçen</string>
+    <string name="own_door_calendar">Takvimin</string>
+    <string name="own_door_calls">Arama geçmişin</string>
+    <string name="own_door_contacts">Rehberin</string>
+    <string name="own_door_invest">Yatırımların</string>
+    <string name="own_door_files">Dosyaların</string>
+    <string name="own_door_photos">Fotoğrafların</string>
+    <string name="own_door_goals">Hedeflerin</string>
+    <string name="own_door_health">Sağlık kayıtların</string>
+    <string name="own_door_prices">Piyasa fiyatları</string>
+    <string name="own_door_notifications">Bildirimlerin</string>
+    <string name="own_door_sms">SMS’lerin</string>
+    <string name="own_door_tasks">Görevlerin</string>
+    <string name="own_door_usage">Uygulama kullanımın</string>
+    <string name="own_door_device">Telefonun durumu</string>
+    <string name="own_door_site">Kayıtlı site</string>
+    <string name="own_door_sports">Maç bilgileri</string>
+    <string name="own_door_other">Telefonundan bilgi</string>
+    <string name="own_shut_web">internet</string>
+    <string name="own_shut_messages">mesaj</string>
+    <string name="own_shut_pay">ödeme</string>
+    <string name="own_shut_delete">silme</string>
+    <string name="own_notice">“%1$s” adında bir alet yazdım. Sen onaylamadan kullanmam.</string>
+    <string name="own_notice_open">Bak ve karar ver</string>
+    <string name="own_card">%1$s kullanılsın mı?</string>
+    <string name="say_own_now">Kendi aletimi kullanıyorum</string>
+    <string name="say_own_did">Kendi aletimi kullandım</string>
+    <string name="say_own_write_now">Bir alet yazıyorum</string>
+    <string name="say_own_write_did">Bir alet yazıp denedim</string>
+    <string name="own_seed_bill">Fiş bölen</string>
+    <string name="own_seed_bill_about">Fişi kişilere böler, kişi başı tutarı kuruşuna kadar tutturur ve istersen senin payını bütçene yazar.</string>
+    <string name="own_seed_free">Boş saat bulucu</string>
+    <string name="own_seed_free_about">Takviminde istediğin uzunlukta boş saatleri bulur.</string>
+    <string name="own_night_say">Bir işi iki kez yapamazsam gece şarjdayken alet %1$s. Haftada en çok %2$s tane.</string>
+    <string name="own_night_say_off">Gece kendiliğimden alet %1$s.</string>
+    <string name="own_night_on">yazarım</string>
+    <string name="own_night_off">yazmam</string>
+    <string name="own_night_1">bir</string>
+    <string name="own_night_2">iki</string>
+    <string name="own_night_3">üç</string>
+    <string name="own_for_job">“%1$s” işini yapamadığım için yazdım.</string>
+    <string name="own_all_rest">Aletlerimin hepsi dinleniyor.</string>
+    <string name="own_resting">Dinlenenler</string>
+    <string name="own_resting_note">60 gündür bunlara işim düşmedi. Silmedim, gerekince yine kullanırım.</string>
+    <string name="own_turned">%1$d. sürüm son işlerinde üç kez durdu. Daha önce onayladığın %2$d. sürüme döndüm.</string>
+    <string name="own_turned_short">Sık durunca %1$d. sürüme döndüm</string>
+    <string name="own_stumbles">Son işlerinde üç kez durdu. İstersen kapat, istersen düzeltmemi söyle.</string>
+    <plurals name="own_lines">
+        <item quantity="one">%1$d satır</item>
+        <item quantity="other">%1$d satır</item>
+    </plurals>
+    <plurals name="own_head">
+        <item quantity="one">%1$d alet kullanıyorum.</item>
+        <item quantity="other">%1$d alet kullanıyorum.</item>
+    </plurals>
+    <plurals name="own_head_waiting">
+        <item quantity="one">%1$d alet cevabını bekliyor.</item>
+        <item quantity="other">%1$d alet cevabını bekliyor.</item>
+    </plurals>
+    <plurals name="own_done">
+        <item quantity="one">%1$d iş yaptı, %2$d tanesi tamam</item>
+        <item quantity="other">%1$d iş yaptı, %2$d tanesi tamam</item>
+    </plurals>
+    <plurals name="own_tried">
+        <item quantity="one">%1$d denemenin hepsi tuttu</item>
+        <item quantity="other">%1$d denemenin hepsi tuttu</item>
+    </plurals>
+    <plurals name="own_memory">
+        <item quantity="one">%1$d alet kullanıyorum</item>
+        <item quantity="other">%1$d alet kullanıyorum</item>
+    </plurals>
+    <plurals name="own_night_cost">
+        <item quantity="one">Bu ay bir gece alet yazdım, %2$s sürdü.</item>
+        <item quantity="other">Bu ay %1$d gece alet yazdım, toplam %2$s sürdü.</item>
+    </plurals>
+    <plurals name="own_minutes">
+        <item quantity="one">%1$d dakika</item>
+        <item quantity="other">%1$d dakika</item>
+    </plurals>
+</resources>

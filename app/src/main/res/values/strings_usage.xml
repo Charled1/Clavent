@@ -1,0 +1,27 @@
+<resources>
+    <string name="usage_say_today">I used %1$s tokens today.</string>
+    <string name="usage_say_none_today">I have not used any tokens today yet.</string>
+    <string name="usage_say_never">I have not used any tokens in the last two weeks.</string>
+    <string name="usage_never_text">It shows up here when you write to me or a task runs.</string>
+    <plurals name="usage_window">
+        <item quantity="one">%2$s tokens in %1$d turn over the last two weeks.</item>
+        <item quantity="other">%2$s tokens in %1$d turns over the last two weeks.</item>
+    </plurals>
+    <string name="usage_usual">On the days I worked, %1$s on average.</string>
+    <string name="usage_busiest">The most on %1$s</string>
+    <plurals name="usage_day">
+        <item quantity="one">%2$s: %3$s tokens, %1$d turn</item>
+        <item quantity="other">%2$s: %3$s tokens, %1$d turns</item>
+    </plurals>
+    <string name="usage_day_none">%1$s: I did not work</string>
+    <string name="usage_today">today</string>
+    <string name="usage_models">Which model it went to</string>
+    <plurals name="usage_other_models">
+        <item quantity="one">%1$d more model, %2$s tokens in all.</item>
+        <item quantity="other">%1$d more models, %2$s tokens in all.</item>
+    </plurals>
+    <string name="usage_limits">If you want a limit</string>
+    <string name="usage_limits_text">A daily limit lives on each service\'s own page; when it is reached a backup takes over for the rest of the day.</string>
+    <string name="usage_limits_go">Open the Model page</string>
+    <string name="usage_note">Kept on the phone for two weeks; recorded for every finished turn.</string>
+</resources>

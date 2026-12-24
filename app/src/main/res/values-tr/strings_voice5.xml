@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_silence_send">Sessizlikte gönder</string>
+    <string name="voice_silence_send_desc">Konuşma bitince 1,5 sn sonra kendiliğinden gönderilir; halkaya dokunursan bekler.</string>
+    <string name="voice_hands_free">Elsiz sohbet</string>
+    <string name="voice_hands_free_desc">Yanıt sesli okunur, mikrofon yeniden açılır. “Tamam Clavent”, 10 sn sessizlik ya da dokunuşla biter.</string>
+    <string name="voice_hands_free_on">🎙 Elsiz sohbet açık · dokun: bitir</string>
+    <string name="voice_heard_nothing">Bir şey duyamadım.</string>
+    <string name="voice_ring_wait">Sessizlikte gönderiliyor… · dokun: bekle</string>
+    <string name="voice_ring_cancel">Vazgeç</string>
+    <string name="voice_ring_send">Şimdi gönder</string>
+    <string name="talk_voice_title">Ses</string>
+</resources>

@@ -1,0 +1,14 @@
+--- a/@deepseek-ai/dsh-sdk-jsonrpc-server/lib/index.js
++++ b/@deepseek-ai/dsh-sdk-jsonrpc-server/lib/index.js
+@@ -598,6 +598,11 @@
+ 	* @returns server identity for the handshake.
+ 	*/
+ 	async initialize(params) {
++		// claude-phone patch 92: fail closed when android-guard (@dsh-android/plugin-guard: hardline floor,
++		// approvals) is not mounted once every patch layer has merged; a higher layer ($DSH_HOME, profile
++		// or app overlay) that disables or replaces the row leaves the engine unable to start a session.
++		await this.ctx.get("loader")?.await();
++		if (typeof this.ctx.bail("sdk-extensions/resolve", "android/session/permission") !== "function") throw new Error("android-guard (@dsh-android/plugin-guard) is not mounted: the engine refuses to run without its approval gate");
+ 		if (params.approvalRequests !== void 0 && typeof params.approvalRequests !== "boolean") throw new TypeError("initialize approvalRequests must be a boolean");
+ 		if (params.reasoningEffort !== void 0 && (typeof params.reasoningEffort !== "string" || params.reasoningEffort.length === 0)) throw new TypeError("initialize reasoningEffort must be a non-empty string");
+ 		if (params.maxTokens !== void 0 && (!Number.isSafeInteger(params.maxTokens) || params.maxTokens <= 0)) throw new TypeError("initialize maxTokens must be a positive safe integer");

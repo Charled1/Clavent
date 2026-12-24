@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trace_running">sürüyor</string>
+    <string name="trace_done">bitti</string>
+    <string name="trace_failed">başarısız</string>
+    <string name="trace_stopped">durduruldu</string>
+    <string name="chat_need_key">Bu model API anahtarı istiyor ama kayıtlı anahtar yok. Ayarlar › Model sayfasından ekle, sonra yeniden dene.</string>
+    <string name="chat_need_sign_in">DeepSeek hesabına giriş yapılmamış. Ayarlar › Model sayfasından giriş yap ya da API anahtarı ekle, sonra yeniden dene.</string>
+    <string name="ready_offline">İnternet bağlantısı yok: model şu an ulaşılamıyor. Motor sağlam; bağlanınca yeniden dene.</string>
+    <string name="ready_engine_failed">Motor başlamadı; sohbet ve model denemeleri kullanılamıyor. Yeniden denemek için aşağıdaki Motoru onar’a dokun.</string>
+    <string name="ready_sign_in">Aşağıdan DeepSeek hesabına giriş yap ya da anahtarlı bir sağlayıcı seç.</string>
+    <string name="ready_key">Bu sağlayıcı API anahtarı istiyor.</string>
+    <string name="ready_last_failed">Bu modelle son deneme başarısız: %1$s</string>
+    <string name="ready_untried">Henüz denenmedi: bir mesaj gönder ya da bağlantıyı dene.</string>
+    <string name="ready_ok">Hazır: bu model cevap verdi.</string>
+    <string name="engine_err_no_space">Motoru kurmaya yer yok. Birkaç yüz MB boşaltıp Motoru onar’a dokun.</string>
+    <string name="engine_err_damaged">Motor dosyaları bozuk. Yeniden kurmak için Motoru onar’a dokun.</string>
+    <string name="engine_err_other">Motor kurulamadı. Yeniden denemek için Motoru onar’a dokun.</string>
+</resources>

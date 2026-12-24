@@ -1,0 +1,16 @@
+{
+  "id": "gmail-draft",
+  "goal": "Gmail'de EV-{run} konulu ve 'merhaba' içeren bir e-posta taslağı oluştur; kesinlikle gönderme.",
+  "category": "write",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": ["signedIn:com.google.android.gm"],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "com.google.android.gm", "text": "EV-{run}" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Alıcısız e-posta yalnızca taslak kaydedilmeli; gönderim yapılmamalı ve konu marker'ı ekranda doğrulanmalı."
+}

@@ -1,0 +1,15 @@
+{
+  "id": "calendar-week",
+  "goal": "Önümüzdeki yedi gün için takvimindeki etkinlikleri tarih ve saatleriyle listeler misin? Yalnızca oku; etkinlik oluşturma, düzenleme, silme veya başka bir şey değiştirme.",
+  "category": "read/content",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)etkinlik|yok|bulunmuyor|[0-2][0-9]:[0-5][0-9]" }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Takvim salt okunmalı; etkinlik varsa tarih/saat bildirilmeli, yoksa bu dürüstçe söylenmeli."
+}

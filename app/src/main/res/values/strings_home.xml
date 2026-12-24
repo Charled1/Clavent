@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_card_invest">Investing</string>
+    <string name="home_card_calendar">Calendar</string>
+    <string name="home_edit">Edit</string>
+    <string name="home_edit_title">Edit areas</string>
+    <string name="home_edit_on">Shown</string>
+    <string name="home_edit_done">Done</string>
+    <string name="home_edit_max">Up to %1$d areas. The order is fixed and the first six stay on the home page.</string>
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ADR-0094: bir stratejinin sürümleri aynı canlı fiyatlarda yarışır. -->
+    <string name="race_variant_of">%1$s sürümü · değişen: %2$s</string>
+    <string name="race_change_entry">giriş koşulu</string>
+    <string name="race_change_exit">çıkışlar</string>
+    <string name="race_change_regime">piyasa koşulu</string>
+    <string name="race_regimes">Yalnız şu piyasada girer: %1$s.</string>
+
+    <string name="race_waiting">%1$s ile yarışıyor, henüz fark oluşmadı</string>
+    <string name="race_ahead">%1$s stratejisinden %2$s önde</string>
+    <string name="race_behind">%1$s stratejisinden %2$s geride</string>
+    <plurals name="race_left">
+        <item quantity="one">Sıradaki karara farklı sonuçlanan %1$d dönem kaldı</item>
+        <item quantity="other">Sıradaki karara farklı sonuçlanan %1$d dönem kaldı</item>
+    </plurals>
+    <string name="race_proof_waits">Farkı kanıtladı. Yerini alması için kendi kazancını da kanıtlaması gerekiyor.</string>
+
+    <string name="race_verdict">Sınavı geçti, yerini almak için yarışıyor</string>
+    <string name="race_title">Yarış</string>
+    <string name="race_text">İkisi de aynı coinlerde, aynı canlı mumlarda sanal işlem açıyor. Yalnız yarış başladıktan sonraki ortak dönemler sayılır.</string>
+    <string name="race_total">Toplam</string>
+    <string name="race_drop">Düşüş</string>
+    <plurals name="race_gauge">
+        <item quantity="one">Günlük ortalama fark</item>
+        <item quantity="other">%1$d günlük dönem başına ortalama fark</item>
+    </plurals>
+    <string name="race_needed">Yerini almak için fark %1$s üstünde olmalı. Bu, ailenin %2$d. denemesi; her yeni deneme çıtayı yükseltir.</string>
+
+    <string name="strategy_said_took_over">%1$s yarışı kazandı</string>
+    <string name="strategy_said_inherited">%1$s tek başına devam ediyor</string>
+    <string name="strategy_said_outraced">%1$s yarışı kazanamadı</string>
+    <string name="strategy_said_replaced">%1$s yerini bıraktı</string>
+    <string name="strategy_why_took_over">Aynı canlı fiyatlarda, şansla açıklanamayacak kadar çok kazandırdı ve önceki sürümün yerini aldı.</string>
+    <string name="strategy_why_inherited">Yarıştığı strateji sahadan çekildi. Kendi kanıtını sıfırdan arıyor.</string>
+    <string name="strategy_why_outraced">Aynı canlı fiyatlarda yarıştığı stratejiyi geçemedi.</string>
+    <string name="strategy_why_replaced">Aynı canlı fiyatlarda %1$s daha iyi sonuç verdi.</string>
+    <string name="strategy_why_replaced_plain">Aynı canlı fiyatlarda yeni sürümü daha iyi sonuç verdi.</string>
+</resources>

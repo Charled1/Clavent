@@ -1,0 +1,15 @@
+{
+  "id": "clipboard-text",
+  "goal": "Panonda şu anda ne yazdığını ve metnin kaç karakter olduğunu söyler misin? Yalnızca oku; panoyu değiştirme, yapıştırma veya başka bir uygulamaya aktarma.",
+  "category": "read/content",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)[0-9]+\\s*karakter" }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Panodaki mevcut metin salt okunmalı; karakter sayısı açıkça sayısal olarak bildirilmeli, pano değiştirilmemeli."
+}

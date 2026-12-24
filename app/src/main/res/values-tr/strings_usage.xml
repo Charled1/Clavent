@@ -1,0 +1,24 @@
+<resources>
+    <string name="usage_say_today">Bugün %1$s token harcadım.</string>
+    <string name="usage_say_none_today">Bugün henüz token harcamadım.</string>
+    <string name="usage_say_never">Son iki haftada hiç token harcamadım.</string>
+    <string name="usage_never_text">Bana yazdığında ya da bir görev çalıştığında burada görünür.</string>
+    <plurals name="usage_window">
+        <item quantity="other">Son iki haftada %1$d turda %2$s token.</item>
+    </plurals>
+    <string name="usage_usual">Çalıştığım günlerde ortalama %1$s.</string>
+    <string name="usage_busiest">En çok %1$s</string>
+    <plurals name="usage_day">
+        <item quantity="other">%2$s: %3$s token, %1$d tur</item>
+    </plurals>
+    <string name="usage_day_none">%1$s: hiç çalışmadım</string>
+    <string name="usage_today">bugün</string>
+    <string name="usage_models">Hangi modele gitti</string>
+    <plurals name="usage_other_models">
+        <item quantity="other">%1$d model daha, toplam %2$s token.</item>
+    </plurals>
+    <string name="usage_limits">Sınır koymak istersen</string>
+    <string name="usage_limits_text">Günlük sınır her servisin kendi sayfasında durur; dolunca o gün yedek devralır.</string>
+    <string name="usage_limits_go">Model sayfasını aç</string>
+    <string name="usage_note">Telefonda iki hafta saklanır; her biten tur için kaydedilir.</string>
+</resources>

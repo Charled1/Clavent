@@ -1,0 +1,6 @@
+root = true
+
+[*.{kt,kts}]
+# Compose screens, panels and theme pieces are PascalCase on purpose (FullScreen, Section, CpIcons...):
+# ktlint's function-naming rule cannot express that convention, so the rule is off for this codebase.
+ktlint_standard_function-naming = disabled

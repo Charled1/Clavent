@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<baseline version="1.0">
+    <file name="src/main/java/dev/clavent/budget/db/BudgetDatabase.kt">
+        <error line="80" column="1" source="standard:max-line-length" />
+        <error line="82" column="1" source="standard:max-line-length" />
+        <error line="85" column="1" source="standard:max-line-length" />
+        <error line="86" column="1" source="standard:max-line-length" />
+        <error line="89" column="1" source="standard:max-line-length" />
+        <error line="103" column="1" source="standard:max-line-length" />
+        <error line="104" column="1" source="standard:max-line-length" />
+        <error line="154" column="1" source="standard:max-line-length" />
+        <error line="154" column="29" source="standard:function-signature" />
+        <error line="154" column="50" source="standard:argument-list-wrapping" />
+        <error line="154" column="78" source="standard:argument-list-wrapping" />
+        <error line="154" column="106" source="standard:argument-list-wrapping" />
+        <error line="154" column="110" source="standard:argument-list-wrapping" />
+        <error line="154" column="124" source="standard:argument-list-wrapping" />
+        <error line="154" column="128" source="standard:argument-list-wrapping" />
+        <error line="154" column="144" source="standard:argument-list-wrapping" />
+        <error line="154" column="159" source="standard:argument-list-wrapping" />
+        <error line="154" column="174" source="standard:argument-list-wrapping" />
+        <error line="154" column="189" source="standard:argument-list-wrapping" />
+        <error line="154" column="202" source="standard:argument-list-wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/budget/db/RoomMainMoneyData.kt">
+        <error line="54" column="1" source="standard:max-line-length" />
+        <error line="54" column="26" source="standard:parameter-list-wrapping" />
+        <error line="54" column="57" source="standard:parameter-list-wrapping" />
+        <error line="54" column="84" source="standard:function-signature" />
+        <error line="54" column="101" source="standard:argument-list-wrapping" />
+        <error line="54" column="111" source="standard:argument-list-wrapping" />
+        <error line="54" column="118" source="standard:wrapping" />
+        <error line="54" column="135" source="standard:argument-list-wrapping" />
+        <error line="54" column="144" source="standard:argument-list-wrapping" />
+        <error line="54" column="152" source="standard:argument-list-wrapping" />
+        <error line="82" column="1" source="standard:max-line-length" />
+        <error line="82" column="29" source="standard:wrapping" />
+        <error line="82" column="94" source="standard:wrapping" />
+        <error line="82" column="107" source="standard:wrapping" />
+        <error line="92" column="1" source="standard:no-consecutive-comments" />
+    </file>
+    <file name="src/main/java/dev/clavent/invest/RoomInvestRepo.kt">
+        <error line="20" column="1" source="standard:no-consecutive-blank-lines" />
+        <error line="87" column="1" source="standard:max-line-length" />
+        <error line="87" column="42" source="standard:argument-list-wrapping" />
+        <error line="87" column="51" source="standard:argument-list-wrapping" />
+        <error line="87" column="62" source="standard:argument-list-wrapping" />
+        <error line="87" column="76" source="standard:argument-list-wrapping" />
+        <error line="87" column="122" source="standard:argument-list-wrapping" />
+        <error line="87" column="141" source="standard:argument-list-wrapping" />
+        <error line="87" column="142" source="standard:argument-list-wrapping" />
+        <error line="151" column="1" source="standard:max-line-length" />
+        <error line="154" column="1" source="standard:max-line-length" />
+        <error line="154" column="35" source="standard:argument-list-wrapping" />
+        <error line="154" column="42" source="standard:argument-list-wrapping" />
+        <error line="154" column="81" source="standard:argument-list-wrapping" />
+        <error line="154" column="82" source="standard:argument-list-wrapping" />
+        <error line="154" column="85" source="standard:argument-list-wrapping" />
+        <error line="154" column="100" source="standard:argument-list-wrapping" />
+        <error line="154" column="118" source="standard:argument-list-wrapping" />
+        <error line="154" column="158" source="standard:argument-list-wrapping" />
+        <error line="154" column="159" source="standard:argument-list-wrapping" />
+        <error line="180" column="1" source="standard:max-line-length" />
+        <error line="180" column="31" source="standard:argument-list-wrapping" />
+        <error line="180" column="47" source="standard:argument-list-wrapping" />
+        <error line="180" column="56" source="standard:argument-list-wrapping" />
+        <error line="180" column="75" source="standard:argument-list-wrapping" />
+        <error line="180" column="84" source="standard:argument-list-wrapping" />
+        <error line="180" column="99" source="standard:argument-list-wrapping" />
+        <error line="180" column="120" source="standard:argument-list-wrapping" />
+        <error line="180" column="137" source="standard:argument-list-wrapping" />
+        <error line="180" column="152" source="standard:argument-list-wrapping" />
+        <error line="180" column="153" source="standard:argument-list-wrapping" />
+        <error line="180" column="154" source="standard:argument-list-wrapping" />
+        <error line="194" column="53" source="standard:function-signature" />
+        <error line="251" column="1" source="standard:max-line-length" />
+    </file>
+</baseline>

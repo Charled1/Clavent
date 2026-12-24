@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects_title">Projeler</string>
+    <string name="projects_new">Yeni proje</string>
+    <string name="projects_name_hint">Proje adı</string>
+    <string name="projects_create">Oluştur</string>
+    <string name="projects_chat_here">Bu projede yeni sohbet</string>
+    <string name="projects_remove">Projeyi kaldır</string>
+    <string name="projects_remove_desc">"%1$s" listeden kalkar, sohbetleri projeden çıkar. Ortak klasör ve dosyaları yerinde kalır.</string>
+    <plurals name="projects_chats">
+        <item quantity="one">%d sohbet</item>
+        <item quantity="other">%d sohbet</item>
+    </plurals>
+    <string name="plus_project">Projeye ekle</string>
+    <string name="plus_project_in">Proje: %1$s</string>
+    <string name="plus_project_leave">Bu sohbeti projeden çıkar</string>
+    <string name="plus_project_joined">Sohbet %1$s projesine eklendi</string>
+</resources>

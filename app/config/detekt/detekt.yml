@@ -1,0 +1,6 @@
+# ADR-0058 addendum: only deviation from the default rules. Compose's own naming convention makes
+# @Composable functions PascalCase, so FunctionNaming skips them instead of baselining every one.
+naming:
+  FunctionNaming:
+    ignoreAnnotated:
+      - 'Composable'

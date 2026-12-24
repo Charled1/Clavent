@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="access_title">App access</string>
+    <string name="access_hint">You can set reading, tapping and sending for each app. A rule only makes me ask more or stops me; it never lifts the other protections.</string>
+    <string name="access_app">App</string>
+    <string name="access_read">Read</string>
+    <string name="access_tap">Tap</string>
+    <string name="access_send">Send</string>
+    <string name="access_span">How long</string>
+    <string name="access_allow">Allowed</string>
+    <string name="access_ask">Ask</string>
+    <string name="access_off">Off</string>
+    <string name="access_span_always">Always</string>
+    <string name="access_span_session">This session</string>
+    <string name="access_span_hour">1 hour</string>
+    <string name="access_span_default">default</string>
+    <string name="access_span_expired">ended</string>
+    <string name="access_span_note">When the time is up, every action in this app goes back to ask.</string>
+    <string name="access_hardline">Banking or payment app; I do not control its screen.</string>
+    <string name="access_save">Save</string>
+    <string name="access_clear">Remove rule</string>
+    <string name="access_section_other">Other apps</string>
+    <string name="access_summary_read">read</string>
+    <string name="access_summary_tap">tap</string>
+    <string name="access_summary_send">send</string>
+</resources>

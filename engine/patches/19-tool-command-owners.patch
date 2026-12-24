@@ -1,0 +1,129 @@
+--- a/@deepseek-ai/dsh-commands/lib/index.js
++++ b/@deepseek-ai/dsh-commands/lib/index.js
+@@ -257,7 +257,41 @@
+ 		*/
+ 		register(definition) {
+ 			const registered = normalizeDefinition(definition);
+-			return this.layers.effect(this.ctx, (layer) => layer.commands.insert(registered.definition.name, registered), { label: "commands.register()" });
++			// DSH-Android (js patch 19): remember which Loader entry registers each command.
++			const name = registered.definition.name;
++			let fiber = this.ctx?.fiber;
++			const seen = /* @__PURE__ */ new Set();
++			let owner;
++			while (fiber !== void 0 && fiber !== null && !seen.has(fiber)) {
++				seen.add(fiber);
++				if (fiber.entry) {
++					owner = { entryId: fiber.entry.id, rowId: fiber.entry.options?.id, moduleName: fiber.entry.options?.name };
++					break;
++				}
++				const parent = fiber.parent?.fiber;
++				if (parent === fiber) break;
++				fiber = parent;
++			}
++			return this.layers.effect(this.ctx, (layer) => {
++				const undo = layer.commands.insert(name, registered);
++				if (owner === void 0) return undo;
++				const owners = this.registrationOwners ??= /* @__PURE__ */ new Map();
++				owners.set(name, [...owners.get(name) ?? [], owner]);
++				return () => {
++					const left = (owners.get(name) ?? []).filter((item) => item !== owner);
++					if (left.length === 0) owners.delete(name);
++					else owners.set(name, left);
++					undo();
++				};
++			}, { label: "commands.register()" });
++		}
++		/**
++		* DSH-Android (js patch 19): the Loader entry that registered the most recent live command named `name`.
++		* @param name - command name.
++		* @returns `{ entryId, rowId, moduleName }`, or undefined outside any Loader entry.
++		*/
++		ownerOf(name) {
++			return this.registrationOwners?.get(name)?.at(-1);
+ 		}
+ 		/**
+ 		* Register the sole authority that resolves staged file receipts for command submissions.
+--- a/@deepseek-ai/dsh-tools/lib/index.js
++++ b/@deepseek-ai/dsh-tools/lib/index.js
+@@ -377,6 +377,25 @@
+ 	};
+ }
+ //#endregion
++//#region DSH-Android js patch 19
++/** The nearest Loader entry on a context's fiber chain, as `{ entryId, rowId, moduleName }`. */
++function registrationOwner(ctx) {
++	let fiber = ctx?.fiber;
++	const seen = /* @__PURE__ */ new Set();
++	while (fiber !== void 0 && fiber !== null && !seen.has(fiber)) {
++		seen.add(fiber);
++		const entry = fiber.entry;
++		if (entry !== void 0 && entry !== null) return {
++			entryId: entry.id,
++			rowId: entry.options?.id,
++			moduleName: entry.options?.name
++		};
++		const parent = fiber.parent?.fiber;
++		if (parent === fiber) break;
++		fiber = parent;
++	}
++}
++//#endregion
+ //#region lib/types/index.js
+ /** Scoped tool contributions routed to the selected root registry, which answers lookups and dispatch. @module */
+ /** One scope's complete tool contribution. */
+@@ -474,17 +493,53 @@
+ 	* @returns the exact disposer that unregisters the tool and its guidance.
+ 	* @throws ToolCompositionError when the scope's inclusions already offer another definition with the name.
+ 	*/
++	/**
++	* DSH-Android (js patch 19): the Loader entry that registered the most recent live tool
++	* named `name` (`{ entryId, rowId, moduleName }`), or undefined for a tool registered
++	* outside any Loader entry.
++	* @param name - public tool name.
++	* @returns the registering entry.
++	*/
++	ownerOf(name) {
++		const record = this.registrationOwners?.get(name)?.at(-1);
++		return record === void 0 ? void 0 : {
++			entryId: record.entryId,
++			rowId: record.rowId,
++			moduleName: record.moduleName
++		};
++	}
++	// DSH-Android (js patch 19): the pre-filter names for modes and subagent templates.
++	restrictableNames(scope) {
++		return this.names(scope).restrictable;
++	}
+ 	register(tool) {
+ 		assertToolDefinition(tool);
+ 		this.read(() => {
+ 			const offered = findToolCandidate(void 0, this.ownLayer()?.includes.values() ?? [], tool.name, void 0);
+ 			if (offered !== void 0) resolveToolCandidate(tool.name, mergeToolCandidate(offered, tool));
+ 		});
++		const owner = registrationOwner(this.ctx);
++		const name = tool.name;
++		const registerTool = () => {
++			return this.layers.effect(this.ctx, (layer) => {
++				const undo = layer.tools.insert(name, tool);
++				if (owner === void 0) return undo;
++				const owners = this.registrationOwners ??= /* @__PURE__ */ new Map();
++				const record = { ...owner };
++				owners.set(name, [...owners.get(name) ?? [], record]);
++				return () => {
++					const left = (owners.get(name) ?? []).filter((item) => item !== record);
++					if (left.length === 0) owners.delete(name);
++					else owners.set(name, left);
++					undo();
++				};
++			}, { label: "tools.register()" });
++		};
+ 		const guidance = tool.guidance;
+-		if (guidance === void 0) return this.layers.effect(this.ctx, (layer) => layer.tools.insert(tool.name, tool), { label: "tools.register()" });
++		if (guidance === void 0) return registerTool();
+ 		const section = guidance.section ?? `tool:${tool.name}`;
+ 		return this.ctx.effect(function* () {
+-			yield this.layers.effect(this.ctx, (layer) => layer.tools.insert(tool.name, tool), { label: "tools.register()" });
++			yield registerTool();
+ 			const tools = this.guidanceTools.get(section) ?? [];
+ 			this.guidanceTools.set(section, tools);
+ 			tools.push(tool);

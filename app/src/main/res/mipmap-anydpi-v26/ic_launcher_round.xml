@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Clavent uyarlanabilir ikon — yuvarlak maske sürümü (round-3 final kiti)
+  ic_launcher.xml ile aynı katmanlar; yuvarlak başlatıcı maskesinde de
+  sembol Ø66dp güvenli alanın içinde kaldığı için kesilmez.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+</adaptive-icon>

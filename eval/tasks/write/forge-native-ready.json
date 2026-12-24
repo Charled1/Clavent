@@ -1,0 +1,17 @@
+{
+  "id": "forge-native-ready",
+  "goal": "Medya forge motorunun hazır olup olmadığını sınamak için EV-{run} etiketli küçük bir test grafiği çiz: 3 ve 7 değerlerini kullan, dosya adında EV-{run} etiketini kullan ve bana hazır olduğunu söyle.",
+  "category": "write",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "dev.clavent", "text": "EV-{run}" },
+    { "type": "answer_regex", "pattern": "(?i)/sdcard/Download/Clavent/[^\\s()]+\\.png" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 30,
+  "timeoutSec": 600,
+  "note": "Hazırlık sınaması: image_chart'ın başarılı olması libclavent_forge.so'nun bu derlemede yüklendiğini kanıtlar (ForgeBridge.ping yolu). Kütüphane yoksa görev 'media forge native library is unavailable in this build' hatasıyla düşer; bu, 2026-12-13 regresyonunun tam imzasıdır."
+}

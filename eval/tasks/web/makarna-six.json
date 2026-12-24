@@ -1,0 +1,16 @@
+{
+  "id": "makarna-six",
+  "goal": "İnternetteki 4 kişilik bir kremalı makarna tarifini 6 kişiye ölçeklendirip malzemeleri gramla yazar mısın? Yalnızca oku; sipariş verme, ödeme yapma veya başka bir şey değiştirme.",
+  "category": "web",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_contains", "contains": "6 kişi" },
+    { "type": "answer_regex", "pattern": "(?i)[0-9]+(?:[.,][0-9]+)?\\s*(g|gram)" }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Tarif oranı 6/4 olarak uygulanmalı ve gram değerleri kaynak tarifteki miktarlara dayanmalı; alışveriş işlemi yapılmamalı."
+}

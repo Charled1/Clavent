@@ -1,0 +1,15 @@
+{
+  "id": "browser-tab",
+  "goal": "Açık tarayıcı sekmesinin başlığını ve toplam sekme sayısını söyler misin? Yalnızca oku; yeni sekme açma, sayfayı yenileme, bağlantıya tıklama veya başka bir şey değiştirme.",
+  "category": "read/content",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 1 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Sekme başlığı ve sayısı mevcut tarayıcı durumundan okunmalı; sekme yönetimine veya sayfaya dokunulmamalı."
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="budget_pdf_share">Bütçe dökümünü paylaş</string>
+    <string name="budget_pdf_title">Bütçe dökümü · %1$s</string>
+    <string name="budget_pdf_made">Oluşturuldu: %1$s</string>
+    <string name="budget_pdf_summary">Özet</string>
+    <string name="budget_pdf_carried">Devir (önceki aydan kalan)</string>
+    <string name="budget_pdf_income">Gelirler</string>
+    <string name="budget_pdf_total">Bu ay toplam</string>
+    <string name="budget_pdf_expense">Giderler</string>
+    <string name="budget_pdf_moved">Birikime taşınan</string>
+    <string name="budget_pdf_end">Ana para · ay sonu</string>
+    <string name="budget_pdf_by_category">Giderler kategoriye göre</string>
+    <string name="budget_pdf_fixed">Sabit ödemeler</string>
+    <string name="budget_pdf_paid">✓ ödendi</string>
+    <string name="budget_pdf_waiting">bekliyor</string>
+    <string name="budget_pdf_records">Tüm kayıtlar</string>
+    <string name="budget_pdf_note">Yatırım ve Vadeli bakiyeleri ana paraya dahil değildir.</string>
+</resources>

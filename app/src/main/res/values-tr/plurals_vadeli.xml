@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Vadeli pages (ADR-0103). -->
+<resources>
+    <plurals name="vd_waiting_text">
+        <item quantity="one">%1$s fiyatında bekliyor. %2$d dakikada dolmazsa geri çekerim.</item>
+        <item quantity="other">%1$s fiyatında bekliyor. %2$d dakikada dolmazsa geri çekerim.</item>
+    </plurals>
+    <plurals name="vd_coins">
+        <item quantity="one">%1$d coin izliyorum</item>
+        <item quantity="other">%1$d coin izliyorum</item>
+    </plurals>
+    <plurals name="vd_age">
+        <item quantity="one">%1$d saattir açık.</item>
+        <item quantity="other">%1$d saattir açık.</item>
+    </plurals>
+    <plurals name="vd_plan_time">
+        <item quantity="one">Hiçbiri olmazsa en geç %1$d saat içinde kapatırım.</item>
+        <item quantity="other">Hiçbiri olmazsa en geç %1$d saat içinde kapatırım.</item>
+    </plurals>
+    <plurals name="vd_why_little_text">
+        <item quantity="one">Şimdiye kadar benzeyen %1$d işlem var. Ortalamadan söz etmek için yetmez.</item>
+        <item quantity="other">Şimdiye kadar benzeyen %1$d işlem var. Ortalamadan söz etmek için yetmez.</item>
+    </plurals>
+    <plurals name="vd_why_lost">
+        <item quantity="one">Tek işlem yine de zararla bitebilir: benzer %1$d işlemden %2$d tanesi öyle bitti.</item>
+        <item quantity="other">Tek işlem yine de zararla bitebilir: benzer %1$d işlemden %2$d tanesi öyle bitti.</item>
+    </plurals>
+    <plurals name="vd_past_missed">
+        <item quantity="one">%1$d işlemde emir dolmadan fiyat kaçardı, saymadım.</item>
+        <item quantity="other">%1$d işlemde emir dolmadan fiyat kaçardı, saymadım.</item>
+    </plurals>
+    <plurals name="vd_past_all">
+        <item quantity="one">Dolmayacak %1$d işlem de sayılıyor.</item>
+        <item quantity="other">Dolmayacak %1$d işlem de sayılıyor.</item>
+    </plurals>
+    <plurals name="vd_side_lessons">
+        <item quantity="one">Bu kararda %1$d dersi hesaba kattım.</item>
+        <item quantity="other">Bu kararda %1$d dersi hesaba kattım.</item>
+    </plurals>
+    <plurals name="vd_answer_text">
+        <item quantity="one">%1$d dakika geçerli. Onaylarsan çıkışları ben yönetirim.</item>
+        <item quantity="other">%1$d dakika geçerli. Onaylarsan çıkışları ben yönetirim.</item>
+    </plurals>
+    <plurals name="vd_lab_young_text">
+        <item quantity="one">Canlıda %1$d işlem yaptı. Karar için en az %2$d gerekiyor.</item>
+        <item quantity="other">Canlıda %1$d işlem yaptı. Karar için en az %2$d gerekiyor.</item>
+    </plurals>
+    <plurals name="vd_luck_avg">
+        <item quantity="one">%1$d işlemde göze aldığı her 10 $ için ortalama %2$s.</item>
+        <item quantity="other">%1$d işlemde göze aldığı her 10 $ için ortalama %2$s.</item>
+    </plurals>
+    <plurals name="vd_luck_chance">
+        <item quantity="one">Hiç üstünlüğü olmayan %1$d fikirden en az birinin bu kadar iyi görünme ihtimali %2$s.</item>
+        <item quantity="other">Hiç üstünlüğü olmayan %1$d fikirden en az birinin bu kadar iyi görünme ihtimali %2$s.</item>
+    </plurals>
+    <plurals name="vd_luck_needed">
+        <item quantity="one">Böyle giderse karar için %1$d işlem daha lazım.</item>
+        <item quantity="other">Böyle giderse karar için %1$d işlem daha lazım.</item>
+    </plurals>
+    <plurals name="vd_trades">
+        <item quantity="one">%1$d işlem</item>
+        <item quantity="other">%1$d işlem</item>
+    </plurals>
+    <plurals name="vd_same_text">
+        <item quantity="one">Aynı %1$d sinyalde sanal ortalama %2$s, gerçek ortalama %3$s.</item>
+        <item quantity="other">Aynı %1$d sinyalde sanal ortalama %2$s, gerçek ortalama %3$s.</item>
+    </plurals>
+    <plurals name="vd_same_missed">
+        <item quantity="one">%1$d sinyal gerçekte dolmadı, gerçekte sıfır sayılıyor.</item>
+        <item quantity="other">%1$d sinyal gerçekte dolmadı, gerçekte sıfır sayılıyor.</item>
+    </plurals>
+    <plurals name="vd_same_hidden">
+        <item quantity="one">Dolmayan %1$d sinyal gizli, fark olduğundan küçük görünüyor.</item>
+        <item quantity="other">Dolmayan %1$d sinyal gizli, fark olduğundan küçük görünüyor.</item>
+    </plurals>
+    <plurals name="vd_together_open">
+        <item quantity="one">%1$d işlem açık</item>
+        <item quantity="other">%1$d işlem açık</item>
+    </plurals>
+    <plurals name="vd_btc_stopped">
+        <item quantity="one">%1$d işlem zarar kesen emirde kapanır.</item>
+        <item quantity="other">%1$d işlem zarar kesen emirde kapanır.</item>
+    </plurals>
+    <plurals name="vd_btc_stopped_gap">
+        <item quantity="one">%1$d işlem zarar kesen emirden daha kötü fiyata kapanır.</item>
+        <item quantity="other">%1$d işlem zarar kesen emirden daha kötü fiyata kapanır.</item>
+    </plurals>
+    <plurals name="vd_learn_head_open">
+        <item quantity="one">Bu ay %1$d ayar değişti, sonuç için erken</item>
+        <item quantity="other">Bu ay %1$d ayar değişti, sonuç için erken</item>
+    </plurals>
+    <plurals name="vd_learn_head">
+        <item quantity="one">Bu ay %1$d ayar değişti, %2$d tanesi işe yaradı</item>
+        <item quantity="other">Bu ay %1$d ayar değişti, %2$d tanesi işe yaradı</item>
+    </plurals>
+    <plurals name="vd_change_early">
+        <item quantity="one">Değişiklikten sonra %1$d işlem oldu, karşılaştırmak için az.</item>
+        <item quantity="other">Değişiklikten sonra %1$d işlem oldu, karşılaştırmak için az.</item>
+    </plurals>
+    <plurals name="vd_lesson_used">
+        <item quantity="one">%1$d işlemde kullanıldı, %2$d tanesi kazandı</item>
+        <item quantity="other">%1$d işlemde kullanıldı, %2$d tanesi kazandı</item>
+    </plurals>
+    <plurals name="vd_day_off">
+        <item quantity="one">%1$d işlem planın dışında bitti.</item>
+        <item quantity="other">%1$d işlem planın dışında bitti.</item>
+    </plurals>
+    <plurals name="vd_missed_title">
+        <item quantity="one">%1$d işlem açmadım</item>
+        <item quantity="other">%1$d işlem açmadım</item>
+    </plurals>
+    <plurals name="vd_brake_open">
+        <item quantity="one">Açık %1$d işlem borsadaki zarar kesen emriyle kalır ama ben artık yönetmem.</item>
+        <item quantity="other">Açık %1$d işlem borsadaki zarar kesen emriyle kalır ama ben artık yönetmem.</item>
+    </plurals>
+    <plurals name="vd_scan_detail">
+        <item quantity="one">%1$d coin, %2$d dakikada bir</item>
+        <item quantity="other">%1$d coin, %2$d dakikada bir</item>
+    </plurals>
+</resources>

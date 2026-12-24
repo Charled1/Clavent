@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- capture_err_empty is duplicated in the app (SaveSelectionActivity reads it there, G2/A1). -->
+    <string name="capture_err_empty">There is no text to save.</string>
+    <string name="capture_err_long">Too long for memory (2000 characters at most). Add it to a list instead.</string>
+    <string name="capture_err_secret">This looks like a password or card number, so it was not saved.</string>
+    <string name="capture_err_full">Memory is full. Delete something in Memory first.</string>
+    <string name="capture_err_unreadable">Memory could not be read, so nothing was saved.</string>
+</resources>

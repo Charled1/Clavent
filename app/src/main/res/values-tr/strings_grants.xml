@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grants_active">Verdiğin izinler</string>
+    <string name="grants_none">Süren bir izin yok. Bir onay kartında kapsam seçersen burada görünür.</string>
+    <string name="grants_revoke">Geri al</string>
+    <string name="grants_revoke_all">Tümünü geri al</string>
+    <string name="grants_remaining_min">%1$d dk</string>
+    <string name="grants_never">süresiz</string>
+    <string name="grants_origin">Kaynak: %1$s</string>
+    <string name="grant_scope_once">Yalnız bu sefer</string>
+    <string name="grant_scope_task">Bu görev boyunca</string>
+    <string name="grant_scope_hour">Bu uygulama için 1 saat</string>
+    <string name="grant_scope_always">Bu kişiye her zaman</string>
+    <string name="grant_scope_line">Kapsam: %1$s</string>
+</resources>

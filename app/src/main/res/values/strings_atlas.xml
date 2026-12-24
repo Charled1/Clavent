@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="atlas_show_grid">Daily overview</string>
+    <string name="atlas_show_map">App map</string>
+    <string name="atlas_open">Open %1$s</string>
+    <string name="atlas_learned_media">Play “%2$s” on %1$s</string>
+    <string name="atlas_learned_contact">Message %2$s on %1$s</string>
+    <string name="atlas_map_title">MAP</string>
+    <string name="atlas_map_caption">your most used</string>
+    <string name="atlas_ask">Ask →</string>
+    <string name="atlas_typing_selected_tail"> selected — keep typing</string>
+    <string name="atlas_typing_hint">Type an app name — the map lights it up</string>
+    <string name="atlas_working_title">Working on %1$s</string>
+    <string name="atlas_working_text">Preparing it for you…</string>
+    <string name="atlas_node_description">%1$s: %2$s</string>
+    <string name="atlas_state_selected">Selected</string>
+    <string name="atlas_core_word">clavent</string>
+</resources>

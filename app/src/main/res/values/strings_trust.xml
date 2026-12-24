@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stop_all_action">Stop all</string>
+    <string name="stop_all_title">Stop everything?</string>
+    <string name="stop_all_body">Every running chat, task, helper and background job stops now, and waiting tasks are cancelled. Nothing waiting for approval goes ahead.</string>
+    <string name="stop_all_confirm">Stop</string>
+    <string name="stop_all_keep">Keep going</string>
+    <string name="bubble_approve_in_app">Approve in app</string>
+    <string name="source_row">Sources</string>
+    <string name="status_services">Engine %1$s · phone-mcp %2$s · Shizuku %3$s · %4$d tasks</string>
+</resources>

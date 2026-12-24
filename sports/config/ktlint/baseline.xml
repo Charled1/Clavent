@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<baseline version="1.0">
+    <file name="src/main/java/dev/clavent/sports/EspnParse.kt">
+        <error line="120" column="49" source="standard:multiline-if-else" />
+        <error line="120" column="49" source="standard:if-else-wrapping" />
+        <error line="120" column="61" source="standard:if-else-wrapping" />
+        <error line="120" column="66" source="standard:multiline-if-else" />
+        <error line="120" column="66" source="standard:if-else-wrapping" />
+        <error line="128" column="1" source="standard:max-line-length" />
+        <error line="128" column="27" source="standard:argument-list-wrapping" />
+        <error line="128" column="33" source="standard:argument-list-wrapping" />
+        <error line="128" column="77" source="standard:argument-list-wrapping" />
+        <error line="128" column="110" source="standard:argument-list-wrapping" />
+        <error line="128" column="170" source="standard:argument-list-wrapping" />
+        <error line="136" column="1" source="standard:max-line-length" />
+        <error line="136" column="84" source="standard:parameter-list-wrapping" />
+        <error line="136" column="125" source="standard:argument-list-wrapping" />
+        <error line="136" column="129" source="standard:argument-list-wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/sports/EuroleagueParse.kt">
+        <error line="74" column="1" source="standard:max-line-length" />
+        <error line="74" column="21" source="standard:argument-list-wrapping" />
+        <error line="74" column="48" source="standard:argument-list-wrapping" />
+        <error line="74" column="105" source="standard:argument-list-wrapping" />
+        <error line="74" column="134" source="standard:argument-list-wrapping" />
+        <error line="74" column="172" source="standard:argument-list-wrapping" />
+        <error line="83" column="1" source="standard:max-line-length" />
+        <error line="83" column="21" source="standard:function-signature" />
+        <error line="83" column="57" source="standard:argument-list-wrapping" />
+        <error line="83" column="65" source="standard:argument-list-wrapping" />
+        <error line="83" column="74" source="standard:argument-list-wrapping" />
+        <error line="83" column="78" source="standard:argument-list-wrapping" />
+        <error line="83" column="100" source="standard:parameter-list-wrapping" />
+        <error line="87" column="1" source="standard:max-line-length" />
+        <error line="87" column="15" source="standard:argument-list-wrapping" />
+        <error line="87" column="19" source="standard:argument-list-wrapping" />
+        <error line="121" column="1" source="standard:max-line-length" />
+        <error line="121" column="24" source="standard:argument-list-wrapping" />
+        <error line="121" column="48" source="standard:argument-list-wrapping" />
+        <error line="121" column="63" source="standard:argument-list-wrapping" />
+        <error line="121" column="82" source="standard:argument-list-wrapping" />
+        <error line="121" column="91" source="standard:argument-list-wrapping" />
+        <error line="121" column="94" source="standard:argument-list-wrapping" />
+        <error line="121" column="113" source="standard:argument-list-wrapping" />
+        <error line="121" column="122" source="standard:argument-list-wrapping" />
+        <error line="121" column="125" source="standard:argument-list-wrapping" />
+        <error line="121" column="144" source="standard:argument-list-wrapping" />
+        <error line="121" column="167" source="standard:argument-list-wrapping" />
+        <error line="121" column="185" source="standard:argument-list-wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/sports/SportsPrefs.kt">
+        <error line="96" column="1" source="standard:max-line-length" />
+        <error line="96" column="41" source="standard:function-signature" />
+        <error line="96" column="112" source="standard:wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/sports/SportsSource.kt">
+        <error line="94" column="1" source="standard:max-line-length" />
+        <error line="94" column="25" source="standard:argument-list-wrapping" />
+        <error line="94" column="37" source="standard:argument-list-wrapping" />
+        <error line="94" column="94" source="standard:argument-list-wrapping" />
+        <error line="94" column="95" source="standard:argument-list-wrapping" />
+        <error line="94" column="109" source="standard:parameter-list-wrapping" />
+        <error line="94" column="129" source="standard:wrapping" />
+        <error line="103" column="1" source="standard:max-line-length" />
+        <error line="103" column="41" source="standard:argument-list-wrapping" />
+        <error line="103" column="63" source="standard:argument-list-wrapping" />
+        <error line="103" column="68" source="standard:argument-list-wrapping" />
+        <error line="103" column="76" source="standard:argument-list-wrapping" />
+        <error line="103" column="80" source="standard:argument-list-wrapping" />
+        <error line="103" column="116" source="standard:argument-list-wrapping" />
+        <error line="103" column="118" source="standard:argument-list-wrapping" />
+        <error line="103" column="123" source="standard:argument-list-wrapping" />
+        <error line="103" column="129" source="standard:argument-list-wrapping" />
+        <error line="103" column="132" source="standard:argument-list-wrapping" />
+        <error line="103" column="138" source="standard:argument-list-wrapping" />
+        <error line="103" column="144" source="standard:argument-list-wrapping" />
+        <error line="103" column="146" source="standard:argument-list-wrapping" />
+        <error line="109" column="1" source="standard:max-line-length" />
+        <error line="109" column="30" source="standard:argument-list-wrapping" />
+        <error line="109" column="42" source="standard:argument-list-wrapping" />
+        <error line="109" column="92" source="standard:argument-list-wrapping" />
+        <error line="109" column="93" source="standard:argument-list-wrapping" />
+        <error line="109" column="124" source="standard:argument-list-wrapping" />
+        <error line="109" column="128" source="standard:argument-list-wrapping" />
+        <error line="109" column="129" source="standard:argument-list-wrapping" />
+        <error line="109" column="146" source="standard:argument-list-wrapping" />
+        <error line="109" column="147" source="standard:argument-list-wrapping" />
+        <error line="119" column="1" source="standard:max-line-length" />
+        <error line="119" column="77" source="standard:wrapping" />
+        <error line="120" column="1" source="standard:max-line-length" />
+        <error line="120" column="25" source="standard:argument-list-wrapping" />
+        <error line="120" column="37" source="standard:argument-list-wrapping" />
+        <error line="120" column="117" source="standard:argument-list-wrapping" />
+        <error line="120" column="118" source="standard:argument-list-wrapping" />
+        <error line="120" column="125" source="standard:wrapping" />
+        <error line="120" column="152" source="standard:argument-list-wrapping" />
+        <error line="120" column="156" source="standard:argument-list-wrapping" />
+        <error line="120" column="162" source="standard:argument-list-wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/sports/SportsTools.kt">
+        <error line="64" column="1" source="standard:max-line-length" />
+        <error line="90" column="1" source="standard:max-line-length" />
+        <error line="90" column="37" source="standard:parameter-list-wrapping" />
+        <error line="90" column="160" source="standard:wrapping" />
+        <error line="111" column="1" source="standard:max-line-length" />
+        <error line="111" column="37" source="standard:wrapping" />
+        <error line="111" column="86" source="standard:wrapping" />
+        <error line="111" column="146" source="standard:wrapping" />
+        <error line="148" column="1" source="standard:max-line-length" />
+        <error line="148" column="42" source="standard:parameter-list-wrapping" />
+        <error line="258" column="1" source="standard:max-line-length" />
+        <error line="277" column="1" source="standard:max-line-length" />
+        <error line="277" column="30" source="standard:argument-list-wrapping" />
+        <error line="277" column="37" source="standard:argument-list-wrapping" />
+        <error line="277" column="45" source="standard:wrapping" />
+        <error line="292" column="1" source="standard:max-line-length" />
+        <error line="292" column="44" source="standard:argument-list-wrapping" />
+        <error line="292" column="180" source="standard:argument-list-wrapping" />
+        <error line="309" column="1" source="standard:max-line-length" />
+        <error line="309" column="52" source="standard:wrapping" />
+        <error line="309" column="126" source="standard:wrapping" />
+        <error line="323" column="1" source="standard:max-line-length" />
+        <error line="331" column="1" source="standard:max-line-length" />
+        <error line="363" column="1" source="standard:max-line-length" />
+        <error line="363" column="30" source="standard:argument-list-wrapping" />
+        <error line="363" column="37" source="standard:argument-list-wrapping" />
+        <error line="363" column="45" source="standard:wrapping" />
+        <error line="363" column="72" source="standard:parameter-list-wrapping" />
+        <error line="386" column="1" source="standard:max-line-length" />
+        <error line="386" column="58" source="standard:wrapping" />
+        <error line="425" column="1" source="standard:max-line-length" />
+    </file>
+    <file name="src/main/java/dev/clavent/sports/SportsWatch.kt">
+        <error line="3" column="1" source="standard:max-line-length" />
+        <error line="58" column="1" source="standard:max-line-length" />
+        <error line="97" column="30" source="standard:multiline-if-else" />
+        <error line="97" column="30" source="standard:if-else-wrapping" />
+        <error line="98" column="29" source="standard:if-else-wrapping" />
+        <error line="102" column="1" source="standard:max-line-length" />
+        <error line="105" column="1" source="standard:max-line-length" />
+        <error line="120" column="1" source="standard:max-line-length" />
+        <error line="120" column="64" source="standard:argument-list-wrapping" />
+        <error line="120" column="93" source="standard:argument-list-wrapping" />
+        <error line="120" column="109" source="standard:argument-list-wrapping" />
+        <error line="120" column="112" source="standard:argument-list-wrapping" />
+        <error line="120" column="118" source="standard:argument-list-wrapping" />
+        <error line="120" column="139" source="standard:argument-list-wrapping" />
+        <error line="120" column="158" source="standard:argument-list-wrapping" />
+    </file>
+</baseline>

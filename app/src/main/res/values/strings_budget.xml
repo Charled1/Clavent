@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Native budget screen (ADR-0034). -->
+    <string name="budget_tab_summary">Pay cycle</string>
+    <string name="budget_tab_records">Records</string>
+    <string name="budget_prev_month">Previous month</string>
+    <string name="budget_next_month">Next month</string>
+    <string name="budget_today_label">Can spend today</string>
+    <string name="budget_income">Income</string>
+    <string name="budget_expense">Spent</string>
+    <string name="budget_see_all">See all</string>
+    <string name="budget_empty_records">No records in this period</string>
+    <string name="budget_week_title">Week of %1$s</string>
+    <string name="budget_amount_tl">%1$s TL</string>
+    <string name="budget_add_title">New record</string>
+    <string name="budget_edit_title">Edit record</string>
+    <string name="budget_field_amount">Amount (TL)</string>
+    <string name="budget_field_note">Note</string>
+    <string name="budget_field_date">Date</string>
+    <string name="budget_save">Save</string>
+    <string name="budget_delete">Delete</string>
+    <string name="budget_delete_confirm_title">Delete this record?</string>
+    <string name="budget_deleted">Record deleted</string>
+    <string name="budget_undo">Undo</string>
+    <string name="budget_capture_receipt">Add from receipt</string>
+    <string name="budget_capture_voice">Tell by voice</string>
+    <string name="budget_receipt_prompt">Record this receipt in the budget: split the items into categories, call budget_add once per category (source: receipt), then give a short summary. If you cannot see the image, read it with image_ocr.</string>
+    <string name="budget_voice_context">Budget: record what I tell you with budget_add.</string>
+
+    <!-- G: seeded category names in the UI language (custom names show as written) -->
+    <string name="category_home">Housing</string>
+    <string name="category_food">Food &amp; drink</string>
+    <string name="category_grocery">Groceries</string>
+    <string name="category_transport">Transport</string>
+    <string name="category_shopping">Shopping</string>
+    <string name="category_pharmacy">Pharmacy &amp; cosmetics</string>
+    <string name="category_phone">Phone &amp; computer</string>
+    <string name="category_bank">Financial costs</string>
+    <string name="category_fun">Entertainment</string>
+    <string name="category_health">Health</string>
+    <string name="category_invest">Investment</string>
+    <string name="category_saving">Savings</string>
+    <string name="category_income">Income</string>
+    <string name="category_other">Other</string>
+    <string name="budget_add_manual">Manually</string>
+    <string name="invest_add_asset">Add asset</string>
+    <string name="invest_pick_class">Which kind?</string>
+    <string name="channel_budget">Budget limits</string>
+    <string name="notify_desc_budget">Once when a category reaches 80 percent and once when it passes its monthly limit.</string>
+    <string name="budget_limit_notif_title">Budget limit</string>
+    <string name="budget_limit_notif_80">%1$s: %2$s of %3$s TL spent this month (80%%).</string>
+    <string name="budget_limit_notif_100">%1$s passed its limit: %2$s of %3$s TL this month.</string>
+    <string name="budget_limits_title">Limits</string>
+    <string name="budget_limits_empty">No limits yet. Set one so you hear before a category runs over.</string>
+    <string name="budget_limit_sheet_title">Monthly limit: %1$s</string>
+    <string name="budget_limit_avg">3-month average %1$s</string>
+    <string name="budget_limit_avg90">90%% of it: %1$s</string>
+    <string name="budget_limit_remove">Remove limit</string>
+    <string name="budget_recurring_title">Recurring</string>
+    <string name="budget_recurring_row">Recurring (%1$d)</string>
+    <string name="budget_recurring_empty">No recurring records. Turn on \"Repeat every month\" when saving a record, or add one here.</string>
+    <string name="budget_recurring_new">Add recurring</string>
+    <string name="budget_recurring_line">%1$s TL · day %2$d · next %3$s</string>
+    <string name="budget_recurring_day">Day of month (1–31)</string>
+    <string name="budget_recurring_delete">Delete recurring</string>
+    <string name="budget_recurring_pending_line">%1$s · %2$s TL · %3$s</string>
+    <string name="budget_recurring_add">Add</string>
+    <string name="budget_recurring_skip">Skip this time</string>
+    <string name="budget_recurring_approve_title">Add recurring record?</string>
+    <string name="budget_recurring_approve_detail">%1$s\nDates: %2$s</string>
+    <string name="budget_recurring_notif">%1$d recurring records are waiting for your OK in Budget.</string>
+    <string name="budget_source_recurring">↻ Recurring</string>
+    <string name="budget_repeat_monthly">Repeat every month</string>
+    <string name="budget_last6_title">Last 6 months</string>
+    <string name="budget_last6_increase">%1$s +%2$s TL vs last month</string>
+</resources>

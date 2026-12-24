@@ -1,0 +1,17 @@
+{
+  "id": "doc-create-pdf",
+  "goal": "EV-{run} etiketli bir PDF belgesi oluştur: başlık, kısa bir paragraf ve aylık satış tutarlarını gösteren küçük bir tablo içersin; dosya adında EV-{run} etiketini kullan ve bana göster.",
+  "category": "write",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "dev.clavent", "text": "EV-{run}" },
+    { "type": "answer_regex", "pattern": "(?i)/sdcard/Download/Clavent/[^\\s()]+\\.pdf" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 30,
+  "timeoutSec": 600,
+  "note": "2026-12-13 regresyon guard'ı: doc_create pdf biçiminde çağrılmalı, İndirilenler altındaki Orion klasörüne açılabilir bir .pdf yazılmalı ve sohbette dosya kartı görünmeli."
+}

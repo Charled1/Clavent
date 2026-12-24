@@ -1,0 +1,13 @@
+Adapt the lite per-image limit to the two fields required by dsh-attachment-local.
+Keep the existing route ceiling and use it as the encoding target too.
+
+--- a/@snnh/dsh-llm-service-lite/lib/index.js
++++ b/@snnh/dsh-llm-service-lite/lib/index.js
+@@ -41,5 +41,6 @@
+ 	return {
+ 		...Math.max(projected.width, projected.height) > 4096 ? longEdgeDimensions(source.width, source.height, IMAGE_MAX_DIMENSION) : projected,
+-		maxBytes: model.imageMaxBytes ?? 2097152
++		maxImageBytes: model.imageMaxBytes ?? 2097152,
++		imageTargetBytes: model.imageMaxBytes ?? 2097152
+ 	};
+ }

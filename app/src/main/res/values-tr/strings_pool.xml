@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bütçe tek havuz (spec 2026-12-06): ana para, birikim payı, bugün halkası, PDF. -->
+<resources>
+    <string name="budget_saving_move_title">Birikim taşınsın mı?</string>
+    <string name="budget_pool_fixed">Kalan sabit (%1$d)</string>
+    <string name="budget_pool_saving">Birikim payı</string>
+    <string name="budget_saving_title">Bu ayın birikimi</string>
+    <string name="budget_saving_hint_move">Clavent\'e söyle: \"birikimi Vadeli\'ye at\" · \"yatırıma çek\"</string>
+    <string name="budget_saving_hint_set">Clavent\'e söyle: \"her ay 5.000 birikim ayır\"</string>
+    <string name="budget_saving_moved">taşındı ✓ %1$s</string>
+    <string name="budget_saving_not_moved">taşınmadı</string>
+    <string name="budget_export_cd">Ayın PDF\'ini paylaş</string>
+    <string name="budget_ring_desc">Bugün %2$s TL içinden %1$s TL harcandı</string>
+    <string name="budget_ring_days">%1$s harcandı · kalan gün: %2$d</string>
+    <string name="budget_empty_title">Henüz bir şey yok. Clavent\'e söyle:</string>
+    <string name="budget_empty_carry">\"Elimde 10.000 TL var, devir olarak yaz\"</string>
+    <string name="budget_empty_salary">\"Maaşım 80.000 yattı\"</string>
+    <string name="budget_empty_fixed">\"Her ayın 10\'unda kira 12.000\"</string>
+    <string name="budget_empty_saving">\"Her ay 5.000 birikim ayır\"</string>
+</resources>

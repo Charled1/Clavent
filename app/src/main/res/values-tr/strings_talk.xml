@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_page_talk">Konuşma</string>
+    <string name="talk_personality">Kişilik</string>
+    <string name="talk_personality_hint">Motor bir sonraki açılışında uygulanır (boşta kapanınca ya da yeniden başlayınca).</string>
+    <string name="talk_language">Uygulama dili</string>
+    <string name="talk_language_hint">Telefonun dilinden bağımsız</string>
+    <string name="lang_system">Telefonun dili</string>
+    <string name="lang_tr">Türkçe</string>
+    <string name="lang_en">English</string>
+    <string name="talk_archive_title">Eski sohbetler</string>
+    <string name="talk_archive">Sohbetleri otomatik arşivle</string>
+    <string name="talk_archive_hint">Dokunulmayan sohbet 30 gün sonra menünün sonundaki arşive geçer</string>
+    <string name="history_archive">Arşiv (%1$d)</string>
+    <string name="selfcheck_title">Uyumluluk öz-kontrolü</string>
+    <string name="selfcheck_ok">Her şey yolunda</string>
+    <string name="selfcheck_problems">%1$d sorun</string>
+    <string name="selfcheck_check">Kontrol et</string>
+</resources>

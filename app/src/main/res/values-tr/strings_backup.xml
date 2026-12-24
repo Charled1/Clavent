@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Şifreli yedek ve geri yükleme (ADR-0062, P0-03). -->
+<resources>
+    <string name="backup_page_title">Yedek</string>
+    <string name="backup_secrets_note">Yedeğe katmadıysan API anahtarlarını, parolaları, cihaz PIN\'ini ve Binance anahtarlarını sonra yeniden girmen gerekir.</string>
+    <string name="backup_include_secrets_warn">Bu dosyayı ve parolasını ele geçiren, API anahtarlarını, parolalarını ve erişim kodlarını da ele geçirir. Güçlü bir parola seç, dosyayı kimseyle paylaşma.</string>
+    <string name="backup_preview_portable_health">Bu yedekteki sağlık verisi, geri yükleme sırasında bu cihazın anahtarıyla yeniden şifrelenecek.</string>
+    <string name="backup_preview_portable_secrets">Bu yedek saklı sırlar taşıyor; geri yükleme sırasında bu cihaza kaydedilecekler.</string>
+    <string name="backup_create">Yedek al</string>
+    <string name="backup_restore">Geri yükle</string>
+    <string name="backup_create_done">Yedek yazıldı (%1$s).</string>
+    <string name="backup_working">Çalışıyor…</string>
+    <string name="backup_password">Yedek parolası</string>
+    <string name="backup_password_confirm">Parolayı tekrar gir</string>
+    <string name="backup_password_hint">En az 8 karakter. Unutursan bu yedek açılmaz; geri yolu yok.</string>
+    <string name="backup_password_too_short">Parola çok kısa (en az 8 karakter).</string>
+    <string name="backup_password_mismatch">İki parola eşleşmiyor.</string>
+    <string name="backup_restore_confirm_title">Bu yedek geri yüklensin mi?</string>
+    <string name="backup_preview_created">Oluşturulma: %1$s</string>
+    <string name="backup_preview_version">Uygulama sürümü: %1$s</string>
+    <string name="backup_preview_databases">Veritabanları: %1$s</string>
+    <string name="backup_preview_contents">%1$d ayar dosyası · %2$d dosya</string>
+    <string name="backup_restore_warn">Şu anki kayıtların, ayarların ve aynı yerdeki dosyaların üzerine yazarım. Bitince uygulama yeniden başlar.</string>
+    <string name="backup_wrong_password">Parola yanlış ya da dosya bozuk.</string>
+    <string name="backup_corrupt">Bu yedek dosyası bozuk veya eksik.</string>
+    <string name="backup_newer_schema">Bu yedek daha yeni bir uygulama sürümüyle alınmış. Önce uygulamayı güncelle.</string>
+    <string name="backup_unsupported">Bu dosya bir Clavent yedeği değil.</string>
+    <string name="backup_failed">Bir şey ters gitti. Hiçbir şey değiştirilmedi.</string>
+    <string name="backup_cancel">Vazgeç</string>
+    <string name="backup_subtitle">Verilerin şifreli tek dosyada</string>
+    <string name="backup_create_now">Şimdi yedek al</string>
+    <string name="backup_pick_file">Yedek dosyası seç</string>
+    <string name="backup_section_contents">Yedekte neler var</string>
+    <string name="backup_section_excluded">Yedekte olmayanlar</string>
+    <string name="backup_contents_settings">Ayar dosyaları</string>
+    <string name="backup_contents_settings_detail">Tercihler, kurallar ve yüklediğin sesler</string>
+</resources>

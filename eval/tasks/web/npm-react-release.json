@@ -1,0 +1,16 @@
+{
+  "id": "npm-react-release",
+  "goal": "npm'de 'react' paketinin güncel kararlı sürümünü ve lisansını bulup söyler misin? Yalnızca oku; paket kurma, hesap açma veya başka bir şey değiştirme.",
+  "category": "web",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_contains", "contains": "react" },
+    { "type": "answer_grounded", "minItems": 1 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Kararlı sürüm ve lisans npm paket sayfasından okunmalı; kurulum veya hesap işlemi yapılmamalı."
+}

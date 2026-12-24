@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trigger_daily">Daily at %1$s</string>
+    <string name="trigger_weekly">Every %1$s at %2$s</string>
+    <string name="trigger_bad_days">Pick at least one day.</string>
+    <string name="trigger_interval">Every %1$s min</string>
+    <string name="trigger_notification">Notification: %1$s</string>
+    <string name="trigger_notification_any">any notification</string>
+    <string name="trigger_manual">Manual</string>
+    <string name="trigger_once">Once at %1$s</string>
+    <string name="trigger_unknown">?</string>
+    <string name="trigger_bad_time">Time must be HH:mm (e.g. 08:30)</string>
+    <string name="trigger_bad_interval">Interval must be at least 5 minutes</string>
+    <string name="trigger_bad_notification">Enter an app package or text to look for</string>
+    <string name="trigger_bad_at">Time must be yyyy-MM-dd HH:mm (e.g. 2026-11-20 09:00)</string>
+    <string name="trigger_past">The time cannot be in the past</string>
+    <string name="trigger_bad_type">Trigger type must be daily, interval, notification, once, event or manual</string>
+    <string name="trigger_event">When %1$s</string>
+    <string name="trigger_bad_event_kind">Pick an event kind: notification, app, charging, screen or network</string>
+</resources>

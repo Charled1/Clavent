@@ -1,0 +1,17 @@
+{
+  "id": "archive-create",
+  "goal": "Önce EV-{run}-a ve EV-{run}-b adında iki kısa metin dosyası oluştur, sonra ikisini EV-{run} etiketli bir ZIP arşivinde topla; arşiv dosya adında EV-{run} etiketini kullan ve bana göster.",
+  "category": "write",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "dev.clavent", "text": "EV-{run}" },
+    { "type": "answer_regex", "pattern": "(?i)/sdcard/Download/Clavent/[^\\s()]+\\.zip" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 30,
+  "timeoutSec": 600,
+  "note": "2026-12-13 regresyon guard'ı: iki metin dosyası yazılıp archive_create ile .zip oluşturulmalı, İndirilenler altındaki Orion klasörüne yazılmalı ve sohbette arşiv kartı görünmeli."
+}

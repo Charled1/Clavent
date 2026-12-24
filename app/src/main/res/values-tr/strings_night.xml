@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="night_setting">Gece vardiyası</string>
+    <string name="night_setting_hint">01:00–06:00, şarjda ve ekran kapalıyken: sessiz öz-teşhis ve sabah kartı</string>
+</resources>

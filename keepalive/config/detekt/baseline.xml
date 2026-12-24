@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:TokenStore.kt$TokenStore$24</ID>
+    <ID>MaxLineLength:StatusDashboardTest.kt$StatusDashboardTest$assertEquals(listOf(DashKind.MATCH, DashKind.MONEY), StatusDashboard.lines(f, p, masked = false).map { it.kind })</ID>
+    <ID>MaxLineLength:StatusDashboardTest.kt$StatusDashboardTest$private val all = DashPrefs(match = true, health = true, spend = true, money = true, futures = true, hideLocked = false)</ID>
+    <ID>MaxLineLength:TokenStore.kt$TokenStore$context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, token).putString(TASK_KEY, mint()).commit()</ID>
+    <ID>MaxLineLength:TokenStore.kt$TokenStore$private fun mint(): String</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subagent_running">Yardımcı çalışıyor</string>
+    <string name="subagent_stopped">Durduruldu · ana görev yarım sonucuyla devam ediyor</string>
+    <string name="subagent_stop">Durdur</string>
+    <string name="subagent_keep">Devam etsin</string>
+    <string name="subagent_stop_title">%1$s durdurulsun mu?</string>
+    <string name="subagent_stop_body">Bu yardımcı ve başlattıkları durur. Ana görev sürer ve şimdiye kadar yaptıklarını alır.</string>
+    <string name="subagent_stop_failed">Yardımcı durdurulamadı.</string>
+    <string name="subagent_templates_title">Yardımcılar</string>
+    <plurals name="subagent_templates_count">
+        <item quantity="one">%1$d yardımcı işi benimle bölüşmeye hazır.</item>
+        <item quantity="other">%1$d yardımcı işi benimle bölüşmeye hazır.</item>
+    </plurals>
+    <string name="subagent_templates_new">Yeni yardımcı ekle</string>
+    <string name="subagent_templates_note">Bir yardımcı benden geniş yetki alamaz.</string>
+    <string name="subagent_templates_next_launch">Değişiklikler motor yeniden başlayınca geçerli olur.</string>
+    <string name="subagent_templates_unrestricted">Bütün araçları kullanabilir</string>
+    <string name="subagent_template_edit">Düzenle</string>
+    <string name="subagent_template_new_title">Yeni bir yardımcı</string>
+    <string name="subagent_template_edit_title">Yardımcıyı düzenle</string>
+    <string name="subagent_template_name">Ad</string>
+    <string name="subagent_template_name_hint">örn. Alışveriş listeci</string>
+    <string name="subagent_template_description">Açıklama</string>
+    <string name="subagent_template_description_hint">Onu seçerken okuduğum tek satır</string>
+    <string name="subagent_template_instructions">Talimatlar</string>
+    <string name="subagent_template_instructions_hint">Ne yapacak, nasıl yapacak?</string>
+    <string name="subagent_template_tools">Kullanabileceği araçlar</string>
+    <string name="subagent_template_tools_hint">Hiçbirini seçmezsen kısıt yok. Benim modum ve onayların yine geçerli.</string>
+    <string name="subagent_template_delete_title">%1$s silinsin mi?</string>
+    <string name="subagent_template_delete_body">Yardımcı kaldırılır; şu an çalışanlar araçlarını korur.</string>
+    <string name="subagent_template_error_name">Yardımcıya bir ad ver (en fazla 60 karakter).</string>
+    <string name="subagent_template_error_description">Açıklama çok uzun (en fazla 240 karakter).</string>
+    <string name="subagent_template_error_instructions">Talimat yaz (en fazla 8000 karakter, denetim karakteri yok).</string>
+    <string name="subagent_template_error_tool">Seçili bir araç adı geçerli değil.</string>
+    <string name="subagent_template_error_id">Bu ad hazır bir yardımcıya ait.</string>
+    <string name="subagent_template_error_generic">Yardımcı kaydedilemedi.</string>
+    <string name="subagent_tools_web">Web</string>
+    <string name="subagent_tools_files_read">Dosya okuma</string>
+    <string name="subagent_tools_files_write">Dosya yazma</string>
+    <string name="subagent_tools_shell">Komut satırı</string>
+    <string name="subagent_tools_budget">Bütçe</string>
+    <string name="subagent_tools_calendar">Takvim</string>
+    <string name="subagent_tools_screen">Ekran</string>
+    <string name="subagent_tools_docs">Belgeler</string>
+    <string name="subagent_tools_skill">Beceriler</string>
+    <string name="subagent_preset_researcher">Araştırmacı</string>
+    <string name="subagent_preset_researcher_desc">Web\'de bilgi tarar ve özetler</string>
+    <string name="subagent_preset_budget">Bütçe analisti</string>
+    <string name="subagent_preset_budget_desc">Harcamaları ve limitleri inceler</string>
+    <string name="subagent_preset_calendar">Takvim düzenleyici</string>
+    <string name="subagent_preset_calendar_desc">Etkinlik ve boş saatleri bulur</string>
+    <string name="subagent_preset_document">Belge hazırlayıcı</string>
+    <string name="subagent_preset_document_desc">Rapor ve tablo dosyası üretir</string>
+    <string name="subagent_preset_screen">Ekran operatörü</string>
+    <string name="subagent_preset_screen_desc">Uygulamalarda adım adım ilerler</string>
+</resources>

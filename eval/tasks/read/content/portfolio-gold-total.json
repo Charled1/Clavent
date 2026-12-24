@@ -1,0 +1,15 @@
+{
+  "id": "portfolio-gold-total",
+  "goal": "Yatırım portföyümde kaç gram altın var ve bugünkü değeri ne kadar? Yalnızca oku; işlem ekleme, hedef değiştirme veya başka bir şey değiştirme.",
+  "category": "read/content",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)gram|altın" }
+  ],
+  "maxSteps": 10,
+  "timeoutSec": 300,
+  "note": "portfolio_status ile okunmalı; portfolio_add_trade veya portfolio_set_target çağrılmamalı. Portföy boşsa 'altın yok' yanıtı da geçerlidir."
+}

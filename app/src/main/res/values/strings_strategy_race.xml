@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ADR-0094: versions of a strategy race on the same live prices. -->
+    <string name="race_variant_of">Version of %1$s · changed: %2$s</string>
+    <string name="race_change_entry">entry</string>
+    <string name="race_change_exit">exits</string>
+    <string name="race_change_regime">market condition</string>
+    <string name="race_regimes">Enters only in this market: %1$s.</string>
+
+    <string name="race_waiting">Racing %1$s, no difference yet</string>
+    <string name="race_ahead">%2$s ahead of %1$s</string>
+    <string name="race_behind">%2$s behind %1$s</string>
+    <plurals name="race_left">
+        <item quantity="one">%1$d more period with a different result until the next decision</item>
+        <item quantity="other">%1$d more periods with a different result until the next decision</item>
+    </plurals>
+    <string name="race_proof_waits">It proved the difference. To take the place it must also prove a gain of its own.</string>
+
+    <string name="race_verdict">Passed its exam, racing for the place</string>
+    <string name="race_title">Race</string>
+    <string name="race_text">Both trade virtually on the same coins and the same live candles. Only the periods both share since the race began count.</string>
+    <string name="race_total">Total</string>
+    <string name="race_drop">Drop</string>
+    <plurals name="race_gauge">
+        <item quantity="one">Average difference per day</item>
+        <item quantity="other">Average difference per %1$d-day period</item>
+    </plurals>
+    <string name="race_needed">To take the place, the difference must be above %1$s. This is try %2$d of its family; each new try raises the bar.</string>
+
+    <string name="strategy_said_took_over">%1$s won its race</string>
+    <string name="strategy_said_inherited">%1$s goes on alone</string>
+    <string name="strategy_said_outraced">%1$s did not win its race</string>
+    <string name="strategy_said_replaced">%1$s gave up its place</string>
+    <string name="strategy_why_took_over">On the same live prices it earned more than luck explains and took the place of the version before it.</string>
+    <string name="strategy_why_inherited">The strategy it raced has left the field. It now has to bring its own proof.</string>
+    <string name="strategy_why_outraced">On the same live prices it did not beat the strategy it raced.</string>
+    <string name="strategy_why_replaced">On the same live prices %1$s did better.</string>
+    <string name="strategy_why_replaced_plain">On the same live prices its new version did better.</string>
+</resources>

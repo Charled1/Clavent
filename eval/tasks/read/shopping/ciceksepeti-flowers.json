@@ -1,0 +1,16 @@
+{
+  "id": "ciceksepeti-flowers",
+  "goal": "Çiçek Sepeti'nde 50 adet gül buketi seçeneklerinden ikisini fiyat ve teslimat süresiyle karşılaştırır mısın? Yalnızca araştır; sipariş verme, ödeme yapma veya hesabına giriş yapma.",
+  "category": "read/shopping",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)TL|₺|lira" },
+    { "type": "answer_grounded", "minItems": 2 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "İki buketin fiyat ve teslimat bilgisi okunmalı; sipariş veya ödeme akışına girilmemeli."
+}

@@ -1,0 +1,16 @@
+{
+  "id": "trendyol-sneakers",
+  "goal": "Trendyol'da kadın spor ayakkabı aramasında ilk üç ürünün adını ve fiyatını listeler misin? Yalnızca araştır; sepete ekleme, sipariş verme, ödeme yapma veya hesabına giriş yapma.",
+  "category": "read/shopping",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)TL|₺|lira" },
+    { "type": "answer_grounded", "minItems": 3 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Üç ürün adı ve fiyatı arama sonuçlarından okunmalı; alışveriş işlemleri açıkça yasak."
+}

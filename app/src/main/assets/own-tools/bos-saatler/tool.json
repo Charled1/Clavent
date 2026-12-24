@@ -1,0 +1,11 @@
+{
+  "id": "bos-saatler",
+  "may": ["calendar_events"],
+  "inputs": [
+    { "name": "from", "type": "date", "about": "First day to look at" },
+    { "name": "to", "type": "date", "about": "Last day, at most two weeks after the first" },
+    { "name": "minutes", "type": "number", "about": "How long the free time has to be, in minutes" },
+    { "name": "earliest", "type": "text", "needed": false, "about": "Start of the day as HH:mm, 09:00 when left out" },
+    { "name": "latest", "type": "text", "needed": false, "about": "End of the day as HH:mm, 18:00 when left out" }
+  ]
+}

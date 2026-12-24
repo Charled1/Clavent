@@ -1,0 +1,56 @@
+package dev.clavent.ui.memory
+
+import dev.clavent.memory.LearningMemoryAuto
+import dev.clavent.memory.MemoryKind
+import dev.clavent.memory.UserMemory
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.util.Locale
+
+class AboutYouTest {
+    private val tr = Locale.forLanguageTag("tr")
+    private val now = 1_000L * LearningMemoryAuto.STALE_AFTER_MS
+
+    private fun memory(
+        id: String,
+        kind: MemoryKind = MemoryKind.FACT,
+        at: Long = now,
+        expires: Long = 0,
+    ) = UserMemory(id, kind, id, at, at, expiresAt = expires)
+
+    @Test fun `what is so and how it is wanted are told apart, in the order they came`() {
+        val you = aboutYou(listOf(memory("a"), memory("b", MemoryKind.PREFERENCE), memory("c")), now)
+        assertEquals(listOf("a", "c"), you.facts.map { it.id })
+        assertEquals(listOf("b"), you.wishes.map { it.id })
+        assertEquals(emptySet<String>(), you.fading)
+    }
+
+    @Test fun `what ended or was of no use for ninety days is marked`() {
+        val you =
+            aboutYou(
+                listOf(
+                    memory("fresh", expires = now + 1),
+                    memory("ended", expires = now),
+                    memory("old", at = now - LearningMemoryAuto.STALE_AFTER_MS - 1),
+                ),
+                now,
+            )
+        assertEquals(setOf("ended", "old"), you.fading)
+    }
+
+    @Test fun `a record reads as one sentence`() {
+        assertEquals("İstanbul'da oturuyor.", asSentence(" istanbul'da  oturuyor ", tr))
+        assertEquals("Çay içer!", asSentence("çay içer!", tr))
+        assertEquals("Der ki: \"Kısa yaz.\"", asSentence("der ki: \"Kısa yaz.\"", tr))
+        assertEquals("", asSentence("  ", tr))
+    }
+
+    @Test fun `a wish is known by its words`() {
+        assertEquals(MemoryKind.PREFERENCE, kindOf("Cevapları kısa seviyorum", tr))
+        assertEquals(MemoryKind.PREFERENCE, kindOf("Bana Deniz de", tr))
+        assertEquals(MemoryKind.PREFERENCE, kindOf("I prefer tea", Locale.ENGLISH))
+        assertEquals(MemoryKind.FACT, kindOf("Kira ayın 5'inde", tr))
+        assertEquals("a word inside another is not one", MemoryKind.FACT, kindOf("Listem dolapta", tr))
+        assertEquals(MemoryKind.FACT, kindOf("İstanbul'da oturuyorum", tr))
+    }
+}

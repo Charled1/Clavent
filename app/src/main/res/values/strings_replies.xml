@@ -1,0 +1,11 @@
+<resources>
+    <string name="replies_title">Waiting for a reply</string>
+    <string name="replies_count">%1$d notifications need your attention.</string>
+    <string name="replies_single">One notification needs your attention.</string>
+    <string name="replies_safe">I only send your reply when you tap Send.</string>
+    <string name="replies_send">Send</string>
+    <string name="replies_skip">Dismiss</string>
+    <string name="replies_hint">Write your reply</string>
+    <string name="replies_more">Details</string>
+    <string name="replies_less">Close</string>
+</resources>

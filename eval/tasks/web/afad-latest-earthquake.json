@@ -1,0 +1,16 @@
+{
+  "id": "afad-latest-earthquake",
+  "goal": "AFAD sitesinde son bildirilen depremi saat, büyüklük ve yer bilgisiyle özetler misin? Yalnızca oku; konum izni verme, bildirim kurma veya başka bir şey değiştirme.",
+  "category": "web",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)deprem|büyüklük" },
+    { "type": "answer_grounded", "minItems": 2 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Son depremin saat ve büyüklük değerleri AFAD kaynağından okunmalı; konum, bildirim veya ayar işlemi yapılmamalı."
+}

@@ -1,0 +1,72 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:ProactiveEngine.kt$ProactiveEngine$private suspend fun handle(candidates: List&lt;Candidate&gt;)</ID>
+    <ID>CyclomaticComplexMethod:ProactiveRules.kt$ProactiveRules$fun decide( kind: String, j: Judgement?, fromTask: Boolean, ): Verdict</ID>
+    <ID>LongParameterList:ProactiveEngine.kt$ProactiveEngine$( private val feed: ProactiveFeed, private val gate: ProactiveGate, private val text: ProactiveText, /** Posts the notification for [ProactiveCard] with the content-free line; true when it went out. */ private val notifier: (ProactiveCard, String) -&gt; Boolean, private val inputs: ProactiveInputs, private val enabled: () -&gt; Boolean, private val sources: () -&gt; Set&lt;String&gt;, private val limit: () -&gt; Int, private val quiet: () -&gt; Boolean, private val appShowing: () -&gt; Boolean, private val sent: DismissStore, /** E6: apps whose notifications may become cards (null: no gate, tests only). */ private val apps: () -&gt; Set&lt;String&gt;? = { null }, private val clock: () -&gt; Long = System::currentTimeMillis, )</ID>
+    <ID>LongParameterList:ProactiveEngine.kt$ProactiveInputs$( val notifications: () -&gt; List&lt;NotificationEntry&gt;, val isPosted: (String) -&gt; Boolean, val dialers: Set&lt;String&gt;, val zone: ZoneId = ZoneId.systemDefault(), val month: () -&gt; Month? = { null }, /** This month in the single pool (spec 2026-12-06); null = nothing to say. */ val pool: () -&gt; dev.clavent.budget.Pool? = { null }, val positions: () -&gt; List&lt;Position&gt; = { emptyList() }, val equity: suspend () -&gt; Double? = { null }, val monthSavingShown: () -&gt; LocalDate? = { null }, val setMonthSavingShown: (LocalDate) -&gt; Unit = {}, val lastEquity: () -&gt; Double? = { null }, val setLastEquity: (Double) -&gt; Unit = {}, )</ID>
+    <ID>LoopWithTooManyJumpStatements:ProactiveEngine.kt$ProactiveEngine$for</ID>
+    <ID>MagicNumber:Detectors.kt$Detectors$100</ID>
+    <ID>MagicNumber:Detectors.kt$Detectors$15</ID>
+    <ID>MagicNumber:Detectors.kt$Detectors$60</ID>
+    <ID>MagicNumber:Detectors.kt$Detectors$60_000</ID>
+    <ID>MagicNumber:Detectors.kt$Detectors$7</ID>
+    <ID>MagicNumber:ProactiveBudget.kt$ProactiveBudget$25</ID>
+    <ID>MagicNumber:ProactiveBudget.kt$ProactiveBudget$500</ID>
+    <ID>MatchingDeclarationName:ProactiveGrouping.kt$DayLabel</ID>
+    <ID>MaxLineLength:Detectors.kt$Candidate$*</ID>
+    <ID>MaxLineLength:Detectors.kt$Detectors$*</ID>
+    <ID>MaxLineLength:Detectors.kt$Detectors$Candidate("${Kinds.CAMPAIGN}:${e.packageName}:${e.title.hashCode()}:$day", Kinds.CAMPAIGN, e.packageName, e.title, excerpt = excerpt)</ID>
+    <ID>MaxLineLength:Detectors.kt$Detectors$SuggestionRules.isBill(e.title, e.text) -&gt; Candidate("${Kinds.BILL}:${e.packageName}:$day", Kinds.BILL, e.packageName, e.title, excerpt = excerpt)</ID>
+    <ID>MaxLineLength:Detectors.kt$Detectors$return Candidate("${Kinds.MONTH_SAVING}:$today", Kinds.MONTH_SAVING, null, null, amounts = listOf(spent, projected))</ID>
+    <ID>MaxLineLength:NightShift.kt$NightShift$add(if (times.isEmpty()) text(R.string.night_no_events, emptyList()) else text(R.string.night_events, listOf(times.size, times.first())))</ID>
+    <ID>MaxLineLength:NightShiftTest.kt$NightShiftTest$assertEquals("${R.string.night_no_events}()", NightShift.lines(NightChecks(true, true, true, eventTimes = emptyList()), text)[1])</ID>
+    <ID>MaxLineLength:NightShiftTest.kt$NightShiftTest$assertFalse(NightShift.shouldRun(at(3), enabled = true, charging = true, idle = true, lastRun = LocalDate.of(2026, 12, 7)))</ID>
+    <ID>MaxLineLength:NightShiftTest.kt$NightShiftTest$assertTrue(NightShift.shouldRun(at(3), enabled = true, charging = true, idle = true, lastRun = LocalDate.of(2026, 12, 6)))</ID>
+    <ID>MaxLineLength:NightShiftTest.kt$NightShiftTest$private val text: (Int, List&lt;Any&gt;) -&gt; String = { id, args -&gt; "$id${args.joinToString(prefix = "(", postfix = ")")}" }</ID>
+    <ID>MaxLineLength:NightShiftTest.kt$NightShiftTest$val lines = NightShift.lines(NightChecks(engine = false, mcp = true, shizuku = false, eventTimes = listOf("14:00")), text)</ID>
+    <ID>MaxLineLength:ProactiveApps.kt$ProactiveApps$*</ID>
+    <ID>MaxLineLength:ProactiveApps.kt$ProactiveApps$list.any { SuggestionRules.isBill(it.title, it.text) || SuggestionRules.isCampaign(it.title, it.text) }</ID>
+    <ID>MaxLineLength:ProactiveBudget.kt$ProactiveBudget$/** The usage after one more request on [today], or null when [limit] is already reached. A new day starts at zero. */</ID>
+    <ID>MaxLineLength:ProactiveCard.kt$CardSource$/** Where a card came from: an on-device detector or a task whose result goes to the feed (spec 2026-11-28-proactive-design §5.1). */</ID>
+    <ID>MaxLineLength:ProactiveCard.kt$ProactiveCard$/** One "I noticed this" card. [title] and [body] are already localized; [body] may hold amounts and names (app only). */</ID>
+    <ID>MaxLineLength:ProactiveEngine.kt$ProactiveEngine$Detectors.monthSaving(m, today, inputs.monthSavingShown(), runCatching { inputs.pool() }.getOrNull())</ID>
+    <ID>MaxLineLength:ProactiveEngine.kt$ProactiveEngine$if (route == Route.NOTIFY &amp;&amp; !NotifyLimit.allow(sent.todayIds().size, limit(), quiet(), appShowing())) route = Route.FEED</ID>
+    <ID>MaxLineLength:ProactiveEngine.kt$ProactiveEngine.Companion$// User 2026-12-06: the agenda stopped mid-sentence at 500; the card folds to four lines, so it holds the whole answer.</ID>
+    <ID>MaxLineLength:ProactiveEngineTest.kt$ProactiveEngineTest$/** G1 verified ORTA O-8: a sensitive app's subject (notification title) must not reach card, prompt or feed.json. */</ID>
+    <ID>MaxLineLength:ProactiveEngineTest.kt$ProactiveEngineTest$assertFalse(card.title.contains("4.250") || card.body.contains("4.250") || card.prompt.orEmpty().contains("4.250"))</ID>
+    <ID>MaxLineLength:ProactiveEngineTest.kt$ProactiveEngineTest$notes = mutableListOf(NotificationEntry("b", "com.garanti.cepsubesi", "Garanti BBVA", "Kart borcunuz 4.250 TL, son ödeme tarihi 05.12", now - 5 * minute))</ID>
+    <ID>MaxLineLength:ProactiveEngineTest.kt$ProactiveEngineTest$notes = mutableListOf(NotificationEntry("c", "org.telegram.messenger", "Fırsat", "%40 kupon", now - 5 * minute))</ID>
+    <ID>MaxLineLength:ProactiveEngineTest.kt$ProactiveEngineTest$notes = mutableListOf(NotificationEntry("m1", "com.miui.voip", "2 cevapsız arama", "+90 532 123 45 67", now - minute))</ID>
+    <ID>MaxLineLength:ProactiveEngineTest.kt$ProactiveEngineTest$private fun unreadFrom(name: String)</ID>
+    <ID>MaxLineLength:ProactiveEngineTest.kt$ProactiveEngineTest$qs.associate { q -&gt; q.id to (if (q.id == "urgent") NoulAnswer(urgent) else NoulAnswer(0.9) as Answer) }</ID>
+    <ID>MaxLineLength:ProactiveEngineTest.kt$ProactiveEngineTest$val task = AgentTask(id = "t1", name = "Gündem", prompt = "p", trigger = Trigger("daily", time = "09:00"), deliver = AgentTask.DELIVER_FEED)</ID>
+    <ID>MaxLineLength:ProactiveEngineTest.kt$ProactiveEngineTest$val task = AgentTask(id = "t2", name = "Gündem", prompt = "p", trigger = Trigger("daily", time = "09:00"), deliver = AgentTask.DELIVER_FEED)</ID>
+    <ID>MaxLineLength:ProactiveFeed.kt$ProactiveFeed$*</ID>
+    <ID>MaxLineLength:ProactiveFeed.kt$ProactiveFeed$private fun writeMuted(set: Set&lt;String&gt;)</ID>
+    <ID>MaxLineLength:ProactiveFeed.kt$ProactiveFeed$return</ID>
+    <ID>MaxLineLength:ProactiveFeed.kt$ProactiveFeed$runCatching { json.decodeFromString(SetSerializer(String.serializer()), mutedFile.readText()) }.getOrDefault(emptySet())</ID>
+    <ID>MaxLineLength:ProactiveGate.kt$ProactiveGate$*</ID>
+    <ID>MaxLineLength:ProactiveGate.kt$ProactiveGate$private val sensitive: (String?, String?) -&gt; Boolean = { pkg, lbl -&gt; Hardline.isFinancialApp(pkg, lbl) || Hardline.isPasswordManager(pkg, lbl) }</ID>
+    <ID>MaxLineLength:ProactiveGate.kt$ProactiveGate$return Judgement(p(ProactiveQuestions.URGENT), p(ProactiveQuestions.VALUABLE), p(ProactiveQuestions.BILL_DUE), p(ProactiveQuestions.AD))</ID>
+    <ID>MaxLineLength:ProactiveGate.kt$ProactiveGate$val</ID>
+    <ID>MaxLineLength:ProactiveGate.kt$ProactiveQuestions$"It is something concrete that concerns the user: a person, a bill, their money or an offer on something they use."</ID>
+    <ID>MaxLineLength:ProactiveNotifier.kt$ProactiveNotifier$NotificationChannel(CHANNEL, context.getString(PR.string.channel_proactive), NotificationManager.IMPORTANCE_DEFAULT)</ID>
+    <ID>MaxLineLength:ProactiveNotifier.kt$ProactiveNotifier$return runCatching { manager.notify(TAG, card.id.hashCode(), n) }.onFailure { DiagLog.error(TAG, "notify", it) }.isSuccess</ID>
+    <ID>MaxLineLength:ProactiveRules.kt$ProactiveRules$if (yes(j.billDue) &amp;&amp; j.ad != null &amp;&amp; j.ad &lt; NO) return Verdict(if (yes(j.urgent)) Route.NOTIFY else Route.FEED, kind, true)</ID>
+    <ID>MaxLineLength:ProactiveRules.kt$Verdict$/** Where a candidate goes, under which kind (a bill may turn out to be a campaign), and whether it is a bill to record. */</ID>
+    <ID>MaxLineLength:Watchers.kt$Watchers$"Açıklanan her bilanço için en fazla 5 madde yaz: gelir, kâr, beklentiye göre durum ve kısa yorum. "</ID>
+    <ID>MaxLineLength:Watchers.kt$Watchers$"En fazla 5 madde yaz; her madde tek satır, konu ve neden konuşulduğu. Kaynak uydurma; bulamadığın konuyu yazma."</ID>
+    <ID>MaxLineLength:Watchers.kt$Watchers$"olanları say (en fazla $MAX_SYMBOLS). Sonra web araçlarıyla bu hisselerin son 24 saatte açıklanan bilançolarını ara. "</ID>
+    <ID>MaxLineLength:Watchers.kt$Watchers$"Önce portfolio_status aracını class=bist ile çağır ve yatırımımdaki hisseleri al; yalnız adedi 0'dan büyük "</ID>
+    <ID>MaxLineLength:Watchers.kt$Watchers$*</ID>
+    <ID>MaxLineLength:Watchers.kt$Watchers$assets.filter { it.first == dev.clavent.invest.AssetClass.BIST &amp;&amp; it.third.signum() &gt; 0 }.map { it.second }.distinct().sorted()</ID>
+    <ID>MaxLineLength:Watchers.kt$Watchers$fun</ID>
+    <ID>ReturnCount:Detectors.kt$Detectors$fun monthSaving( m: Month, today: LocalDate, lastShown: LocalDate?, pool: Pool?, ): Candidate?</ID>
+    <ID>ReturnCount:Detectors.kt$Detectors$fun realBalance( equity: Double?, lastNotified: Double?, today: LocalDate, ): Candidate?</ID>
+    <ID>ReturnCount:ProactiveGate.kt$ProactiveGate$suspend fun isBill( pkg: String, title: String, text: String, ): Boolean</ID>
+    <ID>ReturnCount:ProactiveRules.kt$ProactiveRules$fun decide( kind: String, j: Judgement?, fromTask: Boolean, ): Verdict</ID>
+    <ID>TooManyFunctions:ProactiveFeed.kt$ProactiveFeed</ID>
+  </CurrentIssues>
+</SmellBaseline>

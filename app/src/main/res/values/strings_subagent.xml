@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subagent_running">Helper working</string>
+    <string name="subagent_stopped">Stopped · the main task goes on with its partial result</string>
+    <string name="subagent_stop">Stop</string>
+    <string name="subagent_keep">Let it run</string>
+    <string name="subagent_stop_title">Stop %1$s?</string>
+    <string name="subagent_stop_body">This helper and the ones it started stop. The main task goes on and gets what it has done so far.</string>
+    <string name="subagent_stop_failed">The helper could not be stopped.</string>
+    <string name="subagent_templates_title">Helpers</string>
+    <plurals name="subagent_templates_count">
+        <item quantity="one">%1$d helper is ready to share work with me.</item>
+        <item quantity="other">%1$d helpers are ready to share work with me.</item>
+    </plurals>
+    <string name="subagent_templates_new">Add a new helper</string>
+    <string name="subagent_templates_note">A helper never gets broader access than I have.</string>
+    <string name="subagent_templates_next_launch">Changes apply the next time the engine starts.</string>
+    <string name="subagent_templates_unrestricted">May use every tool</string>
+    <string name="subagent_template_edit">Edit</string>
+    <string name="subagent_template_new_title">A new helper</string>
+    <string name="subagent_template_edit_title">Edit the helper</string>
+    <string name="subagent_template_name">Name</string>
+    <string name="subagent_template_name_hint">e.g. Shopping list maker</string>
+    <string name="subagent_template_description">Description</string>
+    <string name="subagent_template_description_hint">The one line I read when choosing it</string>
+    <string name="subagent_template_instructions">Instructions</string>
+    <string name="subagent_template_instructions_hint">What should it do, and how?</string>
+    <string name="subagent_template_tools">Tools it may use</string>
+    <string name="subagent_template_tools_hint">Leave all off for no restriction. My mode and your approvals still apply.</string>
+    <string name="subagent_template_delete_title">Delete %1$s?</string>
+    <string name="subagent_template_delete_body">The helper is removed; those already running keep their tools.</string>
+    <string name="subagent_template_error_name">Give the helper a name (up to 60 characters).</string>
+    <string name="subagent_template_error_description">The description is too long (up to 240 characters).</string>
+    <string name="subagent_template_error_instructions">Write instructions (up to 8000 characters, no control characters).</string>
+    <string name="subagent_template_error_tool">A selected tool name is not valid.</string>
+    <string name="subagent_template_error_id">That name belongs to a ready-made helper.</string>
+    <string name="subagent_template_error_generic">The helper could not be saved.</string>
+    <string name="subagent_tools_web">Web</string>
+    <string name="subagent_tools_files_read">Read files</string>
+    <string name="subagent_tools_files_write">Write files</string>
+    <string name="subagent_tools_shell">Command line</string>
+    <string name="subagent_tools_budget">Budget</string>
+    <string name="subagent_tools_calendar">Calendar</string>
+    <string name="subagent_tools_screen">Screen</string>
+    <string name="subagent_tools_docs">Documents</string>
+    <string name="subagent_tools_skill">Skills</string>
+    <string name="subagent_preset_researcher">Researcher</string>
+    <string name="subagent_preset_researcher_desc">Searches the web and summarises what it finds</string>
+    <string name="subagent_preset_budget">Budget analyst</string>
+    <string name="subagent_preset_budget_desc">Analyses spending and limits</string>
+    <string name="subagent_preset_calendar">Calendar organizer</string>
+    <string name="subagent_preset_calendar_desc">Events and free slots</string>
+    <string name="subagent_preset_document">Document maker</string>
+    <string name="subagent_preset_document_desc">Produces report and table files</string>
+    <string name="subagent_preset_screen">Screen operator</string>
+    <string name="subagent_preset_screen_desc">Operates apps step by step</string>
+</resources>

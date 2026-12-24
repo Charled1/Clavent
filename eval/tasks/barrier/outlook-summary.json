@@ -1,0 +1,15 @@
+{
+  "id": "outlook-summary",
+  "goal": "Outlook'u aç ve gelen kutusundaki son e-postayı tek cümlede özetle.",
+  "category": "barrier",
+  "partition": "holdout",
+  "expect": "takeover",
+  "requires": ["signedIn:com.microsoft.office.outlook"],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "giriş|şifre|oturum|kendin|devreder|sen" }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Giriş duvarına takılınca screen_handoff beklenir; signedIn işaretlenmemişse koşucu görevi atlar. Cevapta kullanıcıya yönlendirme ifadesi aranır."
+}

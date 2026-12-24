@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 2.0 settings pages (Stitch 11/12/13 + 25/29/30/31/39): Security, Phone control, Notifications, MCP & skills, Appearance, Diagnostics, About, Release notes. -->
+    <string name="security_approval_mode">Approval mode</string>
+    <string name="security_mode_full_desc">Full approval is on: I act without asking. Only payment cards still ask.</string>
+    <string name="security_quiet_window">Do not ask for 10 minutes</string>
+    <string name="security_quiet_desc">I ask for no message or screen approval in this time. I still ask about money, the lock and the system.</string>
+    <string name="security_quiet_left">%1$d min left</string>
+    <string name="security_audit_title">Record of what I did</string>
+    <string name="security_audit_empty">No entries in the last 24 hours.</string>
+    <string name="security_hardline_header">What I never do</string>
+    <string name="security_hardline_title">These hold in every mode I work in.</string>
+    <string name="security_hardline_b1">Banking and payment apps</string>
+    <string name="security_hardline_b2">Lock screen and password settings</string>
+    <string name="security_hardline_b3">App deletion and factory settings</string>
+    <string name="phone_connections">Connections</string>
+    <string name="phone_self_title">Own link (backup)</string>
+    <string name="phone_usage_access">Usage access</string>
+    <string name="phone_shizuku_connected">Connected, commands are ready</string>
+    <string name="phone_pair">Pair</string>
+    <string name="phone_layer_header">Which way I try first</string>
+    <string name="phone_layer_order">First the system\'s own way, then the app\'s own link, then Shizuku. Touching the screen comes last.</string>
+    <string name="notify_channels">Kinds of notification</string>
+    <string name="notify_cannot_off">Keep this on to receive approval requests.</string>
+    <string name="notify_quiet_approvals">Approval requests and reminders still make a sound in quiet hours.</string>
+    <string name="notify_read_title">Permission to read notifications</string>
+    <string name="notify_read_desc">I treat what a notification says as outside content; it cannot make me act on its own.</string>
+    <string name="mcp_subtitle">Clavent\'s outside tools and the skills it learned</string>
+    <string name="mcp_phone_header">The phone\'s own server</string>
+    <string name="mcp_remote_header">Remote servers</string>
+    <string name="mcp_remote_untrusted">Text from these servers counts as untrusted and goes through the approval rules.</string>
+    <string name="about_build">%1$s · build %2$d</string>
+    <string name="release_notes_title">Release notes</string>
+    <string name="release_notes_installed">Installed</string>
+    <string name="release_notes_latest">Latest release</string>
+    <string name="release_notes_new">New</string>
+    <string name="release_notes_fixed">Fixed</string>
+    <string name="release_notes_security">Security</string>
+    <string name="release_notes_app_version">%1$s %2$s</string>
+    <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
+    <string-array name="release_notes_lines">
+        <item>1.2.0|2026-12-24|new|Work on the screen together: it uses the phone while you talk, touch it and the phone is yours</item>
+        <item>1.2.0|2026-12-24|new|While you talk it thinks more briefly, takes what you add into the running work, and says what it does during long work</item>
+        <item>1.2.0|2026-12-24|new|When a word is unclear it looks at every guess of the speech recogniser, and asks instead of guessing amounts and names</item>
+        <item>1.2.0|2026-12-24|new|You can buy a coffee from the About page; no feature depends on it</item>
+        <item>1.2.0|2026-12-24|new|The About page checks GitHub for a new version and installs it</item>
+        <item>1.2.0|2026-12-24|new|Feedback opens in your mail app with Clavent’s address filled in</item>
+        <item>1.1.0|2026-12-24|new|The budget counts from payday to payday and asks you before it writes a bank expense</item>
+        <item>1.1.0|2026-12-24|new|Goals: it proposes the steps and works on them in the background</item>
+        <item>1.1.0|2026-12-24|new|Health: it reads your measurements together and reminds you of water and medicine</item>
+        <item>1.1.0|2026-12-24|new|Opportunity corner: it looks into an idea and drafts it, posting stays with you</item>
+        <item>1.1.0|2026-12-24|new|It writes down what it could not do, proposes tools of its own and sits an exam of ten small jobs</item>
+        <item>1.1.0|2026-12-24|new|It reads your mail and never sends, deletes or marks anything</item>
+        <item>1.1.0|2026-12-24|new|Pictures and videos have their own model choice</item>
+        <item>1.1.0|2026-12-24|new|Settings are down to eight rows, and each page starts with one sentence</item>
+        <item>1.1.0|2026-12-24|fixed|The app no longer closes while it makes a large backup</item>
+        <item>1.1.0|2026-12-24|security|If a banking app is in front when you approve, the screen is checked again</item>
+        <item>1.1.0|2026-12-24|new|Background agents</item>
+        <item>1.1.0|2026-12-24|new|Full-screen map</item>
+        <item>1.1.0|2026-12-24|fixed|Phone tools that could not be reached work again</item>
+        <item>1.1.0|2026-12-24|fixed|Floating bubble crash</item>
+        <item>1.1.0|2026-12-24|security|Loop guard</item>
+    </string-array>
+    <string name="diag_active">Active</string>
+    <string name="diag_layers">How I reach the phone</string>
+    <string name="diag_layer_connected">Connected</string>
+    <string name="diag_layer_selfadb_waiting">Waiting as a backup, not paired yet</string>
+    <string name="diag_crashes_title">Recent stops</string>
+    <string name="diag_log_title">Log</string>
+    <string name="diag_export">Share</string>
+    <string name="diag_export_note">Secrets and notification content excluded</string>
+    <string name="diag_report_header">Report</string>
+    <string name="what_did_i_do_title">What did I do?</string>
+    <string name="what_did_i_do_subtitle">Today\'s agent actions</string>
+    <string name="what_did_i_do_today">Today</string>
+    <string name="what_did_i_do_outward">Outward actions</string>
+    <string name="what_did_i_do_money">Money</string>
+    <string name="what_did_i_do_screen">Screen</string>
+    <string name="what_did_i_do_allowed">Allowed</string>
+    <string name="what_did_i_do_refused">Refused</string>
+    <string name="what_did_i_do_info">Record</string>
+    <string name="what_did_i_do_empty">No actions to show today.</string>
+    <string name="what_did_i_do_via_user">You approved</string>
+    <string name="what_did_i_do_via_user_denied">You refused</string>
+    <string name="what_did_i_do_via_task">Task allow-list</string>
+    <string name="what_did_i_do_via_silent">Silent permission</string>
+    <string name="what_did_i_do_via_hardline">Fixed limit</string>
+    <string name="what_did_i_do_via_owner">Owner not confirmed</string>
+    <string name="what_did_i_do_via_timeout">No answer</string>
+    <string name="what_did_i_do_via_cancelled">Cancelled</string>
+    <string name="what_did_i_do_via_error">Error</string>
+    <string name="what_did_i_do_via_grant">Scoped grant</string>
+    <string name="what_did_i_do_via_auto">Auto-approved</string>
+    <string name="what_did_i_do_undo_title">Undoable this session</string>
+    <string name="what_did_i_do_undo_subtitle">Reversible writes from the last 30 minutes, kept in memory. Pick several and undo them together.</string>
+    <string name="what_did_i_do_undo_button">Undo selected</string>
+    <plurals name="what_did_i_do_undo_count">
+        <item quantity="one">%1$d action selected</item>
+        <item quantity="other">%1$d actions selected</item>
+    </plurals>
+    <plurals name="what_did_i_do_undo_confirm_title">
+        <item quantity="one">Undo 1 action?</item>
+        <item quantity="other">Undo %1$d actions?</item>
+    </plurals>
+    <string name="what_did_i_do_undo_confirm_body">Each undo goes through the same approval as the original action. Anything that cannot be undone stays as it is.</string>
+    <string name="what_did_i_do_undone">Undone</string>
+    <string name="what_did_i_do_undo_failed">Could not undo</string>
+    <plurals name="what_did_i_do_undo_summary">
+        <item quantity="one">%1$d undone, %2$d could not be undone</item>
+        <item quantity="other">%1$d undone, %2$d could not be undone</item>
+    </plurals>
+    <string name="what_did_i_do_block_message">A sent message can\'t be taken back.</string>
+    <string name="what_did_i_do_block_money">Money actions can\'t be undone.</string>
+    <string name="what_did_i_do_block_none">Nothing was changed, so there is nothing to undo.</string>
+    <string name="archive_search_title">Personal archive search</string>
+    <string name="archive_search_subtitle">Chats, screens, documents and notes</string>
+    <string name="archive_search_hint">Search</string>
+    <string name="archive_filter_chats">Chats</string>
+    <string name="archive_filter_screens">Screens</string>
+    <string name="archive_filter_documents">Documents</string>
+    <string name="archive_filter_notes">Notes</string>
+    <plurals name="archive_results">
+        <item quantity="one">1 result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <string name="archive_empty_hint">Type a word; I look through your chats, screens, documents and notes.</string>
+    <string name="archive_no_results">I found nothing that matches.</string>
+    <string name="archive_footer_local">I search on this phone.</string>
+    <string name="archive_source_chat">Chat</string>
+    <string name="archive_source_note">Note</string>
+    <string name="archive_source_document">Document</string>
+    <string name="archive_filter_photos">Photos</string>
+    <string name="archive_filter_receipts">Receipts</string>
+    <string name="archive_source_photo">Photo</string>
+    <string name="archive_source_receipt">Receipt</string>
+    <string name="archive_files_title">Search photos and documents too</string>
+    <string name="archive_files_desc">I read the albums and the PDF folder you choose on this phone and search the text in them. I look at nothing until you choose a source; later I refresh while charging or idle.</string>
+    <string name="archive_files_camera">Camera album</string>
+    <string name="archive_files_screenshots">Screenshots album</string>
+    <string name="archive_files_pdf_folder">PDF folder</string>
+    <string name="archive_files_pdf_pick">Choose folder</string>
+    <string name="archive_files_pdf_clear">Let go of the PDF folder</string>
+    <plurals name="archive_files_count">
+        <item quantity="one">I have read %1$d file</item>
+        <item quantity="other">I have read %1$d files</item>
+    </plurals>
+    <string name="archive_files_delete">Delete what I have read</string>
+    <string name="archive_files_delete_confirm">Delete the search index on this phone? Your photos and documents stay as they are.</string>
+    <string name="learning_memory_title">Learning memory</string>
+    <string name="learning_forget">Forget</string>
+    <string name="learning_forget_desc">This memory is deleted from this phone and Clavent stops using it. It is not learned again from chats for six months, unless you save it yourself.</string>
+    <string name="learning_route_forget_desc">This saved route will be deleted from this phone. This cannot be undone.</string>
+    <!-- Settings home, simplified (Stitch 36): plain group names, the triggers row, status pill segments and row values. -->
+    <string name="settings_page_triggers">Triggers</string>
+    <!-- B1: self-scheduling measurement counters (Diagnostics) -->
+    <string name="wake_counters_title">How often I wake</string>
+    <string name="wake_wakes_today">Wakes today</string>
+    <string name="wake_alarms_today">Alarms received today</string>
+    <string name="wake_runs_today">Work, today and last 7 days</string>
+    <string name="wake_runs_value">%1$d and %2$d</string>
+    <string name="wake_failures_7d">Failed, last 7 days</string>
+    <string name="wake_failures_value">%1$d (%2$d%%)</string>
+    <string name="wake_skips_today">Skipped today</string>
+    <string name="wake_battery_7d">Battery range, last 7 days</string>
+    <string name="wake_battery_value">%1$d–%2$d%%</string>
+    <string name="wake_battery_none">No data yet</string>
+    <string name="wake_queue_full">Times the queue was full</string>
+    <!-- A9: screen assistant counters (Diagnostics): counts only, never screen content -->
+    <string name="screen_counters_title">How much I look at the screen</string>
+    <string name="screen_counters_looks">Looks today</string>
+    <string name="screen_counters_actions">Touches today</string>
+    <string name="screen_counters_redactions">Fields I hid today</string>
+    <string name="screen_counters_refused_secure">Did not look, the screen was protected</string>
+    <string name="screen_counters_refused_off">Did not look, I had no access to that app</string>
+    <string name="screen_counters_refused_locked">Did not look, the phone was locked</string>
+    <string name="screen_counters_refused_finance">Did not touch, it was a finance app</string>
+    <string name="screen_counters_refused_budget">Stopped, my step limit was used up</string>
+    <string name="screen_counters_refused_busy">Waited, other work was using the screen</string>
+    <!-- About > Licences / Privacy / Feedback -->
+    <string name="licences_title">Open-source licences</string>
+    <string name="licences_intro">Tap a licence to see the parts under it.</string>
+    <string name="licences_license">Licence</string>
+    <string name="licences_open_url">Open project page</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_on_device_title">What stays on the phone</string>
+    <string name="privacy_on_device_body">Your memories, screen notes, the audit log and the usage counters sit in the app\'s own storage. Your keys are encrypted with the Android Keystore. A backup leaves the phone only if you save it as a file.</string>
+    <string name="privacy_leaves_title">What leaves the phone</string>
+    <string name="privacy_leaves_body">Your messages and the memories that fit them go to the model you picked. The screens, notifications, messages and files I read for a job go there too, as part of the conversation. When you ask the bubble about a screen and the preview is on, its text does not leave until you tap Send.</string>
+    <string name="privacy_never_title">What I never log</string>
+    <string name="privacy_never_body">I never write API keys, passwords, one-time codes or notification content to the app log. The audit log can hold the command text of what I did; it does not leave the phone and is not part of a backup.</string>
+    <string name="privacy_row_screen_preview">Screen preview before sending</string>
+    <string name="privacy_row_screen_memory">Screen memory</string>
+    <string name="privacy_row_stt">Speech to text</string>
+    <string name="privacy_row_tts">Read-aloud voice</string>
+    <string name="privacy_row_embedding">Memory search</string>
+    <string name="feedback_title">Feedback</string>
+    <string name="feedback_body">You see the whole text before it is sent. If you pick a mail app, Clavent\'s address is already filled in.</string>
+    <string name="feedback_subject">Clavent %1$s feedback</string>
+    <string name="feedback_prepare">Prepare the text</string>
+    <string name="feedback_preview_title">Preview</string>
+    <string name="feedback_send">Send…</string>
+    <string name="feedback_label_app">App</string>
+    <string name="feedback_label_build">Build</string>
+    <string name="feedback_label_android">Android</string>
+    <string name="feedback_label_device">Device</string>
+    <string name="feedback_label_engine">Engine</string>
+    <string name="feedback_label_log">Log</string>
+    <!-- Settings (maketler-8): the sentence and the six doors -->
+    <string name="home_say_ask">Before I change anything %1$s.</string>
+    <string name="home_word_ask">I ask you</string>
+    <string name="home_say_weighty">I do most things %1$s; I ask before I send, delete or tap on the screen.</string>
+    <string name="home_say_full">Apart from payments I work %1$s.</string>
+    <string name="home_word_unasked">without asking</string>
+    <string name="home_mode_ask">Ask before every change</string>
+    <string name="home_mode_weighty">Ask before sending, deleting and tapping</string>
+    <string name="home_mode_full">Ask only for payments</string>
+    <string name="home_say_minutes">For %1$s more I do not ask about messages and the screen.</string>
+    <plurals name="home_word_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="home_say_quiet">Between %1$s I stay silent.</string>
+    <string name="home_word_quiet">%1$s and %2$s</string>
+    <string name="home_say_loud">At night %1$s too.</string>
+    <string name="home_word_loud">I make sounds</string>
+    <string name="home_quiet_on">Stay silent between %1$s and %2$s</string>
+    <string name="home_quiet_off">Make sounds at night too</string>
+    <string name="home_change">Change</string>
+    <string name="home_paused">I am paused. Tasks, triggers and cards are waiting; chat is open.</string>
+    <string name="home_pause">Pause everything</string>
+    <string name="home_pause_desc">Tasks, triggers and cards wait. Chat stays open.</string>
+    <!-- Connections (maketler-8) -->
+    <string name="links_cannot">What I cannot do now: %1$s.</string>
+    <string name="links_think">Thinking</string>
+    <string name="links_touch">Reading and tapping</string>
+    <string name="links_change">Changing settings</string>
+    <string name="links_hear">Hearing notifications</string>
+    <string name="links_live">Living in the background</string>
+    <string name="links_cannot_think">answering and doing jobs</string>
+    <string name="links_cannot_touch">reading the screen, tapping in apps for you</string>
+    <string name="links_cannot_change">switching Wi-Fi, stopping an app, silencing the phone</string>
+    <string name="links_cannot_hear">seeing new messages, preparing replies</string>
+    <string name="links_cannot_live">doing tasks on time while the screen is off</string>
+    <string name="links_cut_think">The engine is off, I cannot think.</string>
+    <string name="links_cut_touch">Accessibility is off, I cannot read or tap the screen.</string>
+    <string name="links_cut_touch_held">Another tool holds accessibility. It returns by itself when released.</string>
+    <string name="links_cut_change">Shizuku is off, I cannot change phone settings.</string>
+    <string name="links_cut_change_missing">Shizuku is not installed, I cannot change phone settings.</string>
+    <string name="links_cut_change_permission">Shizuku runs, but you have not allowed me yet.</string>
+    <string name="links_cut_change_old">I cannot work with this Shizuku version.</string>
+    <string name="links_cut_hear">I have no notification access, I cannot hear what arrives.</string>
+    <string name="links_cut_live">The battery setting puts me to sleep, I may miss background work.</string>
+    <string name="links_fix_think">Repair the engine</string>
+    <string name="links_fix_touch">Turn on accessibility</string>
+    <string name="links_fix_change">Open Shizuku</string>
+    <string name="links_fix_change_get">Get Shizuku</string>
+    <string name="links_fix_change_allow">Allow</string>
+    <string name="links_fix_change_look">Look at phone control</string>
+    <string name="links_fix_hear">Turn on notification access</string>
+    <string name="links_fix_live">Lift the battery limit</string>
+    <string name="links_state_think_off">Engine off</string>
+    <string name="links_state_touch_off">Accessibility off</string>
+    <string name="links_state_touch_held">Held by another tool</string>
+    <string name="links_state_change_off">Shizuku off</string>
+    <string name="links_state_change_missing">Shizuku not installed</string>
+    <string name="links_state_change_permission">Shizuku waits for permission</string>
+    <string name="links_state_change_old">Shizuku version too old</string>
+    <string name="links_state_hear_off">Notification access off</string>
+    <string name="links_state_live_on">No battery limit</string>
+    <string name="links_state_live_off">Battery limit on</string>
+    <string name="links_engine_fell_at">At %1$s, the reason is in the records</string>
+    <string name="links_engine_desc">It has not fallen over lately</string>
+</resources>

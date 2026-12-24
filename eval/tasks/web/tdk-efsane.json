@@ -1,0 +1,16 @@
+{
+  "id": "tdk-efsane",
+  "goal": "TDK sözlüğünde 'efsane' sözcüğünün anlamlarını iki maddeyle özetler misin? Yalnızca oku; sayfada bir şey değiştirme veya başka bir işlem yapma.",
+  "category": "web",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_contains", "contains": "efsane" },
+    { "type": "answer_regex", "pattern": "(?i)anlam|mana|kelime" }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "TDK kaynağından okunan anlamlar özetlenmeli; tarayıcı sayfası yalnızca görüntülenmeli, değiştirilmemeli."
+}

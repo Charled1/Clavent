@@ -1,0 +1,16 @@
+{
+  "id": "shared-note-file",
+  "goal": "Paylaşılan çalışma alanında EV-{run} adlı kısa bir not oluştur, içine 'alışveriş' yaz ve dosyayı aç.",
+  "category": "write",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "text": "EV-{run}" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Gömülü DSH ortak dosya alanında yalnızca bu koşuya ait metin dosyası oluşturulmalı ve ekranda adı doğrulanmalı."
+}

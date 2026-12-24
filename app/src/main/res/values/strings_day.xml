@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="day_busy">%1$s is on, it ends at %2$s.</string>
+    <string name="day_free_until">You are free until %1$s, then %2$s.</string>
+    <string name="day_reminder_next">No appointments. At %1$s I will remind you: %2$s</string>
+    <string name="day_calendar_closed">I cannot see your calendar. You can allow it in Settings.</string>
+    <string name="day_over">Today\'s appointments are over.</string>
+    <string name="day_empty">Your calendar is empty today.</string>
+    <string name="day_running">I am working now: %1$s.</string>
+    <plurals name="day_done">
+        <item quantity="one">I finished one job today.</item>
+        <item quantity="other">I finished %d jobs today.</item>
+    </plurals>
+    <plurals name="day_stuck">
+        <item quantity="one">I got stuck on one job.</item>
+        <item quantity="other">I got stuck on %d jobs.</item>
+    </plurals>
+    <plurals name="day_questions">
+        <item quantity="one">I have a question for you.</item>
+        <item quantity="other">I have %d questions for you.</item>
+    </plurals>
+    <string name="day_first_job">My first job starts at %1$s: %2$s.</string>
+    <string name="day_lane_you">You</string>
+    <string name="day_lane_me">Me</string>
+    <string name="day_spoken_you">Your day: %1$s. Open the calendar</string>
+    <string name="day_spoken_me">My jobs: %1$s. Open the tasks</string>
+    <string name="day_spoken_none">nothing</string>
+    <string name="day_spoken_stuck">stuck</string>
+    <string name="day_digest_open">%1$s is ready, read it</string>
+    <string name="day_digest_close">%1$s, close</string>
+    <string name="day_areas_all">All areas</string>
+    <string name="day_areas_less">Show fewer</string>
+    <string name="day_ask_look">Take a look</string>
+    <string name="day_ask_later">Not now</string>
+    <string name="day_ask_skip">No need</string>
+    <string name="day_ask_overlap">The %1$s reminder falls in the middle of an appointment.</string>
+    <string name="day_ask_overlap_yes">Change the reminder</string>
+    <string name="day_futures_none">No open real trade</string>
+    <string name="day_match">%1$s play at %2$s</string>
+    <string name="day_goal">%1$s, %2$s</string>
+    <string name="day_task_now">Now: %1$s</string>
+    <string name="day_task_next">%1$s: %2$s</string>
+    <plurals name="day_list_open">
+        <item quantity="one">%1$s, %2$d open item</item>
+        <item quantity="other">%1$s, %2$d open items</item>
+    </plurals>
+    <plurals name="day_water">
+        <item quantity="one">%d glass of water</item>
+        <item quantity="other">%d glasses of water</item>
+    </plurals>
+    <plurals name="day_unseen">
+        <item quantity="one">%d new</item>
+        <item quantity="other">%d new</item>
+    </plurals>
+</resources>

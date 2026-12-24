@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Site API (ADR-0102): the two cards of the background repair. -->
+<resources>
+    <string name="site_api_healed_title">%1$s works again</string>
+    <string name="site_api_healed_body">The site had changed. I found where the data moved to and checked it.</string>
+    <string name="site_api_broken_title">%1$s has no source</string>
+    <string name="site_api_broken_body">The site no longer gives this data and I could not find where it went. I can look for another site.</string>
+    <string name="site_api_broken_prompt">The site source \"%1$s\" (recipe %2$s) stopped working. Find another public page with the same data and save it under the same id.</string>
+</resources>

@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 2.0 ayar sayfaları (Stitch 11/12/13 + 25/29/30/31/39): Güvenlik ve onaylar, Telefon kontrolü, Bildirimler, MCP ve beceriler, Görünüm, Tanılama, Hakkında, Sürüm notları. -->
+    <string name="security_approval_mode">Onay modu</string>
+    <string name="security_mode_full_desc">Tam onay açık: Sormadan işlem yapıyorum. Yalnızca ödeme kartlarını soruyorum.</string>
+    <string name="security_quiet_window">10 dakika sorma</string>
+    <string name="security_quiet_desc">Bu sürede mesaj ve ekran onayı istemem. Para, kilit ve sistem işlerini yine sorarım.</string>
+    <string name="security_quiet_left">%1$d dk kaldı</string>
+    <string name="security_audit_title">Yaptıklarımın kaydı</string>
+    <string name="security_audit_empty">Son 24 saatte kayıt yok.</string>
+    <string name="security_hardline_header">Hiç yapmadıklarım</string>
+    <string name="security_hardline_title">Hangi modda çalışırsam çalışayım bunlar değişmez.</string>
+    <string name="security_hardline_b1">Bankacılık ve ödeme uygulamaları</string>
+    <string name="security_hardline_b2">Kilit ekranı ve parola ayarları</string>
+    <string name="security_hardline_b3">Uygulama silme ve fabrika ayarları</string>
+    <string name="phone_connections">Bağlantılar</string>
+    <string name="phone_self_title">Kendi bağlantısı (yedek)</string>
+    <string name="phone_usage_access">Kullanım erişimi</string>
+    <string name="phone_shizuku_connected">Bağlı, komutlar hazır</string>
+    <string name="phone_pair">Eşleştir</string>
+    <string name="phone_layer_header">Hangi yolu önce denerim</string>
+    <string name="phone_layer_order">Önce sistemin kendi yolu, olmazsa uygulamanın bağlantısı, olmazsa Shizuku. Ekrana dokunmak son çare.</string>
+    <string name="notify_channels">Bildirim türleri</string>
+    <string name="notify_cannot_off">Onay isteklerini kaçırmamak için açık tut.</string>
+    <string name="notify_quiet_approvals">Onay istekleri ve hatırlatmalar sessiz saatte de ses çıkarır.</string>
+    <string name="notify_read_title">Gelen bildirimleri okuma izni</string>
+    <string name="notify_read_desc">Bildirimde yazana dış içerik diye bakarım; tek başına bana iş yaptıramaz.</string>
+    <string name="mcp_subtitle">Clavent\'in dış araçları ve öğrendiği beceriler</string>
+    <string name="mcp_phone_header">Telefonun kendi sunucusu</string>
+    <string name="mcp_remote_header">Uzak sunucular</string>
+    <string name="mcp_remote_untrusted">Bu sunuculardan gelen metin güvenilmeyen içerik sayılır ve onay kurallarından geçer.</string>
+    <string name="about_build">%1$s · yapı %2$d</string>
+    <string name="release_notes_title">Sürüm notları</string>
+    <string name="release_notes_installed">Yüklü</string>
+    <string name="release_notes_latest">Son sürüm</string>
+    <string name="release_notes_new">Yeni</string>
+    <string name="release_notes_fixed">Düzeltildi</string>
+    <string name="release_notes_security">Güvenlik</string>
+    <string name="release_notes_app_version">%1$s %2$s</string>
+    <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
+    <string-array name="release_notes_lines">
+        <item>1.2.0|2026-12-24|new|Ekranda birlikte çalış: konuşurken telefonu kullanır, dokununca telefon sana geçer</item>
+        <item>1.2.0|2026-12-24|new|Konuşurken daha kısa düşünür, araya söylediğini süren işe katar, uzun işte ne yaptığını söyler</item>
+        <item>1.2.0|2026-12-24|new|Anlaşılmayan sözde konuşma tanımanın bütün tahminlerine bakar, tutar ve kişi adında tahmin yürütmez, sorar</item>
+        <item>1.2.0|2026-12-24|new|Hakkında sayfasından kahve ısmarlanabilir; hiçbir özellik buna bağlı değil</item>
+        <item>1.2.0|2026-12-24|new|Yeni sürümü Hakkında sayfası GitHub’dan denetler ve kurar</item>
+        <item>1.2.0|2026-12-24|new|Geri bildirim, posta uygulamasında Clavent’in adresiyle açılır</item>
+        <item>1.1.0|2026-12-24|new|Bütçe maaştan maaşa sayar, bankadan gelen harcamayı önce sana sorar</item>
+        <item>1.1.0|2026-12-24|new|Hedefler: adımları önerir, arka planda üzerinde çalışır</item>
+        <item>1.1.0|2026-12-24|new|Sağlık: ölçümlerini birlikte okur, su ve ilaç hatırlatır</item>
+        <item>1.1.0|2026-12-24|new|Fırsat köşesi: fikri araştırır, tasarıyı hazırlar, paylaşmak sende kalır</item>
+        <item>1.1.0|2026-12-24|new|Yapamadıklarını yazar, kendine alet önerir, on küçük işten sınava girer</item>
+        <item>1.1.0|2026-12-24|new|Postanı okur; göndermez, silmez, okundu yapmaz</item>
+        <item>1.1.0|2026-12-24|new|Resim ve video için ayrı model seçilir</item>
+        <item>1.1.0|2026-12-24|new|Ayarlar sekiz satıra indi, her sayfa bir cümleyle başlar</item>
+        <item>1.1.0|2026-12-24|fixed|Büyük yedek alırken uygulama kapanmıyor</item>
+        <item>1.1.0|2026-12-24|security|Onay verdiğinde önünde banka uygulaması varsa ekrana yeniden bakılır</item>
+        <item>1.1.0|2026-12-24|new|Arka plan ajanları</item>
+        <item>1.1.0|2026-12-24|new|Tam ekran harita</item>
+        <item>1.1.0|2026-12-24|fixed|Telefon araçlarına erişilememe sorunu giderildi</item>
+        <item>1.1.0|2026-12-24|fixed|Yüzen balon çökmesi</item>
+        <item>1.1.0|2026-12-24|security|Döngü koruması</item>
+    </string-array>
+    <string name="diag_active">Aktif</string>
+    <string name="diag_layers">Telefona nasıl ulaşıyorum</string>
+    <string name="diag_layer_connected">Bağlı</string>
+    <string name="diag_layer_selfadb_waiting">Yedek olarak bekliyor, henüz eşleşmedi</string>
+    <string name="diag_crashes_title">Son duruşlar</string>
+    <string name="diag_log_title">Günlük</string>
+    <string name="diag_export">Paylaş</string>
+    <string name="diag_export_note">Sırlar ve bildirim içeriği hariç</string>
+    <string name="diag_report_header">Rapor</string>
+    <string name="what_did_i_do_title">Ne yaptım?</string>
+    <string name="what_did_i_do_subtitle">Bugünün ajan eylemleri</string>
+    <string name="what_did_i_do_today">Bugün</string>
+    <string name="what_did_i_do_outward">Dış eylemler</string>
+    <string name="what_did_i_do_money">Para</string>
+    <string name="what_did_i_do_screen">Ekran</string>
+    <string name="what_did_i_do_allowed">İzin verildi</string>
+    <string name="what_did_i_do_refused">Reddedildi</string>
+    <string name="what_did_i_do_info">Kayıt</string>
+    <string name="what_did_i_do_empty">Bugün gösterilecek eylem yok.</string>
+    <string name="what_did_i_do_via_user">Sen onayladın</string>
+    <string name="what_did_i_do_via_user_denied">Sen reddettin</string>
+    <string name="what_did_i_do_via_task">Görev izin listesi</string>
+    <string name="what_did_i_do_via_silent">Sessiz izin</string>
+    <string name="what_did_i_do_via_hardline">Değişmez sınır</string>
+    <string name="what_did_i_do_via_owner">Sahip doğrulanmadı</string>
+    <string name="what_did_i_do_via_timeout">Yanıt yok</string>
+    <string name="what_did_i_do_via_cancelled">İptal edildi</string>
+    <string name="what_did_i_do_via_error">Hata</string>
+    <string name="what_did_i_do_via_grant">Kapsamlı izin</string>
+    <string name="what_did_i_do_via_auto">Otomatik onay</string>
+    <string name="what_did_i_do_undo_title">Bu oturumda geri alınabilecekler</string>
+    <string name="what_did_i_do_undo_subtitle">Son 30 dakikadaki geri alınabilir yazmalar bellekte tutulur. Birkaçını seçip birlikte geri al.</string>
+    <string name="what_did_i_do_undo_button">Seçilenleri geri al</string>
+    <plurals name="what_did_i_do_undo_count">
+        <item quantity="one">%1$d eylem seçildi</item>
+        <item quantity="other">%1$d eylem seçildi</item>
+    </plurals>
+    <plurals name="what_did_i_do_undo_confirm_title">
+        <item quantity="one">1 eylem geri alınsın mı?</item>
+        <item quantity="other">%1$d eylem geri alınsın mı?</item>
+    </plurals>
+    <string name="what_did_i_do_undo_confirm_body">Her geri alma, asıl eylemdeki onaydan geçer. Geri alınamayanlar olduğu gibi kalır.</string>
+    <string name="what_did_i_do_undone">Geri alındı</string>
+    <string name="what_did_i_do_undo_failed">Geri alınamadı</string>
+    <plurals name="what_did_i_do_undo_summary">
+        <item quantity="one">%1$d geri alındı, %2$d geri alınamadı</item>
+        <item quantity="other">%1$d geri alındı, %2$d geri alınamadı</item>
+    </plurals>
+    <string name="what_did_i_do_block_message">Gönderilmiş mesaj geri alınamaz.</string>
+    <string name="what_did_i_do_block_money">Para eylemleri geri alınamaz.</string>
+    <string name="what_did_i_do_block_none">Hiçbir şey değişmedi, geri alınacak bir şey yok.</string>
+    <string name="archive_search_title">Kişisel arşiv araması</string>
+    <string name="archive_search_subtitle">Sohbetler, ekranlar, belgeler ve notlar</string>
+    <string name="archive_search_hint">Ara</string>
+    <string name="archive_filter_chats">Sohbetler</string>
+    <string name="archive_filter_screens">Ekranlar</string>
+    <string name="archive_filter_documents">Belgeler</string>
+    <string name="archive_filter_notes">Notlar</string>
+    <plurals name="archive_results">
+        <item quantity="one">1 sonuç</item>
+        <item quantity="other">%1$d sonuç</item>
+    </plurals>
+    <string name="archive_empty_hint">Bir söz yaz; sohbetlerinde, ekranlarında, belgelerinde ve notlarında ararım.</string>
+    <string name="archive_no_results">Eşleşen bir şey bulamadım.</string>
+    <string name="archive_footer_local">Aramayı bu telefonda yaparım.</string>
+    <string name="archive_source_chat">Sohbet</string>
+    <string name="archive_source_note">Not</string>
+    <string name="archive_source_document">Belge</string>
+    <string name="archive_filter_photos">Fotoğraflar</string>
+    <string name="archive_filter_receipts">Fişler</string>
+    <string name="archive_source_photo">Fotoğraf</string>
+    <string name="archive_source_receipt">Fiş</string>
+    <string name="archive_files_title">Fotoğraf ve belgelerde de ara</string>
+    <string name="archive_files_desc">Seçtiğin albümleri ve PDF klasörünü bu telefonda okur, içindeki yazıda ararım. Kaynak seçene kadar hiçbir şeye bakmam; sonra şarjda ya da telefon boştayken güncellerim.</string>
+    <string name="archive_files_camera">Kamera albümü</string>
+    <string name="archive_files_screenshots">Ekran görüntüleri albümü</string>
+    <string name="archive_files_pdf_folder">PDF klasörü</string>
+    <string name="archive_files_pdf_pick">Klasör seç</string>
+    <string name="archive_files_pdf_clear">PDF klasörünü bırak</string>
+    <plurals name="archive_files_count">
+        <item quantity="one">%1$d dosya okudum</item>
+        <item quantity="other">%1$d dosya okudum</item>
+    </plurals>
+    <string name="archive_files_delete">Okuduklarımın kaydını sil</string>
+    <string name="archive_files_delete_confirm">Bu telefondaki arama kaydı silinsin mi? Fotoğrafların ve belgelerin olduğu gibi kalır.</string>
+    <string name="learning_memory_title">Öğrenen hafıza</string>
+    <string name="learning_forget">Unut</string>
+    <string name="learning_forget_desc">Bu bilgi bu telefondan silinir ve Clavent artık kullanmaz. Kendin yeniden kaydetmedikçe altı ay boyunca sohbetlerden tekrar öğrenilmez.</string>
+    <string name="learning_route_forget_desc">Bu kayıtlı yol bu telefondan silinir. Bu işlem geri alınamaz.</string>
+    <!-- Ayarlar ana ekranı, sadeleştirilmiş (Stitch 36): grup adları, tetikleyiciler satırı, durum hapı parçaları ve satır değerleri. -->
+    <string name="settings_page_triggers">Tetikleyiciler</string>
+    <!-- B1: kendini zamanlayan ajan ölçüm sayaçları (Tanı) -->
+    <string name="wake_counters_title">Ne sıklıkta uyanıyorum</string>
+    <string name="wake_wakes_today">Bugün uyanma</string>
+    <string name="wake_alarms_today">Bugün gelen alarm</string>
+    <string name="wake_runs_today">İş, bugün ve son 7 günde</string>
+    <string name="wake_runs_value">%1$d ve %2$d</string>
+    <string name="wake_failures_7d">Başarısız, son 7 günde</string>
+    <string name="wake_failures_value">%1$d (%%%2$d)</string>
+    <string name="wake_skips_today">Bugün atlanan</string>
+    <string name="wake_battery_7d">Pil aralığı, son 7 günde</string>
+    <string name="wake_battery_value">%%%1$d–%2$d</string>
+    <string name="wake_battery_none">Henüz veri yok</string>
+    <string name="wake_queue_full">Sıra kaç kez doldu</string>
+    <!-- A9: ekran asistanı sayaçları (Tanı): yalnız sayaçlar, asla ekran içeriği değil -->
+    <string name="screen_counters_title">Ekrana ne kadar bakıyorum</string>
+    <string name="screen_counters_looks">Bugün bakış</string>
+    <string name="screen_counters_actions">Bugün dokunuş</string>
+    <string name="screen_counters_redactions">Bugün gizlediğim alan</string>
+    <string name="screen_counters_refused_secure">Bakmadım, ekran korumalıydı</string>
+    <string name="screen_counters_refused_off">Bakmadım, o uygulamaya iznim yoktu</string>
+    <string name="screen_counters_refused_locked">Bakmadım, telefon kilitliydi</string>
+    <string name="screen_counters_refused_finance">Dokunmadım, finans uygulamasıydı</string>
+    <string name="screen_counters_refused_budget">Durdum, adım sınırım dolmuştu</string>
+    <string name="screen_counters_refused_busy">Bekledim, ekranı başka bir iş kullanıyordu</string>
+    <!-- Hakkında > Lisanslar / Gizlilik / Geri bildirim -->
+    <string name="licences_title">Açık kaynak lisansları</string>
+    <string name="licences_intro">Bir lisansa dokun, altındaki parçaları gör.</string>
+    <string name="licences_license">Lisans</string>
+    <string name="licences_open_url">Proje sayfasını aç</string>
+    <string name="privacy_title">Gizlilik</string>
+    <string name="privacy_on_device_title">Telefonda kalanlar</string>
+    <string name="privacy_on_device_body">Hafıza kayıtların, ekran notların, denetim kaydı ve kullanım sayaçları uygulamanın kendi deposunda durur. Anahtarların Android Keystore ile şifrelenir. Yedek telefondan ancak sen bir dosya olarak kaydedersen çıkar.</string>
+    <string name="privacy_leaves_title">Telefondan çıkanlar</string>
+    <string name="privacy_leaves_body">Mesajların ve onlara uyan hafıza kayıtları seçtiğin modele gider. Bir iş için okuduğum ekran, bildirim, mesaj ve dosyalar da konuşmanın parçası olarak oraya gider. Balona bir ekranı sorduğunda, önizleme açıksa metin sen Gönder\'e dokunmadan çıkmaz.</string>
+    <string name="privacy_never_title">Günlüğe yazmadıklarım</string>
+    <string name="privacy_never_body">API anahtarlarını, parolaları, tek kullanımlık kodları ve bildirim içeriğini uygulama günlüğüne yazmam. Denetim kaydında yaptığım işin komut metni bulunabilir; o kayıt telefondan çıkmaz, yedeğe de girmez.</string>
+    <string name="privacy_row_screen_preview">Göndermeden önce ekran önizlemesi</string>
+    <string name="privacy_row_screen_memory">Ekran hafızası</string>
+    <string name="privacy_row_stt">Konuşmayı yazıya çevirme</string>
+    <string name="privacy_row_tts">Sesli okuma</string>
+    <string name="privacy_row_embedding">Hafızada arama</string>
+    <string name="feedback_title">Geri bildirim</string>
+    <string name="feedback_body">Göndermeden önce metnin tamamını görürsün. Posta uygulaması seçersen Clavent\'in adresi hazır gelir.</string>
+    <string name="feedback_subject">Clavent %1$s geri bildirimi</string>
+    <string name="feedback_prepare">Metni hazırla</string>
+    <string name="feedback_preview_title">Önizleme</string>
+    <string name="feedback_send">Gönder…</string>
+    <string name="feedback_label_app">Uygulama</string>
+    <string name="feedback_label_build">Yapı</string>
+    <string name="feedback_label_android">Android</string>
+    <string name="feedback_label_device">Cihaz</string>
+    <string name="feedback_label_engine">Motor</string>
+    <string name="feedback_label_log">Günlük</string>
+    <!-- Ayarlar (maketler-8): cümle ve altı kapı -->
+    <string name="home_say_ask">Bir şeyi değiştirmeden önce %1$s.</string>
+    <string name="home_word_ask">sana soruyorum</string>
+    <string name="home_say_weighty">Çoğu işi %1$s yapıyorum; göndermeden, silmeden ve ekrana dokunmadan önce soruyorum.</string>
+    <string name="home_say_full">Ödemeler dışında %1$s iş yapıyorum.</string>
+    <string name="home_word_unasked">sormadan</string>
+    <string name="home_mode_ask">Her değişiklikten önce sor</string>
+    <string name="home_mode_weighty">Gönderme, silme ve ekrana dokunmada sor</string>
+    <string name="home_mode_full">Yalnız ödemelerde sor</string>
+    <string name="home_say_minutes">%1$s daha mesaj ve ekran onayı istemiyorum.</string>
+    <plurals name="home_word_minutes">
+        <item quantity="one">%1$d dakika</item>
+        <item quantity="other">%1$d dakika</item>
+    </plurals>
+    <string name="home_say_quiet">%1$s arası susuyorum.</string>
+    <string name="home_word_quiet">%1$s ile %2$s</string>
+    <string name="home_say_loud">Gece de %1$s.</string>
+    <string name="home_word_loud">ses çıkarıyorum</string>
+    <string name="home_quiet_on">%1$s ile %2$s arası sus</string>
+    <string name="home_quiet_off">Gece de ses çıkar</string>
+    <string name="home_change">Değiştir</string>
+    <string name="home_paused">Şu an duruyorum. Görevler, tetikler ve kartlar bekliyor, sohbet açık.</string>
+    <string name="home_pause">Her şeyi duraklat</string>
+    <string name="home_pause_desc">Görevler, tetikler ve kartlar bekler. Sohbet açık kalır.</string>
+    <!-- Bağlantılar (maketler-8) -->
+    <string name="links_cannot">Şu an yapamadıklarım: %1$s.</string>
+    <string name="links_think">Düşünmek</string>
+    <string name="links_touch">Ekranı okuyup dokunmak</string>
+    <string name="links_change">Ayarları değiştirmek</string>
+    <string name="links_hear">Bildirimleri duymak</string>
+    <string name="links_live">Arkada yaşamak</string>
+    <string name="links_cannot_think">cevap yazmak, iş yapmak</string>
+    <string name="links_cannot_touch">ekranı okumak, uygulamalarda senin yerine dokunmak</string>
+    <string name="links_cannot_change">Wi-Fi\'yi açıp kapatmak, bir uygulamayı durdurmak, sessize almak</string>
+    <string name="links_cannot_hear">gelen mesajları görmek, cevap hazırlamak</string>
+    <string name="links_cannot_live">ekran kapalıyken görevleri zamanında yapmak</string>
+    <string name="links_cut_think">Motor çalışmıyor, düşünemiyorum.</string>
+    <string name="links_cut_touch">Erişilebilirlik kapalı, ekranı okuyup dokunamıyorum.</string>
+    <string name="links_cut_touch_held">Erişilebilirliği başka bir araç tutuyor. Bırakınca kendiliğinden gelir.</string>
+    <string name="links_cut_change">Shizuku kapalı, telefonun ayarlarını değiştiremiyorum.</string>
+    <string name="links_cut_change_missing">Shizuku kurulu değil, telefonun ayarlarını değiştiremiyorum.</string>
+    <string name="links_cut_change_permission">Shizuku çalışıyor ama bana izin vermedin.</string>
+    <string name="links_cut_change_old">Bu Shizuku sürümüyle çalışamıyorum.</string>
+    <string name="links_cut_hear">Bildirim erişimim yok, gelenleri duyamıyorum.</string>
+    <string name="links_cut_live">Pil ayarı beni uyutuyor, arkada iş kaçırabilirim.</string>
+    <string name="links_fix_think">Motoru onar</string>
+    <string name="links_fix_touch">Erişilebilirliği aç</string>
+    <string name="links_fix_change">Shizuku\'yu aç</string>
+    <string name="links_fix_change_get">Shizuku\'yu indir</string>
+    <string name="links_fix_change_allow">İzin ver</string>
+    <string name="links_fix_change_look">Telefon kontrolüne bak</string>
+    <string name="links_fix_hear">Bildirim erişimini aç</string>
+    <string name="links_fix_live">Pil kısıtlamasını kaldır</string>
+    <string name="links_state_think_off">Motor kapalı</string>
+    <string name="links_state_touch_off">Erişilebilirlik kapalı</string>
+    <string name="links_state_touch_held">Başka bir araç tutuyor</string>
+    <string name="links_state_change_off">Shizuku kapalı</string>
+    <string name="links_state_change_missing">Shizuku kurulu değil</string>
+    <string name="links_state_change_permission">Shizuku izin bekliyor</string>
+    <string name="links_state_change_old">Shizuku sürümü eski</string>
+    <string name="links_state_hear_off">Bildirim erişimi kapalı</string>
+    <string name="links_state_live_on">Pil kısıtlaması yok</string>
+    <string name="links_state_live_off">Pil kısıtlaması var</string>
+    <string name="links_engine_fell_at">Saat %1$s, nedeni kayıtlarda</string>
+    <string name="links_engine_desc">Son zamanlarda hiç düşmedi</string>
+</resources>

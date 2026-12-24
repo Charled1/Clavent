@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ADR-0095: günlük performans raporu. -->
+    <string name="daily_tab">Rapor</string>
+    <string name="daily_today">Bugün</string>
+    <string name="daily_running">Gün sürüyor, rakamlar değişebilir. Rapor gece yarısından sonra yazılır.</string>
+    <string name="daily_final">Gün kapandı. İstanbul saatiyle 00.00–24.00.</string>
+    <string name="daily_updated">Gün kapandı. Sonradan kesinleşen sonuçlarla güncellendi: %1$s.</string>
+    <string name="daily_empty">Henüz rapor yok. İşlem, öneri ya da tarama olan her günün raporu gece yarısından sonra kendiliğinden yazılır.</string>
+    <string name="daily_no_trades">Bu gün açılan, kapanan ya da açık kalan işlem yok.</string>
+
+    <string name="daily_section_real">Gerçek hesap</string>
+    <string name="daily_section_demo">Demo hesap</string>
+    <string name="daily_section_paper">Sanal portföy</string>
+    <string name="daily_section_experiment">Deneyler</string>
+    <string name="daily_kind_demo">Demo</string>
+    <string name="daily_results">%1$d kapanan · %2$d kazanç · %3$d kayıp · Ortalama %4$s</string>
+    <string name="daily_unknown">bilinmiyor</string>
+    <string name="daily_no_result">Sonucu bilinen kapanış yok</string>
+    <string name="daily_activity">%1$d açılan · Gün sonunda %2$d açık</string>
+    <string name="daily_unconfirmed">%1$d kapanışın sonucu kesinleşmedi ve toplama girmedi.</string>
+    <string name="daily_partial">%1$d açık işlemde kısmi satış var. Sonucu işlem kapanınca sayılır.</string>
+    <string name="daily_refused">Kapının reddettiği, yalnız sanalda izlenen işlem: %1$d · Toplamdaki payı %2$s</string>
+
+    <string name="daily_commission">Komisyon (Binance kaydı)</string>
+    <string name="daily_commission_estimated">Kapanış komisyonu (tahmin)</string>
+    <string name="daily_funding">Fonlama (Binance kaydı)</string>
+    <string name="daily_paper_fees">Ücret ve kayma (tahmin)</string>
+    <string name="daily_paper_funding">Fonlama (planın varsayımı)</string>
+    <string name="daily_no_record">Kayıt yok</string>
+    <string name="daily_commission_missing">%1$d işlemin komisyon kaydı eksik. Gerçek maliyet daha yüksek olabilir.</string>
+    <string name="daily_funding_missing">%1$d işlem fonlama saatini açık geçti ama fonlama kaydı yok.</string>
+    <string name="daily_paper_fees_missing">%1$d işlemin maliyeti sonuçtan ayrılamadı.</string>
+    <string name="daily_paper_funding_missing">%1$d işlemde fonlama ayrıca gösterilemedi ya da hesaba katılmadı.</string>
+    <string name="daily_costs_inside">Gösterilen maliyetler net sonucun içindedir.</string>
+
+    <string name="daily_mistakes">Hatalar</string>
+    <string name="daily_mistakes_none">Kayıtlarda hata bulunmadı.</string>
+    <string name="daily_needless">Gereksiz işlem adayları</string>
+    <string name="daily_needless_none">Kayıtlarda gereksiz görünen işlem yok.</string>
+    <string name="daily_finding_detail">%1$s · %2$d kez · %3$s</string>
+    <string name="daily_find_loss_over_plan">Kayıp planlanan riski açıkça aştı</string>
+    <string name="daily_find_worse_entry">Giriş planlanandan kötü fiyattan doldu</string>
+    <string name="daily_find_stop_unverified">Borsadaki stop doğrulanamadı</string>
+    <string name="daily_find_plan_refused">Pozisyon planının bir adımı uygulanamadı</string>
+    <string name="daily_find_order_failed">Emir gönderilemedi</string>
+    <string name="daily_find_loss_limit">Günlük zarar sınırına ulaşıldı</string>
+    <string name="daily_find_reentry">Zarardan sonra bir saat içinde aynı işleme dönüldü</string>
+    <string name="daily_find_costs">Fiyat kazandırdı, maliyet kazancı sildi</string>
+    <string name="daily_find_warned">Kapı uyarmıştı, işlem zarar etti</string>
+
+    <string name="daily_weakening">Zayıflayan stratejiler</string>
+    <string name="daily_weakening_none">Zayıflayan yok. Karşılaştırma için son 10 ve önceki 10 işlem gerekir.</string>
+    <string name="daily_weak_strategy">Clavent stratejisi · Kendi sanal işlemleri</string>
+    <string name="daily_weak_change">Önceki 10 işlem %1$s · Son 10 işlem %2$s</string>
+    <string name="daily_weak_back">Kanıtını yitirdi, yeniden denemede</string>
+    <string name="daily_weak_retired">Zarar ettiği için durduruldu</string>
+
+    <string name="daily_missed">Kaçırılan kararlar</string>
+    <string name="daily_missed_none">Bu gün sonuçlanan elenmiş fikir yok.</string>
+    <string name="daily_missed_numbers">%1$d elenen fikir sonuçlandı · %2$d kazandırırdı · %3$d kaybettirirdi · Ortalama %4$s</string>
+    <string name="daily_undecided">Bu gün elenen %1$d fikrin sanal sonucu yok.</string>
+
+    <string name="daily_claim">Yarının hipotezi</string>
+    <string name="daily_claim_next">Sınanacak iddia</string>
+    <string name="daily_claim_before">Önceki iddianın sonucu</string>
+    <string name="daily_claim_goes_on">Sınaması süren iddia</string>
+    <string name="daily_claim_setup">%1$s işlemlerde “%2$s” kurulumu zarar etmeyi sürdürecek.</string>
+    <string name="daily_claim_reentry">%1$s işlemlerde zarardan sonra bir saat içinde aynı coine dönmek yine zarar ettirecek.</string>
+    <string name="daily_claim_declined_win">Elenen fikirler maliyetlerden sonra kazandırırdı. Eleme fazla katı olabilir.</string>
+    <string name="daily_claim_declined_lose">Elenen fikirler zarar ettirirdi. Elemek doğru karar.</string>
+    <string name="daily_claim_trades">%1$s işlemler maliyetlerden sonra kazandıracak.</string>
+    <string name="daily_test_above">Sınama: %1$s ve sonrasında açılan en az %2$d işlem kapanınca ortalama R sıfırın üstünde olmalı.</string>
+    <string name="daily_test_below">Sınama: %1$s ve sonrasında açılan en az %2$d işlem kapanınca ortalama R sıfırın altında olmalı.</string>
+    <string name="daily_check_open">Sürüyor · %1$d/%2$d işlem</string>
+    <string name="daily_check_supported">Desteklendi · %1$d işlem · Ortalama %2$s</string>
+    <string name="daily_check_refuted">Çürütüldü · %1$d işlem · Ortalama %2$s</string>
+    <string name="daily_check_expired">Bir haftada yeterli işlem gelmedi · %1$d/%2$d</string>
+    <string name="daily_claim_note">Bu kadar az işlem ipucudur, kanıt değildir. Rapor hiçbir kuralı, ayarı veya emri değiştirmez.</string>
+
+    <string name="daily_ask">Raporu Clavent ile incele</string>
+    <string name="daily_ask_prompt">%1$s tarihli vadeli günlük raporumu oku. Gerçek ve sanal sonuçları ayrı tut, eksik ve tahmini maliyetleri söyle, en önemli hatayı ve yarının hipotezini sade bir dille anlat.</string>
+</resources>

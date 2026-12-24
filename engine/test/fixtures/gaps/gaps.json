@@ -1,0 +1,93 @@
+{
+  "v": 1,
+  "gaps": [
+    {
+      "id": "dee744a5aeba",
+      "name": "E-postadaki bileti bulmak",
+      "needs": "app",
+      "missing": "E-posta hesabına salt okunur bağlantı",
+      "tried": [
+        {
+          "how": "Bildirimlerde aradım",
+          "stop": "bildirim silinmiş"
+        },
+        {
+          "how": "Gmail ekranında aradım",
+          "stop": "ek açılamıyor"
+        }
+      ],
+      "topic": [
+        "7d698db2",
+        "aea49165",
+        "67a7893a",
+        "ad413a81",
+        "723013d6"
+      ],
+      "misses": [
+        1797411600000,
+        1797757200000
+      ],
+      "hits": [],
+      "lastAt": 1797757200000
+    },
+    {
+      "id": "1c9ea554f7c5",
+      "name": "Otobüsün kaç dakikaya geleceği",
+      "needs": "user",
+      "missing": "Otobüs uygulamasını açma izni",
+      "tried": [],
+      "grant": "app_access",
+      "topic": [
+        "063c393f",
+        "4ae131b9",
+        "4924243e",
+        "86fcf0c9"
+      ],
+      "misses": [
+        1797670800000
+      ],
+      "hits": [],
+      "lastAt": 1797670800000
+    },
+    {
+      "id": "4ecac9f1f7e3",
+      "name": "Nöbetçi eczaneyi bulmak",
+      "needs": "tool",
+      "missing": "Eczane listesini okuyan araç",
+      "tried": [],
+      "topic": [
+        "5f814317",
+        "df4c67dd",
+        "2079000b",
+        "cbb7dcae"
+      ],
+      "misses": [
+        1796979600000
+      ],
+      "hits": [
+        1797584400000,
+        1797670800000
+      ],
+      "lastAt": 1797670800000
+    },
+    {
+      "id": "e6fc1648711f",
+      "name": "Şifreyle bir siteye girmek",
+      "needs": "never",
+      "missing": "Şifre yazmam",
+      "tried": [],
+      "topic": [
+        "fdae9594",
+        "488a684d",
+        "327a1467",
+        "51acf5e4",
+        "c4e476e5"
+      ],
+      "misses": [
+        1797066000000
+      ],
+      "hits": [],
+      "lastAt": 1797066000000
+    }
+  ]
+}

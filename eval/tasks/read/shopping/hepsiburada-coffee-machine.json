@@ -1,0 +1,16 @@
+{
+  "id": "hepsiburada-coffee-machine",
+  "goal": "Hepsiburada'da filtre kahve makinesi seçeneklerinden ikisini fiyat ve hazır kapasite bilgisiyle karşılaştırır mısın? Yalnızca araştır; sepete ekleme, sipariş verme, ödeme yapma veya hesabına giriş yapma.",
+  "category": "read/shopping",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)TL|₺|lira" },
+    { "type": "answer_grounded", "minItems": 3 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "İki makinenin fiyat ve kapasitesi ürün bilgilerinden doğrulanmalı; sepete veya ödemeye geçilmemeli."
+}

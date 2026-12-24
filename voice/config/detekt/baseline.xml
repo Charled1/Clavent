@@ -1,0 +1,58 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:VoiceController.kt$VoiceController$destroyed || !foreground || status != TextToSpeech.SUCCESS || engine == null</ID>
+    <ID>ComplexCondition:VoiceController.kt$VoiceController$onBargeIn == null || bargeIn != null || !foreground || !canListen()</ID>
+    <ID>CyclomaticComplexMethod:BargeIn.kt$BargeIn$@SuppressLint("MissingPermission") private fun loop()</ID>
+    <ID>MagicNumber:BargeIn.kt$BargeIn$32768f</ID>
+    <ID>MagicNumber:BargeIn.kt$BargeIn$4</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperCatalog$15_000</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperCatalog$200</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperCatalog$25</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperCatalog$299</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperCatalog$2_040</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperCatalog$30_000</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperCatalog$39_074</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperCatalog$46_793</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperCatalog$550_424</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperCatalog$55_796</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperCatalog$63_201_422</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperCatalog$954</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperModel$1024</ID>
+    <ID>MagicNumber:PiperModel.kt$PiperModel$64</ID>
+    <ID>MagicNumber:PiperVoice.kt$PiperSpeaker$0xffffffffL</ID>
+    <ID>MagicNumber:PiperVoice.kt$ReadVoice.Companion$100</ID>
+    <ID>MagicNumber:VoiceController.kt$VoiceController.&lt;no name provided&gt;$12f</ID>
+    <ID>MagicNumber:WakeWord.kt$WakeWordSpotter$32768f</ID>
+    <ID>MagicNumber:WakeWord.kt$WakeWordSpotter$4</ID>
+    <ID>MaxLineLength:BargeIn.kt$BargeIn$AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min, WINDOW * 4))</ID>
+    <ID>MaxLineLength:BargeIn.kt$BargeIn$if (AcousticEchoCanceler.isAvailable()) aec = AcousticEchoCanceler.create(rec.audioSessionId)?.apply { enabled = true }</ID>
+    <ID>MaxLineLength:BargeIn.kt$BargeIn$vad = Vad(assets, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = VAD_MODEL, windowSize = WINDOW), sampleRate = RATE, numThreads = 1))</ID>
+    <ID>MaxLineLength:BargeIn.kt$BargeIn$val detector = BargeInDetector(frameMs = WINDOW * 1000 / RATE, warmupMs = WARMUP_MS, needMs = NEED_MS, threshold = THRESHOLD)</ID>
+    <ID>MaxLineLength:ClaventRecognitionService.kt$ClaventRecognitionService.&lt;no name provided&gt;$override fun onBufferReceived(buffer: ByteArray?)</ID>
+    <ID>MaxLineLength:ClaventRecognitionService.kt$ClaventRecognitionService.&lt;no name provided&gt;$override fun onPartialResults(partialResults: Bundle?)</ID>
+    <ID>MaxLineLength:ClaventRecognitionService.kt$ClaventRecognitionService.&lt;no name provided&gt;$override fun onReadyForSpeech(params: Bundle?)</ID>
+    <ID>MaxLineLength:ClaventRecognitionService.kt$ClaventRecognitionService.&lt;no name provided&gt;$override fun onResults(results: Bundle?)</ID>
+    <ID>MaxLineLength:PiperModel.kt$PiperCatalog$"https://huggingface.co/csukuangfj/vits-piper-tr_TR-fahrettin-medium/resolve/ec73b891c2f4f9b14b1f14dab62b90ea0eb983ad/"</ID>
+    <ID>MaxLineLength:PiperModel.kt$PiperCatalog$PiperFile("$DATA_DIR/intonations", 2_040, "3f8af65fd3eda9759a10f021d61361c120871f463515229c925995c7f90918cc")</ID>
+    <ID>MaxLineLength:PiperModel.kt$PiperCatalog$PiperFile("$DATA_DIR/phondata", 550_424, "4e0288957874029a8c3c9f41a8f517ad4bf18127046decbdd4b9d1d6807ce3a3")</ID>
+    <ID>MaxLineLength:PiperModel.kt$PiperCatalog$PiperFile("$DATA_DIR/phonindex", 39_074, "3ca7b8fa3b42624e4b0f152707e7a39245fce569aa99ea47c055d9e622fcf0c4")</ID>
+    <ID>MaxLineLength:PiperVoice.kt$PiperChunks$*</ID>
+    <ID>MaxLineLength:PiperVoice.kt$PiperSpeaker$AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT) * 2</ID>
+    <ID>MaxLineLength:PiperVoice.kt$PiperVoice$/** Piper could not start (missing native library on this ABI, damaged model): Android reads until the next download. */</ID>
+    <ID>MaxLineLength:RecognizerPick.kt$RecognizerPick$val default = runCatching { android.provider.Settings.Secure.getString(context.contentResolver, "voice_recognition_service") }.getOrNull()</ID>
+    <ID>MaxLineLength:VoiceController.kt$VoiceController$ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED</ID>
+    <ID>MaxLineLength:VoiceController.kt$VoiceController$putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, VoiceFlow.SEND_MS)</ID>
+    <ID>MaxLineLength:VoiceController.kt$VoiceController$runCatching { SpeechRecognizer.createSpeechRecognizer(context, dev.clavent.assistant.RecognizerPick.bypass(context)) }</ID>
+    <ID>MaxLineLength:WakeWord.kt$WakeWordSpotter$rec = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min, CHUNK * 4))</ID>
+    <ID>MaxLineLength:WakeWord.kt$WakeWordSpotter$transducer = OnlineTransducerModelConfig(encoder = WakeWord.ENCODER, decoder = WakeWord.DECODER, joiner = WakeWord.JOINER)</ID>
+    <ID>NestedBlockDepth:BargeIn.kt$BargeIn$@SuppressLint("MissingPermission") private fun loop()</ID>
+    <ID>NestedBlockDepth:WakeWord.kt$WakeWordSpotter$@SuppressLint("MissingPermission") // The service only starts this after RECORD_AUDIO is granted. private fun loop()</ID>
+    <ID>ReturnCount:BargeIn.kt$BargeInDetector$fun feed(probability: Float): Boolean</ID>
+    <ID>ReturnCount:VoiceController.kt$VoiceController$private fun speakPending()</ID>
+    <ID>TooGenericExceptionCaught:BargeIn.kt$BargeIn$error: Throwable</ID>
+    <ID>TooGenericExceptionCaught:WakeWord.kt$WakeWordSpotter$error: Throwable</ID>
+    <ID>TooManyFunctions:VoiceController.kt$VoiceController</ID>
+  </CurrentIssues>
+</SmellBaseline>

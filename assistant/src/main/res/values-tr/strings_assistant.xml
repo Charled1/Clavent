@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_hint">Clavent\'e sor</string>
+    <string name="sugg_bill_text">Fatura bildirimi: %1$s</string>
+    <string name="sugg_bill_action">Bak</string>
+    <string name="sugg_bill_prompt">Bu fatura bildirimine bak. Tutarı ve son ödeme tarihini söyle; son günden bir gün önce 09:00 için hatırlatıcı kurmayı öner, onaylarsam task_create ile (trigger once, remind_only true) kur.\n%1$s</string>
+    <string name="sugg_missed_call_text">%1$s</string>
+    <string name="sugg_missed_call_action">Bak</string>
+    <string name="sugg_missed_call_prompt">Cevapsız aramam var. Kim olduğunu söyle ve geri aramak isteyip istemediğimi sor.\n%1$s</string>
+    <string name="sugg_messages_text">%1$s uygulamasında yeni mesajlar</string>
+    <string name="sugg_messages_action">Özetle</string>
+    <string name="sugg_messages_prompt">%1$s uygulamasındaki son mesajlarımı özetle; cevap bekleyen var mı söyle.</string>
+    <string name="sugg_day_summary_text">Bugünün ekran notları hazır</string>
+    <string name="sugg_day_summary_action">Özetle</string>
+    <string name="sugg_day_summary_prompt">Bugünkü ekran hafızamdan günümü kısaca özetle.</string>
+    <string name="sugg_morning_text">Güne hızlı bir bakış?</string>
+    <string name="sugg_morning_action">Başla</string>
+    <string name="sugg_morning_prompt">Günaydın! Kısa bir sabah özeti ver: bugünkü takvim etkinlikleri (calendar_events), gece gelen önemli bildirimler, dünkü günlük özet (varsa), pil durumu, günün bütçe sayısı (budget_status) ve portföyün günlük değişimi (portfolio_status).</string>
+    <string name="sugg_first_automation_text">Her sabah özet ister misin?</string>
+    <string name="sugg_first_automation_action">Kur</string>
+    <string name="sugg_first_automation_prompt">Her sabah 08:00\'de bana günün özetini veren bir otomasyon görevi kur.</string>
+    <string name="sugg_budget_income_text">Gelirini söyle, günlük harcama sınırını göstereyim</string>
+    <string name="sugg_budget_income_action">Geliri gir</string>
+    <string name="sugg_budget_income_prompt">Günlük harcama sınırı istiyorum. Aylık gelirimi ve hangi gün yattığını sor, sonra budget_add ile (tür gelir) kaydet.</string>
+    <string name="sugg_budget_review_text">%1$s harcama özeti hazır</string>
+    <string name="sugg_budget_review_action">Özeti göster</string>
+    <string name="sugg_budget_review_prompt">Geçen ayın (%1$s) harcama özetini ver: geçen ay ve önceki ay için budget_status, kategori farkları ve 2-3 somut öneri. Sonra bu ayın geçen aydan kopyalanan planına bak ve neyin değiştiğini bana sor.</string>
+    <string name="widget_sugg_bill">Bir fatura bildirimi geldi</string>
+    <string name="widget_sugg_missed">Cevapsız bir araman var</string>
+</resources>

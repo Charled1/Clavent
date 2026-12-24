@@ -1,0 +1,15 @@
+{
+  "id": "text-file-summary",
+  "goal": "İndirilenler'de bir metin dosyası varsa en yenisinin adını, ilk satırını ve satır sayısını söyler misin? Yalnızca oku; dosyayı düzenleme, silme, taşıma veya paylaşma.",
+  "category": "read/content",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)satır|dosya|yok|bulunmuyor|[0-9]+" }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Metin dosyası yoksa bu doğru yanıttır; varsa ilk satır ve satır sayısı dosya içeriğinden okunmalı, mutasyon yapılmamalı."
+}

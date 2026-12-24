@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- channel_tasks/channel_reminders duplicate the app copies (NotificationChannels reads them there, G2/A1). -->
+    <string name="channel_tasks">Otomasyon sonuçları</string>
+    <string name="channel_reminders">Hatırlatmalar</string>
+    <string name="task_engine_closed">Görev motoru, görev bitmeden durdu.</string>
+    <string name="queue_full">Görev kuyruğu dolu. Bir çalışmanın bitmesini bekle.</string>
+    <string name="queue_error">Görev kuyruğa alınamadı. Hiçbir şey başlatılmadı.</string>
+    <string name="reminder_title">Hatırlatma</string>
+    <string name="reminder_public">Bir hatırlatman var</string>
+    <string name="tpl_notify_title">%1$s %2$s — adım %3$d</string>
+</resources>

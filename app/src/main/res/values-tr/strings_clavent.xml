@@ -1,0 +1,12 @@
+<resources>
+    <string name="cl_waiting">Giriş bekleyen · %1$d</string>
+    <string name="cl_entry">%1$s %2$s · giriş bekliyor · %3$s</string>
+    <string name="cl_exceeded">günlük sınırı %1$s TL aştın</string>
+    <string name="cl_speaking">Sesli yanıt veriyorum</string>
+    <string name="cl_thinking">Yanıt hazırlanıyor</string>
+    <string name="cl_finish">Dinlemeyi bitir</string>
+    <string name="cl_personal">Kişisel</string>
+    <string name="cl_model">Model</string>
+    <string name="cl_quota">Modelin kullanım sınırına ulaşıldı. Devam etmek için başka bir model seçebilirsin.</string>
+    <string name="chat_change_model">Başka model seç</string>
+</resources>

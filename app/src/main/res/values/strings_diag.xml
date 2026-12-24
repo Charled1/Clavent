@@ -1,0 +1,30 @@
+<resources>
+    <string name="diag_say_working">My engine is running.</string>
+    <string name="diag_say_resting">My engine is asleep; it wakes when you write to me.</string>
+    <string name="diag_say_gave_up">My engine kept stopping, so I gave up restarting it.</string>
+    <string name="diag_gave_up_text">You can repair it or let me try once more.</string>
+    <string name="diag_no_recent_crash">It has not stopped unexpectedly in the last five minutes.</string>
+    <plurals name="diag_fell">
+        <item quantity="one">It stopped by itself %1$d time in the last five minutes. At %2$d I give up restarting it.</item>
+        <item quantity="other">It stopped by itself %1$d times in the last five minutes. At %2$d I give up restarting it.</item>
+    </plurals>
+    <string name="diag_layers_fine">All in place.</string>
+    <plurals name="diag_layers_missing">
+        <item quantity="one">%1$d of them needs something; it is written in colour.</item>
+        <item quantity="other">%1$d of them need something; they are written in colour.</item>
+    </plurals>
+    <string name="diag_shizuku_down">Not running; open Shizuku and start it</string>
+    <string name="diag_shizuku_ask">Has not allowed Clavent yet</string>
+    <string name="diag_shizuku_old">The installed version is too old</string>
+    <string name="diag_report_text">You can send this when you ask for help. Secrets and notification contents are not in it.</string>
+    <string name="diag_details">In more detail</string>
+    <string name="diag_wake_text">Wakes today: %1$d. Work run: %2$d.</string>
+    <string name="diag_screen_text">Looks today: %1$d. Touches: %2$d.</string>
+    <string name="diag_screen_none_refused">I turned no screen away today.</string>
+    <string name="diag_perf_opening">I open in %1$d ms.</string>
+    <string name="diag_perf_memory">I use %1$d MB of memory.</string>
+    <string name="diag_log_newest">Newest line %1$s</string>
+    <string name="diag_whole_report">The whole report</string>
+    <string name="diag_whole_report_text">The copied text as it is</string>
+    <string name="diag_nano_text">Try here whether it runs on this phone.</string>
+</resources>

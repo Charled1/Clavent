@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ADR-0116: Bağlantılar → E-posta -->
+    <string name="mail_title">E-posta</string>
+    <string name="mail_head_none">Postanı okuyabilirim</string>
+    <plurals name="mail_head">
+        <item quantity="one">Bir posta kutunu okuyabiliyorum</item>
+        <item quantity="other">%d posta kutunu okuyabiliyorum</item>
+    </plurals>
+    <plurals name="mail_head_shut">
+        <item quantity="one">Bir posta kutun artık açılmıyor</item>
+        <item quantity="other">%d posta kutun artık açılmıyor</item>
+    </plurals>
+    <string name="mail_text">Sorduğunda ya da verdiğin iş gerektirdiğinde bakarım. Posta göndermem, silmem, okundu yapmam.</string>
+    <string name="mail_note">Okuduğum posta, konuştuğun modele gider. Giriş ve şifre sıfırlama postası olduğunu anladığımda kodu ve bağlantıyı modele göstermem. Parola bu telefonda şifreli durur ve yalnız posta sunucuna gider.</string>
+    <string name="mail_open">Bağlı</string>
+    <string name="mail_shut">Parola geçmiyor</string>
+    <string name="mail_silent">Sunucu susuyor</string>
+    <string name="mail_change">Değiştir</string>
+    <string name="mail_new_password">Yeni parola yaz</string>
+    <string name="mail_cut">Bağlantıyı kes</string>
+    <string name="mail_cut_text">Parola telefondan silinir, postaların yerinde kalır.</string>
+    <string name="mail_more">Bir kutu daha bağla</string>
+    <string name="mail_address">E-posta adresin</string>
+    <string name="mail_password">Uygulama parolası</string>
+    <string name="mail_server">Posta sunucusu (IMAP), örneğin imap.sirketin.com</string>
+    <string name="mail_make">%s uygulama parolası oluştur</string>
+    <string name="mail_make_text">Her zamanki parolan burada geçmez. Açılan sayfa önce iki adımlı doğrulamayı isteyebilir.</string>
+    <string name="mail_outlook">Outlook ve Hotmail bu yolu kapattı, o kutuyu okuyamam. Postalarını Gmail’e yönlendirirsen oradan okurum.</string>
+    <string name="mail_connect">Bağla</string>
+    <string name="mail_why_sign_in">Sunucu bu parolayı almadı. Uygulama parolası mı, bir bak; Yandex’te ayrıca posta ayarlarından IMAP açık olmalı.</string>
+    <string name="mail_why_address">Böyle bir posta sunucusu bulamadım. Adresini sağlayıcının yardım sayfasından kontrol et.</string>
+    <string name="mail_why_network">Sunucu cevap vermedi. İnternetine bakıp yeniden dene.</string>
+    <string name="mail_why_server">Sunucu anlamadığım bir cevap verdi. Bu bir IMAP sunucusu olmayabilir.</string>
+    <string name="mail_door_none">Bağlı posta kutusu yok</string>
+    <plurals name="mail_door">
+        <item quantity="one">Bir kutu bağlı</item>
+        <item quantity="other">%d kutu bağlı</item>
+    </plurals>
+    <string name="say_mail_now">Postana bakıyorum</string>
+    <string name="say_mail_did">Postana baktım</string>
+</resources>

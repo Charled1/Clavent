@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="budget2_pace_title">Ayın hızı</string>
+    <string name="budget2_pace_line">Ay: %%%1$d · harcanan: %%%2$d</string>
+    <string name="budget2_pace_ahead">Eşit gidişten %1$s TL fazla harcandı</string>
+    <string name="budget2_pace_behind">Eşit gidişin %1$s TL altında</string>
+    <string name="budget2_upcoming_title">Önümüzdeki 14 gün</string>
+    <string name="budget2_calendar_title">Harcama takvimi</string>
+    <string name="budget2_calendar_legend">Açık: günlük payın içinde · koyu: iki katından fazla</string>
+    <string name="budget2_calendar_day">%1$d. gün: %2$s TL</string>
+    <string name="budget2_cancel">Vazgeç</string>
+    <string name="budget2_afford_title">Alabilir miyim?</string>
+    <string name="budget2_option_wait">%1$s sonrası al: sıradaki para o gün geliyor.</string>
+    <string name="budget2_option_tight">Şimdi al: ayın kalanında günde %1$s TL.</string>
+    <string name="budget2_limit_expected">Eşit gidişle bugün: %1$s TL</string>
+    <string name="budget2_inbox_title">Gelen kutusu · %1$d</string>
+    <string name="budget2_inbox_hint">Sağa kaydır: ekle · sola: atla</string>
+</resources>

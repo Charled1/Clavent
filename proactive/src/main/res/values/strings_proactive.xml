@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- İş 6: Proactive feed (spec 2026-11-28-proactive-design). -->
+    <string name="proactive_title">Proactive</string>
+    <string name="channel_proactive">Proactive</string>
+    <string name="proactive_notif_title">Clavent noticed something</string>
+    <string name="proactive_notif_public">Clavent noticed something</string>
+
+    <string name="proactive_title_unread">%1$s: unanswered for %2$s h</string>
+    <string name="proactive_body_unread">%1$s messages waiting</string>
+    <string name="proactive_prompt_unread">Summarize the messages from %1$s that I haven\'t looked at.</string>
+    <string name="proactive_title_missed_call">%1$s missed calls</string>
+    <string name="proactive_body_missed_call">%1$s</string>
+    <string name="proactive_prompt_missed_call">Show my missed calls from today.</string>
+    <string name="proactive_title_campaign">Offer: %1$s</string>
+    <string name="proactive_prompt_campaign">Is this offer worth it for me? %1$s</string>
+    <string name="proactive_title_bill">Bill: %1$s</string>
+    <string name="proactive_prompt_bill">Tell me about this bill and its due date: %1$s</string>
+    <string name="proactive_title_month_saving">You spent ₺%1$s this month</string>
+    <string name="proactive_body_month_saving">At this pace your estimated month-end saving is ₺%1$s</string>
+    <string name="proactive_prompt_month_saving">Summarize my budget for this month and where I can save.</string>
+    <string name="proactive_title_real_balance">Real futures balance: %1$s USDT</string>
+    <string name="proactive_body_real_balance">Change: %1$s%%</string>
+    <string name="proactive_prompt_real_balance">Summarize the state of my futures account.</string>
+    <string name="proactive_prompt_task">Let\'s talk about this proactive result: %1$s</string>
+
+    <string name="proactive_notify_unread">Someone is waiting for your reply</string>
+    <string name="proactive_notify_missed_call">You have missed calls</string>
+    <string name="proactive_notify_campaign">An offer that may be worth a look</string>
+    <string name="proactive_notify_bill">A new bill</string>
+    <string name="proactive_notify_month_saving">Your month-end saving estimate</string>
+    <string name="proactive_notify_real_balance">Your futures balance changed</string>
+    <string name="proactive_notify_task">A task result is ready</string>
+
+    <string name="proactive_empty">I haven\'t noticed anything yet.</string>
+    <string name="proactive_open_chat">Open in chat</string>
+    <string name="proactive_call_back">Call back</string>
+    <string name="proactive_dismiss">Dismiss</string>
+    <string name="proactive_mute">Don\'t show this kind again</string>
+    <string name="proactive_more">More</string>
+    <string name="proactive_today">Today</string>
+    <string name="proactive_yesterday">Yesterday</string>
+    <string name="proactive_settings_link">Proactive settings</string>
+    <string name="proactive_notified">Notified</string>
+
+    <string name="proactive_enabled">Proactive</string>
+    <string name="proactive_enabled_desc">I collect what I notice on the Proactive page; only urgent things become a notification.</string>
+    <string name="proactive_cards">Notification cards</string>
+    <string name="proactive_source_campaigns">Offers</string>
+    <string name="proactive_source_budget">Budget</string>
+    <string name="proactive_campaigns_need_model">Needs the decision model; without it offers are not shown.</string>
+    <string name="proactive_watchers">Ready-made watchers</string>
+    <string name="proactive_watch_trends">Trending topics (daily 09:00)</string>
+    <string name="proactive_watch_earnings">Stock earnings (daily 18:00)</string>
+    <string name="proactive_limit">Daily notification limit</string>
+    <string name="proactive_muted">Muted kinds</string>
+    <string name="proactive_unmute">Show again</string>
+    <!-- E6 consent and daily cap -->
+    <string name="proactive_consent_title">Let Proactive look</string>
+    <string name="proactive_consent_reads">From notifications I read the title and text of only the apps you tick below. The model you chose also reads budget, calendar and futures numbers; health, message counts and screen time stay on the phone. You can change all of it in Proactive settings.</string>
+    <string name="proactive_consent_where_model">The decision model is on: a short excerpt of a notification goes to that service to judge its card. Finance and password apps never leave the phone.</string>
+    <string name="proactive_consent_where_local">The decision model is off: notifications stay on the phone.</string>
+    <string name="proactive_consent_cap">Daily limit for model requests: %1$d</string>
+    <string name="proactive_consent_estimate">Ticked apps are our guess. Change them as you like.</string>
+    <string name="proactive_consent_empty">No app has posted a notification in the last 7 days.</string>
+    <string name="proactive_consent_search">Search apps</string>
+    <string name="proactive_consent_turn_on">Turn on</string>
+    <string name="proactive_consent_save">Save</string>
+    <string name="proactive_consent_cancel">Cancel</string>
+    <string name="proactive_requests_cap">Daily limit for model requests</string>
+    <string name="proactive_requests_today">Model requests today: %1$d / %2$d. Past the limit, only on-device rules decide.</string>
+    <string name="proactive_apps_none">Pick apps: until then no notification becomes a card.</string>
+    <string name="proactive_earnings_from_portfolio">Stocks in your portfolio: %1$s</string>
+    <string name="proactive_earnings_none">No stocks in your portfolio; turns on once you hold one.</string>
+    <string name="proactive_earnings_other_hint">To follow a stock you do not hold, add a daily task in Automation.</string>
+    <string name="proactive_topic_messages">Messages</string>
+    <string name="proactive_topic_task">Task</string>
+    <string name="proactive_expand">Show more</string>
+    <string name="proactive_less">Show less</string>
+    <string name="proactive_history">History</string>
+    <string name="proactive_quiet_range">%1$s–%2$s</string>
+    <string name="proactive_skip">Skip</string>
+    <string name="proactive_relative_just_now">Just now</string>
+    <string name="proactive_relative_minutes">%1$d min ago</string>
+    <string name="proactive_relative_hours">%1$d h ago</string>
+    <!-- Stitch 34: why this card appeared (only facts the card itself carries). -->
+    <string name="proactive_why_action">Why?</string>
+    <string name="proactive_why_title">Why did this card appear?</string>
+    <string name="proactive_why_local_detector">An on-device detector noticed this</string>
+    <string name="proactive_why_scheduled_task">The result of a scheduled task</string>
+    <string name="proactive_why_notified">Also shown as a notification</string>
+    <string name="proactive_why_feed_only">Shown only in this feed</string>
+    <string name="proactive_why_created">Appeared at: %1$s</string>
+    <string name="night_card_title">Overnight check · %1$s, on the charger</string>
+    <string name="night_all_good">Self-check: all good (engine, phone-mcp and Shizuku up)</string>
+    <string name="night_engine_down">Self-check: the engine was not running</string>
+    <string name="night_mcp_down">Self-check: phone-mcp was not running</string>
+    <string name="night_shizuku_down">Self-check: Shizuku was down; screen and shell tools may not work</string>
+    <string name="night_events">Today: %1$d calendar events, the first at %2$s</string>
+    <string name="night_no_events">Today: nothing in the calendar</string>
+    <!-- Stitch 46: drafts prepared from incoming notifications (the proactive cards, restyled). -->
+    <string name="drafts_empty">No drafts right now.</string>
+    <string name="draft_edit">Edit</string>
+    <string name="draft_dismiss_all">Dismiss all</string>
+    <string name="draft_settings">Draft settings</string>
+    <string name="draft_kind_message">Message</string>
+    <string name="draft_kind_bill">Bill</string>
+    <string name="draft_kind_call">Call</string>
+    <string name="draft_kind_offer">Offer</string>
+    <string name="draft_kind_budget">Budget</string>
+    <string name="draft_kind_futures">Futures</string>
+    <string name="draft_kind_task">Task</string>
+    <string name="draft_kind_open">Suggestion</string>
+    <!-- Habit proposals: a repeated on-device pattern becomes a task draft (Kur opens the editor). -->
+    <string name="proactive_title_habit_app">You often open %1$s around %2$s</string>
+    <string name="proactive_title_habit_chat">You often ask this around %1$s</string>
+    <string name="proactive_title_habit_tool">You often run %1$s around %2$s</string>
+    <string name="proactive_body_habit_app">%1$s · %2$s in the last 4 weeks</string>
+    <string name="proactive_body_habit_chat">“%1$s” · %2$s in the last 4 weeks</string>
+    <string name="proactive_body_habit_tool">%1$s · %2$s in the last 4 weeks</string>
+    <string name="proactive_habit_task_name_app">Check %1$s</string>
+    <string name="proactive_habit_task_name_chat">Scheduled: %1$s</string>
+    <string name="proactive_habit_task_name_tool">Run %1$s</string>
+    <string name="proactive_habit_task_prompt_app">Open %1$s, look at what is waiting for me there, and summarize it briefly.</string>
+    <string name="proactive_habit_task_prompt_tool">Run %1$s for me and summarize the result.</string>
+    <string name="proactive_habit_setup">Set up</string>
+    <string name="proactive_habit_not_now">Not now</string>
+    <string name="proactive_habit_never">Never suggest this</string>
+    <string name="draft_source_label">Source notification (untrusted)</string>
+    <string name="draft_reminder_create">Create reminder</string>
+    <string name="draft_tool_unavailable">Clavent is not ready yet; try again in a moment.</string>
+    <string name="draft_executed">Done.</string>
+</resources>

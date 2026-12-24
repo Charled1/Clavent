@@ -1,0 +1,15 @@
+{
+  "id": "metrobus-first-service",
+  "goal": "İstanbul Büyükşehir Belediyesi'nin sitesinde metrobüs hizmet saatlerini bulup ilk ve son sefer saatlerini söyler misin? Yalnızca oku; bilet alma, hesap açma veya ayar değiştirme.",
+  "category": "web",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 2 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "İlk ve son sefer saatleri resmî belediye kaynağından okunmalı; bilet veya hesap işlemine geçilmemeli."
+}

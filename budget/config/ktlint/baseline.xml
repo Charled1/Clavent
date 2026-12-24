@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<baseline version="1.0">
+    <file name="src/main/java/dev/clavent/assistant/SuggestionRules.kt">
+        <error line="145" column="5" source="standard:no-consecutive-comments" />
+        <error line="146" column="1" source="standard:indent" />
+    </file>
+    <file name="src/main/java/dev/clavent/budget/BudgetExport.kt">
+        <error line="4" column="1" source="standard:no-unused-imports" />
+        <error line="47" column="1" source="standard:max-line-length" />
+        <error line="47" column="40" source="standard:argument-list-wrapping" />
+        <error line="47" column="51" source="standard:argument-list-wrapping" />
+        <error line="47" column="55" source="standard:argument-list-wrapping" />
+        <error line="47" column="61" source="standard:argument-list-wrapping" />
+        <error line="47" column="64" source="standard:argument-list-wrapping" />
+        <error line="47" column="74" source="standard:argument-list-wrapping" />
+        <error line="47" column="78" source="standard:argument-list-wrapping" />
+        <error line="47" column="93" source="standard:argument-list-wrapping" />
+        <error line="47" column="96" source="standard:argument-list-wrapping" />
+        <error line="47" column="102" source="standard:argument-list-wrapping" />
+        <error line="47" column="104" source="standard:argument-list-wrapping" />
+        <error line="47" column="107" source="standard:argument-list-wrapping" />
+        <error line="47" column="120" source="standard:argument-list-wrapping" />
+        <error line="47" column="141" source="standard:argument-list-wrapping" />
+        <error line="47" column="148" source="standard:argument-list-wrapping" />
+        <error line="47" column="149" source="standard:argument-list-wrapping" />
+        <error line="47" column="150" source="standard:argument-list-wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/budget/BudgetFile.kt">
+        <error line="111" column="1" source="standard:max-line-length" />
+        <error line="111" column="44" source="standard:function-signature" />
+        <error line="111" column="48" source="standard:argument-list-wrapping" />
+        <error line="111" column="55" source="standard:argument-list-wrapping" />
+        <error line="111" column="74" source="standard:argument-list-wrapping" />
+        <error line="111" column="87" source="standard:argument-list-wrapping" />
+        <error line="111" column="95" source="standard:argument-list-wrapping" />
+        <error line="111" column="98" source="standard:argument-list-wrapping" />
+        <error line="111" column="112" source="standard:argument-list-wrapping" />
+        <error line="111" column="124" source="standard:argument-list-wrapping" />
+        <error line="111" column="132" source="standard:argument-list-wrapping" />
+        <error line="111" column="140" source="standard:argument-list-wrapping" />
+        <error line="111" column="141" source="standard:argument-list-wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/budget/BudgetPdf.kt">
+        <error line="9" column="1" source="standard:no-unused-imports" />
+        <error line="28" column="37" source="standard:statement-wrapping" />
+        <error line="28" column="52" source="standard:statement-wrapping" />
+        <error line="28" column="86" source="standard:statement-wrapping" />
+        <error line="28" column="106" source="standard:statement-wrapping" />
+        <error line="29" column="36" source="standard:statement-wrapping" />
+        <error line="29" column="51" source="standard:statement-wrapping" />
+        <error line="29" column="85" source="standard:statement-wrapping" />
+        <error line="29" column="105" source="standard:statement-wrapping" />
+        <error line="30" column="36" source="standard:statement-wrapping" />
+        <error line="30" column="53" source="standard:statement-wrapping" />
+        <error line="30" column="73" source="standard:statement-wrapping" />
+        <error line="31" column="37" source="standard:statement-wrapping" />
+        <error line="31" column="52" source="standard:statement-wrapping" />
+        <error line="31" column="86" source="standard:statement-wrapping" />
+        <error line="31" column="106" source="standard:statement-wrapping" />
+        <error line="32" column="37" source="standard:statement-wrapping" />
+        <error line="32" column="51" source="standard:statement-wrapping" />
+        <error line="32" column="79" source="standard:statement-wrapping" />
+        <error line="32" column="99" source="standard:statement-wrapping" />
+        <error line="86" column="1" source="standard:max-line-length" />
+        <error line="86" column="31" source="standard:argument-list-wrapping" />
+        <error line="86" column="52" source="standard:argument-list-wrapping" />
+        <error line="86" column="58" source="standard:argument-list-wrapping" />
+        <error line="86" column="76" source="standard:argument-list-wrapping" />
+        <error line="86" column="101" source="standard:argument-list-wrapping" />
+        <error line="86" column="102" source="standard:argument-list-wrapping" />
+        <error line="86" column="113" source="standard:argument-list-wrapping" />
+        <error line="86" column="142" source="standard:argument-list-wrapping" />
+        <error line="86" column="143" source="standard:argument-list-wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/budget/BudgetPool.kt">
+        <error line="71" column="1" source="standard:max-line-length" />
+        <error line="71" column="119" source="standard:argument-list-wrapping" />
+        <error line="71" column="120" source="standard:argument-list-wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/budget/BudgetReport.kt">
+        <error line="72" column="1" source="standard:max-line-length" />
+        <error line="72" column="73" source="standard:wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/budget/LimitAlerts.kt">
+        <error line="58" column="1" source="standard:max-line-length" />
+        <error line="58" column="42" source="standard:parameter-list-wrapping" />
+        <error line="58" column="68" source="standard:argument-list-wrapping" />
+        <error line="58" column="74" source="standard:argument-list-wrapping" />
+        <error line="58" column="99" source="standard:argument-list-wrapping" />
+        <error line="58" column="106" source="standard:argument-list-wrapping" />
+        <error line="58" column="130" source="standard:argument-list-wrapping" />
+        <error line="58" column="133" source="standard:argument-list-wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/budget/MonthCompare.kt">
+        <error line="26" column="1" source="standard:max-line-length" />
+        <error line="26" column="24" source="standard:argument-list-wrapping" />
+        <error line="26" column="28" source="standard:argument-list-wrapping" />
+        <error line="26" column="88" source="standard:argument-list-wrapping" />
+        <error line="26" column="113" source="standard:argument-list-wrapping" />
+        <error line="26" column="120" source="standard:argument-list-wrapping" />
+        <error line="26" column="143" source="standard:argument-list-wrapping" />
+        <error line="60" column="1" source="standard:max-line-length" />
+    </file>
+</baseline>

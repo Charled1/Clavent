@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mm_free">serbest %1$s</string>
+    <string name="mm_in_goals">hedeflere sayılan %1$s</string>
+    <string name="mm_plus_invest">+ yatırım %1$s</string>
+    <string name="mm_goals_title">Birikim hedefleri</string>
+    <string name="mm_goals_empty">Henüz hedef yok. Ev, araba, bilgisayar… Ana paranın kalanı sırayla hedeflere sayılır; harcarsan son hedeften düşer.</string>
+    <string name="mm_goal_percent">%%%1$d</string>
+    <string name="mm_goal_progress">%1$s / %2$s TL</string>
+    <string name="mm_goal_share">ana paradan %1$s</string>
+    <string name="mm_goal_rest">ana paranın kalanı</string>
+    <string name="mm_goal_asset">+ %1$s %2$s</string>
+    <string name="mm_goal_new_title">Yeni birikim hedefi</string>
+    <string name="mm_goal_name">Ad</string>
+    <string name="mm_goal_target">Hedef tutar</string>
+    <string name="mm_goal_asset_label">Bağlı yatırım (isteğe bağlı)</string>
+    <string name="mm_goal_asset_none">Yok</string>
+    <string name="mm_goal_due_label">Tarih (isteğe bağlı)</string>
+    <string name="mm_goal_due_none">Tarih yok</string>
+    <string name="mm_goal_order_note">%1$d. sıra · ana paranın kalanından. Sırayı ve payı Clavent\'e söyleyerek değiştir.</string>
+    <string name="mm_goal_preview">Şu an %1$s TL (%%%2$d) sayılır.</string>
+    <string name="mm_goal_preview_eta">Son 3 ayın birikim hızıyla dolma zamanı: %1$s.</string>
+    <string name="mm_goal_preview_monthly">Tarihe yetişmek için ayda %1$s TL gerekir.</string>
+    <string name="mm_icon_home">Ev</string>
+    <string name="mm_icon_car">Araba</string>
+    <string name="mm_icon_computer">Bilgisayar</string>
+    <string name="mm_icon_phone">Telefon</string>
+    <string name="mm_icon_travel">Tatil</string>
+    <string name="mm_icon_emergency">Acil durum</string>
+    <string name="mm_icon_education">Eğitim</string>
+    <string name="mm_icon_wedding">Düğün</string>
+    <string name="mm_icon_other">Diğer</string>
+    <string name="mm_hide_title">Tutarları gizle</string>
+    <string name="mm_hide_body">Ana para, hedef tutarları ve yatırım tutarları uygulamada, widget\'ta ve “Bugün” şeridinde •••• görünür. Yüzdeler görünür kalır.</string>
+    <string name="mm_day">ana paran %1$s TL</string>
+    <string name="mm_widget">Ana para %1$s</string>
+</resources>

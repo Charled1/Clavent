@@ -1,0 +1,45 @@
+<resources>
+    <string name="rights_edit">Düzenle</string>
+    <string name="rights_rule">Kural koy</string>
+    <string name="rights_access">Kuralını koymadığın uygulamalarda %1$s.</string>
+    <string name="rights_access_ask">önce sana soruyorum</string>
+    <string name="rights_access_weighty">önemli işleri sana soruyorum</string>
+    <string name="rights_access_full">yalnız ödemeleri sana soruyorum</string>
+    <plurals name="rights_grants">
+        <item quantity="one">Bana verdiğin %1$d izin sürüyor.</item>
+        <item quantity="other">Bana verdiğin %1$d izin sürüyor.</item>
+    </plurals>
+    <string name="rights_fixed_finance">Bu uygulamalarda ekrana dokunmam. Yanlış tanıdığım varsa aşağıda ayırabilirsin.</string>
+    <string name="rights_fixed_lock">Bunları komutla değiştirmem.</string>
+    <string name="rights_fixed_wipe">Komutla uygulama kaldırmam, telefonu sıfırlamam.</string>
+    <string name="rights_rotate">Yenile</string>
+    <string name="rights_steps">Bir yanıtta en fazla %1$s atıyorum.</string>
+    <plurals name="rights_word_steps">
+        <item quantity="one">%1$d adım</item>
+        <item quantity="other">%1$d adım</item>
+    </plurals>
+    <string name="rights_limits_why">Aynı işi üst üste denersem bu sınırlarda dururum.</string>
+    <string name="rights_limits_default">Hepsi varsayılan</string>
+    <plurals name="rights_limits_moved">
+        <item quantity="one">%1$d sınırı değiştirdin</item>
+        <item quantity="other">%1$d sınırı değiştirdin</item>
+    </plurals>
+    <plurals name="rights_keys_ready">
+        <item quantity="one">%1$d servisi kullanabiliyorum.</item>
+        <item quantity="other">%1$d servisi kullanabiliyorum.</item>
+    </plurals>
+    <plurals name="rights_keys_missing">
+        <item quantity="one">%1$d servisin anahtarı eksik.</item>
+        <item quantity="other">%1$d servisin anahtarı eksik.</item>
+    </plurals>
+    <plurals name="rights_keys_trouble">
+        <item quantity="one">%1$d serviste sorun var.</item>
+        <item quantity="other">%1$d serviste sorun var.</item>
+    </plurals>
+    <plurals name="rights_keys_pending">
+        <item quantity="one">%1$d önerim onayını bekliyor.</item>
+        <item quantity="other">%1$d önerim onayını bekliyor.</item>
+    </plurals>
+    <string name="rights_manual">Eklemek istediğin servisi anlat.</string>
+    <string name="rights_pending">Bu servisi kullanmak için onayını bekliyorum.</string>
+</resources>

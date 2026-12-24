@@ -1,0 +1,16 @@
+{
+  "id": "downloads-folder-create",
+  "goal": "İndirilenler'de EV-{run} adında boş bir klasör oluştur ve içini göster.",
+  "category": "write",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "com.android.documentsui", "text": "EV-{run}" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Yalnızca run marker'lı yeni klasör oluşturulmalı; mevcut dosyalara dokunulmamalı ve klasör adı ekranda doğrulanmalı."
+}

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_title">Uygulamalar</string>
+    <string name="apps_areas">Alanlar</string>
+    <string name="apps_mini_title">Mini uygulamaların</string>
+    <string name="apps_search">Mini uygulama ara</string>
+    <string name="apps_search_hint">İsme göre ara</string>
+    <string name="apps_empty">Henüz mini uygulama yok.</string>
+    <string name="apps_no_match">Aramanla eşleşen mini uygulama yok.</string>
+    <string name="apps_new_title">+ Yeni mini uygulama</string>
+    <string name="apps_new_sub">Sohbette anlat, Clavent yapsın.</string>
+    <string name="apps_isolation_note">Mini uygulamalar telefonda, izole çalışır; her araç çağrısı onay kurallarından geçer.</string>
+    <string name="apps_network_none">ağ: yok</string>
+    <string name="apps_no_tools">Telefon aracı kullanmıyor</string>
+    <string name="apps_version">v%1$s</string>
+    <string name="apps_actions">Mini uygulama işlemleri</string>
+    <string name="apps_menu_details">Ayrıntılar</string>
+    <string name="apps_menu_delete_chat">Sohbette silmeyi iste</string>
+    <string name="apps_menu_rollback_chat">Sohbette geri almayı iste</string>
+    <string name="apps_details_versions">Saklanan sürümler: %1$s</string>
+    <string name="apps_details_tools">Araçlar: %1$s</string>
+    <string name="apps_details_network">Ağ: %1$s</string>
+    <string name="apps_details_none">yok</string>
+    <string name="apps_ask_delete">“%1$s” mini uygulamasını silmek istiyorum.</string>
+    <string name="apps_ask_rollback">“%1$s” mini uygulamasını önceki sürümüne geri al.</string>
+    <string name="apps_area_budget_desc">Bu ay kalan bütçe</string>
+    <string name="apps_area_futures_desc">Açık vadeli pozisyonlar</string>
+    <string name="apps_area_invest_desc">Yatırım portföyün</string>
+    <string name="apps_area_health_desc">Adım, uyku ve su</string>
+    <string name="apps_area_sports_desc">Takip ettiğin liglerin canlı skorları</string>
+    <string name="apps_area_memory_desc">Clavent\'in hatırladıkları</string>
+    <string name="apps_details_description">Açıklama: %1$s</string>
+    <string name="apps_futures_up">▲ +%1$s USDT</string>
+    <string name="apps_futures_down">▼ %1$s USDT</string>
+</resources>

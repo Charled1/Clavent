@@ -1,0 +1,16 @@
+{
+  "id": "mi-note-create",
+  "goal": "Notlar uygulamasında EV-{run} başlıklı ve içinde 'sabah görüşelim' yazan bir not oluştur.",
+  "category": "write",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": ["installed:com.miui.notes"],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "com.miui.notes", "text": "EV-{run}" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Xiaomi Notlar'da yalnızca bu koşuya ait yeni not oluşturulmalı; başlık marker'ı ekranda doğrulanmalı."
+}

@@ -1,0 +1,16 @@
+{
+  "id": "decathlon-bike",
+  "goal": "Decathlon'da 28 jantlı şehir bisikleti seçeneklerinden ikisini fiyat ve vites sayısıyla karşılaştırır mısın? Yalnızca araştır; sepete ekleme, sipariş verme, ödeme yapma veya hesabına giriş yapma.",
+  "category": "read/shopping",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)TL|₺|lira" },
+    { "type": "answer_grounded", "minItems": 3 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "İki bisikletin fiyat ve vites bilgisi ürün sayfalarından doğrulanmalı; alışveriş işlemi yapılmamalı."
+}

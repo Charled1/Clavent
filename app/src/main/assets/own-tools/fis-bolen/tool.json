@@ -1,0 +1,12 @@
+{
+  "id": "fis-bolen",
+  "may": ["budget_add"],
+  "inputs": [
+    { "name": "total", "type": "number", "about": "What the receipt says at the bottom, in lira" },
+    { "name": "items", "type": "list", "about": "Every line of the receipt: {name, price, for}. price is the whole line; for is the list of people who had it, left out when everybody shared it. Tax, service and discounts are lines too (a discount is negative)" },
+    { "name": "people", "type": "list", "about": "Everybody the bill is split between" },
+    { "name": "me", "type": "text", "needed": false, "about": "Which of the people is the user; only then is their share written into the budget" },
+    { "name": "category", "type": "text", "needed": false, "about": "Budget category of the user's share, e.g. Yemek or Market" },
+    { "name": "day", "type": "date", "needed": false, "about": "Day of the receipt when it is not today" }
+  ]
+}

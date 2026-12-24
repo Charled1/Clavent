@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explicit_edit">Hafızayı düzenle</string>
+    <string name="explicit_kind_fact">Bilgi</string>
+    <string name="explicit_kind_preference">Tercih</string>
+    <string name="explicit_text">Neyin hatırlanmasını istersin?</string>
+    <string name="explicit_chars">%1$d / %2$d karakter</string>
+    <string name="explicit_error_empty">Önce bir bilgi veya tercih yaz.</string>
+    <string name="explicit_error_long">Hafıza 2.000 karakter sınırını aşıyor.</string>
+    <string name="explicit_error_secret">Parola, doğrulama kodu, kart numarası ve erişim anahtarı kaydedilemez.</string>
+    <string name="explicit_error_items">100 hafıza sınırına ulaşıldı. Önce birini sil.</string>
+    <string name="explicit_error_total">Şifreli hafıza deposu dolu. Bir hafızayı sil veya kısalt.</string>
+    <string name="explicit_error_unknown">Bu hafıza artık yok.</string>
+    <string name="explicit_error_stale">Düzenlerken bu hafıza değişti. Yeniden açıp tekrar dene.</string>
+    <string name="explicit_error_unreadable">Şifreli hafızalar okunamadı. Hiçbir şeyin üzerine yazılmadı.</string>
+    <string name="memory_export">Hafızayı dışa aktar</string>
+    <string name="memory_delete_all_explicit_desc">Kaydettiğin tüm hafızalar ve hatalardan öğrenilenler silinir. Ekran geçmişi notları etkilenmez. Bu işlem geri alınamaz.</string>
+    <!-- Hafıza kalitesi: çelişkiler, unutma, her zaman kullanılanlar. -->
+    <string name="learned_change">Bu değişti mi?\nEski: %1$s\nYeni: %2$s</string>
+    <string name="learned_update">Güncelle</string>
+    <string name="learned_both">İkisi de doğru</string>
+    <string name="learning_always">Her sohbette</string>
+    <string name="learning_full">Hafıza dolu: birkaçını unutmadan yeni bilgi kaydedilemez.</string>
+    <!-- Hatalardan kalıcı öğrenme (ADR-0083). -->
+    <string name="lesson_place">%1$s burada çalışmadı: %2$s</string>
+    <string name="lesson_place_unknown">%1$s çalışmadı</string>
+    <string name="lesson_args">%1$s yanlış bilgiyle çağrıldı</string>
+    <string name="lesson_command">Bu telefonda %1$s komutu yok</string>
+    <string name="lesson_tool">%1$s diye bir araç yok</string>
+    <string name="lesson_blocked">Bir iş tamamlanamadı</string>
+    <string name="lesson_worked">İşe yarayan: %1$s</string>
+    <string name="lesson_worked_with">Şu bilgilerle çalıştı: %1$s</string>
+    <string name="lesson_nothing_worked">Henüz başka bir yol bulunamadı</string>
+    <string name="lesson_note">Kendi notu: %1$s</string>
+    <plurals name="lesson_seen">
+        <item quantity="one">%1$d kez · son %2$s</item>
+        <item quantity="other">%1$d kez · son %2$s</item>
+    </plurals>
+    <string name="lesson_forget_desc">Bu not silinir ve aynısı yeniden öğrenilmez.</string>
+    <string name="lessons_forget_all">Tümünü unut</string>
+    <string name="lessons_forget_all_desc">Hatalardan öğrenilen tüm notlar silinir. Bu işlem geri alınamaz.</string>
+    <plurals name="lessons_show_all">
+        <item quantity="one">%d not daha göster</item>
+        <item quantity="other">%d not daha göster</item>
+    </plurals>
+    <!-- Hafıza sayfası (maketler-8) -->
+    <string name="about_title">Seni böyle tanıyorum.</string>
+    <string name="about_none">Seni henüz tanımıyorum.</string>
+    <string name="about_none_desc">Konuştukça öğrenirim. İstersen en alta yazıp hemen söyleyebilirsin.</string>
+    <string name="about_facts">Bildiklerim</string>
+    <string name="about_wishes">Nasıl istersin</string>
+    <string name="about_from_chat">Bunu %1$s günü sohbetten öğrendim.</string>
+    <string name="about_from_task">Bunu %1$s günü bir iş yaparken öğrendim.</string>
+    <string name="about_from_you">Bunu %1$s günü sen yazdın.</string>
+    <string name="about_before">Önce şunu biliyordum: %1$s.</string>
+    <string name="about_until">Son günü %1$s.</string>
+    <string name="about_over">Süresi doldu, artık kullanmıyorum.</string>
+    <string name="about_unused">90 gündür işime yaramadı.</string>
+    <string name="about_always">Her mesajda aklımda.</string>
+    <string name="about_fix">Düzelt</string>
+    <string name="about_back">Eskisine dön</string>
+    <string name="about_look">Bak</string>
+    <string name="about_close">Kapat</string>
+    <string name="about_fading_desc">Süresi doldu ya da 90 gündür işime yaramadı</string>
+    <string name="about_forget_these">Bunları unut</string>
+    <string name="about_forget_these_desc">Bu bilgiler telefondan silinir. Yeniden yazmadıkça altı ay boyunca sohbetlerden de öğrenmem.</string>
+    <string name="about_routes_desc">Uygulamalarda nereye dokunacağım</string>
+    <string name="about_route">%1$s: %2$s</string>
+    <string name="about_route_trial">Deniyorum, son kullanım %1$s</string>
+    <string name="about_route_used">Son kullanım %1$s</string>
+    <string name="about_route_off">Ekran değişti ya da sen durdurdun, kullanmıyorum. Son kullanım %1$s</string>
+    <string name="about_route_on">Yeniden kullan</string>
+    <string name="about_route_stop">Kullanma</string>
+    <string name="about_lessons_none">Hatalarımdan henüz ders çıkarmadım</string>
+    <string name="about_lessons_desc">Bir yol tutmayınca işe yarayanı not ederim</string>
+    <string name="lessons_say">Bir işte takılıp başka yol bulunca bunu %1$s.</string>
+    <string name="lessons_noting">not ediyorum</string>
+    <string name="lessons_noting_not">not etmiyorum</string>
+    <string name="learn_title">Nasıl öğreniyorum</string>
+    <string name="learn_say">Sohbetlerden %1$s ve %2$s kaydediyorum. Cevap verirken bildiklerimi %3$s.</string>
+    <string name="learn_say_off">Sohbetlerden %1$s. Cevap verirken bildiklerimi %2$s.</string>
+    <string name="learn_self">kendim öğreniyorum</string>
+    <string name="learn_self_not">öğrenmiyorum</string>
+    <string name="learn_silently">sormadan</string>
+    <string name="learn_asking">sana sorup</string>
+    <string name="learn_uses">kullanıyorum</string>
+    <string name="learn_uses_not">kullanmıyorum</string>
+    <string name="seen_title">Ekranda gördüklerim</string>
+    <string name="seen_say">Ekranda gördüklerimi %1$s ve %2$s saklıyorum. %3$s. Gün bitince özetini %4$s.</string>
+    <string name="seen_say_off">Ekranda gördüklerimi %1$s.</string>
+    <string name="seen_kept">not alıyorum</string>
+    <string name="seen_not">not almıyorum</string>
+    <string name="seen_forever">süresiz</string>
+    <string name="seen_every_app">Bankalar dışında her uygulamaya bakıyorum</string>
+    <string name="seen_digest">yazıyorum</string>
+    <string name="seen_digest_not">yazmıyorum</string>
+    <string name="seen_paused">Şu an ara verdim. %1$s</string>
+    <string name="seen_go_on">Devam et</string>
+    <string name="seen_pause_hour">bir saat ara ver</string>
+    <string name="seen_pause_off">ben açana kadar ara ver</string>
+    <string name="seen_delete_today">Bugün gördüklerimi sil</string>
+    <string name="seen_delete_all">Bütün gördüklerimi sil</string>
+    <string name="about_private">Bildiklerim bu telefonda şifreli durur, yalnız mesajınla ilgili olanlar modele gider. Şifre, kart ve doğrulama kodu saklamam. Banka ve şifre ekranlarına bakmam.</string>
+    <string name="about_forget_all">Hepsini unut</string>
+    <string name="about_tell">Benimle ilgili şunu bil</string>
+    <plurals name="about_fading">
+        <item quantity="one">Eskiyen %1$d bilgi</item>
+        <item quantity="other">Eskiyen %1$d bilgi</item>
+    </plurals>
+    <plurals name="about_routes">
+        <item quantity="one">Öğrendiğim %1$d yol</item>
+        <item quantity="other">Öğrendiğim %1$d yol</item>
+    </plurals>
+    <plurals name="about_lessons">
+        <item quantity="one">Hatalarımdan çıkardığım %1$d ders</item>
+        <item quantity="other">Hatalarımdan çıkardığım %1$d ders</item>
+    </plurals>
+    <plurals name="seen_for_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <plurals name="seen_but">
+        <item quantity="one">%1$d uygulamaya hiç bakmıyorum</item>
+        <item quantity="other">%1$d uygulamaya hiç bakmıyorum</item>
+    </plurals>
+</resources>

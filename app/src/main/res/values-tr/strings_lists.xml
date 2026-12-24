@@ -1,0 +1,15 @@
+<resources>
+    <string name="lists_left">%1$d madde kaldı.</string>
+    <string name="lists_one">Bir madde kaldı.</string>
+    <string name="lists_finished">Hepsini tamamladın.</string>
+    <string name="lists_plain">Bu listede %1$d satır var.</string>
+    <string name="lists_done">Biten %1$d liste</string>
+    <string name="lists_show">Göster</string>
+    <string name="lists_hide">Gizle</string>
+    <string name="lists_open">Aç</string>
+    <string name="lists_add">Listeye ekle</string>
+    <string name="lists_voice">Söyle</string>
+    <string name="lists_voice_error">Sesli girişi açamadım.</string>
+    <string name="lists_full">Bu madde için listede yer kalmadı.</string>
+    <string name="lists_edit">Düzenle</string>
+</resources>

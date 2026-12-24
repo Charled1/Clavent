@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_page_talk">Conversation</string>
+    <string name="talk_personality">Personality</string>
+    <string name="talk_personality_hint">Applies when the engine starts next (after it goes idle, or a restart).</string>
+    <string name="talk_language">App language</string>
+    <string name="talk_language_hint">Apart from the phone\'s language</string>
+    <string name="lang_system">Phone\'s language</string>
+    <string name="lang_tr">Türkçe</string>
+    <string name="lang_en">English</string>
+    <string name="talk_archive_title">Old chats</string>
+    <string name="talk_archive">Archive chats automatically</string>
+    <string name="talk_archive_hint">A chat nobody touched for 30 days moves to the archive at the end of the menu</string>
+    <string name="history_archive">Archive (%1$d)</string>
+    <string name="selfcheck_title">Compatibility self-check</string>
+    <string name="selfcheck_ok">All good</string>
+    <string name="selfcheck_problems">%1$d to fix</string>
+    <string name="selfcheck_check">Check</string>
+</resources>

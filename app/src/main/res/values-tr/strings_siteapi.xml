@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Site API (ADR-0102): the two cards of the background repair. -->
+<resources>
+    <string name="site_api_healed_title">%1$s yeniden çalışıyor</string>
+    <string name="site_api_healed_body">Site değişmişti. Verinin yeni yerini buldum ve denedim.</string>
+    <string name="site_api_broken_title">%1$s kaynaksız kaldı</string>
+    <string name="site_api_broken_body">Site bu veriyi artık vermiyor, nereye taşındığını bulamadım. Başka bir site arayabilirim.</string>
+    <string name="site_api_broken_prompt">\"%1$s\" site kaynağı (tarif %2$s) çalışmıyor. Aynı veriyi veren başka bir açık sayfa bul ve aynı kimlikle kaydet.</string>
+</resources>

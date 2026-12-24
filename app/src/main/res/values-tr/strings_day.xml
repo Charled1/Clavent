@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="day_busy">%1$s sürüyor, %2$s bitiyor.</string>
+    <string name="day_free_until">%1$s kadar boşsun, sonra %2$s var.</string>
+    <string name="day_reminder_next">Randevun yok. %1$s hatırlatacağım: %2$s</string>
+    <string name="day_calendar_closed">Takvimini göremiyorum, izni Ayarlar\'dan açabilirsin.</string>
+    <string name="day_over">Bugünkü randevuların bitti.</string>
+    <string name="day_empty">Bugün takvimin boş.</string>
+    <string name="day_running">Şu an çalışıyorum: %1$s.</string>
+    <plurals name="day_done">
+        <item quantity="one">Bugün bir işi bitirdim.</item>
+        <item quantity="other">Bugün %d işi bitirdim.</item>
+    </plurals>
+    <plurals name="day_stuck">
+        <item quantity="one">Bir işte takıldım.</item>
+        <item quantity="other">%d işte takıldım.</item>
+    </plurals>
+    <plurals name="day_questions">
+        <item quantity="one">Sana bir sorum var.</item>
+        <item quantity="other">Sana %d sorum var.</item>
+    </plurals>
+    <string name="day_first_job">%1$s ilk işime başlıyorum: %2$s.</string>
+    <string name="day_lane_you">Sen</string>
+    <string name="day_lane_me">Ben</string>
+    <string name="day_spoken_you">Senin günün: %1$s. Takvimi aç</string>
+    <string name="day_spoken_me">Benim işlerim: %1$s. Görevleri aç</string>
+    <string name="day_spoken_none">bir şey yok</string>
+    <string name="day_spoken_stuck">takıldı</string>
+    <string name="day_digest_open">%1$s hazır, oku</string>
+    <string name="day_digest_close">%1$s, kapat</string>
+    <string name="day_areas_all">Bütün alanlar</string>
+    <string name="day_areas_less">Daha az göster</string>
+    <string name="day_ask_look">Bak</string>
+    <string name="day_ask_later">Şimdi değil</string>
+    <string name="day_ask_skip">Gerek yok</string>
+    <string name="day_ask_overlap">%1$s hatırlatması bir randevunun ortasına denk geliyor.</string>
+    <string name="day_ask_overlap_yes">Hatırlatmayı değiştir</string>
+    <string name="day_futures_none">Açık gerçek işlem yok</string>
+    <string name="day_match">%1$s %2$s oynuyor</string>
+    <string name="day_goal">%1$s, %2$s</string>
+    <string name="day_task_now">Şu an: %1$s</string>
+    <string name="day_task_next">%1$s: %2$s</string>
+    <plurals name="day_list_open">
+        <item quantity="one">%1$s, %2$d açık madde</item>
+        <item quantity="other">%1$s, %2$d açık madde</item>
+    </plurals>
+    <plurals name="day_water">
+        <item quantity="one">%d bardak su</item>
+        <item quantity="other">%d bardak su</item>
+    </plurals>
+    <plurals name="day_unseen">
+        <item quantity="one">%d yeni</item>
+        <item quantity="other">%d yeni</item>
+    </plurals>
+</resources>

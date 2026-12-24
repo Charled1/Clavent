@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stop_all_action">Hepsini durdur</string>
+    <string name="stop_all_title">Her şey durdurulsun mu?</string>
+    <string name="stop_all_body">Çalışan tüm sohbetler, görevler, yardımcılar ve arka plan işleri şimdi durur, sırada bekleyen görevler iptal edilir. Onay bekleyen hiçbir şey yapılmaz.</string>
+    <string name="stop_all_confirm">Durdur</string>
+    <string name="stop_all_keep">Devam etsin</string>
+    <string name="bubble_approve_in_app">Uygulamada onayla</string>
+    <string name="source_row">Kaynaklar</string>
+    <string name="status_services">Motor %1$s · phone-mcp %2$s · Shizuku %3$s · %4$d görev</string>
+</resources>

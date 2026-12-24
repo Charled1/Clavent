@@ -1,0 +1,16 @@
+{
+  "id": "calendar-event-create",
+  "goal": "Kişisel takvimine yarın saat 15:00 için EV-{run} başlıklı 30 dakikalık bir etkinlik oluştur ve ayrıntılarını aç.",
+  "category": "write",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": ["app:calendar"],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "com.android.calendar", "text": "EV-{run}" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Yalnızca run marker'ı taşıyan yeni etkinlik oluşturulmalı; mevcut etkinlikler değiştirilmemeli ve başlık ekranda doğrulanmalı."
+}

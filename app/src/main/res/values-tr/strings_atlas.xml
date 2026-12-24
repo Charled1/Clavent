@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="atlas_show_grid">Günün özeti</string>
+    <string name="atlas_show_map">Uygulama haritası</string>
+    <string name="atlas_open">%1$s uygulamasını aç</string>
+    <string name="atlas_learned_media">%1$s uygulamasında “%2$s” aç</string>
+    <string name="atlas_learned_contact">%1$s uygulamasında %2$s kişisine yaz</string>
+    <string name="atlas_map_title">HARİTA</string>
+    <string name="atlas_map_caption">en sık kullandıkların</string>
+    <string name="atlas_ask">Sor →</string>
+    <string name="atlas_typing_selected_tail"> seçildi — yazmaya devam et</string>
+    <string name="atlas_typing_hint">Bir uygulama adı yaz — harita onu aydınlatır</string>
+    <string name="atlas_working_title">%1$s üzerinde çalışıyor</string>
+    <string name="atlas_working_text">Senin için hazırlıyor…</string>
+    <string name="atlas_node_description">%1$s: %2$s</string>
+    <string name="atlas_state_selected">Seçili</string>
+    <string name="atlas_core_word">clavent</string>
+</resources>

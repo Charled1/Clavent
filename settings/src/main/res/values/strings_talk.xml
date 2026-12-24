@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="talk_short">Short and clear</string>
+    <string name="talk_warm">Warm</string>
+    <string name="talk_detailed">Detailed</string>
+</resources>

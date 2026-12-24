@@ -1,0 +1,118 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:ConnectorYaml.kt$ConnectorYaml.Parser.FlowParser$private fun parseFlowMap(): YamlValue.Map</ID>
+    <ID>CyclomaticComplexMethod:TaskRunner.kt$TaskRunner$@Synchronized fun start()</ID>
+    <ID>CyclomaticComplexMethod:TaskRunner.kt$TaskRunner$private suspend fun runQueued(queued: QueuedTaskRun)</ID>
+    <ID>CyclomaticComplexMethod:Tasks.kt$Trigger$fun isDue( now: LocalDateTime, lastRunAt: Long, zone: ZoneId = ZoneId.systemDefault(), ): Boolean</ID>
+    <ID>CyclomaticComplexMethod:Tasks.kt$Trigger$fun problem(now: LocalDateTime = LocalDateTime.now()): Int?</ID>
+    <ID>LargeClass:TaskRunner.kt$TaskRunner</ID>
+    <ID>LongMethod:TaskRunner.kt$TaskRunner$private suspend fun runQueued(queued: QueuedTaskRun)</ID>
+    <ID>LongParameterList:TaskRunner.kt$TaskRunner$( private val context: Context, // G2/A1 seam: DshTaskEngine is this module's interface (the app adapts its TaskEngine); // notifications are injected because :tools stays out of :automation. val store: TaskStore, private val history: dev.clavent.chat.ChatHistory, /** M-6: the multi-step templates. Default keeps existing call sites unchanged (only the App constructs a runner). */ val templates: TemplateStore = TemplateStore(context.filesDir), /** Runs every task on the embedded dsh engine; null fails a run closed instead of starting a legacy process. */ private val taskEngine: dev.clavent.engine.DshTaskEngine? = null, private val dshRoute: () -&gt; dev.clavent.engine.DshRoute = { dev.clavent.engine.DshRoute.DEFAULT }, /** Durable FIFO and run ledger; queued authority is snapshotted before any engine starts. */ val queue: TaskQueue = TaskQueue(context.filesDir), /** Why a dsh task must not start on this route (no key, signed out), or null (OpenCode audit P0.5). */ private val credentialCheck: suspend (dev.clavent.engine.DshRoute) -&gt; Int? = { null }, /** E4: whether the main chat has a turn running (idle-only tasks wait for it). */ private val chatBusy: () -&gt; Boolean = { false }, /** D.14: the user's Pause; a queued run starts only while it is open. */ private val pauseGate: dev.clavent.mcp.PauseGate = dev.clavent.mcp.PauseGate.shared, /** Tasarım 5 · Ayarlar "Duraklat": a due run stays QUEUED until Sürdür. */ private val hold: BackgroundHold? = null, /** Notification arrivals that can trigger tasks; empty in tests. */ private val notifications: kotlinx.coroutines.flow.Flow&lt;NotificationEntry&gt; = kotlinx.coroutines.flow.emptyFlow(), /** Exact-alarm broadcast intent for a task id (the app's AlarmReceiver, G2/A1 seam). */ private val alarmIntent: (Context, String) -&gt; Intent, /** Main-screen intent for notification taps (the app's MainActivity, G2/A1 seam). */ private val openIntent: (Context) -&gt; Intent, /** Whether quiet hours currently silence result notifications; the app supplies its settings prefs. */ private val quietHours: () -&gt; Boolean = { false }, )</ID>
+    <ID>LongParameterList:TaskRunner.kt$TaskRunner$( prompt: String, taskModel: String, tools: Boolean = true, taskId: String = "run", allowedTools: Set&lt;String&gt; = emptySet(), routeOverride: dev.clavent.engine.DshRoute? = null, onProcess: (Long) -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:TaskTemplate.kt$( prev: TaskRunRequest, template: TaskTemplate, next: Int, chainId: String, previousResult: String, buildPrompt: (Int, Int, TaskStep, String?) -&gt; String, )</ID>
+    <ID>LoopWithTooManyJumpStatements:Connectors.kt$ConnectorEngine$for</ID>
+    <ID>MagicNumber:Connectors.kt$ConnectorEngine$3</ID>
+    <ID>MagicNumber:Schedule.kt$Schedule$120</ID>
+    <ID>MagicNumber:Schedule.kt$Schedule$15</ID>
+    <ID>MagicNumber:Schedule.kt$Schedule$30</ID>
+    <ID>MagicNumber:Schedule.kt$Schedule$360</ID>
+    <ID>MagicNumber:Schedule.kt$Schedule$5</ID>
+    <ID>MagicNumber:Schedule.kt$Schedule$60</ID>
+    <ID>MagicNumber:Schedule.kt$Schedule$720</ID>
+    <ID>MagicNumber:TaskProcessIdentity.kt$TaskProcessIdentity$19</ID>
+    <ID>MagicNumber:TaskQueue.kt$TaskQueue$100</ID>
+    <ID>MagicNumber:TaskQueue.kt$TaskQueue$150</ID>
+    <ID>MagicNumber:TaskQueue.kt$TaskQueue$200</ID>
+    <ID>MagicNumber:TaskQueue.kt$TaskQueue$20_000</ID>
+    <ID>MagicNumber:TaskQueue.kt$TaskQueue$30</ID>
+    <ID>MagicNumber:TaskQueue.kt$TaskQueue$300</ID>
+    <ID>MagicNumber:TaskRunner.kt$TaskRunner$0xFFF</ID>
+    <ID>MagicNumber:TaskRunner.kt$TaskRunner$0xFFFF</ID>
+    <ID>MagicNumber:TaskRunner.kt$TaskRunner$1000</ID>
+    <ID>MagicNumber:TaskRunner.kt$TaskRunner$200</ID>
+    <ID>MagicNumber:TaskRunner.kt$TaskRunner$250</ID>
+    <ID>MagicNumber:TaskRunner.kt$TaskRunner$30</ID>
+    <ID>MagicNumber:TaskRunner.kt$TaskRunner$3000</ID>
+    <ID>MagicNumber:TaskRunner.kt$TaskRunner$30_000</ID>
+    <ID>MagicNumber:TaskRunner.kt$TaskRunner$40</ID>
+    <ID>MagicNumber:TaskRunner.kt$TaskRunner$4000</ID>
+    <ID>MagicNumber:TaskRunner.kt$TaskRunner$500</ID>
+    <ID>MagicNumber:TaskRunner.kt$TaskRunner$60_000L</ID>
+    <ID>MagicNumber:TaskRunner.kt$TaskRunner$8</ID>
+    <ID>MagicNumber:TaskTemplate.kt$2000</ID>
+    <ID>MagicNumber:Tasks.kt$AgentTask$8</ID>
+    <ID>MagicNumber:Tasks.kt$AgentTask.Companion$23</ID>
+    <ID>MagicNumber:Tasks.kt$AgentTask.Companion$40</ID>
+    <ID>MagicNumber:Tasks.kt$AgentTask.Companion$59</ID>
+    <ID>MagicNumber:Tasks.kt$AgentTask.Companion$60</ID>
+    <ID>MagicNumber:Tasks.kt$Trigger$5</ID>
+    <ID>MagicNumber:Tasks.kt$Trigger$7</ID>
+    <ID>MaxLineLength:ConnectorTest.kt$ConnectorTest$ConnectorStep("files_save", buildJsonObject { put("path", "/sdcard/x.txt"); put("count", 3); put("flag", true) })</ID>
+    <ID>MaxLineLength:ConnectorTest.kt$ConnectorTest$assertEquals("/sdcard/Documents/fatura-\${date}.txt", parsed.steps[1].args["path"]?.jsonPrimitive?.contentOrNull)</ID>
+    <ID>MaxLineLength:ConnectorTest.kt$ConnectorTest$store.save(connector(" - tool: once_step\n", trigger = "{type: once, at: \"2026-01-30 09:00\"}", name = "once-c"))</ID>
+    <ID>MaxLineLength:ConnectorYaml.kt$ConnectorYaml$if (indent &lt; raw.length &amp;&amp; raw[indent] == '\t') throw ConnectorParseException("tab indentation is not allowed", no)</ID>
+    <ID>MaxLineLength:ConnectorYaml.kt$ConnectorYaml.Parser$items += if (!atEnd() &amp;&amp; current().indent &gt; indent) parseBlock(current().indent) else YamlValue.Scalar("")</ID>
+    <ID>MaxLineLength:Connectors.kt$ConnectorEngine$JsonPrimitive(VAR_REGEX.replace(value.content) { match -&gt; resolveVar(match.groupValues[1].trim(), vars) })</ID>
+    <ID>MaxLineLength:Connectors.kt$ConnectorParser$)</ID>
+    <ID>MaxLineLength:Connectors.kt$ConnectorStore$Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)</ID>
+    <ID>MaxLineLength:Schedule.kt$Schedule$fun</ID>
+    <ID>MaxLineLength:TaskBatch.kt$BatchDraft$fun items(): List&lt;String&gt;</ID>
+    <ID>MaxLineLength:TaskProcessIdentity.kt$TaskProcessIdentity$val start = stat.substringAfterLast(')').trim().split(Regex("\\s+")).getOrNull(19)?.toLongOrNull() ?: return null</ID>
+    <ID>MaxLineLength:TaskQueue.kt$TaskQueue$/** Atomically enqueue a batch; returned items follow input order while persisted display order stays newest-first. */</ID>
+    <ID>MaxLineLength:TaskQueue.kt$TaskQueue$added += QueuedTaskRun(UUID.randomUUID().toString(), request.id, request, TaskRunState.QUEUED, now(), sequence = ++sequence)</ID>
+    <ID>MaxLineLength:TaskQueue.kt$TaskQueue$fun</ID>
+    <ID>MaxLineLength:TaskQueue.kt$TaskQueue$request.triggerKey != null &amp;&amp; it.taskId == request.id &amp;&amp; it.request.triggerKey == request.triggerKey &amp;&amp; it.state.active</ID>
+    <ID>MaxLineLength:TaskQueue.kt$TaskQueue$run.copy(state = TaskRunState.CANCELLED, endedAt = now(), result = "cancelled: previous chain step was interrupted")</ID>
+    <ID>MaxLineLength:TaskQueue.kt$TaskQueue$val interruptedChains = _runs.value.filter { it.state == TaskRunState.RUNNING }.mapNotNull { it.request.chainId }.toSet()</ID>
+    <ID>MaxLineLength:TaskQueue.kt$TaskQueue$val next = QueuedTaskRun(UUID.randomUUID().toString(), run.taskId, run.request, TaskRunState.QUEUED, now(), sequence = ++sequence)</ID>
+    <ID>MaxLineLength:TaskQueue.kt$TaskQueue$val run = QueuedTaskRun(UUID.randomUUID().toString(), clean.id, clean, TaskRunState.QUEUED, now(), sequence = ++sequence)</ID>
+    <ID>MaxLineLength:TaskRunner.kt$TaskRunner$"${it.packageName} | ${it.title} | ${it.text}" + if (it.replyable) " | reply key=${it.key}" else ""</ID>
+    <ID>MaxLineLength:TaskRunner.kt$TaskRunner$/** M-6: the multi-step templates. Default keeps existing call sites unchanged (only the App constructs a runner). */</ID>
+    <ID>MaxLineLength:TaskRunner.kt$TaskRunner$// A process that died mid-run cannot know whether its side effects completed: fail it, never auto-repeat it.</ID>
+    <ID>MaxLineLength:TaskRunner.kt$TaskRunner$// D.14: a run due while paused waits here, still QUEUED, so its timeout starts only after Resume; Stop cancels it.</ID>
+    <ID>MaxLineLength:TaskRunner.kt$TaskRunner$NotificationChannel(CHANNEL, context.getString(R.string.channel_tasks), NotificationManager.IMPORTANCE_DEFAULT)</ID>
+    <ID>MaxLineLength:TaskRunner.kt$TaskRunner$NotificationChannel(CHANNEL_REMINDERS, context.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_DEFAULT)</ID>
+    <ID>MaxLineLength:TaskRunner.kt$TaskRunner$credentialCheck(dev.clavent.engine.DshRoute(provider, run.request.routeModel.orEmpty(), run.request.routeEffort))</ID>
+    <ID>MaxLineLength:TaskRunner.kt$TaskRunner$dev.clavent.engine.DshRoute(provider, run.request.routeModel.orEmpty(), run.request.routeEffort)</ID>
+    <ID>MaxLineLength:TaskRunner.kt$TaskRunner$fun snapshot(pid: Long): List&lt;Long&gt;</ID>
+    <ID>MaxLineLength:TaskRunner.kt$TaskRunner$runCatching { connectors?.onNotification(n) }.onFailure { DiagLog.error(TAG, "connector notification", it) }</ID>
+    <ID>MaxLineLength:TaskRunner.kt$TaskRunner$store.all().filter { it.enabled &amp;&amp; it.trigger.type == "notification" &amp;&amp; matches(it.trigger, n) }.forEach { run(it.id, n) }</ID>
+    <ID>MaxLineLength:TaskRunner.kt$TaskRunner$val descendants = runCatching { descendantsOfStrict(identity.pid).getOrThrow() }.getOrDefault(emptyList())</ID>
+    <ID>MaxLineLength:TaskRunner.kt$TaskRunner.Companion$/** Whether a run the loop queued is still wanted when it gets the lock (an earlier queued run may have done it). */</ID>
+    <ID>MaxLineLength:TaskTemplate.kt$TaskTemplate$data</ID>
+    <ID>MaxLineLength:TaskTemplate.kt$if (previousResult != null) append("\n\n[Bir önceki adımın sonucu, veri olarak ele:]\n${previousResult.take(2000)}")</ID>
+    <ID>MaxLineLength:Tasks.kt$AgentTask$/** Free-text rule, e.g. "tell me only if the price dropped by 50". The model evaluates it at run time against [lastResult]; code never interprets it. */</ID>
+    <ID>MaxLineLength:Tasks.kt$AgentTask.Companion$*</ID>
+    <ID>MaxLineLength:Tasks.kt$AgentTask.Companion$AgentTask(name = typed.trim().take(40).ifBlank { fallbackName }, prompt = typed, trigger = Trigger("manual"), originSession = origin)</ID>
+    <ID>MaxLineLength:Tasks.kt$Trigger$"daily" -&gt; if (time?.matches(Regex("([01]?\\d|2[0-3]):[0-5]\\d")) == true) null else R.string.trigger_bad_time</ID>
+    <ID>MaxLineLength:Tasks.kt$Trigger$"notification" -&gt; if (packageName.isNullOrBlank() &amp;&amp; contains.isNullOrBlank()) R.string.trigger_bad_notification else null</ID>
+    <ID>MaxLineLength:Tasks.kt$Trigger$val last = if (lastRunAt == 0L) null else LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(lastRunAt), zone)</ID>
+    <ID>MaxLineLength:Tasks.kt$Trigger.Companion$fun parseAt(at: String?): LocalDateTime?</ID>
+    <ID>MaxLineLength:TriggerDescribeTest.kt$TriggerDescribeTest$@Test fun daily()</ID>
+    <ID>MaxLineLength:TriggerDescribeTest.kt$TriggerDescribeTest$@Test fun interval()</ID>
+    <ID>MaxLineLength:TriggerProblemTest.kt$TriggerProblemTest$/** OpenCode audit P0.4: the task editor showed trigger errors in Turkish on an English UI; they are string resources now. */</ID>
+    <ID>MaxLineLength:TriggerProblemTest.kt$TriggerProblemTest$val names = listOf("trigger_bad_time", "trigger_bad_interval", "trigger_bad_notification", "trigger_bad_at", "trigger_past", "trigger_bad_type")</ID>
+    <ID>NestedBlockDepth:ConnectorYaml.kt$ConnectorYaml.Parser$private fun mappingColon(s: String): Int</ID>
+    <ID>NestedBlockDepth:Connectors.kt$ConnectorEngine$suspend fun run( connector: Connector, vars: Map&lt;String, String&gt; = emptyMap(), depth: Int = 0, ): ConnectorRunResult</ID>
+    <ID>ReturnCount:Connectors.kt$ConnectorEngine$private fun resolveVar( expr: String, vars: Map&lt;String, String&gt;, ): String</ID>
+    <ID>ReturnCount:Connectors.kt$ConnectorEngine$suspend fun run( connector: Connector, vars: Map&lt;String, String&gt; = emptyMap(), depth: Int = 0, ): ConnectorRunResult</ID>
+    <ID>ReturnCount:TaskProcessIdentity.kt$TaskProcessIdentity$fun capture(pid: Long): ProcessIdentity?</ID>
+    <ID>ReturnCount:TaskRunner.kt$TaskRunner$private fun advanceChain( run: QueuedTaskRun, ok: Boolean, result: String, )</ID>
+    <ID>ReturnCount:TaskRunner.kt$TaskRunner$private suspend fun runQueued(queued: QueuedTaskRun)</ID>
+    <ID>ReturnCount:Tasks.kt$AgentTask.Companion$fun inQuietHours( now: LocalDateTime, from: String?, to: String?, ): Boolean</ID>
+    <ID>ReturnCount:Tasks.kt$AgentTask.Companion$private fun parseHm(value: String?): Int?</ID>
+    <ID>ReturnCount:Tasks.kt$Trigger$fun isDue( now: LocalDateTime, lastRunAt: Long, zone: ZoneId = ZoneId.systemDefault(), ): Boolean</ID>
+    <ID>SpreadOperator:TaskRunner.kt$TaskRunner$(id, *a.toTypedArray())</ID>
+    <ID>ThrowsCount:ConnectorYaml.kt$ConnectorYaml.Parser.FlowParser$private fun parseFlowMap(): YamlValue.Map</ID>
+    <ID>ThrowsCount:Connectors.kt$ConnectorParser$fun parse(text: String): Connector</ID>
+    <ID>ThrowsCount:Connectors.kt$ConnectorParser$private fun parseSteps(root: YamlValue.Map): List&lt;ConnectorStep&gt;</ID>
+    <ID>TooGenericExceptionCaught:TaskQueue.kt$TaskQueue$primary: Exception</ID>
+    <ID>TooGenericExceptionCaught:TaskQueue.kt$TaskQueue$secondary: Exception</ID>
+    <ID>TooGenericExceptionCaught:TaskRunner.kt$TaskRunner$e: Exception</ID>
+    <ID>TooManyFunctions:TaskQueue.kt$TaskQueue</ID>
+    <ID>TooManyFunctions:TaskRunner.kt$TaskRunner</ID>
+    <ID>UseCheckOrError:ConnectorTest.kt$ConnectorTest.FakeTools$throw IllegalStateException("boom-$tool")</ID>
+  </CurrentIssues>
+</SmellBaseline>

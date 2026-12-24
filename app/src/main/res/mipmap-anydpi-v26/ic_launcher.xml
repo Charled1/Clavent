@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Clavent uyarlanabilir ikon (round-3 final kiti)
+  Katmanlar: arka plan = gece #0F0E16 · ön yüz = D1 (koyu-tema moru) ·
+  tek renk = temalı ikon (Android 13+). Dosyaları res/drawable altına bırakın.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+</adaptive-icon>

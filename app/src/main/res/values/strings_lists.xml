@@ -1,0 +1,15 @@
+<resources>
+    <string name="lists_left">%1$d items left.</string>
+    <string name="lists_one">One item left.</string>
+    <string name="lists_finished">You finished everything.</string>
+    <string name="lists_plain">This list has %1$d lines.</string>
+    <string name="lists_done">Completed lists (%1$d)</string>
+    <string name="lists_show">Show</string>
+    <string name="lists_hide">Hide</string>
+    <string name="lists_open">Open</string>
+    <string name="lists_add">Add to list</string>
+    <string name="lists_voice">Dictate</string>
+    <string name="lists_voice_error">I couldn’t open voice input.</string>
+    <string name="lists_full">There isn’t enough room for this item.</string>
+    <string name="lists_edit">Edit</string>
+</resources>

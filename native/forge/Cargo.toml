@@ -1,0 +1,28 @@
+[package]
+name = "clavent-forge"
+version = "0.1.0"
+edition = "2021"
+description = "Clavent media forge: on-device image/chart operations behind UniFFI (ADR-0056)"
+license = "Apache-2.0"
+
+[lib]
+name = "clavent_forge"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+uniffi = { version = "0.29", features = ["cli"] }
+printpdf = { version = "0.7", features = ["embedded_images"] }
+rust_xlsxwriter = "0.8"
+serde_json = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+strip = true

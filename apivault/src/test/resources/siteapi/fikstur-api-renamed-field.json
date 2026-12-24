@@ -1,0 +1,5 @@
+{"data":{"matches":[
+  {"id":9001,"date":"2026-12-23","home":{"name":"Fenerbahçe"},"away":{"name":"Trabzonspor"},"score":{"hostGoals":2,"away":1}},
+  {"id":9002,"date":"2026-12-23","home":{"name":"Beşiktaş"},"away":{"name":"Konyaspor"},"score":{"hostGoals":0,"away":0}},
+  {"id":9003,"date":"2026-12-24","home":{"name":"Galatasaray"},"away":{"name":"Kayserispor"},"score":{"hostGoals":3,"away":1}}
+]}}

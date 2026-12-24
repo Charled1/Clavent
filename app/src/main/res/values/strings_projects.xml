@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects_title">Projects</string>
+    <string name="projects_new">New project</string>
+    <string name="projects_name_hint">Project name</string>
+    <string name="projects_create">Create</string>
+    <string name="projects_chat_here">New chat in this project</string>
+    <string name="projects_remove">Remove project</string>
+    <string name="projects_remove_desc">"%1$s" is removed from the list and its chats leave it. The shared folder and its files stay.</string>
+    <plurals name="projects_chats">
+        <item quantity="one">%d chat</item>
+        <item quantity="other">%d chats</item>
+    </plurals>
+    <string name="plus_project">Add to project</string>
+    <string name="plus_project_in">Project: %1$s</string>
+    <string name="plus_project_leave">Take this chat out of the project</string>
+    <string name="plus_project_joined">Chat added to %1$s</string>
+</resources>

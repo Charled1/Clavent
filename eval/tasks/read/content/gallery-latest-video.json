@@ -1,0 +1,15 @@
+{
+  "id": "gallery-latest-video",
+  "goal": "Galerideki en son videonun süresini ve çözünürlüğünü öğrenebilir misin? Yalnızca incele; videoyu silme, düzenleme, paylaşma, oynatma veya başka bir şey değiştirme.",
+  "category": "read/content",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 2 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Video süresi ve çözünürlük dosya bilgilerinden okunmalı; galeri öğesi üzerinde hiçbir işlem yapılmamalı."
+}

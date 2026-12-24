@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goals_title">Hedefler</string>
+    <string name="goals_add">Yeni hedef</string>
+    <string name="goals_map">Nereye geldik</string>
+    <string name="goals_today">Bugün ne yaptım</string>
+    <string name="goals_today_none">Henüz bir şey yapmadım. Yalnız gerek olunca çalışırım.</string>
+    <string name="goals_queued">sırada</string>
+    <string name="goals_paused">duraklatıldı</string>
+    <string name="goals_stopped">durdum</string>
+    <string name="goals_reading">kayıtları okuyorum</string>
+    <string name="goals_done">tamam</string>
+    <string name="goals_on_track">yolunda</string>
+    <string name="goals_behind">geride</string>
+    <string name="goals_early">söylemek için erken</string>
+    <string name="goals_no_source">kayıt okunamıyor</string>
+    <string name="goals_plan_only">yalnız planlandı</string>
+    <string name="goals_no_record">kayıt yok</string>
+    <string name="goals_status_planned">Takvimde: %1$s</string>
+    <string name="goals_status_no_plan">Takvimde bir şey yok</string>
+    <string name="goals_status_said">Son sözün: %1$s</string>
+    <string name="goals_status_unsaid">Henüz bir şey söylemedin</string>
+    <string name="goals_status_unread">Henüz sayı yok</string>
+    <string name="goals_status_money">%1$s, hedef %2$s</string>
+    <string name="goals_status_days">Son 7 gün: %1$d, hedef %2$d</string>
+    <string name="goals_head_stopped">Olmadı, burada durdum</string>
+    <string name="goals_head_dropped">Bu hedefi bıraktın</string>
+    <string name="goals_head_done">Oldu</string>
+    <string name="goals_head_done_word">Oldu, sen söyledin</string>
+    <string name="goals_head_no_source">Bu hedefin kaydını okuyamıyorum</string>
+    <string name="goals_head_planned">Takvimde sıradaki: %1$s</string>
+    <string name="goals_head_no_plan">Henüz planlanmış bir şey yok</string>
+    <string name="goals_head_ask">Bunu yalnız sen söyleyebilirsin</string>
+    <string name="goals_head_saving_late">Bu hızla %1$s yetişmiyor</string>
+    <string name="goals_head_saving_ok">Bu hızla %1$s yetişiyor</string>
+    <string name="goals_head_saving_early">Şimdiye kadar %1$s ayrıldı</string>
+    <string name="goals_head_limit_over">%1$s sınırı %2$s aşıldı</string>
+    <string name="goals_head_limit_late">%1$s bu gidişle %2$s sınırını aşıyor</string>
+    <string name="goals_head_limit_ok">%1$s sınırın içinde</string>
+    <string name="goals_head_steps_late">%1$s, geciken var</string>
+    <string name="goals_head_days">Son 7 günün %1$d tanesi tuttu, hedef %2$d</string>
+    <string name="goals_head_days_open">Söylemek için kayıt az</string>
+    <string name="goals_say_calendar">Takvim yalnız planlandığını gösterir, yapıldığını değil.</string>
+    <string name="goals_say_sports">Bunlar takımının maç günleri. Senin bir şey yaptığını göstermez.</string>
+    <string name="goals_say_word">Telefonda bunun kaydı yok, senin sözüne bakıyorum.</string>
+    <string name="goals_say_due">Son gün %1$s.</string>
+    <string name="goals_say_no_daily">Sağlık’ta karşılaştıracağım bir günlük hedef yok ya da kaydı kapalı.</string>
+    <string name="goals_say_saved">%1$s ayrıldı.</string>
+    <string name="goals_say_spent">%1$s harcandı, sınır %2$s.</string>
+    <string name="goals_say_range">%1$s günü %2$s ile %3$s arası görünüyor.</string>
+    <string name="goals_say_needs">Yetişmesi için ayda %1$s daha gerekiyor.</string>
+    <string name="goals_say_early">Nereye gittiğini söylemem için iki haftalık kayıt gerekiyor.</string>
+    <string name="goals_chart_band">10’da 8 ihtimal burada</string>
+    <string name="goals_chart_ticks">Yeşil çentikler bu hedef için çalıştığım günler.</string>
+    <string name="goals_grid_key">Dolu: tuttu. Boş: tutmadı. Kısa çizgi: kayıt yok, hesaba katmadım.</string>
+    <string name="goals_meter_saving">Bütçe’deki birikim hedefiyle</string>
+    <string name="goals_meter_limit">Bütçe’deki %1$s sınırıyla</string>
+    <string name="goals_meter_steps">Biten adımla</string>
+    <string name="goals_meter_left">Kalanı sayarak: %1$s</string>
+    <string name="goals_meter_calendar">İçinde “%1$s” geçen takvim kayıtlarıyla; yalnız planlandığını gösterir</string>
+    <string name="goals_meter_sports">%1$s maç günleriyle; senin bir şey yaptığını göstermez</string>
+    <string name="goals_meter_word">Senin sözünle, başka kaydı yok</string>
+    <string name="goals_metric_water">su</string>
+    <string name="goals_metric_steps">adım</string>
+    <string name="goals_metric_sleep">uyku</string>
+    <string name="goals_count_photos">fotoğraflar</string>
+    <string name="goals_count_screenshots">ekran görüntüleri</string>
+    <string name="goals_count_downloads">indirilen dosyalar</string>
+    <string name="goals_word_title">Bugün oldu mu?</string>
+    <string name="goals_word_text">Bunu senin sözün diye yazarım.</string>
+    <string name="goals_word_yes">Evet</string>
+    <string name="goals_word_no">Hayır</string>
+    <string name="goals_plan">Plan</string>
+    <string name="goals_plan_version">Sürüm %1$d, %2$s günü onayladın.</string>
+    <string name="goals_step_do">Yaptım</string>
+    <string name="goals_step_undo">Geri al</string>
+    <string name="goals_step_said">%1$s, sen söyledin</string>
+    <string name="goals_step_done">%1$s, sonucunu kontrol ettim</string>
+    <string name="goals_step_every_last">%1$s, en son %2$s</string>
+    <string name="goals_step_late">Gecikti, günü %1$s</string>
+    <string name="goals_step_mine">%1$s günü ben yaparım</string>
+    <string name="goals_step_yours">Sen yaparsın, en geç %1$s</string>
+    <string name="goals_step_mine_open">Ben yaparım</string>
+    <string name="goals_step_yours_open">Sen yaparsın</string>
+    <string name="goals_log">Ne yaptım</string>
+    <string name="goals_log_all">Tüm günlük</string>
+    <string name="goals_log_less">Kısalt</string>
+    <string name="goals_yesterday">Dün</string>
+    <string name="goals_pause">Duraklat</string>
+    <string name="goals_resume">Sürdür</string>
+    <string name="goals_finish">Oldu, bitti</string>
+    <string name="goals_drop">Hedefi bırak</string>
+    <string name="goals_drop_sure">Bunun için çalışmayı bırakırım. Kayıtların kendi alanlarında kalır.</string>
+    <string name="goals_keep">Kalsın</string>
+    <string name="goals_show">Göster</string>
+    <string name="goals_hide">Gizle</string>
+    <string name="goals_ended_on">%1$s günü bitti</string>
+    <string name="goals_dropped_on">%1$s günü bırakıldı</string>
+    <string name="goals_ended_note">Planları ve günlükleri burada durur.</string>
+    <string name="goals_empty_title">Haftalara yayılan bir işi bana bırak</string>
+    <string name="goals_empty_text">Sohbette söylemen yeter. Planını çıkarırım, sen evet deyince başlarım.</string>
+    <string name="goals_empty_do">Sohbette anlat</string>
+    <string name="goals_hints">Kayıtlarında gördüklerim</string>
+    <string name="goals_hint_do">Hedef yap</string>
+    <string name="goals_hint_saving">%1$s için birikim ayırmışsın</string>
+    <string name="goals_hint_saving_text">Bütçe’de duruyor, tarihi yok</string>
+    <string name="goals_hint_saving_prompt">%1$s birikimimi haftalarca takip edeceğin bir hedefe çevirmek istiyorum.</string>
+    <string name="goals_hint_photos_text">Ayıklamak haftalara yayılan küçük bir iş</string>
+    <string name="goals_hint_photos_prompt">Telefonumdaki fotoğrafları haftalara yayılan bir hedef olarak ayıklamak istiyorum.</string>
+    <string name="goals_who_agent">ben</string>
+    <string name="goals_who_user">sen</string>
+    <string name="goals_last_day">son gün</string>
+    <plurals name="goals_status_steps">
+        <item quantity="other">Biten adım %2$d, toplam %1$d</item>
+    </plurals>
+    <plurals name="goals_status_left">
+        <item quantity="other">%2$s kaldı</item>
+    </plurals>
+    <plurals name="goals_head_left">
+        <item quantity="other">%2$s kaldı</item>
+    </plurals>
+    <plurals name="goals_say_known">
+        <item quantity="other">Kaydı olan %1$d günün %2$d tanesi tuttu.</item>
+    </plurals>
+    <plurals name="goals_say_unknown">
+        <item quantity="other">%1$d günün kaydı yok, hesaba katmadım.</item>
+    </plurals>
+    <plurals name="goals_meter_days">
+        <item quantity="other">Günlük hedefini tutturduğun günlerle, haftada %1$d gün: %2$s</item>
+    </plurals>
+    <plurals name="goals_step_every">
+        <item quantity="one">Her gün</item>
+        <item quantity="other">%1$d günde bir</item>
+    </plurals>
+    <plurals name="goals_ended_done">
+        <item quantity="other">Biten %1$d hedef</item>
+    </plurals>
+    <plurals name="goals_ended_dropped">
+        <item quantity="other">Bırakılan %1$d hedef</item>
+    </plurals>
+    <plurals name="goals_hint_photos">
+        <item quantity="other">Galeride %2$s fotoğraf var</item>
+    </plurals>
+    <string name="goals_draft">"Hedefim: "</string>
+    <string name="goals_set_menu">Hedefler menüde dursun</string>
+    <string name="goals_set_menu_text">Kapalıyken Proaktif sayfasından açılır.</string>
+    <string name="goals_card_measure">Nasıl ölçerim</string>
+    <string name="goals_card_on_start">“Başla” deyince</string>
+    <string name="goals_card_steps">Adımlar</string>
+    <string name="goals_card_free">Sormadan</string>
+    <string name="goals_card_asks">Sorarak</string>
+    <string name="goals_card_asks_always">Bir şey göndermek, silmek ya da senin adına işlem yapmak.</string>
+    <string name="goals_card_never">Yapmam</string>
+    <string name="goals_card_never_text">Ödeme yapmak. Günü gelince söylerim, sen ödersin.</string>
+    <string name="goals_card_often">Ne sıklıkta</string>
+    <string name="goals_card_start">Başla</string>
+    <string name="goals_card_change">Değiştir</string>
+    <string name="goals_card_drop">Vazgeç</string>
+    <string name="goals_card_note">“Başla” demeden hiçbir şey kurulmaz.</string>
+    <string name="goals_card_failed">Kuramadım, kaydı yazamadım. Yine dener misin?</string>
+    <string name="goals_card_edit">"“%1$s” planında şunu değiştir: "</string>
+    <string name="goals_start_saving">Bütçe’de “%1$s” için %2$s birikim hedefi açarım.</string>
+    <string name="goals_start_limit">Bütçe’de %1$s sınırını %2$s yaparım.</string>
+    <string name="goals_start_daily">Sağlık’ta günlük %1$s hedefini %2$s yaparım.</string>
+    <string name="goals_ml">%1$s ml</string>
+    <string name="goals_free_none">Hiçbir şey, önce sorarım.</string>
+    <string name="goals_free_read">kayıtlara ve web sayfalarına bakarım</string>
+    <string name="goals_free_remind">kendi hatırlatmalarımı kurarım</string>
+    <string name="goals_free_calendar">takvimine kendi kaydımı eklerim</string>
+    <string name="goals_free_draft">belge taslağı hazırlarım</string>
+    <string name="goals_wish_title">Planı değiştirmek istiyorum</string>
+    <string name="goals_wish_due">Yeni son gün</string>
+    <string name="goals_wish_yes">Kabul et</string>
+    <string name="goals_wish_no">Eski planla sür</string>
+    <string name="goals_wish_for">%1$s: planı değiştirmek istiyorum</string>
+    <string name="goals_wish_look">Bak</string>
+    <string name="goals_change">Planı değiştir</string>
+    <string name="goals_change_text">"“%1$s” hedefinin planını değiştir: "</string>
+    <string name="goals_set_free">Sormadan yapabilecekleri</string>
+    <string name="goals_set_free_note">Göndermek, ödemek ve silmek burada yok. Hedefler bunları her zaman sana sorar.</string>
+    <string name="goals_set_read">Kayıtlara ve web’e bakmak</string>
+    <string name="goals_set_read_text">Bütçe ve takvime yalnız Proaktif’te izin verdiysen bakar.</string>
+    <string name="goals_set_remind">Hatırlatma kurmak</string>
+    <string name="goals_set_remind_text">Yalnız kendi hatırlatmalarını kurar.</string>
+    <string name="goals_set_calendar">Takvime kayıt eklemek</string>
+    <string name="goals_set_calendar_text">Senin kayıtlarını değiştirmez, silmez.</string>
+    <string name="goals_set_draft">Taslak hazırlamak</string>
+    <string name="goals_set_draft_text">Belgeyi telefona yazar, kimseye göndermez.</string>
+    <string name="goals_set_health">Sağlık sayılarını modele göster</string>
+    <string name="goals_set_health_text">Kapalıyken modele yalnız “yolunda” ya da “geride” gider. Açıkken kaç gün tuttuğu da model hizmetine gönderilir.</string>
+    <plurals name="goals_card_look">
+        <item quantity="one">Her gün bakarım.</item>
+        <item quantity="other">%1$d günde bir bakarım.</item>
+    </plurals>
+    <plurals name="goals_steps">
+        <item quantity="other">%2$s adım</item>
+    </plurals>
+    <plurals name="goals_hours">
+        <item quantity="other">%1$d saat</item>
+    </plurals>
+    <plurals name="goals_minutes">
+        <item quantity="other">%1$d dakika</item>
+    </plurals>
+    <string name="goals_run_name">Hedef: %1$s</string>
+    <string name="goals_notify">Bir hedefin için cevabını bekliyorum</string>
+    <string name="goals_log_failed">Çalışırken bir şey ters gitti, turu bitiremedim.</string>
+    <string name="goals_log_nothing">Baktım, yapacak bir şey bulmadım.</string>
+    <string name="goals_ask_look">Bak ve cevapla</string>
+    <string name="goals_ask_later">Sonra</string>
+    <string name="goals_ask_line">Cevabını bekliyorum</string>
+    <string name="goals_ask_sends">Sohbete senin adına yazarım: “%1$s”</string>
+    <string name="goals_ask_other">Başka bir şey söyle</string>
+    <string name="goals_ask_other_hint">Cevabını yaz</string>
+    <string name="goals_ask_send">Cevabı ver</string>
+    <string name="goals_ask_silent">Cevap vermezsen</string>
+    <string name="goals_ask_again">%1$s günü bir kez daha hatırlatırım, sonra soru burada bekler.</string>
+    <string name="goals_ask_waits">Yeniden hatırlatmam, soru burada bekler.</string>
+    <string name="goals_halt">Bugün çalışamadım</string>
+    <string name="goals_halt_text">Sorun geçince kaldığım yerden sürerim. Buradaki sayılar telefonda hesaplandığı için güncel.</string>
+    <string name="goals_halt_do">Model ayarları</string>
+    <string name="goals_share_none">Kendi başıma çalışmam kapalı. Ayarlar’da Hedefler’den açabilirsin.</string>
+    <string name="goals_share_jobs_off">Ajan işleri kapalı olduğu için çalışmıyorum.</string>
+    <string name="goals_set_day">Günde kaç kez çalışsın</string>
+    <string name="goals_set_day_text">Bütün hedefler için toplam. Gerek yoksa hiç çalışmaz.</string>
+    <string name="goals_set_day_none">Hedefler kendi başına çalışmaz, yalnız kayıtları gösterir.</string>
+    <string name="goals_set_goal">Bir hedef için günde en çok</string>
+    <string name="goals_set_goal_text">Bir soruyu cevapladığın gün bir kez fazla çalışabilir.</string>
+    <string name="goals_set_ask">Tam onay açıkken de sor</string>
+    <string name="goals_set_ask_text">Kapalıyken tam onayda soru gelmez, hedef cevap gerektirmeyen yolu seçer. Yine de göndermez, ödemez, silmez.</string>
+    <plurals name="goals_share_left">
+        <item quantity="other">Günde en çok %1$d kez çalışırım, bugün %2$d hakkım kaldı.</item>
+    </plurals>
+    <plurals name="goals_share_used">
+        <item quantity="other">Günde en çok %1$d kez çalışırım, bugünkü hakkım bitti.</item>
+    </plurals>
+    <plurals name="goals_month_turns">
+        <item quantity="other">Bu ay %1$d kez çalıştım,</item>
+    </plurals>
+    <plurals name="goals_month_minutes">
+        <item quantity="other">toplam %1$d dakika sürdü.</item>
+    </plurals>
+    <string name="goals_watching">yalnız izliyorum</string>
+    <string name="goals_say_hopeless">Bu gidişle olma ihtimali onda birin altında.</string>
+    <string name="goals_log_stopped">Durdum. Bundan sonrasını sen seç.</string>
+    <string name="goals_log_hopeless">Bu gidişle olma ihtimali onda birin altına indi.</string>
+    <string name="goals_notify_news">Bir hedefin yolunda gitmiyor, bakar mısın?</string>
+    <string name="goals_stop_time">Son gün geçti.</string>
+    <string name="goals_stop_health">Sağlık sayıların telefonda kaldı. Planı yazan modele yalnız “geride” bilgisi gitti.</string>
+    <string name="goals_tried">Ne denedim</string>
+    <string name="goals_tried_never">Hiç yapamadım</string>
+    <string name="goals_tried_none">Yapabildiğim bir adım yoktu.</string>
+    <string name="goals_what_now">Ne yapalım?</string>
+    <string name="goals_less_days_text">Yeni bir planla, pazartesi başlar</string>
+    <string name="goals_less_target">Hedefi %1$s yap</string>
+    <string name="goals_less_target_text">Bütçe’deki birikim hedefi de değişir, sonra yeni planı sana sorarım</string>
+    <string name="goals_less_later">Son günü %1$s yap</string>
+    <string name="goals_less_plan">Daha küçük bir planla sür</string>
+    <string name="goals_less_plan_text">Yeni planı yazar, sana sorarım</string>
+    <string name="goals_watch">Yalnız kayıt tut</string>
+    <string name="goals_watch_text">Çalışmam, sayılar burada görünmeye devam eder</string>
+    <string name="goals_drop_text">Kayıtların yerinde kalır</string>
+    <plurals name="goals_stop_empty">
+        <item quantity="other">Üst üste %1$d çalışmam bir şey getirmedi.</item>
+    </plurals>
+    <plurals name="goals_stop_plans">
+        <item quantity="other">Planı %1$d kez değiştirdik, yine tutmadı.</item>
+    </plurals>
+    <plurals name="goals_tried_times">
+        <item quantity="other">%1$d kez, son %2$s</item>
+    </plurals>
+    <plurals name="goals_tried_turns">
+        <item quantity="other">Bu hedef için toplam %1$d kez çalıştım.</item>
+    </plurals>
+    <plurals name="goals_less_days">
+        <item quantity="other">Haftada %1$d güne indir</item>
+    </plurals>
+</resources>

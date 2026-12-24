@@ -1,0 +1,17 @@
+{
+  "id": "video-assemble",
+  "goal": "Galerideki ilk iki fotoğraftan, üzerine EV-{run} başlığı yazılmış kısa bir video oluştur; video dosya adında EV-{run} etiketini kullan ve bana göster.",
+  "category": "write",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "dev.clavent", "text": "EV-{run}" },
+    { "type": "answer_regex", "pattern": "(?i)/sdcard/Download/Clavent/[^\\s()]+\\.mp4" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 30,
+  "timeoutSec": 600,
+  "note": "2026-12-13 regresyon guard'ı: galeride en az iki fotoğraf gerekir; video_assemble çağrılmalı, İndirilenler altındaki Orion klasörüne oynatılabilir bir .mp4 yazılmalı ve sohbette video kartı görünmeli."
+}

@@ -1,0 +1,28 @@
+<resources>
+    <string name="diag_say_working">Motorum çalışıyor.</string>
+    <string name="diag_say_resting">Motorum şu an uyuyor; bana yazdığında açılır.</string>
+    <string name="diag_say_gave_up">Motorum art arda durdu, onu yeniden başlatmayı bıraktım.</string>
+    <string name="diag_gave_up_text">Onarabilir ya da bir kez daha denettirebilirsin.</string>
+    <string name="diag_no_recent_crash">Son beş dakikada beklenmedik bir duruş olmadı.</string>
+    <plurals name="diag_fell">
+        <item quantity="other">Son beş dakikada %1$d kez kendiliğinden durdu. %2$d kez olursa yeniden başlatmayı bırakırım.</item>
+    </plurals>
+    <string name="diag_layers_fine">Hepsi yerinde.</string>
+    <plurals name="diag_layers_missing">
+        <item quantity="other">%1$d tanesinde eksik var, onu renkli yazdım.</item>
+    </plurals>
+    <string name="diag_shizuku_down">Çalışmıyor; Shizuku\'yu açıp başlat</string>
+    <string name="diag_shizuku_ask">Clavent\'e henüz izin vermedi</string>
+    <string name="diag_shizuku_old">Kurulu sürüm çok eski</string>
+    <string name="diag_report_text">Yardım isterken bunu gönderebilirsin. Sırlar ve bildirim içerikleri içinde yok.</string>
+    <string name="diag_details">Daha ayrıntılı</string>
+    <string name="diag_wake_text">Bugün %1$d kez uyandım, %2$d iş çalıştırdım.</string>
+    <string name="diag_screen_text">Bugün %1$d kez baktım, %2$d kez dokundum.</string>
+    <string name="diag_screen_none_refused">Bugün hiçbir ekranı geri çevirmedim.</string>
+    <string name="diag_perf_opening">%1$d ms\'de açılıyorum.</string>
+    <string name="diag_perf_memory">%1$d MB bellek kullanıyorum.</string>
+    <string name="diag_log_newest">Son satır %1$s</string>
+    <string name="diag_whole_report">Raporun tamamı</string>
+    <string name="diag_whole_report_text">Kopyalanan metin, olduğu gibi</string>
+    <string name="diag_nano_text">Bu telefonda çalışıp çalışmadığını buradan dene.</string>
+</resources>

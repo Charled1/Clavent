@@ -1,0 +1,12 @@
+{"v":1,"id":"6b6e7f77762c-1","at":1766200006000,"run":"chat","app":"1.2.3-abc","provider":"acme","model":"big"}
+{"v":1,"id":"6b6e7f77762c-1","at":1766200020000,"run":"chat","app":"1.2.3-abc","provider":"acme","model":"big","ms":20000,"think":11000,"tools":4000,"user":5000,"steps":3,"calls":2,"failed":1,"repeated":0,"helps":1,"outcome":"ok","tokens":{"in":0,"cached":0,"out":0}}
+{"v":1,"id":"cd01e82400d0-1","at":1766200060000,"run":"task","app":"1.2.3-abc","provider":"acme","model":"big"}
+{"v":1,"id":"52049b86713c-1","at":1766200120000,"run":"task","app":"1.2.3-abc","provider":"acme","model":"big"}
+{"v":1,"id":"52049b86713c-1","at":1766200132000,"run":"task","app":"1.2.3-abc","provider":"acme","model":"big","ms":12000,"think":10000,"tools":2000,"user":0,"steps":2,"calls":1,"failed":0,"repeated":0,"helps":0,"outcome":"failed","why":"gave_up","tokens":{"in":0,"cached":0,"out":0}}
+{"v":1,"id":"58689bbec408-1","at":1766200181000,"run":"chat","app":"1.2.3-abc","provider":"acme","model":"big"}
+{"v":1,"id":"58689bbec408-2","at":1766200242000,"run":"chat","app":"1.2.3-abc","provider":"acme","model":"big"}
+{"v":1,"id":"58689bbec408-2","at":1766200246000,"run":"chat","app":"1.2.3-abc","provider":"acme","model":"big","ms":6000,"think":5000,"tools":1000,"user":0,"steps":2,"calls":1,"failed":0,"repeated":0,"helps":0,"outcome":"ok","resumed":true,"tokens":{"in":0,"cached":0,"out":0}}
+{"v":1,"id":"cdc072b8c3c8-1","at":1766200301000,"run":"chat","app":"1.2.3-abc","provider":"acme","model":"big"}
+{"v":1,"id":"cdc072b8c3c8-1","at":1766200302500,"run":"chat","app":"1.2.3-abc","provider":"acme","model":"big","ms":2500,"think":2000,"tools":0,"user":500,"steps":2,"calls":1,"failed":0,"repeated":0,"helps":0,"outcome":"user","why":"declined","tokens":{"in":0,"cached":0,"out":0}}
+{"v":1,"id":"11d3596fb0f9-1","at":1766200361000,"run":"chat","app":"1.2.3-abc","provider":"acme","model":"big"}
+{"v":1,"id":"11d3596fb0f9-1","at":1766200363000,"run":"chat","app":"1.2.3-abc","provider":"acme","model":"big","ms":3000,"think":2000,"tools":1000,"user":0,"steps":2,"calls":1,"failed":0,"repeated":0,"helps":0,"outcome":"doubt","why":"unproven","tokens":{"in":2000,"cached":18000,"out":300}}

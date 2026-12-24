@@ -1,0 +1,36 @@
+A picture whose stored object is gone (a chat moved to another install without its pictures) becomes a
+short note instead of failing every later turn of that chat. Patch 28 does the same for the lite adapter.
+
+--- a/@deepseek-ai/dsh-llm-deepseek/lib/index.js
++++ b/@deepseek-ai/dsh-llm-deepseek/lib/index.js
+@@ -1592,7 +1592,7 @@
+ */
+ async function prepareImages(history, connection, modelId, attachments, access, signal) {
+ 	const versions = /* @__PURE__ */ new Map();
+-	const messages = projectOffloadedImages(history, (ref) => offloadedImageText(ref, access(ref)));
++	let messages = projectOffloadedImages(history, (ref) => offloadedImageText(ref, access(ref)));
+ 	const refs = uniqueRequestImageRefs(messages);
+ 	if (refs.length === 0) return {
+ 		messages,
+@@ -1601,7 +1601,20 @@
+ 	const model = connection.models.find((entry) => entry.id === modelId);
+ 	if (model?.inputModalities?.includes("image") !== true || attachments === void 0) throw new LlmError("DeepSeek Messages image input requires a vision model and attachment service", "UNSUPPORTED_CONTENT");
+ 	if (messages.some((message) => message.role !== "user" && message.role !== "tool" && contentHasImage(message.content))) throw new LlmError("DeepSeek Messages supports images only in user messages and tool results", "UNSUPPORTED_CONTENT");
+-	for (const ref of refs) versions.set(ref.attachmentId, await attachments.readImageRequest(ref, resolveRequestImageTarget(model, ref), signal));
++	const missing = /* @__PURE__ */ new Set();
++	for (const ref of refs) try {
++		versions.set(ref.attachmentId, await attachments.readImageRequest(ref, resolveRequestImageTarget(model, ref), signal));
++	} catch (error) {
++		if (error?.code !== "ATTACHMENT_NOT_FOUND") throw error;
++		missing.add(ref.attachmentId);
++	}
++	if (missing.size > 0) messages = messages.map((message) => ({
++		...message,
++		content: message.content.map((block) => block.type === "image" && missing.has(block.attachment.attachmentId) ? {
++			type: "text",
++			text: `[image no longer on this device; ${String(block.attachment.attachmentId).slice(7, 15)}. Ask the user to attach it again if it is needed.]`
++		} : block)
++	}));
+ 	assertImagesFit(messages, versions, connection, "raw");
+ 	return {
+ 		messages,

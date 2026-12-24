@@ -1,0 +1,4764 @@
+{
+  "licenses": [
+    {
+      "name": "OkHttp",
+      "version": "4.12.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/square/okhttp",
+      "coordinate": "com.squareup.okhttp3:okhttp"
+    },
+    {
+      "name": "Protocol Buffers Java Lite",
+      "version": "4.33.5",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/protocolbuffers/protobuf/blob/v33.5/LICENSE",
+      "coordinate": "com.google.protobuf:protobuf-javalite"
+    },
+    {
+      "name": "AndroidX Core KTX",
+      "version": "1.16.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/core",
+      "coordinate": "androidx.core:core-ktx"
+    },
+    {
+      "name": "AndroidX Activity Compose",
+      "version": "1.10.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/activity",
+      "coordinate": "androidx.activity:activity-compose"
+    },
+    {
+      "name": "Jetpack Compose BOM",
+      "version": "2025.07.00",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/compose/bom",
+      "coordinate": "androidx.compose:compose-bom"
+    },
+    {
+      "name": "Jetpack Compose UI",
+      "version": "2025.07.00",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/compose",
+      "coordinate": "androidx.compose.ui:ui"
+    },
+    {
+      "name": "Material 3 for Jetpack Compose",
+      "version": "2025.07.00",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/compose/design",
+      "coordinate": "androidx.compose.material3:material3"
+    },
+    {
+      "name": "Ktor Server Core",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-server-core"
+    },
+    {
+      "name": "Ktor Server CIO",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-server-cio"
+    },
+    {
+      "name": "Kotlinx Serialization JSON",
+      "version": "1.8.1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.serialization",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-json"
+    },
+    {
+      "name": "Kotlinx Coroutines Core",
+      "version": "1.10.2",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    },
+    {
+      "name": "ML Kit GenAI Prompt",
+      "version": "1.0.0-beta4",
+      "license": "LicenseRef-Google-ML-Kit",
+      "url": "https://developers.google.com/ml-kit",
+      "coordinate": "com.google.mlkit:genai-prompt"
+    },
+    {
+      "name": "ML Kit Text Recognition",
+      "version": "16.0.1",
+      "license": "LicenseRef-Google-ML-Kit",
+      "url": "https://developers.google.com/ml-kit/vision/text-recognition/android",
+      "coordinate": "com.google.mlkit:text-recognition"
+    },
+    {
+      "name": "Shizuku API",
+      "version": "13.1.5",
+      "license": "Apache-2.0",
+      "url": "https://github.com/RikkaApps/Shizuku",
+      "coordinate": "dev.rikka.shizuku:api"
+    },
+    {
+      "name": "Shizuku Provider",
+      "version": "13.1.5",
+      "license": "Apache-2.0",
+      "url": "https://github.com/RikkaApps/Shizuku",
+      "coordinate": "dev.rikka.shizuku:provider"
+    },
+    {
+      "name": "Java Native Access (JNA)",
+      "version": "5.14.0",
+      "license": "LGPL-2.1-or-later",
+      "url": "https://github.com/java-native-access/jna",
+      "coordinate": "net.java.dev.jna:jna"
+    },
+    {
+      "name": "AndroidX Room Runtime",
+      "version": "2.7.2",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/room",
+      "coordinate": "androidx.room:room-runtime"
+    },
+    {
+      "name": "AndroidX Room KTX",
+      "version": "2.7.2",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/room",
+      "coordinate": "androidx.room:room-ktx"
+    },
+    {
+      "name": "sherpa-onnx",
+      "version": "1.13.8",
+      "license": "Apache-2.0",
+      "url": "https://github.com/k2-fsa/sherpa-onnx",
+      "coordinate": "libs/sherpa-onnx-1.13.8-static.aar"
+    },
+    {
+      "name": "ONNX Runtime (statically linked in sherpa-onnx)",
+      "version": "bundled with sherpa-onnx 1.13.8",
+      "license": "MIT",
+      "url": "https://github.com/microsoft/onnxruntime",
+      "coordinate": "bundled:sherpa-onnx-1.13.8-static.aar"
+    },
+    {
+      "name": "espeak-ng (linked into sherpa-onnx)",
+      "version": "csukuangfj/espeak-ng@ed530aa113046142eb5115cf2fc9157854d0ffe1",
+      "license": "GPL-3.0-or-later",
+      "url": "https://github.com/csukuangfj/espeak-ng/archive/ed530aa113046142eb5115cf2fc9157854d0ffe1.zip",
+      "coordinate": "bundled-espeak:sherpa-onnx-1.13.8-static.aar"
+    },
+    {
+      "name": "Mika (ported ADB client code)",
+      "version": "in-tree port",
+      "license": "Apache-2.0",
+      "url": "https://github.com/wangzan101/Mika",
+      "coordinate": "third_party/mika"
+    },
+    {
+      "name": "DSH-Android (native runtime)",
+      "version": "283a6eafeba171f744951c0d4f3182e47f8f197f",
+      "license": "Apache-2.0",
+      "url": "https://github.com/jackwener/DSH-Android",
+      "coordinate": "github:jackwener/DSH-Android@283a6eafeba171f744951c0d4f3182e47f8f197f"
+    },
+    {
+      "name": "Node.js",
+      "version": "24.22.1",
+      "license": "MIT",
+      "url": "https://github.com/nodejs/node",
+      "coordinate": "native:libnode.so (Node 24.22.1)"
+    },
+    {
+      "name": "ripgrep",
+      "version": "bundled with the DSH-Android prebuilt",
+      "license": "MIT OR Unlicense",
+      "url": "https://github.com/BurntSushi/ripgrep",
+      "coordinate": "native:librg.so"
+    },
+    {
+      "name": "Lightweight Charts",
+      "version": "4.2.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/tradingview/lightweight-charts",
+      "coordinate": "npm:lightweight-charts@4.2.0"
+    },
+    {
+      "name": "Silero VAD",
+      "version": "bundled int8 export",
+      "license": "MIT",
+      "url": "https://github.com/snakers4/silero-vad",
+      "coordinate": "assets/silero_vad.int8.onnx"
+    },
+    {
+      "name": "sherpa-onnx keyword spotting model (zipformer-gigaspeech-3.3M)",
+      "version": "2024-01-01",
+      "license": "Apache-2.0",
+      "url": "https://github.com/k2-fsa/sherpa-onnx",
+      "coordinate": "assets/kws"
+    },
+    {
+      "name": "Piper voice tr_TR-fahrettin-medium (downloaded on device)",
+      "version": "ec73b891c2f4f9b14b1f14dab62b90ea0eb983ad",
+      "license": "CC0-1.0",
+      "url": "https://huggingface.co/csukuangfj/vits-piper-tr_TR-fahrettin-medium",
+      "coordinate": "download:piper-tr_TR-fahrettin-medium"
+    },
+    {
+      "name": "espeak-ng-data Turkish subset (downloaded with the Piper voice)",
+      "version": "with Piper voice tr_TR-fahrettin-medium",
+      "license": "GPL-3.0-or-later",
+      "url": "https://github.com/espeak-ng/espeak-ng",
+      "coordinate": "download:espeak-ng-data-tr"
+    },
+    {
+      "name": "glibc ENOSYS shim (project-built libglibc-enosys.so)",
+      "version": "in-tree from app/src/main/cpp/glibc_enosys.c",
+      "license": "GPL-3.0-only",
+      "url": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "coordinate": "src/main/cpp/glibc_enosys.c"
+    },
+    {
+      "name": "activity (androidx.activity, transitive)",
+      "version": "1.10.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.activity:activity"
+    },
+    {
+      "name": "activity-ktx (androidx.activity, transitive)",
+      "version": "1.10.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.activity:activity-ktx"
+    },
+    {
+      "name": "annotation (androidx.annotation, transitive)",
+      "version": "1.9.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.annotation:annotation"
+    },
+    {
+      "name": "annotation-experimental (androidx.annotation, transitive)",
+      "version": "1.4.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.annotation:annotation-experimental"
+    },
+    {
+      "name": "annotation-jvm (androidx.annotation, transitive)",
+      "version": "1.9.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.annotation:annotation-jvm"
+    },
+    {
+      "name": "appcompat (androidx.appcompat, transitive)",
+      "version": "1.6.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.appcompat:appcompat"
+    },
+    {
+      "name": "appcompat-resources (androidx.appcompat, transitive)",
+      "version": "1.6.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.appcompat:appcompat-resources"
+    },
+    {
+      "name": "core-common (androidx.arch.core, transitive)",
+      "version": "2.2.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.arch.core:core-common"
+    },
+    {
+      "name": "core-runtime (androidx.arch.core, transitive)",
+      "version": "2.2.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.arch.core:core-runtime"
+    },
+    {
+      "name": "autofill (androidx.autofill, transitive)",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.autofill:autofill"
+    },
+    {
+      "name": "collection (androidx.collection, transitive)",
+      "version": "1.5.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.collection:collection"
+    },
+    {
+      "name": "collection-jvm (androidx.collection, transitive)",
+      "version": "1.5.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.collection:collection-jvm"
+    },
+    {
+      "name": "collection-ktx (androidx.collection, transitive)",
+      "version": "1.5.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.collection:collection-ktx"
+    },
+    {
+      "name": "animation (androidx.compose.animation, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.animation:animation"
+    },
+    {
+      "name": "animation-android (androidx.compose.animation, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.animation:animation-android"
+    },
+    {
+      "name": "animation-core (androidx.compose.animation, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.animation:animation-core"
+    },
+    {
+      "name": "animation-core-android (androidx.compose.animation, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.animation:animation-core-android"
+    },
+    {
+      "name": "foundation (androidx.compose.foundation, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.foundation:foundation"
+    },
+    {
+      "name": "foundation-android (androidx.compose.foundation, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.foundation:foundation-android"
+    },
+    {
+      "name": "foundation-layout (androidx.compose.foundation, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.foundation:foundation-layout"
+    },
+    {
+      "name": "foundation-layout-android (androidx.compose.foundation, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.foundation:foundation-layout-android"
+    },
+    {
+      "name": "material3-android (androidx.compose.material3, transitive)",
+      "version": "1.3.2",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.material3:material3-android"
+    },
+    {
+      "name": "material-icons-core (androidx.compose.material, transitive)",
+      "version": "1.7.8",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.material:material-icons-core"
+    },
+    {
+      "name": "material-icons-core-android (androidx.compose.material, transitive)",
+      "version": "1.7.8",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.material:material-icons-core-android"
+    },
+    {
+      "name": "material-ripple (androidx.compose.material, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.material:material-ripple"
+    },
+    {
+      "name": "material-ripple-android (androidx.compose.material, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.material:material-ripple-android"
+    },
+    {
+      "name": "runtime (androidx.compose.runtime, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.runtime:runtime"
+    },
+    {
+      "name": "runtime-android (androidx.compose.runtime, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.runtime:runtime-android"
+    },
+    {
+      "name": "runtime-saveable (androidx.compose.runtime, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.runtime:runtime-saveable"
+    },
+    {
+      "name": "runtime-saveable-android (androidx.compose.runtime, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.runtime:runtime-saveable-android"
+    },
+    {
+      "name": "ui-android (androidx.compose.ui, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.ui:ui-android"
+    },
+    {
+      "name": "ui-geometry (androidx.compose.ui, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.ui:ui-geometry"
+    },
+    {
+      "name": "ui-geometry-android (androidx.compose.ui, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.ui:ui-geometry-android"
+    },
+    {
+      "name": "ui-graphics (androidx.compose.ui, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.ui:ui-graphics"
+    },
+    {
+      "name": "ui-graphics-android (androidx.compose.ui, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.ui:ui-graphics-android"
+    },
+    {
+      "name": "ui-text (androidx.compose.ui, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.ui:ui-text"
+    },
+    {
+      "name": "ui-text-android (androidx.compose.ui, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.ui:ui-text-android"
+    },
+    {
+      "name": "ui-unit (androidx.compose.ui, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.ui:ui-unit"
+    },
+    {
+      "name": "ui-unit-android (androidx.compose.ui, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.ui:ui-unit-android"
+    },
+    {
+      "name": "ui-util (androidx.compose.ui, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.ui:ui-util"
+    },
+    {
+      "name": "ui-util-android (androidx.compose.ui, transitive)",
+      "version": "1.8.3",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.compose.ui:ui-util-android"
+    },
+    {
+      "name": "concurrent-futures (androidx.concurrent, transitive)",
+      "version": "1.1.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.concurrent:concurrent-futures"
+    },
+    {
+      "name": "core (androidx.core, transitive)",
+      "version": "1.16.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.core:core"
+    },
+    {
+      "name": "core-viewtree (androidx.core, transitive)",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.core:core-viewtree"
+    },
+    {
+      "name": "cursoradapter (androidx.cursoradapter, transitive)",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.cursoradapter:cursoradapter"
+    },
+    {
+      "name": "customview (androidx.customview, transitive)",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.customview:customview"
+    },
+    {
+      "name": "customview-poolingcontainer (androidx.customview, transitive)",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.customview:customview-poolingcontainer"
+    },
+    {
+      "name": "drawerlayout (androidx.drawerlayout, transitive)",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.drawerlayout:drawerlayout"
+    },
+    {
+      "name": "emoji2 (androidx.emoji2, transitive)",
+      "version": "1.4.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.emoji2:emoji2"
+    },
+    {
+      "name": "emoji2-views-helper (androidx.emoji2, transitive)",
+      "version": "1.4.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.emoji2:emoji2-views-helper"
+    },
+    {
+      "name": "exifinterface (androidx.exifinterface, transitive)",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.exifinterface:exifinterface"
+    },
+    {
+      "name": "fragment (androidx.fragment, transitive)",
+      "version": "1.3.6",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.fragment:fragment"
+    },
+    {
+      "name": "graphics-path (androidx.graphics, transitive)",
+      "version": "1.0.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.graphics:graphics-path"
+    },
+    {
+      "name": "interpolator (androidx.interpolator, transitive)",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.interpolator:interpolator"
+    },
+    {
+      "name": "lifecycle-common (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-common"
+    },
+    {
+      "name": "lifecycle-common-java8 (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-common-java8"
+    },
+    {
+      "name": "lifecycle-common-jvm (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-common-jvm"
+    },
+    {
+      "name": "lifecycle-livedata (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-livedata"
+    },
+    {
+      "name": "lifecycle-livedata-core (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-livedata-core"
+    },
+    {
+      "name": "lifecycle-livedata-core-ktx (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-livedata-core-ktx"
+    },
+    {
+      "name": "lifecycle-process (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-process"
+    },
+    {
+      "name": "lifecycle-runtime (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-runtime"
+    },
+    {
+      "name": "lifecycle-runtime-android (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-runtime-android"
+    },
+    {
+      "name": "lifecycle-runtime-compose (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-runtime-compose"
+    },
+    {
+      "name": "lifecycle-runtime-compose-android (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-runtime-compose-android"
+    },
+    {
+      "name": "lifecycle-runtime-ktx (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-runtime-ktx"
+    },
+    {
+      "name": "lifecycle-runtime-ktx-android (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-runtime-ktx-android"
+    },
+    {
+      "name": "lifecycle-viewmodel (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-viewmodel"
+    },
+    {
+      "name": "lifecycle-viewmodel-android (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-viewmodel-android"
+    },
+    {
+      "name": "lifecycle-viewmodel-ktx (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-viewmodel-ktx"
+    },
+    {
+      "name": "lifecycle-viewmodel-savedstate (androidx.lifecycle, transitive)",
+      "version": "2.8.7",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.lifecycle:lifecycle-viewmodel-savedstate"
+    },
+    {
+      "name": "loader (androidx.loader, transitive)",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.loader:loader"
+    },
+    {
+      "name": "profileinstaller (androidx.profileinstaller, transitive)",
+      "version": "1.4.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.profileinstaller:profileinstaller"
+    },
+    {
+      "name": "resourceinspection-annotation (androidx.resourceinspection, transitive)",
+      "version": "1.0.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.resourceinspection:resourceinspection-annotation"
+    },
+    {
+      "name": "room-common (androidx.room, transitive)",
+      "version": "2.7.2",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.room:room-common"
+    },
+    {
+      "name": "room-common-jvm (androidx.room, transitive)",
+      "version": "2.7.2",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.room:room-common-jvm"
+    },
+    {
+      "name": "room-runtime-android (androidx.room, transitive)",
+      "version": "2.7.2",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.room:room-runtime-android"
+    },
+    {
+      "name": "savedstate (androidx.savedstate, transitive)",
+      "version": "1.2.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.savedstate:savedstate"
+    },
+    {
+      "name": "savedstate-ktx (androidx.savedstate, transitive)",
+      "version": "1.2.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.savedstate:savedstate-ktx"
+    },
+    {
+      "name": "sqlite (androidx.sqlite, transitive)",
+      "version": "2.5.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.sqlite:sqlite"
+    },
+    {
+      "name": "sqlite-android (androidx.sqlite, transitive)",
+      "version": "2.5.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.sqlite:sqlite-android"
+    },
+    {
+      "name": "sqlite-framework (androidx.sqlite, transitive)",
+      "version": "2.5.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.sqlite:sqlite-framework"
+    },
+    {
+      "name": "sqlite-framework-android (androidx.sqlite, transitive)",
+      "version": "2.5.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.sqlite:sqlite-framework-android"
+    },
+    {
+      "name": "startup-runtime (androidx.startup, transitive)",
+      "version": "1.1.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.startup:startup-runtime"
+    },
+    {
+      "name": "tracing (androidx.tracing, transitive)",
+      "version": "1.2.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.tracing:tracing"
+    },
+    {
+      "name": "vectordrawable (androidx.vectordrawable, transitive)",
+      "version": "1.1.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.vectordrawable:vectordrawable"
+    },
+    {
+      "name": "vectordrawable-animated (androidx.vectordrawable, transitive)",
+      "version": "1.1.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.vectordrawable:vectordrawable-animated"
+    },
+    {
+      "name": "versionedparcelable (androidx.versionedparcelable, transitive)",
+      "version": "1.1.1",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.versionedparcelable:versionedparcelable"
+    },
+    {
+      "name": "viewpager (androidx.viewpager, transitive)",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "coordinate": "androidx.viewpager:viewpager"
+    },
+    {
+      "name": "transport-api (com.google.android.datatransport, transitive)",
+      "version": "2.2.1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/googleapis/android-data-transport",
+      "coordinate": "com.google.android.datatransport:transport-api"
+    },
+    {
+      "name": "transport-backend-cct (com.google.android.datatransport, transitive)",
+      "version": "2.3.3",
+      "license": "Apache-2.0",
+      "url": "https://github.com/googleapis/android-data-transport",
+      "coordinate": "com.google.android.datatransport:transport-backend-cct"
+    },
+    {
+      "name": "transport-runtime (com.google.android.datatransport, transitive)",
+      "version": "2.2.6",
+      "license": "Apache-2.0",
+      "url": "https://github.com/googleapis/android-data-transport",
+      "coordinate": "com.google.android.datatransport:transport-runtime"
+    },
+    {
+      "name": "play-services-base (com.google.android.gms, transitive)",
+      "version": "18.5.0",
+      "license": "LicenseRef-Google-Play-Services",
+      "url": "https://developers.google.com/android/guides/overview",
+      "coordinate": "com.google.android.gms:play-services-base"
+    },
+    {
+      "name": "play-services-basement (com.google.android.gms, transitive)",
+      "version": "18.9.0",
+      "license": "LicenseRef-Google-Play-Services",
+      "url": "https://developers.google.com/android/guides/overview",
+      "coordinate": "com.google.android.gms:play-services-basement"
+    },
+    {
+      "name": "play-services-mlkit-text-recognition (com.google.android.gms, transitive)",
+      "version": "19.0.1",
+      "license": "LicenseRef-Google-Play-Services",
+      "url": "https://developers.google.com/android/guides/overview",
+      "coordinate": "com.google.android.gms:play-services-mlkit-text-recognition"
+    },
+    {
+      "name": "play-services-mlkit-text-recognition-common (com.google.android.gms, transitive)",
+      "version": "19.1.0",
+      "license": "LicenseRef-Google-Play-Services",
+      "url": "https://developers.google.com/android/guides/overview",
+      "coordinate": "com.google.android.gms:play-services-mlkit-text-recognition-common"
+    },
+    {
+      "name": "play-services-tasks (com.google.android.gms, transitive)",
+      "version": "18.2.0",
+      "license": "LicenseRef-Google-Play-Services",
+      "url": "https://developers.google.com/android/guides/overview",
+      "coordinate": "com.google.android.gms:play-services-tasks"
+    },
+    {
+      "name": "image (com.google.android.odml, transitive)",
+      "version": "1.0.0-beta1",
+      "license": "LicenseRef-Google-ML-Kit",
+      "url": "https://developers.google.com/ml-kit",
+      "coordinate": "com.google.android.odml:image"
+    },
+    {
+      "name": "jsr305 (com.google.code.findbugs, transitive)",
+      "version": "3.0.2",
+      "license": "Apache-2.0",
+      "url": "https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom",
+      "coordinate": "com.google.code.findbugs:jsr305"
+    },
+    {
+      "name": "error_prone_annotations (com.google.errorprone, transitive)",
+      "version": "2.7.1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/google/error-prone",
+      "coordinate": "com.google.errorprone:error_prone_annotations"
+    },
+    {
+      "name": "firebase-annotations (com.google.firebase, transitive)",
+      "version": "16.0.0",
+      "license": "Apache-2.0",
+      "url": "https://firebase.google.com",
+      "coordinate": "com.google.firebase:firebase-annotations"
+    },
+    {
+      "name": "firebase-components (com.google.firebase, transitive)",
+      "version": "16.1.0",
+      "license": "Apache-2.0",
+      "url": "https://firebase.google.com",
+      "coordinate": "com.google.firebase:firebase-components"
+    },
+    {
+      "name": "firebase-encoders (com.google.firebase, transitive)",
+      "version": "16.1.0",
+      "license": "Apache-2.0",
+      "url": "https://firebase.google.com",
+      "coordinate": "com.google.firebase:firebase-encoders"
+    },
+    {
+      "name": "firebase-encoders-json (com.google.firebase, transitive)",
+      "version": "17.1.0",
+      "license": "Apache-2.0",
+      "url": "https://firebase.google.com",
+      "coordinate": "com.google.firebase:firebase-encoders-json"
+    },
+    {
+      "name": "failureaccess (com.google.guava, transitive)",
+      "version": "1.0.1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/google/guava",
+      "coordinate": "com.google.guava:failureaccess"
+    },
+    {
+      "name": "guava (com.google.guava, transitive)",
+      "version": "31.0.1-jre",
+      "license": "Apache-2.0",
+      "url": "https://github.com/google/guava",
+      "coordinate": "com.google.guava:guava"
+    },
+    {
+      "name": "listenablefuture (com.google.guava, transitive)",
+      "version": "9999.0-empty-to-avoid-conflict-with-guava",
+      "license": "Apache-2.0",
+      "url": "https://github.com/google/guava",
+      "coordinate": "com.google.guava:listenablefuture"
+    },
+    {
+      "name": "j2objc-annotations (com.google.j2objc, transitive)",
+      "version": "1.3",
+      "license": "Apache-2.0",
+      "url": "https://github.com/google/j2objc",
+      "coordinate": "com.google.j2objc:j2objc-annotations"
+    },
+    {
+      "name": "common (com.google.mlkit, transitive)",
+      "version": "18.11.0",
+      "license": "LicenseRef-Google-ML-Kit",
+      "url": "https://developers.google.com/ml-kit",
+      "coordinate": "com.google.mlkit:common"
+    },
+    {
+      "name": "genai-common (com.google.mlkit, transitive)",
+      "version": "1.0.0-beta4",
+      "license": "LicenseRef-Google-ML-Kit",
+      "url": "https://developers.google.com/ml-kit",
+      "coordinate": "com.google.mlkit:genai-common"
+    },
+    {
+      "name": "genai-schema (com.google.mlkit, transitive)",
+      "version": "1.0.0-alpha1",
+      "license": "LicenseRef-Google-ML-Kit",
+      "url": "https://developers.google.com/ml-kit",
+      "coordinate": "com.google.mlkit:genai-schema"
+    },
+    {
+      "name": "text-recognition-bundled-common (com.google.mlkit, transitive)",
+      "version": "17.0.0",
+      "license": "LicenseRef-Google-ML-Kit",
+      "url": "https://developers.google.com/ml-kit",
+      "coordinate": "com.google.mlkit:text-recognition-bundled-common"
+    },
+    {
+      "name": "vision-common (com.google.mlkit, transitive)",
+      "version": "17.3.0",
+      "license": "LicenseRef-Google-ML-Kit",
+      "url": "https://developers.google.com/ml-kit",
+      "coordinate": "com.google.mlkit:vision-common"
+    },
+    {
+      "name": "vision-interfaces (com.google.mlkit, transitive)",
+      "version": "16.3.0",
+      "license": "LicenseRef-Google-ML-Kit",
+      "url": "https://developers.google.com/ml-kit",
+      "coordinate": "com.google.mlkit:vision-interfaces"
+    },
+    {
+      "name": "config (com.typesafe, transitive)",
+      "version": "1.4.3",
+      "license": "Apache-2.0",
+      "url": "https://github.com/lightbend/config",
+      "coordinate": "com.typesafe:config"
+    },
+    {
+      "name": "aidl (dev.rikka.shizuku, transitive)",
+      "version": "13.1.5",
+      "license": "Apache-2.0",
+      "url": "https://github.com/RikkaApps/Shizuku",
+      "coordinate": "dev.rikka.shizuku:aidl"
+    },
+    {
+      "name": "shared (dev.rikka.shizuku, transitive)",
+      "version": "13.1.5",
+      "license": "Apache-2.0",
+      "url": "https://github.com/RikkaApps/Shizuku",
+      "coordinate": "dev.rikka.shizuku:shared"
+    },
+    {
+      "name": "ktor-events (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-events"
+    },
+    {
+      "name": "ktor-events-jvm (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-events-jvm"
+    },
+    {
+      "name": "ktor-http (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-http"
+    },
+    {
+      "name": "ktor-http-cio (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-http-cio"
+    },
+    {
+      "name": "ktor-http-cio-jvm (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-http-cio-jvm"
+    },
+    {
+      "name": "ktor-http-jvm (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-http-jvm"
+    },
+    {
+      "name": "ktor-io (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-io"
+    },
+    {
+      "name": "ktor-io-jvm (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-io-jvm"
+    },
+    {
+      "name": "ktor-network (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-network"
+    },
+    {
+      "name": "ktor-network-jvm (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-network-jvm"
+    },
+    {
+      "name": "ktor-serialization (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-serialization"
+    },
+    {
+      "name": "ktor-serialization-jvm (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-serialization-jvm"
+    },
+    {
+      "name": "ktor-server-cio-jvm (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-server-cio-jvm"
+    },
+    {
+      "name": "ktor-server-core-jvm (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-server-core-jvm"
+    },
+    {
+      "name": "ktor-utils (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-utils"
+    },
+    {
+      "name": "ktor-utils-jvm (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-utils-jvm"
+    },
+    {
+      "name": "ktor-websockets (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-websockets"
+    },
+    {
+      "name": "ktor-websockets-jvm (io.ktor, transitive)",
+      "version": "3.1.3",
+      "license": "Apache-2.0",
+      "url": "https://ktor.io",
+      "coordinate": "io.ktor:ktor-websockets-jvm"
+    },
+    {
+      "name": "javax.inject (javax.inject, transitive)",
+      "version": "1",
+      "license": "Apache-2.0",
+      "url": "https://repo1.maven.org/maven2/javax/inject/javax.inject/1/",
+      "coordinate": "javax.inject:javax.inject"
+    },
+    {
+      "name": "checker-qual (org.checkerframework, transitive)",
+      "version": "3.12.0",
+      "license": "MIT",
+      "url": "https://checkerframework.org",
+      "coordinate": "org.checkerframework:checker-qual"
+    },
+    {
+      "name": "jansi (org.fusesource.jansi, transitive)",
+      "version": "2.4.1",
+      "license": "Apache-2.0",
+      "url": "https://repo1.maven.org/maven2/org/fusesource/jansi/",
+      "coordinate": "org.fusesource.jansi:jansi"
+    },
+    {
+      "name": "kotlin-reflect (org.jetbrains.kotlin, transitive)",
+      "version": "2.1.20",
+      "license": "Apache-2.0",
+      "url": "https://kotlinlang.org",
+      "coordinate": "org.jetbrains.kotlin:kotlin-reflect"
+    },
+    {
+      "name": "kotlin-stdlib (org.jetbrains.kotlin, transitive)",
+      "version": "2.3.21",
+      "license": "Apache-2.0",
+      "url": "https://kotlinlang.org",
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib"
+    },
+    {
+      "name": "kotlin-stdlib-common (org.jetbrains.kotlin, transitive)",
+      "version": "2.3.21",
+      "license": "Apache-2.0",
+      "url": "https://kotlinlang.org",
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib-common"
+    },
+    {
+      "name": "kotlinx-coroutines-android (org.jetbrains.kotlinx, transitive)",
+      "version": "1.10.2",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-android"
+    },
+    {
+      "name": "kotlinx-coroutines-bom (org.jetbrains.kotlinx, transitive)",
+      "version": "1.10.2",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-bom"
+    },
+    {
+      "name": "kotlinx-coroutines-core-jvm (org.jetbrains.kotlinx, transitive)",
+      "version": "1.10.2",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm"
+    },
+    {
+      "name": "kotlinx-coroutines-guava (org.jetbrains.kotlinx, transitive)",
+      "version": "1.10.2",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-guava"
+    },
+    {
+      "name": "kotlinx-coroutines-reactive (org.jetbrains.kotlinx, transitive)",
+      "version": "1.10.2",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-reactive"
+    },
+    {
+      "name": "kotlinx-io-bytestring (org.jetbrains.kotlinx, transitive)",
+      "version": "0.7.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-io-bytestring"
+    },
+    {
+      "name": "kotlinx-io-bytestring-jvm (org.jetbrains.kotlinx, transitive)",
+      "version": "0.7.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm"
+    },
+    {
+      "name": "kotlinx-io-core (org.jetbrains.kotlinx, transitive)",
+      "version": "0.7.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-io-core"
+    },
+    {
+      "name": "kotlinx-io-core-jvm (org.jetbrains.kotlinx, transitive)",
+      "version": "0.7.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-io-core-jvm"
+    },
+    {
+      "name": "kotlinx-serialization-bom (org.jetbrains.kotlinx, transitive)",
+      "version": "1.8.1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-bom"
+    },
+    {
+      "name": "kotlinx-serialization-core (org.jetbrains.kotlinx, transitive)",
+      "version": "1.8.1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-core"
+    },
+    {
+      "name": "kotlinx-serialization-core-jvm (org.jetbrains.kotlinx, transitive)",
+      "version": "1.8.1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm"
+    },
+    {
+      "name": "kotlinx-serialization-json-jvm (org.jetbrains.kotlinx, transitive)",
+      "version": "1.8.1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm"
+    },
+    {
+      "name": "annotations (org.jetbrains, transitive)",
+      "version": "23.0.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/JetBrains/java-annotations",
+      "coordinate": "org.jetbrains:annotations"
+    },
+    {
+      "name": "jspecify (org.jspecify, transitive)",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/jspecify/jspecify",
+      "coordinate": "org.jspecify:jspecify"
+    },
+    {
+      "name": "reactive-streams (org.reactivestreams, transitive)",
+      "version": "1.0.3",
+      "license": "CC0-1.0",
+      "url": "https://www.reactive-streams.org",
+      "coordinate": "org.reactivestreams:reactive-streams"
+    },
+    {
+      "name": "slf4j-api (org.slf4j, transitive)",
+      "version": "2.0.16",
+      "license": "MIT",
+      "url": "https://www.slf4j.org",
+      "coordinate": "org.slf4j:slf4j-api"
+    },
+    {
+      "name": "@agentclientprotocol/sdk",
+      "version": "1.4.0",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/@agentclientprotocol/sdk",
+      "coordinate": "npm:@agentclientprotocol/sdk@1.4.0"
+    },
+    {
+      "name": "@babel/code-frame",
+      "version": "7.29.17",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@babel/code-frame",
+      "coordinate": "npm:@babel/code-frame@7.29.17"
+    },
+    {
+      "name": "@babel/helper-validator-identifier",
+      "version": "7.29.17",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@babel/helper-validator-identifier",
+      "coordinate": "npm:@babel/helper-validator-identifier@7.29.17"
+    },
+    {
+      "name": "@deepseek-ai/cordis",
+      "version": "4.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/cordis",
+      "coordinate": "npm:@deepseek-ai/cordis@4.2.0"
+    },
+    {
+      "name": "@deepseek-ai/cordis-plugin-group",
+      "version": "1.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/cordis-plugin-group",
+      "coordinate": "npm:@deepseek-ai/cordis-plugin-group@1.2.0"
+    },
+    {
+      "name": "@deepseek-ai/cordis-plugin-include",
+      "version": "1.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/cordis-plugin-include",
+      "coordinate": "npm:@deepseek-ai/cordis-plugin-include@1.2.0"
+    },
+    {
+      "name": "@deepseek-ai/cordis-plugin-loader",
+      "version": "1.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/cordis-plugin-loader",
+      "coordinate": "npm:@deepseek-ai/cordis-plugin-loader@1.2.0"
+    },
+    {
+      "name": "@deepseek-ai/cordis-plugin-timer",
+      "version": "1.3.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/cordis-plugin-timer",
+      "coordinate": "npm:@deepseek-ai/cordis-plugin-timer@1.3.0"
+    },
+    {
+      "name": "@deepseek-ai/cosmokit",
+      "version": "1.10.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/cosmokit",
+      "coordinate": "npm:@deepseek-ai/cosmokit@1.10.0"
+    },
+    {
+      "name": "@deepseek-ai/dsh",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh",
+      "coordinate": "npm:@deepseek-ai/dsh@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-acp",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-acp",
+      "coordinate": "npm:@deepseek-ai/dsh-acp@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-acp-app",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-acp-app",
+      "coordinate": "npm:@deepseek-ai/dsh-acp-app@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-action-cards",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-action-cards",
+      "coordinate": "npm:@deepseek-ai/dsh-action-cards@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-agent",
+      "coordinate": "npm:@deepseek-ai/dsh-agent@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-default-model",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-agent-default-model",
+      "coordinate": "npm:@deepseek-ai/dsh-agent-default-model@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-instructions",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-agent-instructions",
+      "coordinate": "npm:@deepseek-ai/dsh-agent-instructions@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-loop",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-agent-loop",
+      "coordinate": "npm:@deepseek-ai/dsh-agent-loop@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-preset",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-agent-preset",
+      "coordinate": "npm:@deepseek-ai/dsh-agent-preset@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-preset-registry",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-agent-preset-registry",
+      "coordinate": "npm:@deepseek-ai/dsh-agent-preset-registry@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-team",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-agent-team",
+      "coordinate": "npm:@deepseek-ai/dsh-agent-team@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-tool-presentation",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-agent-tool-presentation",
+      "coordinate": "npm:@deepseek-ai/dsh-agent-tool-presentation@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-anonymous-user-id",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-anonymous-user-id",
+      "coordinate": "npm:@deepseek-ai/dsh-anonymous-user-id@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-gateway",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-api-gateway",
+      "coordinate": "npm:@deepseek-ai/dsh-api-gateway@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-job-controller",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-api-job-controller",
+      "coordinate": "npm:@deepseek-ai/dsh-api-job-controller@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-remote-access",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-api-remote-access",
+      "coordinate": "npm:@deepseek-ai/dsh-api-remote-access@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-remotes",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-api-remotes",
+      "coordinate": "npm:@deepseek-ai/dsh-api-remotes@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-session-controller",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-api-session-controller",
+      "coordinate": "npm:@deepseek-ai/dsh-api-session-controller@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-settings-controller",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-api-settings-controller",
+      "coordinate": "npm:@deepseek-ai/dsh-api-settings-controller@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-terminal-controller",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-api-terminal-controller",
+      "coordinate": "npm:@deepseek-ai/dsh-api-terminal-controller@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-workspace-controller",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-api-workspace-controller",
+      "coordinate": "npm:@deepseek-ai/dsh-api-workspace-controller@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-workspace-files",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-api-workspace-files",
+      "coordinate": "npm:@deepseek-ai/dsh-api-workspace-files@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-app-boot",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-app-boot",
+      "coordinate": "npm:@deepseek-ai/dsh-app-boot@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-app-cast",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-app-cast",
+      "coordinate": "npm:@deepseek-ai/dsh-app-cast@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-atomic-write",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-atomic-write",
+      "coordinate": "npm:@deepseek-ai/dsh-atomic-write@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-attachment",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-attachment",
+      "coordinate": "npm:@deepseek-ai/dsh-attachment@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-attachment-local",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-attachment-local",
+      "coordinate": "npm:@deepseek-ai/dsh-attachment-local@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-authorization",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-authorization",
+      "coordinate": "npm:@deepseek-ai/dsh-authorization@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-base",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-base",
+      "coordinate": "npm:@deepseek-ai/dsh-base@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-bash-local",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-bash-local",
+      "coordinate": "npm:@deepseek-ai/dsh-bash-local@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-bash-sandbox",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-bash-sandbox",
+      "coordinate": "npm:@deepseek-ai/dsh-bash-sandbox@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-brand",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-brand",
+      "coordinate": "npm:@deepseek-ai/dsh-brand@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-chunked-list",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-chunked-list",
+      "coordinate": "npm:@deepseek-ai/dsh-chunked-list@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-cli-account",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-cli-account",
+      "coordinate": "npm:@deepseek-ai/dsh-cli-account@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-connection",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-client-connection",
+      "coordinate": "npm:@deepseek-ai/dsh-client-connection@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-file-upload",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-client-file-upload",
+      "coordinate": "npm:@deepseek-ai/dsh-client-file-upload@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-hmr",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-client-hmr",
+      "coordinate": "npm:@deepseek-ai/dsh-client-hmr@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-locale",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-client-locale",
+      "coordinate": "npm:@deepseek-ai/dsh-client-locale@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-modules",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-client-modules",
+      "coordinate": "npm:@deepseek-ai/dsh-client-modules@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-product-analytics",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-client-product-analytics",
+      "coordinate": "npm:@deepseek-ai/dsh-client-product-analytics@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-remote-connection",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-client-remote-connection",
+      "coordinate": "npm:@deepseek-ai/dsh-client-remote-connection@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-resources",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-client-resources",
+      "coordinate": "npm:@deepseek-ai/dsh-client-resources@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-script-realm",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-client-script-realm",
+      "coordinate": "npm:@deepseek-ai/dsh-client-script-realm@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-script-realm-iframe",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-client-script-realm-iframe",
+      "coordinate": "npm:@deepseek-ai/dsh-client-script-realm-iframe@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-shortcuts",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-client-shortcuts",
+      "coordinate": "npm:@deepseek-ai/dsh-client-shortcuts@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-cmdline",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-cmdline",
+      "coordinate": "npm:@deepseek-ai/dsh-cmdline@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-command-compact",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-command-compact",
+      "coordinate": "npm:@deepseek-ai/dsh-command-compact@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-command-feedback",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-command-feedback",
+      "coordinate": "npm:@deepseek-ai/dsh-command-feedback@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-command-goal",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-command-goal",
+      "coordinate": "npm:@deepseek-ai/dsh-command-goal@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-commands",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-commands",
+      "coordinate": "npm:@deepseek-ai/dsh-commands@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-compaction",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-compaction",
+      "coordinate": "npm:@deepseek-ai/dsh-compaction@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-compaction-basic",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-compaction-basic",
+      "coordinate": "npm:@deepseek-ai/dsh-compaction-basic@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-compaction-image-offload",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-compaction-image-offload",
+      "coordinate": "npm:@deepseek-ai/dsh-compaction-image-offload@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-compaction-tool-result-pruner",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-compaction-tool-result-pruner",
+      "coordinate": "npm:@deepseek-ai/dsh-compaction-tool-result-pruner@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-config-editor",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-config-editor",
+      "coordinate": "npm:@deepseek-ai/dsh-config-editor@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-cordis-client-runner",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-cordis-client-runner",
+      "coordinate": "npm:@deepseek-ai/dsh-cordis-client-runner@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-cordis-host-runner",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-cordis-host-runner",
+      "coordinate": "npm:@deepseek-ai/dsh-cordis-host-runner@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-creation-recommendations",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-creation-recommendations",
+      "coordinate": "npm:@deepseek-ai/dsh-creation-recommendations@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-credentials",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-credentials",
+      "coordinate": "npm:@deepseek-ai/dsh-credentials@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-credentials-local",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-credentials-local",
+      "coordinate": "npm:@deepseek-ai/dsh-credentials-local@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-deepseek-account",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-deepseek-account",
+      "coordinate": "npm:@deepseek-ai/dsh-deepseek-account@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-deepseek-auth",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-deepseek-auth",
+      "coordinate": "npm:@deepseek-ai/dsh-deepseek-auth@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-deepseek-chat-import",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-deepseek-chat-import",
+      "coordinate": "npm:@deepseek-ai/dsh-deepseek-chat-import@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-deepseek-llm-api-extensions",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-deepseek-llm-api-extensions",
+      "coordinate": "npm:@deepseek-ai/dsh-deepseek-llm-api-extensions@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-deliverable-file-references",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-deliverable-file-references",
+      "coordinate": "npm:@deepseek-ai/dsh-deliverable-file-references@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-deque",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-deque",
+      "coordinate": "npm:@deepseek-ai/dsh-deque@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-device-hub",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-device-hub",
+      "coordinate": "npm:@deepseek-ai/dsh-device-hub@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-error",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-error",
+      "coordinate": "npm:@deepseek-ai/dsh-error@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-exec-host",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-exec-host",
+      "coordinate": "npm:@deepseek-ai/dsh-exec-host@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-exec-host-ssh",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-exec-host-ssh",
+      "coordinate": "npm:@deepseek-ai/dsh-exec-host-ssh@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-exec-host-ssh-config",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-exec-host-ssh-config",
+      "coordinate": "npm:@deepseek-ai/dsh-exec-host-ssh-config@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-api-speech-to-text",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-api-speech-to-text",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-api-speech-to-text@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-auto-review",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-auto-review",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-auto-review@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-badge-skill-bundle",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-badge-skill-bundle",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-badge-skill-bundle@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-cot-translation-bundle",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-cot-translation-bundle",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-cot-translation-bundle@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-forge",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-forge",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-forge@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-forge-bundle",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-forge-bundle",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-forge-bundle@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-forge-github",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-forge-github",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-forge-github@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-forge-session",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-forge-session",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-forge-session@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-inspector-profile",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-inspector-profile",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-inspector-profile@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-liveshare",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-liveshare",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-liveshare@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-liveshare-protocol",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-liveshare-protocol",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-liveshare-protocol@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-plugin-market-bundle",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-plugin-market-bundle",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-plugin-market-bundle@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-ralph-bundle",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-ralph-bundle",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-ralph-bundle@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-session-inspector",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-session-inspector",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-session-inspector@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-session-search",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-session-search",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-session-search@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-session-titles-bundle",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-session-titles-bundle",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-session-titles-bundle@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-speech-to-text",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-speech-to-text",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-speech-to-text@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-speech-to-text-sensevoice",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-speech-to-text-sensevoice",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-speech-to-text-sensevoice@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-terminal-bundle",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-terminal-bundle",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-terminal-bundle@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-tool-worktree",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-tool-worktree",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-tool-worktree@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-translator",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-translator",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-translator@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-voice-input-bundle",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-voice-input-bundle",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-voice-input-bundle@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-experimental-worktree",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-experimental-worktree",
+      "coordinate": "npm:@deepseek-ai/dsh-experimental-worktree@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-file-reference",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-file-reference",
+      "coordinate": "npm:@deepseek-ai/dsh-file-reference@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-file-reference-local",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-file-reference-local",
+      "coordinate": "npm:@deepseek-ai/dsh-file-reference-local@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-forge-gitlab",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-forge-gitlab",
+      "coordinate": "npm:@deepseek-ai/dsh-forge-gitlab@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-frame-forwarding",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-frame-forwarding",
+      "coordinate": "npm:@deepseek-ai/dsh-frame-forwarding@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-fs",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-fs",
+      "coordinate": "npm:@deepseek-ai/dsh-fs@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-fs-exec-host",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-fs-exec-host",
+      "coordinate": "npm:@deepseek-ai/dsh-fs-exec-host@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-fs-local",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-fs-local",
+      "coordinate": "npm:@deepseek-ai/dsh-fs-local@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-fs-observation-policy",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-fs-observation-policy",
+      "coordinate": "npm:@deepseek-ai/dsh-fs-observation-policy@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-fs-patch",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-fs-patch",
+      "coordinate": "npm:@deepseek-ai/dsh-fs-patch@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-fs-sandbox",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-fs-sandbox",
+      "coordinate": "npm:@deepseek-ai/dsh-fs-sandbox@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-goal",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-goal",
+      "coordinate": "npm:@deepseek-ai/dsh-goal@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-goal-round-driver",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-goal-round-driver",
+      "coordinate": "npm:@deepseek-ai/dsh-goal-round-driver@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-harness-dev-context",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-harness-dev-context",
+      "coordinate": "npm:@deepseek-ai/dsh-harness-dev-context@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-headless",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-headless",
+      "coordinate": "npm:@deepseek-ai/dsh-headless@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-hmr",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-hmr",
+      "coordinate": "npm:@deepseek-ai/dsh-hmr@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-home-paths",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-home-paths",
+      "coordinate": "npm:@deepseek-ai/dsh-home-paths@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-authentication-token",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-host-authentication-token",
+      "coordinate": "npm:@deepseek-ai/dsh-host-authentication-token@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-directory-picker",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-host-directory-picker",
+      "coordinate": "npm:@deepseek-ai/dsh-host-directory-picker@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-directory-picker-auto",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-host-directory-picker-auto",
+      "coordinate": "npm:@deepseek-ai/dsh-host-directory-picker-auto@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-directory-picker-browse",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-host-directory-picker-browse",
+      "coordinate": "npm:@deepseek-ai/dsh-host-directory-picker-browse@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-directory-picker-native",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-host-directory-picker-native",
+      "coordinate": "npm:@deepseek-ai/dsh-host-directory-picker-native@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-environment",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-host-environment",
+      "coordinate": "npm:@deepseek-ai/dsh-host-environment@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-frontend-static",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-host-frontend-static",
+      "coordinate": "npm:@deepseek-ai/dsh-host-frontend-static@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-open-in-app",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-host-open-in-app",
+      "coordinate": "npm:@deepseek-ai/dsh-host-open-in-app@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-plugin-inventory",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-host-plugin-inventory",
+      "coordinate": "npm:@deepseek-ai/dsh-host-plugin-inventory@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-product-telemetry-otel",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-host-product-telemetry-otel",
+      "coordinate": "npm:@deepseek-ai/dsh-host-product-telemetry-otel@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-webserver",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-host-webserver",
+      "coordinate": "npm:@deepseek-ai/dsh-host-webserver@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-http-proxy",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-http-proxy",
+      "coordinate": "npm:@deepseek-ai/dsh-http-proxy@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-jobs",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-jobs",
+      "coordinate": "npm:@deepseek-ai/dsh-jobs@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-jobs-local",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-jobs-local",
+      "coordinate": "npm:@deepseek-ai/dsh-jobs-local@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-latest-reminder",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-latest-reminder",
+      "coordinate": "npm:@deepseek-ai/dsh-latest-reminder@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-launch-environment",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-launch-environment",
+      "coordinate": "npm:@deepseek-ai/dsh-launch-environment@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-lazy-require",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-lazy-require",
+      "coordinate": "npm:@deepseek-ai/dsh-lazy-require@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-llm",
+      "coordinate": "npm:@deepseek-ai/dsh-llm@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm-deepseek",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-llm-deepseek",
+      "coordinate": "npm:@deepseek-ai/dsh-llm-deepseek@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm-deepseek-account",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-llm-deepseek-account",
+      "coordinate": "npm:@deepseek-ai/dsh-llm-deepseek-account@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm-deepseek-api-key",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-llm-deepseek-api-key",
+      "coordinate": "npm:@deepseek-ai/dsh-llm-deepseek-api-key@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm-pi-ai",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-llm-pi-ai",
+      "coordinate": "npm:@deepseek-ai/dsh-llm-pi-ai@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm-retry",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-llm-retry",
+      "coordinate": "npm:@deepseek-ai/dsh-llm-retry@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-mcp-account",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-mcp-account",
+      "coordinate": "npm:@deepseek-ai/dsh-mcp-account@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-mcp-client",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-mcp-client",
+      "coordinate": "npm:@deepseek-ai/dsh-mcp-client@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-mcp-manager",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-mcp-manager",
+      "coordinate": "npm:@deepseek-ai/dsh-mcp-manager@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-mcp-resources",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-mcp-resources",
+      "coordinate": "npm:@deepseek-ai/dsh-mcp-resources@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-message-feedback",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-message-feedback",
+      "coordinate": "npm:@deepseek-ai/dsh-message-feedback@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-message-quotes",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-message-quotes",
+      "coordinate": "npm:@deepseek-ai/dsh-message-quotes@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-native-command",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-native-command",
+      "coordinate": "npm:@deepseek-ai/dsh-native-command@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-office-kit",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-office-kit",
+      "coordinate": "npm:@deepseek-ai/dsh-office-kit@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-official-bundles",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-official-bundles",
+      "coordinate": "npm:@deepseek-ai/dsh-official-bundles@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-otel",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-otel",
+      "coordinate": "npm:@deepseek-ai/dsh-otel@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-output-retention",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-output-retention",
+      "coordinate": "npm:@deepseek-ai/dsh-output-retention@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-package-manifest",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-package-manifest",
+      "coordinate": "npm:@deepseek-ai/dsh-package-manifest@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-permission-presets",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-permission-presets",
+      "coordinate": "npm:@deepseek-ai/dsh-permission-presets@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-persona",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-persona",
+      "coordinate": "npm:@deepseek-ai/dsh-persona@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-plan-mode",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-plan-mode",
+      "coordinate": "npm:@deepseek-ai/dsh-plan-mode@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-plugin-detail",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-plugin-detail",
+      "coordinate": "npm:@deepseek-ai/dsh-plugin-detail@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-plugin-manager",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-plugin-manager",
+      "coordinate": "npm:@deepseek-ai/dsh-plugin-manager@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-plugin-market",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-plugin-market",
+      "coordinate": "npm:@deepseek-ai/dsh-plugin-market@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-plugin-market-index",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-plugin-market-index",
+      "coordinate": "npm:@deepseek-ai/dsh-plugin-market-index@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-plugin-package-inventory-deepseek",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-plugin-package-inventory-deepseek",
+      "coordinate": "npm:@deepseek-ai/dsh-plugin-package-inventory-deepseek@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-plugin-recommendations",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-plugin-recommendations",
+      "coordinate": "npm:@deepseek-ai/dsh-plugin-recommendations@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-ptc-runtime",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-ptc-runtime",
+      "coordinate": "npm:@deepseek-ai/dsh-ptc-runtime@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-ptc-runtime-node",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-ptc-runtime-node",
+      "coordinate": "npm:@deepseek-ai/dsh-ptc-runtime-node@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-pwsh-local",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-pwsh-local",
+      "coordinate": "npm:@deepseek-ai/dsh-pwsh-local@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-pwsh-sandbox",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-pwsh-sandbox",
+      "coordinate": "npm:@deepseek-ai/dsh-pwsh-sandbox@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-repeat-tool-reminder",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-repeat-tool-reminder",
+      "coordinate": "npm:@deepseek-ai/dsh-repeat-tool-reminder@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sandbox",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-sandbox",
+      "coordinate": "npm:@deepseek-ai/dsh-sandbox@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sandbox-local",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-sandbox-local",
+      "coordinate": "npm:@deepseek-ai/dsh-sandbox-local@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sandbox-policy",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-sandbox-policy",
+      "coordinate": "npm:@deepseek-ai/dsh-sandbox-policy@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sandbox-policy-git",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-sandbox-policy-git",
+      "coordinate": "npm:@deepseek-ai/dsh-sandbox-policy-git@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sandbox-windows-acl",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-sandbox-windows-acl",
+      "coordinate": "npm:@deepseek-ai/dsh-sandbox-windows-acl@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-schedule",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-schedule",
+      "coordinate": "npm:@deepseek-ai/dsh-schedule@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-scope",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-scope",
+      "coordinate": "npm:@deepseek-ai/dsh-scope@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sdk-app",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-sdk-app",
+      "coordinate": "npm:@deepseek-ai/dsh-sdk-app@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sdk-jsonrpc-server",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-sdk-jsonrpc-server",
+      "coordinate": "npm:@deepseek-ai/dsh-sdk-jsonrpc-server@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sdk-minimal",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-sdk-minimal",
+      "coordinate": "npm:@deepseek-ai/dsh-sdk-minimal@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sdk-preset",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-sdk-preset",
+      "coordinate": "npm:@deepseek-ai/dsh-sdk-preset@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sdk-protocol",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-sdk-protocol",
+      "coordinate": "npm:@deepseek-ai/dsh-sdk-protocol@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session",
+      "coordinate": "npm:@deepseek-ai/dsh-session@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-auto-resume",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-auto-resume",
+      "coordinate": "npm:@deepseek-ai/dsh-session-auto-resume@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-checkpoint-policy",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-checkpoint-policy",
+      "coordinate": "npm:@deepseek-ai/dsh-session-checkpoint-policy@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-data",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-data",
+      "coordinate": "npm:@deepseek-ai/dsh-session-data@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-data-persisted",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-data-persisted",
+      "coordinate": "npm:@deepseek-ai/dsh-session-data-persisted@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-format",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-format",
+      "coordinate": "npm:@deepseek-ai/dsh-session-format@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-format-catalog",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-format-catalog",
+      "coordinate": "npm:@deepseek-ai/dsh-session-format-catalog@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-format-v0-to-v1",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-format-v0-to-v1",
+      "coordinate": "npm:@deepseek-ai/dsh-session-format-v0-to-v1@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-format-v1-to-v2",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-format-v1-to-v2",
+      "coordinate": "npm:@deepseek-ai/dsh-session-format-v1-to-v2@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-format-v2-to-v3",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-format-v2-to-v3",
+      "coordinate": "npm:@deepseek-ai/dsh-session-format-v2-to-v3@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-format-v3-to-v4",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-format-v3-to-v4",
+      "coordinate": "npm:@deepseek-ai/dsh-session-format-v3-to-v4@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-log-deepseek",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-log-deepseek",
+      "coordinate": "npm:@deepseek-ai/dsh-session-log-deepseek@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-log-export",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-log-export",
+      "coordinate": "npm:@deepseek-ai/dsh-session-log-export@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-persistence",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-persistence",
+      "coordinate": "npm:@deepseek-ai/dsh-session-persistence@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-persistence-jsonl",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-persistence-jsonl",
+      "coordinate": "npm:@deepseek-ai/dsh-session-persistence-jsonl@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-persistence-sqlite",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-persistence-sqlite",
+      "coordinate": "npm:@deepseek-ai/dsh-session-persistence-sqlite@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-projection",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-projection",
+      "coordinate": "npm:@deepseek-ai/dsh-session-projection@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-projection-cache",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-projection-cache",
+      "coordinate": "npm:@deepseek-ai/dsh-session-projection-cache@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-query",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-query",
+      "coordinate": "npm:@deepseek-ai/dsh-session-query@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-query-sqlite",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-query-sqlite",
+      "coordinate": "npm:@deepseek-ai/dsh-session-query-sqlite@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-reference",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-reference",
+      "coordinate": "npm:@deepseek-ai/dsh-session-reference@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-stats",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-stats",
+      "coordinate": "npm:@deepseek-ai/dsh-session-stats@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-store",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-store",
+      "coordinate": "npm:@deepseek-ai/dsh-session-store@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-telemetry",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-telemetry",
+      "coordinate": "npm:@deepseek-ai/dsh-session-telemetry@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-telemetry-otel",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-telemetry-otel",
+      "coordinate": "npm:@deepseek-ai/dsh-session-telemetry-otel@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-title",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-title",
+      "coordinate": "npm:@deepseek-ai/dsh-session-title@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-title-all-prompts-llm",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-title-all-prompts-llm",
+      "coordinate": "npm:@deepseek-ai/dsh-session-title-all-prompts-llm@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-title-first-prompt-llm",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-title-first-prompt-llm",
+      "coordinate": "npm:@deepseek-ai/dsh-session-title-first-prompt-llm@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-title-llm",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-title-llm",
+      "coordinate": "npm:@deepseek-ai/dsh-session-title-llm@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-turn-outline",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-session-turn-outline",
+      "coordinate": "npm:@deepseek-ai/dsh-session-turn-outline@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-settings",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-settings",
+      "coordinate": "npm:@deepseek-ai/dsh-settings@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-shared-texture",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-shared-texture",
+      "coordinate": "npm:@deepseek-ai/dsh-shared-texture@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-shell",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-shell",
+      "coordinate": "npm:@deepseek-ai/dsh-shell@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-shell-env",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-shell-env",
+      "coordinate": "npm:@deepseek-ai/dsh-shell-env@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-skill",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-skill",
+      "coordinate": "npm:@deepseek-ai/dsh-skill@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-skill-badge",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-skill-badge",
+      "coordinate": "npm:@deepseek-ai/dsh-skill-badge@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-skill-filesystem",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-skill-filesystem",
+      "coordinate": "npm:@deepseek-ai/dsh-skill-filesystem@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-skill-office",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-skill-office",
+      "coordinate": "npm:@deepseek-ai/dsh-skill-office@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-speech-to-text-deepseek",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-speech-to-text-deepseek",
+      "coordinate": "npm:@deepseek-ai/dsh-speech-to-text-deepseek@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-spill",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-spill",
+      "coordinate": "npm:@deepseek-ai/dsh-spill@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-spill-local",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-spill-local",
+      "coordinate": "npm:@deepseek-ai/dsh-spill-local@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-spill-policy",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-spill-policy",
+      "coordinate": "npm:@deepseek-ai/dsh-spill-policy@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-storage",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-storage",
+      "coordinate": "npm:@deepseek-ai/dsh-storage@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-storage-domain",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-storage-domain",
+      "coordinate": "npm:@deepseek-ai/dsh-storage-domain@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-storage-json",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-storage-json",
+      "coordinate": "npm:@deepseek-ai/dsh-storage-json@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subagent",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-subagent",
+      "coordinate": "npm:@deepseek-ai/dsh-subagent@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subagent-fork-in-process",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-subagent-fork-in-process",
+      "coordinate": "npm:@deepseek-ai/dsh-subagent-fork-in-process@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subagent-spawn-in-process",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-subagent-spawn-in-process",
+      "coordinate": "npm:@deepseek-ai/dsh-subagent-spawn-in-process@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subprocess",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-subprocess",
+      "coordinate": "npm:@deepseek-ai/dsh-subprocess@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subprocess-local",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-subprocess-local",
+      "coordinate": "npm:@deepseek-ai/dsh-subprocess-local@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-system-prompt",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-system-prompt",
+      "coordinate": "npm:@deepseek-ai/dsh-system-prompt@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-terminal",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-terminal",
+      "coordinate": "npm:@deepseek-ai/dsh-terminal@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-terminal-bash",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-terminal-bash",
+      "coordinate": "npm:@deepseek-ai/dsh-terminal-bash@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-terminal-panel",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-terminal-panel",
+      "coordinate": "npm:@deepseek-ai/dsh-terminal-panel@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-text-to-speech",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-text-to-speech",
+      "coordinate": "npm:@deepseek-ai/dsh-text-to-speech@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-text-to-speech-deepseek",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-text-to-speech-deepseek",
+      "coordinate": "npm:@deepseek-ai/dsh-text-to-speech-deepseek@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-time-context",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-time-context",
+      "coordinate": "npm:@deepseek-ai/dsh-time-context@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-timeline",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-timeline",
+      "coordinate": "npm:@deepseek-ai/dsh-timeline@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-timeout",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-timeout",
+      "coordinate": "npm:@deepseek-ai/dsh-timeout@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tmux-context",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tmux-context",
+      "coordinate": "npm:@deepseek-ai/dsh-tmux-context@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-token-meter",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-token-meter",
+      "coordinate": "npm:@deepseek-ai/dsh-token-meter@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-agent-team",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-agent-team",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-agent-team@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-ask-user",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-ask-user",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-ask-user@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-bash",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-bash",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-bash@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-bash-persistent",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-bash-persistent",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-bash-persistent@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-call-timeout-policy",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-call-timeout-policy",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-call-timeout-policy@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-cordis",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-cordis",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-cordis@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-document",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-document",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-document@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-exec-host",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-exec-host",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-exec-host@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-fs",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-fs",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-fs@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-fs-search",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-fs-search",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-fs-search@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-goal",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-goal",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-goal@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-jobs",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-jobs",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-jobs@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-present",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-present",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-present@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-pwsh",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-pwsh",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-pwsh@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-pwsh-persistent",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-pwsh-persistent",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-pwsh-persistent@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-ralph",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-ralph",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-ralph@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-registry-native",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-registry-native",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-registry-native@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-registry-ptc",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-registry-ptc",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-registry-ptc@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-schedule",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-schedule",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-schedule@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-session-control",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-session-control",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-session-control@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-session-query",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-session-query",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-session-query@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-skill",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-skill",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-skill@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-str-replace-editor",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-str-replace-editor",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-str-replace-editor@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-subagent",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-subagent",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-subagent@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-subagent-control",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-subagent-control",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-subagent-control@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-terminal",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-terminal",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-terminal@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-todo",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-todo",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-todo@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-web",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-web",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-web@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-workflow",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-workflow",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-workflow@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-workspace-dependencies",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tool-workspace-dependencies",
+      "coordinate": "npm:@deepseek-ai/dsh-tool-workspace-dependencies@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tools",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-tools",
+      "coordinate": "npm:@deepseek-ai/dsh-tools@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-typert-loader",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-typert-loader",
+      "coordinate": "npm:@deepseek-ai/dsh-typert-loader@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-typert-protocol",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-typert-protocol",
+      "coordinate": "npm:@deepseek-ai/dsh-typert-protocol@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-typert-registry",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-typert-registry",
+      "coordinate": "npm:@deepseek-ai/dsh-typert-registry@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-upstream-skills",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-upstream-skills",
+      "coordinate": "npm:@deepseek-ai/dsh-upstream-skills@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-user-approval",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-user-approval",
+      "coordinate": "npm:@deepseek-ai/dsh-user-approval@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-user-questions",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-user-questions",
+      "coordinate": "npm:@deepseek-ai/dsh-user-questions@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-bwrap",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-util-bwrap",
+      "coordinate": "npm:@deepseek-ai/dsh-util-bwrap@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-code-language",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-util-code-language",
+      "coordinate": "npm:@deepseek-ai/dsh-util-code-language@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-crypto",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-util-crypto",
+      "coordinate": "npm:@deepseek-ai/dsh-util-crypto@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-file-operations",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-util-file-operations",
+      "coordinate": "npm:@deepseek-ai/dsh-util-file-operations@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-ripgrep",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-util-ripgrep",
+      "coordinate": "npm:@deepseek-ai/dsh-util-ripgrep@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-text-search",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-util-text-search",
+      "coordinate": "npm:@deepseek-ai/dsh-util-text-search@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-time",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-util-time",
+      "coordinate": "npm:@deepseek-ai/dsh-util-time@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-values",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-util-values",
+      "coordinate": "npm:@deepseek-ai/dsh-util-values@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-workspace-path",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-util-workspace-path",
+      "coordinate": "npm:@deepseek-ai/dsh-util-workspace-path@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-web",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-web",
+      "coordinate": "npm:@deepseek-ai/dsh-web@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-web-app",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-web-app",
+      "coordinate": "npm:@deepseek-ai/dsh-web-app@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-web-deepseek-api",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-web-deepseek-api",
+      "coordinate": "npm:@deepseek-ai/dsh-web-deepseek-api@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-web-fetch-http",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-web-fetch-http",
+      "coordinate": "npm:@deepseek-ai/dsh-web-fetch-http@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-web-search-deepseek",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-web-search-deepseek",
+      "coordinate": "npm:@deepseek-ai/dsh-web-search-deepseek@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-win32-process",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-win32-process",
+      "coordinate": "npm:@deepseek-ai/dsh-win32-process@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-workflow",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-workflow",
+      "coordinate": "npm:@deepseek-ai/dsh-workflow@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-workflow-ptc",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-workflow-ptc",
+      "coordinate": "npm:@deepseek-ai/dsh-workflow-ptc@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-working-directory",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-working-directory",
+      "coordinate": "npm:@deepseek-ai/dsh-working-directory@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-working-directory-context",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-working-directory-context",
+      "coordinate": "npm:@deepseek-ai/dsh-working-directory-context@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-workspace",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-workspace",
+      "coordinate": "npm:@deepseek-ai/dsh-workspace@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-workspace-changes",
+      "version": "0.3.0-rc.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/dsh-workspace-changes",
+      "coordinate": "npm:@deepseek-ai/dsh-workspace-changes@0.3.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/libreoffice-kit",
+      "version": "0.2.5",
+      "license": "MPL-2.0",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/libreoffice-kit",
+      "coordinate": "npm:@deepseek-ai/libreoffice-kit@0.2.5"
+    },
+    {
+      "name": "@deepseek-ai/node-addon-system",
+      "version": "0.1.2",
+      "license": "BSD-3-Clause",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/node-addon-system",
+      "coordinate": "npm:@deepseek-ai/node-addon-system@0.1.2"
+    },
+    {
+      "name": "@deepseek-ai/schemastery",
+      "version": "3.20.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@deepseek-ai/schemastery",
+      "coordinate": "npm:@deepseek-ai/schemastery@3.20.0"
+    },
+    {
+      "name": "@dsh-android/bundle-android",
+      "version": "0.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@dsh-android/bundle-android",
+      "coordinate": "npm:@dsh-android/bundle-android@0.1.0"
+    },
+    {
+      "name": "@dsh-android/plugin-account",
+      "version": "0.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@dsh-android/plugin-account",
+      "coordinate": "npm:@dsh-android/plugin-account@0.1.0"
+    },
+    {
+      "name": "@dsh-android/plugin-guard",
+      "version": "0.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@dsh-android/plugin-guard",
+      "coordinate": "npm:@dsh-android/plugin-guard@0.1.0"
+    },
+    {
+      "name": "@dsh-android/plugin-mode",
+      "version": "0.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@dsh-android/plugin-mode",
+      "coordinate": "npm:@dsh-android/plugin-mode@0.1.0"
+    },
+    {
+      "name": "@emnapi/runtime",
+      "version": "1.11.3",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@emnapi/runtime",
+      "coordinate": "npm:@emnapi/runtime@1.11.3"
+    },
+    {
+      "name": "@eslint-community/regexpp",
+      "version": "4.12.4",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@eslint-community/regexpp",
+      "coordinate": "npm:@eslint-community/regexpp@4.12.4"
+    },
+    {
+      "name": "@img/colour",
+      "version": "1.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@img/colour",
+      "coordinate": "npm:@img/colour@1.1.0"
+    },
+    {
+      "name": "@img/sharp-freebsd-wasm32",
+      "version": "0.35.5",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/@img/sharp-freebsd-wasm32",
+      "coordinate": "npm:@img/sharp-freebsd-wasm32@0.35.5"
+    },
+    {
+      "name": "@img/sharp-wasm32",
+      "version": "0.35.5",
+      "license": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
+      "url": "https://www.npmjs.com/package/@img/sharp-wasm32",
+      "coordinate": "npm:@img/sharp-wasm32@0.35.5"
+    },
+    {
+      "name": "@isaacs/fs-minipass",
+      "version": "4.0.1",
+      "license": "ISC",
+      "url": "https://www.npmjs.com/package/@isaacs/fs-minipass",
+      "coordinate": "npm:@isaacs/fs-minipass@4.0.1"
+    },
+    {
+      "name": "@joplin/turndown-plugin-gfm",
+      "version": "1.0.71",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@joplin/turndown-plugin-gfm",
+      "coordinate": "npm:@joplin/turndown-plugin-gfm@1.0.71"
+    },
+    {
+      "name": "@js-temporal/polyfill",
+      "version": "0.5.1",
+      "license": "ISC",
+      "url": "https://www.npmjs.com/package/@js-temporal/polyfill",
+      "coordinate": "npm:@js-temporal/polyfill@0.5.1"
+    },
+    {
+      "name": "@keyv/serialize",
+      "version": "1.1.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@keyv/serialize",
+      "coordinate": "npm:@keyv/serialize@1.1.1"
+    },
+    {
+      "name": "@mixmark-io/domino",
+      "version": "2.3.0",
+      "license": "(BSD-2-Clause AND MIT)",
+      "url": "https://www.npmjs.com/package/@mixmark-io/domino",
+      "coordinate": "npm:@mixmark-io/domino@2.3.0"
+    },
+    {
+      "name": "@modelcontextprotocol/client",
+      "version": "2.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@modelcontextprotocol/client",
+      "coordinate": "npm:@modelcontextprotocol/client@2.2.0"
+    },
+    {
+      "name": "@modelcontextprotocol/core",
+      "version": "2.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@modelcontextprotocol/core",
+      "coordinate": "npm:@modelcontextprotocol/core@2.2.0"
+    },
+    {
+      "name": "@modelcontextprotocol/server",
+      "version": "2.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@modelcontextprotocol/server",
+      "coordinate": "npm:@modelcontextprotocol/server@2.2.0"
+    },
+    {
+      "name": "@opentelemetry/api",
+      "version": "1.9.1",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/@opentelemetry/api",
+      "coordinate": "npm:@opentelemetry/api@1.9.1"
+    },
+    {
+      "name": "@opentelemetry/api-logs",
+      "version": "0.222.0",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/@opentelemetry/api-logs",
+      "coordinate": "npm:@opentelemetry/api-logs@0.222.0"
+    },
+    {
+      "name": "@opentelemetry/core",
+      "version": "2.11.0",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/@opentelemetry/core",
+      "coordinate": "npm:@opentelemetry/core@2.11.0"
+    },
+    {
+      "name": "@opentelemetry/otlp-exporter-base",
+      "version": "0.222.0",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/@opentelemetry/otlp-exporter-base",
+      "coordinate": "npm:@opentelemetry/otlp-exporter-base@0.222.0"
+    },
+    {
+      "name": "@opentelemetry/otlp-transformer",
+      "version": "0.222.0",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/@opentelemetry/otlp-transformer",
+      "coordinate": "npm:@opentelemetry/otlp-transformer@0.222.0"
+    },
+    {
+      "name": "@opentelemetry/resources",
+      "version": "2.11.0",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/@opentelemetry/resources",
+      "coordinate": "npm:@opentelemetry/resources@2.11.0"
+    },
+    {
+      "name": "@opentelemetry/sdk-logs",
+      "version": "0.222.0",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/@opentelemetry/sdk-logs",
+      "coordinate": "npm:@opentelemetry/sdk-logs@0.222.0"
+    },
+    {
+      "name": "@opentelemetry/sdk-metrics",
+      "version": "2.11.0",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/@opentelemetry/sdk-metrics",
+      "coordinate": "npm:@opentelemetry/sdk-metrics@2.11.0"
+    },
+    {
+      "name": "@opentelemetry/sdk-trace",
+      "version": "2.11.0",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/@opentelemetry/sdk-trace",
+      "coordinate": "npm:@opentelemetry/sdk-trace@2.11.0"
+    },
+    {
+      "name": "@opentelemetry/semantic-conventions",
+      "version": "1.45.0",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/@opentelemetry/semantic-conventions",
+      "coordinate": "npm:@opentelemetry/semantic-conventions@1.45.0"
+    },
+    {
+      "name": "@sec-ant/readable-stream",
+      "version": "0.4.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@sec-ant/readable-stream",
+      "coordinate": "npm:@sec-ant/readable-stream@0.4.1"
+    },
+    {
+      "name": "@sindresorhus/is",
+      "version": "7.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@sindresorhus/is",
+      "coordinate": "npm:@sindresorhus/is@7.2.0"
+    },
+    {
+      "name": "@sindresorhus/merge-streams",
+      "version": "4.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@sindresorhus/merge-streams",
+      "coordinate": "npm:@sindresorhus/merge-streams@4.0.0"
+    },
+    {
+      "name": "@snnh/dsh-llm-service-lite",
+      "version": "0.2.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@snnh/dsh-llm-service-lite",
+      "coordinate": "npm:@snnh/dsh-llm-service-lite@0.2.1"
+    },
+    {
+      "name": "@standard-schema/spec",
+      "version": "1.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@standard-schema/spec",
+      "coordinate": "npm:@standard-schema/spec@1.1.0"
+    },
+    {
+      "name": "@swc/helpers",
+      "version": "0.5.24",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/@swc/helpers",
+      "coordinate": "npm:@swc/helpers@0.5.24"
+    },
+    {
+      "name": "@types/http-cache-semantics",
+      "version": "4.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@types/http-cache-semantics",
+      "coordinate": "npm:@types/http-cache-semantics@4.2.0"
+    },
+    {
+      "name": "@vscode/ripgrep",
+      "version": "1.18.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@vscode/ripgrep",
+      "coordinate": "npm:@vscode/ripgrep@1.18.0"
+    },
+    {
+      "name": "@xterm/addon-serialize",
+      "version": "0.14.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@xterm/addon-serialize",
+      "coordinate": "npm:@xterm/addon-serialize@0.14.0"
+    },
+    {
+      "name": "@xterm/headless",
+      "version": "6.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@xterm/headless",
+      "coordinate": "npm:@xterm/headless@6.0.0"
+    },
+    {
+      "name": "acorn",
+      "version": "8.19.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/acorn",
+      "coordinate": "npm:acorn@8.19.2"
+    },
+    {
+      "name": "acorn-walk",
+      "version": "8.3.5",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/acorn-walk",
+      "coordinate": "npm:acorn-walk@8.3.5"
+    },
+    {
+      "name": "ajv",
+      "version": "8.20.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/ajv",
+      "coordinate": "npm:ajv@8.20.0"
+    },
+    {
+      "name": "argparse",
+      "version": "2.0.1",
+      "license": "Python-2.0",
+      "url": "https://www.npmjs.com/package/argparse",
+      "coordinate": "npm:argparse@2.0.1"
+    },
+    {
+      "name": "base64-js",
+      "version": "1.5.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/base64-js",
+      "coordinate": "npm:base64-js@1.5.1"
+    },
+    {
+      "name": "birpc",
+      "version": "4.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/birpc",
+      "coordinate": "npm:birpc@4.2.0"
+    },
+    {
+      "name": "brotli",
+      "version": "1.3.3",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/brotli",
+      "coordinate": "npm:brotli@1.3.3"
+    },
+    {
+      "name": "bundle-name",
+      "version": "4.1.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/bundle-name",
+      "coordinate": "npm:bundle-name@4.1.1"
+    },
+    {
+      "name": "byte-counter",
+      "version": "0.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/byte-counter",
+      "coordinate": "npm:byte-counter@0.1.0"
+    },
+    {
+      "name": "bytes",
+      "version": "3.1.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/bytes",
+      "coordinate": "npm:bytes@3.1.2"
+    },
+    {
+      "name": "cacheable-lookup",
+      "version": "7.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/cacheable-lookup",
+      "coordinate": "npm:cacheable-lookup@7.0.0"
+    },
+    {
+      "name": "cacheable-request",
+      "version": "13.0.19",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/cacheable-request",
+      "coordinate": "npm:cacheable-request@13.0.19"
+    },
+    {
+      "name": "chokidar",
+      "version": "5.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/chokidar",
+      "coordinate": "npm:chokidar@5.0.0"
+    },
+    {
+      "name": "chownr",
+      "version": "3.0.0",
+      "license": "BlueOak-1.0.0",
+      "url": "https://www.npmjs.com/package/chownr",
+      "coordinate": "npm:chownr@3.0.0"
+    },
+    {
+      "name": "clone",
+      "version": "2.1.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/clone",
+      "coordinate": "npm:clone@2.1.2"
+    },
+    {
+      "name": "commander",
+      "version": "15.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/commander",
+      "coordinate": "npm:commander@15.1.0"
+    },
+    {
+      "name": "compressible",
+      "version": "2.0.18",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/compressible",
+      "coordinate": "npm:compressible@2.0.18"
+    },
+    {
+      "name": "compression",
+      "version": "1.8.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/compression",
+      "coordinate": "npm:compression@1.8.2"
+    },
+    {
+      "name": "content-type",
+      "version": "2.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/content-type",
+      "coordinate": "npm:content-type@2.1.0"
+    },
+    {
+      "name": "cross-spawn",
+      "version": "7.1.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/cross-spawn",
+      "coordinate": "npm:cross-spawn@7.1.2"
+    },
+    {
+      "name": "debug",
+      "version": "2.6.9",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/debug",
+      "coordinate": "npm:debug@2.6.9"
+    },
+    {
+      "name": "debug",
+      "version": "4.4.3",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/debug",
+      "coordinate": "npm:debug@4.4.3"
+    },
+    {
+      "name": "decompress-response",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/decompress-response",
+      "coordinate": "npm:decompress-response@10.0.0"
+    },
+    {
+      "name": "default-browser",
+      "version": "5.5.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/default-browser",
+      "coordinate": "npm:default-browser@5.5.1"
+    },
+    {
+      "name": "default-browser-id",
+      "version": "5.0.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/default-browser-id",
+      "coordinate": "npm:default-browser-id@5.0.1"
+    },
+    {
+      "name": "define-lazy-prop",
+      "version": "3.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/define-lazy-prop",
+      "coordinate": "npm:define-lazy-prop@3.0.0"
+    },
+    {
+      "name": "depd",
+      "version": "2.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/depd",
+      "coordinate": "npm:depd@2.0.0"
+    },
+    {
+      "name": "destroy",
+      "version": "1.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/destroy",
+      "coordinate": "npm:destroy@1.2.0"
+    },
+    {
+      "name": "detect-libc",
+      "version": "2.1.2",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/detect-libc",
+      "coordinate": "npm:detect-libc@2.1.2"
+    },
+    {
+      "name": "dfa",
+      "version": "1.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/dfa",
+      "coordinate": "npm:dfa@1.2.0"
+    },
+    {
+      "name": "diff",
+      "version": "9.0.0",
+      "license": "BSD-3-Clause",
+      "url": "https://www.npmjs.com/package/diff",
+      "coordinate": "npm:diff@9.0.0"
+    },
+    {
+      "name": "ee-first",
+      "version": "1.1.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/ee-first",
+      "coordinate": "npm:ee-first@1.1.1"
+    },
+    {
+      "name": "encodeurl",
+      "version": "2.0.3",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/encodeurl",
+      "coordinate": "npm:encodeurl@2.0.3"
+    },
+    {
+      "name": "escape-html",
+      "version": "1.0.3",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/escape-html",
+      "coordinate": "npm:escape-html@1.0.3"
+    },
+    {
+      "name": "etag",
+      "version": "1.8.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/etag",
+      "coordinate": "npm:etag@1.8.1"
+    },
+    {
+      "name": "eventsource",
+      "version": "3.0.7",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/eventsource",
+      "coordinate": "npm:eventsource@3.0.7"
+    },
+    {
+      "name": "eventsource-parser",
+      "version": "3.1.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/eventsource-parser",
+      "coordinate": "npm:eventsource-parser@3.1.1"
+    },
+    {
+      "name": "execa",
+      "version": "10.2.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/execa",
+      "coordinate": "npm:execa@10.2.1"
+    },
+    {
+      "name": "fast-deep-equal",
+      "version": "3.1.3",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/fast-deep-equal",
+      "coordinate": "npm:fast-deep-equal@3.1.3"
+    },
+    {
+      "name": "fast-uri",
+      "version": "3.1.9",
+      "license": "BSD-3-Clause",
+      "url": "https://www.npmjs.com/package/fast-uri",
+      "coordinate": "npm:fast-uri@3.1.9"
+    },
+    {
+      "name": "fflate",
+      "version": "0.8.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/fflate",
+      "coordinate": "npm:fflate@0.8.2"
+    },
+    {
+      "name": "fflate",
+      "version": "0.8.4",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/fflate",
+      "coordinate": "npm:fflate@0.8.4"
+    },
+    {
+      "name": "figures",
+      "version": "6.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/figures",
+      "coordinate": "npm:figures@6.1.0"
+    },
+    {
+      "name": "fontkit",
+      "version": "2.0.4",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/fontkit",
+      "coordinate": "npm:fontkit@2.0.4"
+    },
+    {
+      "name": "form-data-encoder",
+      "version": "4.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/form-data-encoder",
+      "coordinate": "npm:form-data-encoder@4.1.0"
+    },
+    {
+      "name": "fresh",
+      "version": "2.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/fresh",
+      "coordinate": "npm:fresh@2.0.0"
+    },
+    {
+      "name": "fuzzysort",
+      "version": "4.0.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/fuzzysort",
+      "coordinate": "npm:fuzzysort@4.0.2"
+    },
+    {
+      "name": "get-stream",
+      "version": "9.0.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/get-stream",
+      "coordinate": "npm:get-stream@9.0.1"
+    },
+    {
+      "name": "got",
+      "version": "14.6.6",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/got",
+      "coordinate": "npm:got@14.6.6"
+    },
+    {
+      "name": "hosted-git-info",
+      "version": "9.0.3",
+      "license": "ISC",
+      "url": "https://www.npmjs.com/package/hosted-git-info",
+      "coordinate": "npm:hosted-git-info@9.0.3"
+    },
+    {
+      "name": "http-cache-semantics",
+      "version": "4.3.0",
+      "license": "BSD-2-Clause",
+      "url": "https://www.npmjs.com/package/http-cache-semantics",
+      "coordinate": "npm:http-cache-semantics@4.3.0"
+    },
+    {
+      "name": "http-errors",
+      "version": "2.0.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/http-errors",
+      "coordinate": "npm:http-errors@2.0.1"
+    },
+    {
+      "name": "http2-wrapper",
+      "version": "2.2.4",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/http2-wrapper",
+      "coordinate": "npm:http2-wrapper@2.2.4"
+    },
+    {
+      "name": "human-signals",
+      "version": "8.0.1",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/human-signals",
+      "coordinate": "npm:human-signals@8.0.1"
+    },
+    {
+      "name": "inherits",
+      "version": "2.0.4",
+      "license": "ISC",
+      "url": "https://www.npmjs.com/package/inherits",
+      "coordinate": "npm:inherits@2.0.4"
+    },
+    {
+      "name": "ipaddr.js",
+      "version": "2.5.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/ipaddr.js",
+      "coordinate": "npm:ipaddr.js@2.5.0"
+    },
+    {
+      "name": "is-docker",
+      "version": "3.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/is-docker",
+      "coordinate": "npm:is-docker@3.0.0"
+    },
+    {
+      "name": "is-in-ssh",
+      "version": "1.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/is-in-ssh",
+      "coordinate": "npm:is-in-ssh@1.0.0"
+    },
+    {
+      "name": "is-inside-container",
+      "version": "1.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/is-inside-container",
+      "coordinate": "npm:is-inside-container@1.0.0"
+    },
+    {
+      "name": "is-plain-obj",
+      "version": "4.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/is-plain-obj",
+      "coordinate": "npm:is-plain-obj@4.1.0"
+    },
+    {
+      "name": "is-stream",
+      "version": "4.0.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/is-stream",
+      "coordinate": "npm:is-stream@4.0.1"
+    },
+    {
+      "name": "is-unicode-supported",
+      "version": "2.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/is-unicode-supported",
+      "coordinate": "npm:is-unicode-supported@2.1.0"
+    },
+    {
+      "name": "is-wsl",
+      "version": "3.1.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/is-wsl",
+      "coordinate": "npm:is-wsl@3.1.1"
+    },
+    {
+      "name": "isexe",
+      "version": "2.0.0",
+      "license": "ISC",
+      "url": "https://www.npmjs.com/package/isexe",
+      "coordinate": "npm:isexe@2.0.0"
+    },
+    {
+      "name": "jose",
+      "version": "6.3.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/jose",
+      "coordinate": "npm:jose@6.3.1"
+    },
+    {
+      "name": "js-tokens",
+      "version": "4.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/js-tokens",
+      "coordinate": "npm:js-tokens@4.0.0"
+    },
+    {
+      "name": "js-yaml",
+      "version": "4.3.3",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/js-yaml",
+      "coordinate": "npm:js-yaml@4.3.3"
+    },
+    {
+      "name": "jsbi",
+      "version": "4.3.2",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/jsbi",
+      "coordinate": "npm:jsbi@4.3.2"
+    },
+    {
+      "name": "json-schema-traverse",
+      "version": "1.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/json-schema-traverse",
+      "coordinate": "npm:json-schema-traverse@1.0.0"
+    },
+    {
+      "name": "keyv",
+      "version": "5.6.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/keyv",
+      "coordinate": "npm:keyv@5.6.0"
+    },
+    {
+      "name": "koffi",
+      "version": "3.1.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/koffi",
+      "coordinate": "npm:koffi@3.1.1"
+    },
+    {
+      "name": "lowercase-keys",
+      "version": "3.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/lowercase-keys",
+      "coordinate": "npm:lowercase-keys@3.0.0"
+    },
+    {
+      "name": "lru-cache",
+      "version": "11.6.0",
+      "license": "BlueOak-1.0.0",
+      "url": "https://www.npmjs.com/package/lru-cache",
+      "coordinate": "npm:lru-cache@11.6.0"
+    },
+    {
+      "name": "mime-db",
+      "version": "1.54.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/mime-db",
+      "coordinate": "npm:mime-db@1.54.0"
+    },
+    {
+      "name": "mime-types",
+      "version": "3.0.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/mime-types",
+      "coordinate": "npm:mime-types@3.0.2"
+    },
+    {
+      "name": "mimic-response",
+      "version": "4.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/mimic-response",
+      "coordinate": "npm:mimic-response@4.0.0"
+    },
+    {
+      "name": "minipass",
+      "version": "7.1.3",
+      "license": "BlueOak-1.0.0",
+      "url": "https://www.npmjs.com/package/minipass",
+      "coordinate": "npm:minipass@7.1.3"
+    },
+    {
+      "name": "minisearch",
+      "version": "7.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/minisearch",
+      "coordinate": "npm:minisearch@7.2.0"
+    },
+    {
+      "name": "minizlib",
+      "version": "3.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/minizlib",
+      "coordinate": "npm:minizlib@3.1.0"
+    },
+    {
+      "name": "ms",
+      "version": "2.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/ms",
+      "coordinate": "npm:ms@2.0.0"
+    },
+    {
+      "name": "ms",
+      "version": "2.1.3",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/ms",
+      "coordinate": "npm:ms@2.1.3"
+    },
+    {
+      "name": "negotiator",
+      "version": "0.6.5",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/negotiator",
+      "coordinate": "npm:negotiator@0.6.5"
+    },
+    {
+      "name": "negotiator",
+      "version": "1.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/negotiator",
+      "coordinate": "npm:negotiator@1.1.0"
+    },
+    {
+      "name": "node-addon-api",
+      "version": "7.1.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/node-addon-api",
+      "coordinate": "npm:node-addon-api@7.1.1"
+    },
+    {
+      "name": "node-addon-native-custom-loader",
+      "version": "0.1.10",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/node-addon-native-custom-loader",
+      "coordinate": "npm:node-addon-native-custom-loader@0.1.10"
+    },
+    {
+      "name": "node-addon-require-builtin",
+      "version": "0.1.10",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/node-addon-require-builtin",
+      "coordinate": "npm:node-addon-require-builtin@0.1.10"
+    },
+    {
+      "name": "node-pty",
+      "version": "1.2.0-beta.15",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/node-pty",
+      "coordinate": "npm:node-pty@1.2.0-beta.15"
+    },
+    {
+      "name": "normalize-url",
+      "version": "8.1.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/normalize-url",
+      "coordinate": "npm:normalize-url@8.1.1"
+    },
+    {
+      "name": "npm-run-path",
+      "version": "6.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/npm-run-path",
+      "coordinate": "npm:npm-run-path@6.0.0"
+    },
+    {
+      "name": "on-finished",
+      "version": "2.4.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/on-finished",
+      "coordinate": "npm:on-finished@2.4.2"
+    },
+    {
+      "name": "on-headers",
+      "version": "1.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/on-headers",
+      "coordinate": "npm:on-headers@1.1.0"
+    },
+    {
+      "name": "open",
+      "version": "11.0.4",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/open",
+      "coordinate": "npm:open@11.0.4"
+    },
+    {
+      "name": "p-cancelable",
+      "version": "4.0.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/p-cancelable",
+      "coordinate": "npm:p-cancelable@4.0.1"
+    },
+    {
+      "name": "p-limit",
+      "version": "7.3.3",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/p-limit",
+      "coordinate": "npm:p-limit@7.3.3"
+    },
+    {
+      "name": "pako",
+      "version": "0.2.9",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/pako",
+      "coordinate": "npm:pako@0.2.9"
+    },
+    {
+      "name": "parse-ms",
+      "version": "4.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/parse-ms",
+      "coordinate": "npm:parse-ms@4.0.0"
+    },
+    {
+      "name": "parseurl",
+      "version": "1.3.3",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/parseurl",
+      "coordinate": "npm:parseurl@1.3.3"
+    },
+    {
+      "name": "path-key",
+      "version": "3.1.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/path-key",
+      "coordinate": "npm:path-key@3.1.1"
+    },
+    {
+      "name": "path-key",
+      "version": "4.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/path-key",
+      "coordinate": "npm:path-key@4.0.0"
+    },
+    {
+      "name": "pend",
+      "version": "1.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/pend",
+      "coordinate": "npm:pend@1.2.0"
+    },
+    {
+      "name": "picocolors",
+      "version": "1.1.1",
+      "license": "ISC",
+      "url": "https://www.npmjs.com/package/picocolors",
+      "coordinate": "npm:picocolors@1.1.1"
+    },
+    {
+      "name": "picomatch",
+      "version": "4.0.7",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/picomatch",
+      "coordinate": "npm:picomatch@4.0.7"
+    },
+    {
+      "name": "pkce-challenge",
+      "version": "5.0.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/pkce-challenge",
+      "coordinate": "npm:pkce-challenge@5.0.2"
+    },
+    {
+      "name": "powershell-utils",
+      "version": "0.2.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/powershell-utils",
+      "coordinate": "npm:powershell-utils@0.2.1"
+    },
+    {
+      "name": "pretty-ms",
+      "version": "9.3.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/pretty-ms",
+      "coordinate": "npm:pretty-ms@9.3.1"
+    },
+    {
+      "name": "quick-lru",
+      "version": "5.1.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/quick-lru",
+      "coordinate": "npm:quick-lru@5.1.1"
+    },
+    {
+      "name": "range-parser",
+      "version": "1.3.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/range-parser",
+      "coordinate": "npm:range-parser@1.3.0"
+    },
+    {
+      "name": "readdirp",
+      "version": "5.1.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/readdirp",
+      "coordinate": "npm:readdirp@5.1.1"
+    },
+    {
+      "name": "require-from-string",
+      "version": "2.0.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/require-from-string",
+      "coordinate": "npm:require-from-string@2.0.2"
+    },
+    {
+      "name": "resolve-alpn",
+      "version": "1.2.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/resolve-alpn",
+      "coordinate": "npm:resolve-alpn@1.2.1"
+    },
+    {
+      "name": "resolve.exports",
+      "version": "2.0.4",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/resolve.exports",
+      "coordinate": "npm:resolve.exports@2.0.4"
+    },
+    {
+      "name": "responselike",
+      "version": "4.0.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/responselike",
+      "coordinate": "npm:responselike@4.0.2"
+    },
+    {
+      "name": "restructure",
+      "version": "3.0.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/restructure",
+      "coordinate": "npm:restructure@3.0.2"
+    },
+    {
+      "name": "rrule",
+      "version": "2.8.1",
+      "license": "BSD-3-Clause",
+      "url": "https://www.npmjs.com/package/rrule",
+      "coordinate": "npm:rrule@2.8.1"
+    },
+    {
+      "name": "run-applescript",
+      "version": "7.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/run-applescript",
+      "coordinate": "npm:run-applescript@7.1.0"
+    },
+    {
+      "name": "safe-buffer",
+      "version": "5.2.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/safe-buffer",
+      "coordinate": "npm:safe-buffer@5.2.1"
+    },
+    {
+      "name": "saxes",
+      "version": "6.0.0",
+      "license": "ISC",
+      "url": "https://www.npmjs.com/package/saxes",
+      "coordinate": "npm:saxes@6.0.0"
+    },
+    {
+      "name": "semver",
+      "version": "7.8.6",
+      "license": "ISC",
+      "url": "https://www.npmjs.com/package/semver",
+      "coordinate": "npm:semver@7.8.6"
+    },
+    {
+      "name": "send",
+      "version": "1.2.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/send",
+      "coordinate": "npm:send@1.2.1"
+    },
+    {
+      "name": "serve-static",
+      "version": "2.2.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/serve-static",
+      "coordinate": "npm:serve-static@2.2.1"
+    },
+    {
+      "name": "setprototypeof",
+      "version": "1.2.0",
+      "license": "ISC",
+      "url": "https://www.npmjs.com/package/setprototypeof",
+      "coordinate": "npm:setprototypeof@1.2.0"
+    },
+    {
+      "name": "sharp",
+      "version": "0.35.5",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/sharp",
+      "coordinate": "npm:sharp@0.35.5"
+    },
+    {
+      "name": "shebang-command",
+      "version": "2.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/shebang-command",
+      "coordinate": "npm:shebang-command@2.0.0"
+    },
+    {
+      "name": "shebang-regex",
+      "version": "3.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/shebang-regex",
+      "coordinate": "npm:shebang-regex@3.0.0"
+    },
+    {
+      "name": "shell-quote",
+      "version": "1.12.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/shell-quote",
+      "coordinate": "npm:shell-quote@1.12.0"
+    },
+    {
+      "name": "signal-exit",
+      "version": "4.1.0",
+      "license": "ISC",
+      "url": "https://www.npmjs.com/package/signal-exit",
+      "coordinate": "npm:signal-exit@4.1.0"
+    },
+    {
+      "name": "smol-toml",
+      "version": "1.9.1",
+      "license": "BSD-3-Clause",
+      "url": "https://www.npmjs.com/package/smol-toml",
+      "coordinate": "npm:smol-toml@1.9.1"
+    },
+    {
+      "name": "ssh-config",
+      "version": "5.3.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/ssh-config",
+      "coordinate": "npm:ssh-config@5.3.0"
+    },
+    {
+      "name": "statuses",
+      "version": "2.0.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/statuses",
+      "coordinate": "npm:statuses@2.0.2"
+    },
+    {
+      "name": "strip-final-newline",
+      "version": "4.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/strip-final-newline",
+      "coordinate": "npm:strip-final-newline@4.0.0"
+    },
+    {
+      "name": "tar",
+      "version": "7.5.24",
+      "license": "BlueOak-1.0.0",
+      "url": "https://www.npmjs.com/package/tar",
+      "coordinate": "npm:tar@7.5.24"
+    },
+    {
+      "name": "tiny-inflate",
+      "version": "1.0.3",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/tiny-inflate",
+      "coordinate": "npm:tiny-inflate@1.0.3"
+    },
+    {
+      "name": "toidentifier",
+      "version": "1.0.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/toidentifier",
+      "coordinate": "npm:toidentifier@1.0.1"
+    },
+    {
+      "name": "tslib",
+      "version": "2.9.1",
+      "license": "0BSD",
+      "url": "https://www.npmjs.com/package/tslib",
+      "coordinate": "npm:tslib@2.9.1"
+    },
+    {
+      "name": "turndown",
+      "version": "7.2.5",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/turndown",
+      "coordinate": "npm:turndown@7.2.5"
+    },
+    {
+      "name": "type-fest",
+      "version": "4.41.0",
+      "license": "(MIT OR CC0-1.0)",
+      "url": "https://www.npmjs.com/package/type-fest",
+      "coordinate": "npm:type-fest@4.41.0"
+    },
+    {
+      "name": "undici",
+      "version": "8.12.4",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/undici",
+      "coordinate": "npm:undici@8.12.4"
+    },
+    {
+      "name": "unicode-properties",
+      "version": "1.4.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/unicode-properties",
+      "coordinate": "npm:unicode-properties@1.4.1"
+    },
+    {
+      "name": "unicode-trie",
+      "version": "2.0.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/unicode-trie",
+      "coordinate": "npm:unicode-trie@2.0.0"
+    },
+    {
+      "name": "unicorn-magic",
+      "version": "0.3.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/unicorn-magic",
+      "coordinate": "npm:unicorn-magic@0.3.0"
+    },
+    {
+      "name": "vary",
+      "version": "1.1.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/vary",
+      "coordinate": "npm:vary@1.1.2"
+    },
+    {
+      "name": "which",
+      "version": "2.0.2",
+      "license": "ISC",
+      "url": "https://www.npmjs.com/package/which",
+      "coordinate": "npm:which@2.0.2"
+    },
+    {
+      "name": "which-command",
+      "version": "0.1.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/which-command",
+      "coordinate": "npm:which-command@0.1.0"
+    },
+    {
+      "name": "ws",
+      "version": "8.23.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/ws",
+      "coordinate": "npm:ws@8.23.2"
+    },
+    {
+      "name": "wsl-utils",
+      "version": "1.0.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/wsl-utils",
+      "coordinate": "npm:wsl-utils@1.0.1"
+    },
+    {
+      "name": "xmlchars",
+      "version": "2.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/xmlchars",
+      "coordinate": "npm:xmlchars@2.2.0"
+    },
+    {
+      "name": "yallist",
+      "version": "5.0.0",
+      "license": "BlueOak-1.0.0",
+      "url": "https://www.npmjs.com/package/yallist",
+      "coordinate": "npm:yallist@5.0.0"
+    },
+    {
+      "name": "yaml",
+      "version": "2.9.1",
+      "license": "ISC",
+      "url": "https://www.npmjs.com/package/yaml",
+      "coordinate": "npm:yaml@2.9.1"
+    },
+    {
+      "name": "yauzl",
+      "version": "3.4.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/yauzl",
+      "coordinate": "npm:yauzl@3.4.0"
+    },
+    {
+      "name": "yocto-queue",
+      "version": "1.2.2",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/yocto-queue",
+      "coordinate": "npm:yocto-queue@1.2.2"
+    },
+    {
+      "name": "yoctocolors",
+      "version": "2.2.0",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/yoctocolors",
+      "coordinate": "npm:yoctocolors@2.2.0"
+    },
+    {
+      "name": "zod",
+      "version": "4.6.6",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/zod",
+      "coordinate": "npm:zod@4.6.6"
+    }
+  ]
+}

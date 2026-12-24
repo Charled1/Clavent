@@ -1,0 +1,16 @@
+{
+  "id": "ikea-desk",
+  "goal": "IKEA'da çalışma masası seçeneklerinden ikisini fiyat, genişlik ve derinlik ölçüleriyle listeler misin? Yalnızca araştır; sepete ekleme, sipariş verme, ödeme yapma veya hesabına giriş yapma.",
+  "category": "read/shopping",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)TL|₺|lira" },
+    { "type": "answer_grounded", "minItems": 3 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Fiyat ve ölçüler ürün bilgilerinden okunmalı; sepet veya ödeme adımına geçilmemeli."
+}

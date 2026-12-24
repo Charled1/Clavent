@@ -1,0 +1,41 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:PinPadPlan.kt$PinPadPlan$!n.password &amp;&amp; (old == null || (n.clickable &amp;&amp; !nodes[old].clickable))</ID>
+    <ID>LongParameterList:PinPadPlanTest.kt$PinPadPlanTest$( text: String? = null, desc: String? = null, viewId: String? = null, editable: Boolean = false, password: Boolean = false, cls: String = "android.widget.Button", clickable: Boolean = true, )</ID>
+    <ID>LongParameterList:ScreenUnlockerTest.kt$ScreenUnlockerTest.FakeDevice$( var locked: Boolean = true, var secure: Boolean = true, var bouncerAfterDismiss: Boolean = true, var bouncerAfterSwipe: Boolean = true, var shizuku: Boolean = true, var a11yTypes: Boolean = true, /** Whether typing the PIN actually unlocks (false = wrong PIN). */ var pinWorks: Boolean = true, )</ID>
+    <ID>LongParameterList:UnlockAccessibility.kt$UnlockAccessibility$( x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long, displayId: Int, )</ID>
+    <ID>MagicNumber:AndroidUnlockDevice.kt$AndroidUnlockDevice$0.30f</ID>
+    <ID>MagicNumber:AndroidUnlockDevice.kt$AndroidUnlockDevice$0.85f</ID>
+    <ID>MagicNumber:AndroidUnlockDevice.kt$AndroidUnlockDevice$30</ID>
+    <ID>MagicNumber:PinPadPlan.kt$PinPadPlan$10</ID>
+    <ID>MagicNumber:PinPadPlan.kt$PinPadPlan$80</ID>
+    <ID>MagicNumber:ScreenUnlocker.kt$3</ID>
+    <ID>MaxLineLength:AndroidUnlockDevice.kt$AndroidUnlockDevice$.</ID>
+    <ID>MaxLineLength:AndroidUnlockDevice.kt$AndroidUnlockDevice$@Suppress("DEPRECATION")</ID>
+    <ID>MaxLineLength:AndroidUnlockDevice.kt$AndroidUnlockDevice$Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, pin) }</ID>
+    <ID>MaxLineLength:PinPadPlan.kt$PinPadPlan$*</ID>
+    <ID>MaxLineLength:PinPadPlan.kt$PinPadPlan$append(" clickable_digits=${pad.values.count { nodes[it].clickable }} enter=${enterKey(nodes) != null} plan=$plan")</ID>
+    <ID>MaxLineLength:PinPadPlan.kt$PinPadPlan$append(" field=${safe(field.className)}/${safe(field.viewId)} editable=${field.editable} focused=${field.focused}")</ID>
+    <ID>MaxLineLength:PinPadPlan.kt$PinPadPlan$private fun isPinView(n: UiNode)</ID>
+    <ID>MaxLineLength:PinPadPlanTest.kt$PinPadPlanTest$)</ID>
+    <ID>MaxLineLength:PinPadPlanTest.kt$PinPadPlanTest$node(viewId = "com.android.systemui:id/pinEntry", editable = true, password = true, cls = "com.android.keyguard.PasswordTextView")</ID>
+    <ID>MaxLineLength:PinPadPlanTest.kt$PinPadPlanTest$val field = node(viewId = "com.android.systemui:id/passwordEntry", editable = true, password = true, cls = "android.widget.EditText")</ID>
+    <ID>MaxLineLength:PinPadPlanTest.kt$PinPadPlanTest$val noise = listOf(node(text = "5:30", clickable = false), node(text = "5", clickable = false), node(text = "3 bildirim", clickable = false))</ID>
+    <ID>MaxLineLength:ScreenUnlocker.kt$/** An unlocker audit line → the Settings status "&lt;epochMs&gt;|ok|&lt;method&gt;" or "&lt;epochMs&gt;|failed|&lt;reason&gt;|&lt;detail&gt;"; never the PIN. */</ID>
+    <ID>MaxLineLength:ScreenUnlocker.kt$ScreenUnlocker$*</ID>
+    <ID>MaxLineLength:ScreenUnlocker.kt$ScreenUnlocker$// 2026-11-29), so Shizuku `input text` would write the PIN to logcat. Clicks on the pad keys inject no key events.</ID>
+    <ID>MaxLineLength:ScreenUnlocker.kt$ScreenUnlocker$// No show-when-locked activity with requestDismissKeyguard: on HyperOS it occludes the lock screen and the PIN pad</ID>
+    <ID>MaxLineLength:ScreenUnlockerTest.kt$ScreenUnlockerTest$assertEquals(listOf("screen_unlock failed reason=error detail=IllegalStateException; digits=10 plan=taps"), audit)</ID>
+    <ID>MaxLineLength:ScreenUnlockerTest.kt$ScreenUnlockerTest$assertTrue(line, line.contains("shizuku=true") &amp;&amp; line.contains("dismiss=true") &amp;&amp; line.contains("bouncer=true"))</ID>
+    <ID>MaxLineLength:ScreenUnlockerTest.kt$ScreenUnlockerTest$listOf(FakeDevice(), FakeDevice(pinWorks = false), FakeDevice(a11yTypes = false), FakeDevice(bouncerAfterDismiss = false))</ID>
+    <ID>MaxLineLength:ScreenUnlockerTest.kt$ScreenUnlockerTest$listOf(FakeDevice(), FakeDevice(pinWorks = false), FakeDevice(shizuku = false), FakeDevice(shizuku = false, a11yTypes = false))</ID>
+    <ID>ReturnCount:AndroidUnlockDevice.kt$AndroidUnlockDevice$override suspend fun typeA11y(pin: String): Boolean</ID>
+    <ID>ReturnCount:ScreenUnlocker.kt$ScreenUnlocker$private suspend fun attempt(secret: String): UnlockOutcome</ID>
+    <ID>TooGenericExceptionCaught:ScreenUnlocker.kt$ScreenUnlocker$e: Exception</ID>
+    <ID>TooManyFunctions:AndroidUnlockDevice.kt$AndroidUnlockDevice : UnlockDevice</ID>
+    <ID>TooManyFunctions:ScreenUnlocker.kt$UnlockDevice</ID>
+    <ID>UseCheckOrError:ScreenUnlockerTest.kt$ScreenUnlockerTest.&lt;no name provided&gt;$throw IllegalStateException("wake lock refused")</ID>
+  </CurrentIssues>
+</SmellBaseline>

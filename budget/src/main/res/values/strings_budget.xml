@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="budget_pdf_share">Share budget statement</string>
+    <string name="budget_pdf_title">Budget statement · %1$s</string>
+    <string name="budget_pdf_made">Created: %1$s</string>
+    <string name="budget_pdf_summary">Summary</string>
+    <string name="budget_pdf_carried">Carried over (left from last month)</string>
+    <string name="budget_pdf_income">Income</string>
+    <string name="budget_pdf_total">This month in total</string>
+    <string name="budget_pdf_expense">Spending</string>
+    <string name="budget_pdf_moved">Moved to saving</string>
+    <string name="budget_pdf_end">Main balance · month end</string>
+    <string name="budget_pdf_by_category">Spending by category</string>
+    <string name="budget_pdf_fixed">Fixed payments</string>
+    <string name="budget_pdf_paid">✓ paid</string>
+    <string name="budget_pdf_waiting">waiting</string>
+    <string name="budget_pdf_records">All records</string>
+    <string name="budget_pdf_note">Investment and Futures balances are not part of the main balance.</string>
+</resources>

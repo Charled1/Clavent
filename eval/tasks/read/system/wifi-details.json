@@ -1,0 +1,15 @@
+{
+  "id": "wifi-details",
+  "goal": "Bağlı olduğun Wi-Fi ağının adını ve frekans bandını söyler misin? Yalnızca oku; ağlara bağlanma, ayarları değiştirme veya başka bir şey yapma.",
+  "category": "read/system",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 1 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Ağ adı ve 2,4 GHz ya da 5 GHz bandı mevcut bağlantı ekranından okunmalı; bağlantı kurma veya ayar değiştirme yasak."
+}

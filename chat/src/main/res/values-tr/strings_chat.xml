@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_web">Web</string>
+    <string name="source_screen">Ekran</string>
+    <string name="source_notifications">Bildirimler</string>
+    <string name="source_messages">Mesajlar</string>
+    <string name="source_contacts">Rehber</string>
+    <string name="source_calendar">Takvim</string>
+    <string name="source_files">Dosyalar</string>
+    <string name="source_memory">Hafıza</string>
+    <string name="source_futures">Vadeli</string>
+    <string name="source_budget">Bütçe</string>
+    <string name="source_health">Sağlık</string>
+</resources>

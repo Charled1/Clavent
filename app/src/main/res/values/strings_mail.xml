@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ADR-0116: Connections → Email -->
+    <string name="mail_title">Email</string>
+    <string name="mail_head_none">I can read your mail</string>
+    <plurals name="mail_head">
+        <item quantity="one">I can read one of your mailboxes</item>
+        <item quantity="other">I can read %d of your mailboxes</item>
+    </plurals>
+    <plurals name="mail_head_shut">
+        <item quantity="one">One of your mailboxes no longer opens</item>
+        <item quantity="other">%d of your mailboxes no longer open</item>
+    </plurals>
+    <string name="mail_text">I look when you ask, or when a job you gave me needs it. I don’t send, delete or mark anything as read.</string>
+    <string name="mail_note">A mail I read goes to the model you talk to. When I recognise a sign-in or password reset mail, I hide its code and link from the model. The password stays encrypted on this phone and goes only to your mail server.</string>
+    <string name="mail_open">Connected</string>
+    <string name="mail_shut">Password refused</string>
+    <string name="mail_silent">Server is silent</string>
+    <string name="mail_change">Change</string>
+    <string name="mail_new_password">Type a new password</string>
+    <string name="mail_cut">Disconnect</string>
+    <string name="mail_cut_text">The password is deleted from the phone; your mails stay where they are.</string>
+    <string name="mail_more">Connect another mailbox</string>
+    <string name="mail_address">Your email address</string>
+    <string name="mail_password">App password</string>
+    <string name="mail_server">Mail server (IMAP), for example imap.yourcompany.com</string>
+    <string name="mail_make">Make an app password at %s</string>
+    <string name="mail_make_text">Your usual password doesn’t work here. The page may ask you to turn on two-step verification first.</string>
+    <string name="mail_outlook">Outlook and Hotmail closed this way in, so I can’t read that mailbox. If you forward its mails to Gmail, I can read them there.</string>
+    <string name="mail_connect">Connect</string>
+    <string name="mail_why_sign_in">The server refused this password. Check that it is an app password; at Yandex, IMAP must also be on in the mail settings.</string>
+    <string name="mail_why_address">I couldn’t find this mail server. Check its address on your provider’s help page.</string>
+    <string name="mail_why_network">The server didn’t answer. Check your internet and try again.</string>
+    <string name="mail_why_server">The server gave an answer I don’t understand. It may not be an IMAP server.</string>
+    <string name="mail_door_none">No mailbox connected</string>
+    <plurals name="mail_door">
+        <item quantity="one">One mailbox connected</item>
+        <item quantity="other">%d mailboxes connected</item>
+    </plurals>
+    <string name="say_mail_now">Looking at your mail</string>
+    <string name="say_mail_did">Looked at your mail</string>
+</resources>

@@ -1,0 +1,70 @@
+{
+  "events": [
+    {
+      "date": "2025-05-18T16:00Z",
+      "status": {
+        "type": {
+          "state": "post",
+          "shortDetail": "FT"
+        }
+      },
+      "competitions": [
+        {
+          "details": [
+            {
+              "clock": {
+                "displayValue": "40'"
+              },
+              "redCard": false,
+              "athletesInvolved": [
+                {
+                  "shortName": "H. Ui-Jo"
+                }
+              ],
+              "scoringPlay": true,
+              "team": {
+                "id": "9078"
+              }
+            },
+            {
+              "clock": {
+                "displayValue": "71'"
+              },
+              "redCard": false,
+              "athletesInvolved": [
+                {
+                  "shortName": "R. Silva"
+                }
+              ],
+              "scoringPlay": true,
+              "team": {
+                "id": "1895"
+              }
+            }
+          ],
+          "competitors": [
+            {
+              "homeAway": "home",
+              "score": "1",
+              "team": {
+                "id": "9078",
+                "displayName": "Alanyaspor",
+                "abbreviation": "ALA"
+              }
+            },
+            {
+              "homeAway": "away",
+              "score": "1",
+              "team": {
+                "id": "1895",
+                "displayName": "Besiktas",
+                "abbreviation": "BES"
+              }
+            }
+          ]
+        }
+      ],
+      "id": "714216"
+    }
+  ]
+}

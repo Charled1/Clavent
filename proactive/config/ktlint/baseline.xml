@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<baseline version="1.0">
+    <file name="src/main/java/dev/clavent/night/NightShift.kt">
+        <error line="3" column="1" source="standard:import-ordering" />
+        <error line="48" column="1" source="standard:max-line-length" />
+        <error line="48" column="21" source="standard:argument-list-wrapping" />
+        <error line="48" column="47" source="standard:argument-list-wrapping" />
+        <error line="48" column="73" source="standard:argument-list-wrapping" />
+        <error line="48" column="84" source="standard:argument-list-wrapping" />
+        <error line="48" column="96" source="standard:argument-list-wrapping" />
+        <error line="48" column="119" source="standard:argument-list-wrapping" />
+        <error line="48" column="126" source="standard:argument-list-wrapping" />
+        <error line="48" column="138" source="standard:argument-list-wrapping" />
+        <error line="48" column="151" source="standard:argument-list-wrapping" />
+        <error line="48" column="152" source="standard:argument-list-wrapping" />
+        <error line="48" column="153" source="standard:argument-list-wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/proactive/Detectors.kt">
+        <error line="3" column="1" source="standard:import-ordering" />
+        <error line="111" column="1" source="standard:max-line-length" />
+        <error line="111" column="40" source="standard:argument-list-wrapping" />
+        <error line="111" column="49" source="standard:argument-list-wrapping" />
+        <error line="111" column="55" source="standard:argument-list-wrapping" />
+        <error line="111" column="70" source="standard:argument-list-wrapping" />
+        <error line="111" column="109" source="standard:argument-list-wrapping" />
+        <error line="111" column="121" source="standard:argument-list-wrapping" />
+        <error line="111" column="136" source="standard:argument-list-wrapping" />
+        <error line="111" column="145" source="standard:argument-list-wrapping" />
+        <error line="111" column="162" source="standard:argument-list-wrapping" />
+        <error line="113" column="1" source="standard:max-line-length" />
+        <error line="113" column="31" source="standard:argument-list-wrapping" />
+        <error line="113" column="96" source="standard:argument-list-wrapping" />
+        <error line="113" column="112" source="standard:argument-list-wrapping" />
+        <error line="113" column="127" source="standard:argument-list-wrapping" />
+        <error line="113" column="136" source="standard:argument-list-wrapping" />
+        <error line="113" column="153" source="standard:argument-list-wrapping" />
+        <error line="154" column="9" source="standard:blank-line-before-declaration" />
+    </file>
+    <file name="src/main/java/dev/clavent/proactive/ProactiveEngine.kt">
+        <error line="194" column="9" source="standard:spacing-between-declarations-with-comments" />
+        <error line="204" column="9" source="standard:blank-line-before-declaration" />
+    </file>
+    <file name="src/main/java/dev/clavent/proactive/ProactiveGate.kt">
+        <error line="3" column="1" source="standard:import-ordering" />
+        <error line="60" column="1" source="standard:max-line-length" />
+        <error line="60" column="29" source="standard:parameter-list-wrapping" />
+        <error line="60" column="38" source="standard:parameter-list-wrapping" />
+        <error line="60" column="45" source="standard:parameter-list-wrapping" />
+        <error line="60" column="62" source="standard:parameter-list-wrapping" />
+        <error line="60" column="67" source="standard:parameter-list-wrapping" />
+        <error line="86" column="1" source="standard:max-line-length" />
+        <error line="86" column="17" source="standard:multiline-expression-wrapping" />
+        <error line="105" column="1" source="standard:max-line-length" />
+        <error line="105" column="26" source="standard:argument-list-wrapping" />
+        <error line="105" column="28" source="standard:argument-list-wrapping" />
+        <error line="105" column="53" source="standard:argument-list-wrapping" />
+        <error line="105" column="56" source="standard:argument-list-wrapping" />
+        <error line="105" column="58" source="standard:argument-list-wrapping" />
+        <error line="105" column="85" source="standard:argument-list-wrapping" />
+        <error line="105" column="88" source="standard:argument-list-wrapping" />
+        <error line="105" column="90" source="standard:argument-list-wrapping" />
+        <error line="105" column="117" source="standard:argument-list-wrapping" />
+        <error line="105" column="120" source="standard:argument-list-wrapping" />
+        <error line="105" column="122" source="standard:argument-list-wrapping" />
+        <error line="105" column="143" source="standard:argument-list-wrapping" />
+        <error line="105" column="144" source="standard:argument-list-wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/proactive/ProactiveGrouping.kt">
+        <error line="1" column="1" source="standard:filename" />
+    </file>
+    <file name="src/main/java/dev/clavent/proactive/ProactiveNotifier.kt">
+        <error line="3" column="1" source="standard:import-ordering" />
+        <error line="17" column="1" source="standard:no-consecutive-comments" />
+    </file>
+    <file name="src/main/java/dev/clavent/proactive/ProactiveRules.kt">
+        <error line="46" column="9" source="standard:blank-line-before-declaration" />
+        <error line="47" column="9" source="standard:blank-line-before-declaration" />
+        <error line="54" column="47" source="standard:if-else-wrapping" />
+        <error line="54" column="58" source="standard:if-else-wrapping" />
+        <error line="54" column="82" source="standard:if-else-wrapping" />
+        <error line="54" column="95" source="standard:if-else-wrapping" />
+        <error line="54" column="100" source="standard:if-else-wrapping" />
+    </file>
+    <file name="src/main/java/dev/clavent/proactive/ProactiveText.kt">
+        <error line="3" column="1" source="standard:import-ordering" />
+        <error line="3" column="1" source="standard:no-unused-imports" />
+    </file>
+    <file name="src/main/java/dev/clavent/proactive/Watchers.kt">
+        <error line="36" column="1" source="standard:max-line-length" />
+    </file>
+    <file name="src/test/java/dev/clavent/proactive/ProactiveEngineTest.kt">
+        <error line="55" column="40" source="standard:statement-wrapping" />
+        <error line="55" column="65" source="standard:statement-wrapping" />
+        <error line="55" column="71" source="standard:statement-wrapping" />
+        <error line="158" column="1" source="standard:max-line-length" />
+        <error line="158" column="23" source="standard:property-wrapping" />
+        <error line="158" column="34" source="standard:argument-list-wrapping" />
+        <error line="158" column="45" source="standard:argument-list-wrapping" />
+        <error line="158" column="62" source="standard:argument-list-wrapping" />
+        <error line="158" column="76" source="standard:argument-list-wrapping" />
+        <error line="158" column="94" source="standard:argument-list-wrapping" />
+        <error line="158" column="103" source="standard:argument-list-wrapping" />
+        <error line="158" column="117" source="standard:argument-list-wrapping" />
+        <error line="158" column="120" source="standard:argument-list-wrapping" />
+        <error line="158" column="152" source="standard:argument-list-wrapping" />
+        <error line="172" column="1" source="standard:max-line-length" />
+        <error line="172" column="23" source="standard:property-wrapping" />
+        <error line="172" column="34" source="standard:argument-list-wrapping" />
+        <error line="172" column="45" source="standard:argument-list-wrapping" />
+        <error line="172" column="62" source="standard:argument-list-wrapping" />
+        <error line="172" column="76" source="standard:argument-list-wrapping" />
+        <error line="172" column="94" source="standard:argument-list-wrapping" />
+        <error line="172" column="103" source="standard:argument-list-wrapping" />
+        <error line="172" column="117" source="standard:argument-list-wrapping" />
+        <error line="172" column="120" source="standard:argument-list-wrapping" />
+        <error line="172" column="152" source="standard:argument-list-wrapping" />
+        <error line="223" column="1" source="standard:max-line-length" />
+    </file>
+</baseline>

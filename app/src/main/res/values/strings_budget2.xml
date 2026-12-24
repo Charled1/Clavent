@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="budget2_pace_title">Month pace</string>
+    <string name="budget2_pace_line">Month: %1$d%% · spent: %2$d%%</string>
+    <string name="budget2_pace_ahead">%1$s TL more than an even pace</string>
+    <string name="budget2_pace_behind">%1$s TL under an even pace</string>
+    <string name="budget2_upcoming_title">Next 14 days</string>
+    <string name="budget2_calendar_title">Spending calendar</string>
+    <string name="budget2_calendar_legend">Light: within the daily share · dark: more than double</string>
+    <string name="budget2_calendar_day">Day %1$d: %2$s TL</string>
+    <string name="budget2_cancel">Cancel</string>
+    <string name="budget2_afford_title">Can I afford it?</string>
+    <string name="budget2_option_wait">Buy after %1$s: the next money comes in then.</string>
+    <string name="budget2_option_tight">Buy now: then %1$s TL a day for the rest of the month.</string>
+    <string name="budget2_limit_expected">Even pace by today: %1$s TL</string>
+    <string name="budget2_inbox_title">Inbox · %1$d</string>
+    <string name="budget2_inbox_hint">Swipe right to add, left to skip</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Clavent uyarlanabilir ikon arka planı · "koyu gece" yüzeyi #0F0E16
+  (round-2 koyu tema zemini). Düz dolgu, degrade yok — maske her ne olursa
+  olsun köşeler aynı gece rengiyle dolar.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FF0F0E16"
+        android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
+</vector>

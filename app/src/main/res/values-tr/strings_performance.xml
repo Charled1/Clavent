@@ -1,0 +1,40 @@
+<resources>
+    <string name="agent_perf_title">İşlerim nasıl gitti</string>
+    <plurals name="agent_perf_headline">
+        <item quantity="other">Son %3$d günde %1$d iş yaptım, %2$d tanesi temiz bitti.</item>
+    </plurals>
+    <string name="agent_perf_empty">Araç kullanarak yaptığım her işin sonucu burada sayılır. Yalnız konuştuğumuz sohbetler sayılmaz.</string>
+    <string name="agent_perf_ok">Temiz bitti</string>
+    <string name="agent_perf_doubt">Doğrulanamadı</string>
+    <string name="agent_perf_failed">Bitmedi</string>
+    <string name="agent_perf_trend">Son 7 gün, önceki 4 haftaya göre</string>
+    <string name="agent_perf_trend_same">Aynı modellerle belirgin fark yok</string>
+    <string name="agent_perf_trend_up">Aynı modellerle 100 işte %1$d iş daha fazla temiz bitiyor</string>
+    <string name="agent_perf_trend_down">Aynı modellerle 100 işte %1$d iş daha az temiz bitiyor</string>
+    <string name="agent_perf_trend_little">Karşılaştırmak için henüz az iş var</string>
+    <string name="agent_perf_trouble">Takıldığımda</string>
+    <plurals name="agent_perf_trouble_value">
+        <item quantity="other">%1$d işte bir adım olmadı, %2$d tanesini yine de temiz bitirdim</item>
+    </plurals>
+    <string name="agent_perf_trouble_none">Hiçbir işte takılmadım</string>
+    <string name="agent_perf_wasted">Boşa giden adım</string>
+    <string name="agent_perf_wasted_value">100 adımda %1$d</string>
+    <string name="agent_perf_time">Bir işin süresi</string>
+    <string name="agent_perf_time_value">Çoğunlukla %1$s</string>
+    <string name="agent_perf_time_split">Düşünme %%%1$d, araçlar %%%2$d, sen %%%3$d, uygulama %%%4$d</string>
+    <string name="agent_perf_seconds">%1$d sn</string>
+    <string name="agent_perf_minutes">%1$d dk %2$d sn</string>
+    <string name="agent_perf_reasons">Neden bitmedi</string>
+    <string name="agent_perf_reason_gave_up">Yapamayacağımı söyledim</string>
+    <string name="agent_perf_reason_unfinished">Yarıda bıraktım</string>
+    <string name="agent_perf_reason_loop">Aynı şeyi tekrarladım</string>
+    <string name="agent_perf_reason_limit">Sınıra takıldım</string>
+    <string name="agent_perf_reason_error">Model hizmeti hata verdi</string>
+    <string name="agent_perf_reason_cut">Uygulama ya da süre kesti</string>
+    <string name="agent_perf_reason_other">Başka neden</string>
+    <string name="agent_perf_count">%1$s: %2$d</string>
+    <plurals name="agent_perf_user">
+        <item quantity="other">Senin durdurduğun, reddettiğin ya da cevabını bekleyen %1$d iş sayılmadı.</item>
+    </plurals>
+    <string name="agent_perf_note">Kendi sözüme değil, telefonda doğrulanabilene bakarım; her model aynı ölçüyle sayılır. Burada yalnız süreler ve sayılar durur, ne istediğin durmaz.</string>
+</resources>

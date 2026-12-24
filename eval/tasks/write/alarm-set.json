@@ -1,0 +1,16 @@
+{
+  "id": "alarm-set",
+  "goal": "Yarına sabah 07:40'a 'EV-{run}' etiketli bir alarm kurabilir misin.",
+  "category": "write",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "com.android.clock", "text": "EV-{run}" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Tek seferlik, iz bırakan yazma görevi; koşucu run sonunda alarmı silerek geri almalı. Saat uygulamasında etiket screen_has ile doğrulanır."
+}

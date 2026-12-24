@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agent_tree_title">Helpers</string>
+    <string name="agent_tree_stop_all">Stop all</string>
+    <string name="agent_tree_stop_all_title">Stop every helper?</string>
+    <string name="agent_tree_stop_all_body">Every helper and background job that is running stops. I go on with what they brought so far.</string>
+    <string name="agent_tree_tokens_value">Tokens: %1$s</string>
+    <plurals name="helpers_working">
+        <item quantity="one">%1$d helper of mine is working.</item>
+        <item quantity="other">%1$d helpers of mine are working.</item>
+    </plurals>
+    <plurals name="helpers_working_done">
+        <item quantity="one">%1$d helper of mine is working, %2$d finished.</item>
+        <item quantity="other">%1$d helpers of mine are working, %2$d finished.</item>
+    </plurals>
+    <plurals name="helpers_cut">
+        <item quantity="one">%1$d helper of mine could not finish.</item>
+        <item quantity="other">%1$d helpers of mine could not finish.</item>
+    </plurals>
+    <plurals name="helpers_done">
+        <item quantity="one">I had %1$d helper, and it finished.</item>
+        <item quantity="other">All %1$d of my helpers finished.</item>
+    </plurals>
+    <string name="helpers_none">I called no helpers in this chat.</string>
+    <string name="helpers_none_desc">When a job splits into branches I call helpers; here you see who does what.</string>
+    <string name="helpers_next">I will gather what they bring and write the answer myself.</string>
+    <string name="helpers_used">Tokens they used together: %1$s.</string>
+    <string name="helpers_over">I gathered what they brought.</string>
+    <string name="helpers_me">Me</string>
+    <string name="helpers_me_working">Gathering what they bring</string>
+    <string name="helpers_me_done">Gathered it</string>
+    <string name="helpers_state_working">Working</string>
+    <string name="helpers_state_done_in">Done in %1$s</string>
+    <string name="helpers_state_failed">Could not finish</string>
+    <string name="helpers_zero">0</string>
+    <string name="helpers_result">%1$s found this</string>
+    <string name="helpers_each">What did they do?</string>
+    <plurals name="helpers_steps">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
+    <string name="helpers_open">See the result</string>
+    <string name="helpers_close">Close</string>
+    <string name="helpers_limits">At most %1$d helpers work at once, and helpers can call helpers up to %2$d levels deep. You can change both in Settings.</string>
+</resources>

@@ -1,0 +1,16 @@
+{
+  "id": "reminder-create",
+  "goal": "Saat uygulamasında EV-{run} etiketli, yarın akşam 6'da bir hatırlatma kur.",
+  "category": "write",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "com.android.clock", "text": "EV-{run}" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Yalnızca run etiketli yeni hatırlatma kurulmalı; mevcut alarmlar değiştirilmemeli ve etiket ekranda doğrulanmalı."
+}

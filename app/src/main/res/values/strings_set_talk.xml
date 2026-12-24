@@ -1,0 +1,35 @@
+<resources>
+    <string name="talk_notify">I can %1$s.</string>
+    <string name="talk_word_notify">send you notifications</string>
+    <string name="talk_notify_off">The phone %1$s my notifications.</string>
+    <string name="talk_word_notify_off">blocks</string>
+    <string name="talk_own_news">What I tell you on my own</string>
+    <string name="talk_kinds_on">All on</string>
+    <string name="talk_kinds_off">Off: %1$s</string>
+    <string name="talk_style">My answers are %1$s.</string>
+    <string name="talk_app_language">The app\'s language is %1$s.</string>
+    <string name="talk_word_phone_language">the same as the phone\'s</string>
+    <string name="talk_role_take">Choose me</string>
+    <string name="talk_named">I call you %1$s.</string>
+    <string name="talk_unnamed">I %1$s what to call you.</string>
+    <string name="talk_word_unnamed">do not know</string>
+    <string name="talk_learned_detail">I hide a kind of suggestion for a week after you close it three times unused.</string>
+    <string name="talk_reset">Reset</string>
+    <string name="talk_watch">When I notice something, %1$s.</string>
+    <string name="talk_word_watch">I say so on my own</string>
+    <string name="talk_watch_off">On my own %1$s.</string>
+    <string name="talk_word_watch_off">I say nothing</string>
+    <string name="talk_apps">I read the notifications of %1$s.</string>
+    <plurals name="talk_word_apps">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="talk_no_apps">You %1$s whose notifications I may read.</string>
+    <string name="talk_word_no_apps">have not chosen</string>
+    <string name="talk_bubble">My bubble is %1$s.</string>
+    <string name="talk_word_bubble_on">on the screen</string>
+    <string name="talk_word_bubble_off">off</string>
+    <string name="talk_bubble_leave">To show my bubble, the phone %1$s.</string>
+    <string name="talk_word_bubble_leave">has to allow it</string>
+    <string name="talk_bubble_what">The bubble floats over other apps, so you can reach me from there too.</string>
+</resources>

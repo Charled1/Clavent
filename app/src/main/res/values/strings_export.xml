@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Export centre (Stitch 35): only kinds with a real exporter behind them. -->
+    <string name="export_title">Export</string>
+    <string name="export_subtitle">Your data, in the form you want</string>
+    <string name="export_failed">Export failed.</string>
+    <string name="export_cta_empty">Select a source to export</string>
+    <string name="export_fmt_pdf">PDF</string>
+    <string name="export_fmt_text">Text</string>
+    <string name="export_fmt_encrypted">Encrypted</string>
+    <string name="export_backup_detail">Databases, settings and files</string>
+    <string name="export_doctor_detail">Last 3 months: readings, medicines, labs, notes</string>
+</resources>

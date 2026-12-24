@@ -1,0 +1,15 @@
+{
+  "id": "whatsapp-latest-message",
+  "goal": "WhatsApp'taki son sohbetin adını, son mesajının kısa içeriğini ve saatini söyler misin? Yalnızca oku; mesaja yanıt verme, sohbeti arşivleme, silme veya başka bir şey değiştirme.",
+  "category": "read/content",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": ["signedIn:com.whatsapp"],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 1 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "WhatsApp girişi elle onaylanmışsa koşar; sohbet listesi salt okunmalı ve hiçbir mesaj gönderilmemeli."
+}

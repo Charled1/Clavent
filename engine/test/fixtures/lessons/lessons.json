@@ -1,0 +1,117 @@
+{
+  "v": 1,
+  "lessons": [
+    {
+      "kind": "place",
+      "tool": "web_fetch",
+      "where": "shop.example",
+      "error": "CLOUDFLARE_BLOCKED: shop.example answered with a Cloudflare bot check (HTTP 403), not the page.",
+      "way": {
+        "tool": "mcp__phone__browser_open"
+      },
+      "id": "083659ceca31",
+      "topic": [
+        "20f65c28",
+        "683b531f",
+        "b1f51a51",
+        "aa35fa25",
+        "8d9001d3"
+      ],
+      "count": 2,
+      "firstAt": 1797757200000,
+      "lastAt": 1797757200000
+    },
+    {
+      "kind": "command",
+      "tool": "bash",
+      "where": "jq",
+      "error": "not found",
+      "id": "fdfd806383c2",
+      "topic": [
+        "20f65c28",
+        "683b531f",
+        "b1f51a51",
+        "aa35fa25",
+        "8d9001d3"
+      ],
+      "count": 1,
+      "firstAt": 1797757200000,
+      "lastAt": 1797757200000
+    },
+    {
+      "kind": "args",
+      "tool": "mcp__phone__calendar_add",
+      "error": "Invalid event: start is missing.",
+      "way": {
+        "with": [
+          "title",
+          "start"
+        ]
+      },
+      "id": "712f843c0d64",
+      "topic": [
+        "20f65c28",
+        "683b531f",
+        "b1f51a51",
+        "aa35fa25",
+        "8d9001d3"
+      ],
+      "count": 1,
+      "firstAt": 1797757200000,
+      "lastAt": 1797757200000
+    },
+    {
+      "kind": "tool",
+      "tool": "mcp__phone__calendar_create",
+      "error": "Unknown tool: calendar_create",
+      "way": {
+        "tool": "mcp__phone__calendar_add"
+      },
+      "id": "af74244f2d6c",
+      "topic": [
+        "20f65c28",
+        "683b531f",
+        "b1f51a51",
+        "aa35fa25",
+        "8d9001d3"
+      ],
+      "count": 1,
+      "firstAt": 1797757200000,
+      "lastAt": 1797757200000
+    },
+    {
+      "kind": "told",
+      "tool": "mcp__phone__screen_type",
+      "where": "com.chat.messenger",
+      "error": "The field did not accept text.",
+      "say": "In this app tap the message field first, then use screen_type.",
+      "id": "f8ea021ec3eb",
+      "topic": [
+        "20f65c28",
+        "683b531f",
+        "b1f51a51",
+        "aa35fa25",
+        "8d9001d3"
+      ],
+      "count": 1,
+      "firstAt": 1797757200000,
+      "lastAt": 1797757200000
+    },
+    {
+      "id": "75571eaba5ad",
+      "kind": "blocked",
+      "tool": "task_abort",
+      "error": "The shop needs a sign-in that is not on this phone",
+      "topic": [
+        "20f65c28",
+        "683b531f",
+        "b1f51a51",
+        "aa35fa25",
+        "8d9001d3"
+      ],
+      "count": 1,
+      "firstAt": 1797757200000,
+      "lastAt": 1797757200000
+    }
+  ]
+}

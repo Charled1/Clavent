@@ -1,0 +1,14 @@
+--- a/@deepseek-ai/dsh-official-bundles/lib/index.js
++++ b/@deepseek-ai/dsh-official-bundles/lib/index.js
+@@ -12,6 +12,11 @@
+ 		"@deepseek-ai/dsh-sdk-preset"
+ 	] },
+ 	"sdk-minimal": { bundles: ["@deepseek-ai/dsh-sdk-minimal"] },
++	android: { bundles: [
++		"@deepseek-ai/dsh-base",
++		"@deepseek-ai/dsh-sdk-app",
++		"@dsh-android/bundle-android"
++	] },
+ 	"cua-mcp": { bundles: ["@deepseek-ai/dsh-cua-mcp"] }
+ };
+ /**

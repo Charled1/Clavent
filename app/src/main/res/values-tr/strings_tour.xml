@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tour_step">%1$d / %2$d · %3$s</string>
+    <string name="tour_write_title">Ne istediğini yaz</string>
+    <string name="tour_write_body">“Ayşe\'ye geliyorum yaz”, “bu ayki harcamam ne” gibi. Telefonda bir şey yapacaksa Clavent önce sana sorar.</string>
+    <string name="tour_drawer_title">Çekmece ve alanlar</string>
+    <string name="tour_drawer_body">Sol üstteki ☰ alanlarını (Bütçe, Vadeli, Sağlık…), projeleri ve geçmiş sohbetleri açar.</string>
+    <string name="tour_approval_title">Önce sana sorar</string>
+    <string name="tour_approval_body">Mesaj, dokunma, para gibi işlerde böyle bir sayfa çıkar. Para ve kilitte parmak izin gerekir. Banka uygulamalarına hiç dokunmaz.</string>
+    <string name="tour_stop_title">Duraklat ve durdur</string>
+    <string name="tour_stop_body">Ayarların sonundaki “Her şeyi duraklat” görevleri ve tetikleri bekletir. Çalışıyor bildirimindeki “Hepsini durdur” her şeyi birden durdurur.</string>
+    <string name="tour_skip">Turu atla</string>
+    <string name="tour_next">Sonraki</string>
+    <string name="tour_done">Başla</string>
+    <string name="tour_sample_title">✉ Mesaj gönderilecek (örnek)</string>
+    <string name="tour_sample_body">Ayşe\'ye “geliyorum” gönderilecek.</string>
+    <string name="tour_sample_deny">Reddet</string>
+    <string name="tour_sample_send">Gönder</string>
+    <string name="about_tour">Uygulama turunu yeniden göster</string>
+    <string name="about_setup">İlk kurulum adımları</string>
+</resources>

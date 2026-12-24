@@ -1,0 +1,107 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:JobRpc.kt$it is ChatItem.Job &amp;&amp; it.info.id !in ids &amp;&amp; (it.info.running || it.info.status == JobInfo.UNKNOWN)</ID>
+    <ID>CyclomaticComplexMethod:ChatModel.kt$StreamParser$fun parse(line: String): List&lt;StreamEvent&gt;</ID>
+    <ID>CyclomaticComplexMethod:DshEventMapper.kt$DshEventMapper$fun map( sessionId: String, event: JsonObject, ): List&lt;StreamEvent&gt;</ID>
+    <ID>CyclomaticComplexMethod:DshEventMapper.kt$DshEventMapper$private fun imageOf(content: JsonElement?): Pair&lt;String, String&gt;?</ID>
+    <ID>CyclomaticComplexMethod:OpenCodeStreamParser.kt$OpenCodeStreamParser$fun parse(line: String): List&lt;StreamEvent&gt;</ID>
+    <ID>LongMethod:ChatModel.kt$StreamParser$fun parse(line: String): List&lt;StreamEvent&gt;</ID>
+    <ID>LongMethod:DshEventMapper.kt$DshEventMapper$fun map( sessionId: String, event: JsonObject, ): List&lt;StreamEvent&gt;</ID>
+    <ID>LongParameterList:McpSkills.kt$McpSkills$( private val store: RemoteMcpStore, private val tokens: RemoteMcpTokens, private val shelf: SkillShelf, private val busy: () -&gt; Boolean, private val restart: () -&gt; Unit, private val skillDrafts: SkillDrafts? = null, private val catalog: SkillCatalog? = null, )</ID>
+    <ID>LoopWithTooManyJumpStatements:DshEventMapper.kt$DshEventMapper$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ProcessTree.kt$for</ID>
+    <ID>MagicNumber:ChatHistory.kt$ChatHistory$200</ID>
+    <ID>MagicNumber:ChatHistory.kt$ChatHistory$70</ID>
+    <ID>MagicNumber:ChatHistory.kt$ChatHistory$80</ID>
+    <ID>MagicNumber:ChatHistory.kt$ChatHistory$86_400_000L</ID>
+    <ID>MagicNumber:ChatModel.kt$StreamParser$160</ID>
+    <ID>MagicNumber:DshEventMapper.kt$DshEventMapper$1_400_000</ID>
+    <ID>MagicNumber:ProjectStore.kt$ProjectStore$60</ID>
+    <ID>MagicNumber:ProjectStore.kt$ProjectStore.Companion$40</ID>
+    <ID>MagicNumber:SkillDrafts.kt$SkillDrafts$12</ID>
+    <ID>MagicNumber:SkillDrafts.kt$SkillDrafts$4</ID>
+    <ID>MagicNumber:SkillDrafts.kt$SkillDrafts$5</ID>
+    <ID>MagicNumber:SkillShelf.kt$SkillShelf$40</ID>
+    <ID>MatchingDeclarationName:Branching.kt$BranchActions</ID>
+    <ID>MaxLineLength:ChatFollowTest.kt$ChatFollowTest$assertFalse(followAfterScrollEvent(programmatic = false, scrolling = false, canScrollForward = false, currentFollow = false))</ID>
+    <ID>MaxLineLength:ChatFollowTest.kt$ChatFollowTest$assertFalse(followAfterScrollEvent(programmatic = false, scrolling = true, canScrollForward = true, currentFollow = true))</ID>
+    <ID>MaxLineLength:ChatFollowTest.kt$ChatFollowTest$assertTrue(followAfterScrollEvent(programmatic = false, scrolling = false, canScrollForward = true, currentFollow = true))</ID>
+    <ID>MaxLineLength:ChatFollowTest.kt$ChatFollowTest$assertTrue(followAfterScrollEvent(programmatic = false, scrolling = true, canScrollForward = false, currentFollow = false))</ID>
+    <ID>MaxLineLength:ChatFollowTest.kt$ChatFollowTest$assertTrue(followAfterScrollEvent(programmatic = true, scrolling = true, canScrollForward = false, currentFollow = true))</ID>
+    <ID>MaxLineLength:ChatFollowTest.kt$ChatFollowTest$assertTrue(followAfterScrollEvent(programmatic = true, scrolling = true, canScrollForward = true, currentFollow = true))</ID>
+    <ID>MaxLineLength:ChatHistory.kt$ChatHistory$.</ID>
+    <ID>MaxLineLength:ChatHistory.kt$ChatHistory$// An unnamed background run (suggestions, digest) never shows, not even while it runs or if it was left behind.</ID>
+    <ID>MaxLineLength:ChatHistory.kt$ChatHistory$fun</ID>
+    <ID>MaxLineLength:ChatHistory.kt$ChatHistory$if (e.title.startsWith(BACKGROUND_PREAMBLE) || LEGACY_DIGEST.containsMatchIn(e.title)) return@mapNotNull null</ID>
+    <ID>MaxLineLength:ChatHistory.kt$ChatHistory$if (raw != null &amp;&amp; (raw.startsWith(BACKGROUND_PREAMBLE) || LEGACY_DIGEST.containsMatchIn(raw))) return@mapNotNull null</ID>
+    <ID>MaxLineLength:ChatHistory.kt$ChatHistory$meta.stringPropertyNames().filter { it.startsWith("project.") &amp;&amp; meta.getProperty(it) == slug }.forEach(meta::remove)</ID>
+    <ID>MaxLineLength:ChatHistory.kt$ChatHistory$meta.stringPropertyNames().filter { it.startsWith("project.") }.mapNotNull { meta.getProperty(it) }.groupingBy { it }.eachCount()</ID>
+    <ID>MaxLineLength:ChatHistory.kt$ChatHistory$val oldDsh = dsh?.sessions().orEmpty().filter { it.modified &lt; cutoff &amp;&amp; it.id !in keep &amp;&amp; !isPinned(it.id) }.map { it.id }</ID>
+    <ID>MaxLineLength:ChatHistory.kt$ChatHistory.Companion$/** First line of every background Claude run (TaskRunner.oneShot); such runs are left out of [list] unless named. */</ID>
+    <ID>MaxLineLength:ChatModel.kt$ChatItem.TaskSummary$val kind: SummaryKind get() = when { stopped -&gt; SummaryKind.STOPPED; done &lt; total -&gt; SummaryKind.PARTIAL; else -&gt; SummaryKind.DONE }</ID>
+    <ID>MaxLineLength:ChatModel.kt$ChatItem.User$/** The engine's id for this message (dsh `user/message` `data.id`, D.13); null until known, or on other engines. */</ID>
+    <ID>MaxLineLength:ChatModel.kt$StreamEvent.Done$/** Why the app ended the turn itself (a string resource), shown instead of [text]; null for the engine's own end. */</ID>
+    <ID>MaxLineLength:ChatModel.kt$StreamEvent.Steps$/** The agent's todo list (dsh `todo/write`): [done] of [total] items finished; total 0 = no list. [items]: the list itself (I/8). */</ID>
+    <ID>MaxLineLength:ChatModel.kt$StreamEvent.UserMessageId$/** dsh accepted a prompt sent from this chat and named it [id] (D.13): it belongs to the oldest user row without one. */</ID>
+    <ID>MaxLineLength:ChatModel.kt$StreamParser$(obj["is_error"] as? JsonPrimitive)?.booleanOrNull == true || obj.str("subtype")?.startsWith("error") == true</ID>
+    <ID>MaxLineLength:ChatModel.kt$StreamParser$(obj["slash_commands"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()</ID>
+    <ID>MaxLineLength:ChatModel.kt$StreamParser$if (raw is JsonPrimitive) return listOfNotNull(raw.contentOrNull?.takeIf(::isTypedText)?.let { StreamEvent.UserText(it) })</ID>
+    <ID>MaxLineLength:ChatModel.kt$StreamParser$private</ID>
+    <ID>MaxLineLength:ChatModel.kt$fun</ID>
+    <ID>MaxLineLength:ChatModel.kt$if (items.none { it is ChatItem.User &amp;&amp; it.queued }) items else items.map { if (it is ChatItem.User &amp;&amp; it.queued) it.copy(queued = false) else it }</ID>
+    <ID>MaxLineLength:ChatModel.kt$val at = (lastWithId + 1 until items.size).firstOrNull { (items[it] as? ChatItem.User)?.messageId == null &amp;&amp; items[it] is ChatItem.User }</ID>
+    <ID>MaxLineLength:DshEventMapper.kt$DshEventMapper$tokensOf(data["usage"] as? JsonObject).takeIf { it &gt; 0 }?.let { n -&gt; turnTokens.merge(sessionId, n, Long::plus) }</ID>
+    <ID>MaxLineLength:DshEventMapper.kt$DshEventMapper$val args = data.str("arguments")?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() }</ID>
+    <ID>MaxLineLength:DshHistory.kt$DshHistory$(e["data"] as? JsonObject)?.str("title")?.takeIf { it.isNotBlank() }?.let { title = it }</ID>
+    <ID>MaxLineLength:DshHistory.kt$DshHistory$(kept + closers.map { (ContentRedaction.json(it) as JsonObject).toString() }).joinToString("") { it + "\n" }</ID>
+    <ID>MaxLineLength:DshHistory.kt$DshHistory$*</ID>
+    <ID>MaxLineLength:DshHistory.kt$DshHistory$/** Logs [event] of [sessionId]; [generation] identifies the engine generation (any stable object, compared by identity). */</ID>
+    <ID>MaxLineLength:DshHistory.kt$DshHistory$/** One entry per logged chat, newest first; the title is dsh's `session/title` (last wins), else the first user text. */</ID>
+    <ID>MaxLineLength:DshHistory.kt$DshHistory$c.mapNotNull { (it as? JsonObject)?.takeIf { o -&gt; o.str("type") == "text" }?.str("text") }.joinToString("\n")</ID>
+    <ID>MaxLineLength:DshHistory.kt$DshHistory$private fun fileOf(id: String): File?</ID>
+    <ID>MaxLineLength:JobRpc.kt$if (it is ChatItem.Job &amp;&amp; it.info.id == jobId &amp;&amp; it.info.running) it.copy(info = it.info.copy(status = JobInfo.UNKNOWN)) else it</ID>
+    <ID>MaxLineLength:OpenCodeStreamParser.kt$OpenCodeStreamParser$"running" -&gt; listOf(StreamEvent.ToolUse(callId, tool, StreamParser.summarize(state["input"] as? JsonObject)))</ID>
+    <ID>MaxLineLength:ProcessTree.kt$line.startsWith("Uid:") -&gt; mine = line.substringAfter(':').trim().split(Regex("\\s+")).firstOrNull() == myUid</ID>
+    <ID>MaxLineLength:ProjectStore.kt$ProjectStore$runCatching { if (file.exists()) Json.decodeFromString(serializer, file.readText()) else emptyList() }.getOrDefault(emptyList())</ID>
+    <ID>MaxLineLength:ProjectStore.kt$ProjectStore$val free = generateSequence(2) { it + 1 }.map { "$base-$it" }.let { seq -&gt; if (base !in taken) base else seq.first { it !in taken } }</ID>
+    <ID>MaxLineLength:ProjectStore.kt$ProjectStore.Companion$)</ID>
+    <ID>MaxLineLength:ProjectStore.kt$ProjectStore.Companion$private val FOLD = mapOf('ç' to 'c', 'ğ' to 'g', 'ı' to 'i', 'ö' to 'o', 'ş' to 's', 'ü' to 'u', 'â' to 'a', 'î' to 'i', 'û' to 'u')</ID>
+    <ID>MaxLineLength:SkillCatalog.kt$SkillCatalog$if (marker == null || !inside(canonicalRoot.toFile(), dir) || !inside(canonicalRoot.toFile(), marker)) return@mapNotNull null</ID>
+    <ID>MaxLineLength:SkillCatalog.kt$SkillCatalog$val hasOpenCodeRoot = File(filesDir, "home/.opencode").isDirectory || File(prootHome, ".config/opencode").isDirectory</ID>
+    <ID>MaxLineLength:SkillDrafts.kt$SkillDrafts$/** Moves the draft into the engine's skill folder; a skill of that name (on or off) is replaced only on [overwrite]. */</ID>
+    <ID>MaxLineLength:SkillDrafts.kt$SkillDrafts$val desc = text.substring(4, end).lines().firstOrNull { it.startsWith("description: ") }?.removePrefix("description: ").orEmpty()</ID>
+    <ID>MaxLineLength:SkillShelf.kt$SkillShelf$found().map { Skill(it.name, description(File(it.dir, "SKILL.md")), it.enabled, it.name in managed) }.sortedBy { it.name }</ID>
+    <ID>MaxLineLength:SkillShelf.kt$SkillShelf$if (!marker.isFile || !inside(real.toFile(), d) || !inside(real.toFile(), marker)) null else Found(d.name, d, root, enabled)</ID>
+    <ID>MaxLineLength:SkillShelf.kt$SkillShelf$val raw = front.firstOrNull { it.trimStart().startsWith("description:") }?.substringAfter("description:")?.trim() ?: return null</ID>
+    <ID>MaxLineLength:SourceChips.kt$SourceChips$/** Reply key → its turn's sources, in first-use order. A reply followed by more tool steps does not end the turn. */</ID>
+    <ID>MaxLineLength:SubagentCards.kt$SubagentCard$/** A subagent card in the chat (Gece tasarımı C): Durdur while it runs, dimmed "durduruldu" once the user stopped it. */</ID>
+    <ID>MaxLineLength:SubagentCards.kt$SubagentCards$.</ID>
+    <ID>ReturnCount:ChatHistory.kt$ChatHistory$fun delete(id: String): Boolean</ID>
+    <ID>ReturnCount:ChatHistory.kt$ChatHistory$fun load(id: String): List&lt;StreamEvent&gt;</ID>
+    <ID>ReturnCount:ChatModel.kt$StreamParser$fun parse(line: String): List&lt;StreamEvent&gt;</ID>
+    <ID>ReturnCount:ChatModel.kt$fun assignMessageId( items: List&lt;ChatItem&gt;, id: String, ): List&lt;ChatItem&gt;</ID>
+    <ID>ReturnCount:ChatModel.kt$fun toolFileFromText(text: String): Pair&lt;String, String&gt;?</ID>
+    <ID>ReturnCount:DshEventMapper.kt$DshEventMapper$fun map( sessionId: String, event: JsonObject, ): List&lt;StreamEvent&gt;</ID>
+    <ID>ReturnCount:DshEventMapper.kt$DshEventMapper$private fun imageOf(content: JsonElement?): Pair&lt;String, String&gt;?</ID>
+    <ID>ReturnCount:DshHistory.kt$DshHistory$@Synchronized fun copyPrefix( source: String, child: String, inherited: Int, closers: List&lt;JsonObject&gt;, )</ID>
+    <ID>ReturnCount:DshHistory.kt$DshHistory$private fun userText(e: JsonObject): String?</ID>
+    <ID>ReturnCount:EditMarks.kt$EditMarks$fun apply( items: List&lt;ChatItem&gt;, edit: Edit?, ): List&lt;ChatItem&gt;</ID>
+    <ID>ReturnCount:McpSkills.kt$McpSkills$fun activateDraft( name: String, overwrite: Boolean, ): SkillDrafts.Activation?</ID>
+    <ID>ReturnCount:McpSkills.kt$McpSkills$fun saveServer( name: String, url: String, key: String?, ): RemoteMcpServer?</ID>
+    <ID>ReturnCount:McpSkills.kt$McpSkills$fun setServerEnabled( id: String, on: Boolean, ): Boolean</ID>
+    <ID>ReturnCount:OpenCodeStreamParser.kt$OpenCodeStreamParser$fun parse(line: String): List&lt;StreamEvent&gt;</ID>
+    <ID>ReturnCount:SkillCatalog.kt$SkillCatalog$private fun scanDirectories(root: File): List&lt;SkillEntry&gt;</ID>
+    <ID>ReturnCount:SkillDrafts.kt$SkillDrafts$fun activate( name: String, overwrite: Boolean, ): Activation</ID>
+    <ID>ReturnCount:SkillDrafts.kt$SkillDrafts$fun save( name: String, description: String, body: String, ): Result</ID>
+    <ID>ReturnCount:SkillShelf.kt$SkillShelf$fun delete(name: String): Boolean</ID>
+    <ID>ReturnCount:SkillShelf.kt$SkillShelf$fun setEnabled( name: String, on: Boolean, ): Boolean</ID>
+    <ID>ReturnCount:SkillShelf.kt$SkillShelf$private fun description(md: File): String?</ID>
+    <ID>ReturnCount:SkillShelf.kt$SkillShelf$private fun scan( dir: File, root: File, enabled: Boolean, ): List&lt;Found&gt;</ID>
+    <ID>TooManyFunctions:ChatHistory.kt$ChatHistory</ID>
+    <ID>TooManyFunctions:ChatModel.kt$dev.clavent.chat.ChatModel.kt</ID>
+    <ID>TooManyFunctions:DshHistory.kt$DshHistory</ID>
+    <ID>TooManyFunctions:McpSkills.kt$McpSkills</ID>
+  </CurrentIssues>
+</SmellBaseline>

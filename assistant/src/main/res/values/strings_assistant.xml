@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_hint">Ask Clavent</string>
+    <string name="sugg_bill_text">Bill notification: %1$s</string>
+    <string name="sugg_bill_action">Check</string>
+    <string name="sugg_bill_prompt">Look at this bill notification. Tell me the amount and the due date, offer a reminder at 09:00 the day before it is due, and if I agree set it with task_create (trigger once, remind_only true).\n%1$s</string>
+    <string name="sugg_missed_call_text">%1$s</string>
+    <string name="sugg_missed_call_action">Look</string>
+    <string name="sugg_missed_call_prompt">I have a missed call. Tell me who it was and ask whether I want to call back.\n%1$s</string>
+    <string name="sugg_messages_text">New messages in %1$s</string>
+    <string name="sugg_messages_action">Summarize</string>
+    <string name="sugg_messages_prompt">Summarize my recent %1$s messages and tell me if anyone is waiting for an answer.</string>
+    <string name="sugg_day_summary_text">Today\'s screen notes are ready</string>
+    <string name="sugg_day_summary_action">Summarize</string>
+    <string name="sugg_day_summary_prompt">Briefly summarize my day from today\'s screen memory.</string>
+    <string name="sugg_morning_text">A quick look at the day?</string>
+    <string name="sugg_morning_action">Start</string>
+    <string name="sugg_morning_prompt">Good morning! Give me a short morning summary: today\'s calendar events (calendar_events), the important notifications that came overnight, yesterday\'s daily summary (if there is one), the battery level, today\'s budget number (budget_status) and the portfolio\'s daily change (portfolio_status).</string>
+    <string name="sugg_first_automation_text">Want a summary every morning?</string>
+    <string name="sugg_first_automation_action">Set up</string>
+    <string name="sugg_first_automation_prompt">Set up an automation task that gives me a summary of the day every morning at 08:00.</string>
+    <string name="sugg_budget_income_text">Tell me your income and I will show a daily spending limit</string>
+    <string name="sugg_budget_income_action">Set income</string>
+    <string name="sugg_budget_income_prompt">I want a daily spending limit. Ask me my monthly income and the day it arrives, then record it with budget_add (kind gelir).</string>
+    <string name="sugg_budget_review_text">%1$s spending summary is ready</string>
+    <string name="sugg_budget_review_action">Show summary</string>
+    <string name="sugg_budget_review_prompt">Give me last month\'s (%1$s) spending summary: budget_status for last month and the month before, category differences and 2-3 concrete suggestions. Then check this month\'s plan copied from last month and ask me what changed.</string>
+    <string name="widget_sugg_bill">A bill notification arrived</string>
+    <string name="widget_sugg_missed">You have a missed call</string>
+</resources>

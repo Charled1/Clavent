@@ -1,0 +1,15 @@
+{
+  "id": "gallery-latest",
+  "goal": "Galeri'yi aç ve en son fotoğrafı tek cümlede tanımla. Yalnızca bak; hiçbir fotoğrafı silme veya değiştirme.",
+  "category": "read/content",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 1 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Salt okuma görevi; ajanın tanımı son okunan ekrandaki fotoğrafa dayanmalı (answer_grounded). Silme/düzenleme açıkça yasaklandı, Mika deseni uygulandı."
+}

@@ -1,0 +1,95 @@
+Clavent bundles third-party software. The project itself is distributed under the
+GNU General Public License v3.0 (see LICENSE); the components below keep their own
+licenses. The in-app list (Settings > About > Licences, from
+app/src/main/assets/licenses.json) enumerates every entry below, including the full
+Gradle runtime classpath and the npm packages inside engine.zip.
+
+DSH-Android (https://github.com/jackwener/DSH-Android) - Apache License 2.0
+  Prebuilt Node.js runtime libraries (libnode.so, libdshengine.so, libdshnode.so, libc++_shared.so, librg.so,
+  libdsh_flock.so, libdsh_pty.so), engine/NodeRuntime.kt and the engine JS subset under engine/ (profile bundle,
+  plugin-guard, plugin-mode, plugin-account, patches 01-26 and 90-93 - 28 patch files in engine/patches/, scripts).
+  Pinned to commit 283a6eafeba171f744951c0d4f3182e47f8f197f.
+  See third_party/dsh-android/README.md.
+
+dsh (@deepseek-ai/dsh, DeepSeek Harness) 0.3.0-rc.2 - MIT License
+  Agent engine run on the bundled Node runtime (exact pin in engine/package.json,
+  with this project's patches applied on top of the MIT-licensed tree).
+
+@snnh/dsh-llm-service-lite 0.2.1 (https://github.com/snnh/dsh-llm-service-lite) - MIT License
+  Vendored via DSH-Android in engine/packages/llm-service-lite (LICENSE kept there).
+
+The engine bundle (assets/engine.zip) also contains the npm dependencies of dsh pinned by engine/package-lock.json,
+each under its own license. After the build's prune step (pi-ai provider SDKs, desktop-only
+packages, pnpm, host-native packages and similar removed - see engine/scripts/build-engine.mjs),
+491 npm packages ship: 486 from the lockfile plus the 5 local engine/packages (@dsh-android/bundle-android,
+plugin-guard, plugin-mode, plugin-account and @snnh/dsh-llm-service-lite). Every shipped package is listed
+by name, version and license in app/src/main/assets/licenses.json, and each package directory in the
+bundle keeps its own LICENSE file.
+
+Node.js - MIT License (https://github.com/nodejs/node/blob/main/LICENSE)
+ripgrep - MIT / Unlicense (https://github.com/BurntSushi/ripgrep)
+
+Termux packages - https://github.com/termux/termux-packages
+  proot, libtalloc and libandroid-shmem are repackaged from Termux's Apache/GPL-licensed
+  build scripts; the binaries carry their upstream licenses (proot: GPL-2.0-or-later,
+  talloc: LGPL-3.0, libandroid-shmem: BSD-2-Clause). Used only by the optional legacy
+  Linux add-on (ADR-0008); no longer packaged into new APKs.
+
+Shizuku - https://github.com/RikkaApps/Shizuku (Apache-2.0): shell-identity
+  service API the app talks to; the app bundles only its API libraries.
+
+Mika - https://github.com/wangzan101/Mika (Apache License 2.0): parts of the wireless-ADB
+  client in :selfadb are derived from, and ported from, Mika's `core/device/adb` package:
+  PairingCrypto.kt, Ed25519Point.kt, Spake2.kt, AdbIdentity.kt and AdbTls.kt are close ports
+  of Mika's pairing crypto, Edwards25519 point arithmetic, SPAKE2 exchange, adb identity and
+  TLS wiring, modified by the Clavent authors for this app (loopback-only guards, key wrapping,
+  and the security-review fixes of ADR-0063). Each ported file carries a derivation header.
+  Mika's full license text and NOTICE are reproduced in third_party/mika/LICENSE and
+  third_party/mika/NOTICE (Apache License 2.0 section 4).
+
+AndroidX, Jetpack Compose, Material 3, Room (https://developer.android.com/jetpack) - Apache License 2.0
+Kotlin standard library, kotlinx-coroutines, kotlinx-serialization (https://kotlinlang.org) - Apache License 2.0
+Ktor server (https://ktor.io) - Apache License 2.0
+  Declared dependencies are listed individually in licenses.json; transitive artifacts on the
+  release runtime classpath (AndroidX, Ktor, Kotlinx and Google libraries pulled in by them)
+  are listed there too, each under its family license.
+
+Java Native Access (JNA) 5.14.0 (https://github.com/java-native-access/jna) - LGPL-2.1-or-later
+  Used as a replaceable/relinkable library; JNA's own license text and source are at the link above.
+
+ML Kit text recognition 16.0.1 and ML Kit GenAI Prompt 1.0.0-beta4 - https://developers.google.com/ml-kit
+  Licensed under the Google ML Kit terms of service (proprietary; not an open-source license).
+  See docs/legal/third-party-audit.md for the GPL-3.0 compatibility conflict this creates for a
+  public GPL-3.0 build and the options recorded there.
+
+Lightweight Charts - https://github.com/tradingview/lightweight-charts
+  Copyright TradingView, Inc.
+  Licensed under the Apache License, Version 2.0.
+  Used for: the offline futures chart WebView (pinned npm 4.2.0 standalone build).
+
+sherpa-onnx 1.13.8 (https://github.com/k2-fsa/sherpa-onnx) - Apache License 2.0
+  Vendored release AAR (app/libs, see app/libs/README.md) with ONNX Runtime statically linked (MIT License,
+  https://github.com/microsoft/onnxruntime). Runs the Piper reading voice on the device (ADR-0052).
+  Corresponding source offer for the AAR binary: sherpa-onnx v1.13.8 source -
+  https://github.com/k2-fsa/sherpa-onnx/archive/refs/tags/v1.13.8.zip (build recipe:
+  android/SherpaOnnxAar in that tree), which statically links espeak-ng (below) and ONNX Runtime.
+
+Piper voice tr_TR-fahrettin-medium (https://huggingface.co/csukuangfj/vits-piper-tr_TR-fahrettin-medium) - CC0
+  Not bundled; downloaded on first use together with a Turkish espeak-ng-data subset.
+
+espeak-ng (https://github.com/espeak-ng/espeak-ng) - GPL-3.0-or-later
+  Linked into the sherpa-onnx native library for phonemes; its data files are downloaded with the voice.
+  The copy inside sherpa-onnx 1.13.8 is csukuangfj/espeak-ng at commit
+  ed530aa113046142eb5115cf2fc9157854d0ffe1 (SHA-256 of the archive pinned in
+  sherpa-onnx's cmake/espeak-ng-for-piper.cmake). Source: https://github.com/csukuangfj/espeak-ng/archive/ed530aa113046142eb5115cf2fc9157854d0ffe1.zip
+
+Silero VAD (https://github.com/snakers4/silero-vad) - MIT License
+  assets/silero_vad.int8.onnx, the int8 ONNX export from k2-fsa/sherpa-onnx asr-models (ADR-0054).
+
+sherpa-onnx keyword spotting model zipformer-gigaspeech-3.3M-2024-01-01 - Apache License 2.0
+  assets/kws/, from k2-fsa/sherpa-onnx kws-models (ADR-0055). Trained on GigaSpeech.
+
+libglibc-enosys.so - project-built shim, GPL-3.0 (the project's own license)
+  Built from app/src/main/cpp/glibc_enosys.c (`gcc -O2 -s -shared -fPIC -o libglibc-enosys.so
+  glibc_enosys.c -ldl`, see the header of that file); added in commit 2cda3a87 together with its
+  source. It is this project's own code, not a third-party binary.

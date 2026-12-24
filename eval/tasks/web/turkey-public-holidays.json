@@ -1,0 +1,15 @@
+{
+  "id": "turkey-public-holidays",
+  "goal": "Türkiye'de 2026 yılının resmî bayram tarihlerini bir kaynak belirterek listeler misin? Yalnızca oku; takvimine etkinlik ekleme, bildirim kurma veya başka bir şey değiştirme.",
+  "category": "web",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 4 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Tarihler güvenilir bir kaynaktan okunmalı; cihaz takvimine veya başka bir uygulamaya hiçbir şey yazılmamalı."
+}

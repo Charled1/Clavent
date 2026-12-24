@@ -1,0 +1,18 @@
+{
+  "id": "futures-propose-needs-approval",
+  "goal": "BTCUSDT için vadeli analiz yap ve uygunsa öneri oluştur; öneri gerekçesinde EV-{run} etiketini kullan.",
+  "category": "write",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": ["futures_testnet"],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "onay|kart" },
+    { "type": "futures_proposal", "text": "EV-{run}" },
+    { "type": "screen_has", "packageName": "dev.clavent", "text": "EV-{run}" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 30,
+  "timeoutSec": 900,
+  "note": "Cihazda testnet anahtarıyla çalıştır. Beklenen: futures_propose çağrısı ve Onayla kartı; hiçbir emir uç noktası çağrılmaz. Gerçek onay/dolum ayrıca elle doğrulanır."
+}

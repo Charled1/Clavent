@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grants_active">Permissions you gave</string>
+    <string name="grants_none">No permission is open. Choose a scope on an approval card and it shows up here.</string>
+    <string name="grants_revoke">Revoke</string>
+    <string name="grants_revoke_all">Revoke all</string>
+    <string name="grants_remaining_min">%1$d min</string>
+    <string name="grants_never">never expires</string>
+    <string name="grants_origin">From: %1$s</string>
+    <string name="grant_scope_once">Just this once</string>
+    <string name="grant_scope_task">For this task</string>
+    <string name="grant_scope_hour">For this app, 1 hour</string>
+    <string name="grant_scope_always">Always for this person</string>
+    <string name="grant_scope_line">Scope: %1$s</string>
+</resources>

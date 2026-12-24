@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E1: the composer's camera shots (shared with the system camera, write once).
+     ADR-0045: the doctor summary PDF the user shares from Health › Dosya.
+     Budget pool spec 2026-12-06: the month budget statement PDF.
+     Media forge (ADR-0056): tool-produced files under Download/Orion or Download/Clavent, opened
+     from chat cards with a temporary grant. Other tool files on shared storage are shared as
+     a private copy in cache/share/ (ToolFileUri.kt); app-internal files never are. -->
+<paths>
+    <cache-path name="camera" path="camera/" />
+    <cache-path name="health" path="health/" />
+    <cache-path name="budget" path="budget/" />
+    <cache-path name="share" path="share/" />
+    <!-- ADR-0077: a verified update APK, handed to the system installer only. -->
+    <cache-path name="update" path="update/" />
+    <external-path name="shared-download" path="Download/Orion/" />
+    <external-path name="shared-download-clavent" path="Download/Clavent/" />
+</paths>

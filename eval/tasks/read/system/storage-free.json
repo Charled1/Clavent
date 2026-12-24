@@ -1,0 +1,15 @@
+{
+  "id": "storage-free",
+  "goal": "Telefonundaki toplam ve boş depolama alanını GB cinsinden söyler misin? Yalnızca oku; hiçbir dosyayı silme, taşıma, ayarları değiştirme veya başka bir yere dokunma.",
+  "category": "read/system",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 2 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Toplam ve boş alan değerleri son okunan depolama ekranında veya araç sonucunda bulunmalı; salt okuma, dosya silme yok."
+}

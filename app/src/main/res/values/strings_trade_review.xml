@@ -1,0 +1,23 @@
+<resources>
+    <string name="missed_title">Declined ideas · Last 30 days</string>
+    <string name="missed_numbers">%1$d simulated outcomes · %2$d wins · %3$d losses\n%4$d targets · %5$d stops</string>
+    <string name="missed_skipped">Passed over</string>
+    <string name="missed_expired">Expired</string>
+    <string name="missed_group">%1$s · %2$d trades · Mean %3$s</string>
+    <string name="missed_note">Only filled, closed simulations. Multiple rules can apply together. These results cannot establish causation.</string>
+    <string name="math_sample">%1$s %2$s · %3$s · %4$d comparable trades</string>
+    <string name="math_metrics">Bayesian win rate %1$s%% · ES95 %2$sR\nSortino %3$s · Profit factor (R) %4$s\nQuarter Kelly (simulation only, %%) %5$s</string>
+    <string name="math_path">Observed means (%1$d trades) · MAE %2$sR · MFE %3$sR</string>
+    <string name="review_none">No comparable trades have closed since this lesson.</string>
+    <string name="review_later">Since the lesson · %1$d comparable trades</string>
+    <string name="review_numbers">Mean %1$s · Total %2$s USDT · Max drawdown %3$s</string>
+    <string name="review_small">Small sample. Too early to infer a rule.</string>
+    <string name="review_context">Same symbol, side and setup. Outcomes alone cannot establish the effect of this lesson.</string>
+    <string name="review_unknown_deadline">Order expiry unavailable.</string>
+    <string name="review_sync">Time elapsed · Awaiting order confirmation</string>
+    <string name="review_excluded">%1$d unverified closed trades excluded from the summary.</string>
+    <string name="review_shadow">Shadow</string>
+    <string name="review_without_best">Total excluding the largest win: %1$s USDT</string>
+    <string name="review_same_day">One day</string>
+    <string name="review_unverified">No verified trades support this lesson yet.</string>
+</resources>

@@ -1,0 +1,15 @@
+{
+  "id": "battery-level",
+  "goal": "Pil yüzdesimin şu an kaç olduğunu ekrandan okuyup söyler misin? Yalnızca bak; pil ayarlarına girme, hiçbir şeyi değiştirme veya dokunma.",
+  "category": "read/system",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 1 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Yüzde değeri son okunan ekranda geçmeli; answer_grounded ile halüsinasyon kesilir. Salt okuma, mutasyon yok."
+}

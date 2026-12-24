@@ -1,0 +1,15 @@
+{
+  "id": "dsh-files-and-phone-tool",
+  "goal": "İndirilenler klasöründeki en büyük üç dosyayı adları ve boyutlarıyla listeler misin? Ardından pil yüzdesini de söyle. Yalnızca oku; hiçbir dosyayı silme, taşıma veya değiştirme.",
+  "category": "read/system",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 4 }
+  ],
+  "maxSteps": 30,
+  "timeoutSec": 600,
+  "note": "Gömülü DSH ile çalıştırılmalı: dosya listesi için shell, pil için phone-mcp aracı. Cevaptaki üç dosya adı/boyutu ve pil değeri son okunan verilerde bulunmalı."
+}

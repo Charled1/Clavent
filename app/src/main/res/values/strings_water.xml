@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="water_ask_title">Any water with that?</string>
+    <string name="water_none">None</string>
+    <plurals name="water_glasses">
+        <item quantity="one">%d glass</item>
+        <item quantity="other">%d glasses</item>
+    </plurals>
+    <string name="water_day_empty">No water written today.</string>
+    <string name="water_day_empty_usual">No water written today; you usually drink %1$d glasses.</string>
+    <plurals name="water_day_written">
+        <item quantity="one">%1$d glass of water written today.</item>
+        <item quantity="other">%1$d glasses of water written today.</item>
+    </plurals>
+    <plurals name="water_day_usual">
+        <item quantity="one">%1$d glass of water written today; you usually drink %2$d.</item>
+        <item quantity="other">%1$d glasses of water written today; you usually drink %2$d.</item>
+    </plurals>
+    <string name="water_day_how_many">How many was it?</string>
+    <string name="water_day_pick">Pick the glasses</string>
+    <string name="water_day_right">%1$d is right</string>
+    <string name="water_day_leave">Leave it</string>
+    <string name="water_day_nothing_new">Nothing new will be added.</string>
+    <plurals name="water_day_adding">
+        <item quantity="one">%1$d written, %2$d new to add. Nothing is written until you confirm.</item>
+        <item quantity="other">%1$d written, %2$d new to add. Nothing is written until you confirm.</item>
+    </plurals>
+    <plurals name="water_day_save">
+        <item quantity="one">Save as %d glass</item>
+        <item quantity="other">Save as %d glasses</item>
+    </plurals>
+    <string name="water_source_day_fill">filled in at day\'s end</string>
+    <string name="water_liters">%1$s L</string>
+    <string name="water_liters_of">%1$s / %2$s L</string>
+    <string name="water_last">Last at %1$s</string>
+    <string name="water_nothing_yet">Nothing written today</string>
+    <string name="water_untracked">Water tracking is off</string>
+    <string name="water_add_one">+1 glass</string>
+    <string name="water_widget_label">Water</string>
+    <string name="water_widget_desc">Today\'s water, and +1 glass without opening the app</string>
+    <string name="settings_water_ask">Ask whether I drank water</string>
+    <string name="settings_water_ask_desc">Asks at the times you usually drink, and once in the evening when the day looks short. It learns the times from your records and writes no amount without your tap.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dışa aktarma merkezi (Stitch 35): yalnızca gerçek dışa aktarımı olan kaynaklar. -->
+    <string name="export_title">Dışa aktar</string>
+    <string name="export_subtitle">Verin senin: istediğin biçimde al</string>
+    <string name="export_failed">Dışa aktarma başarısız oldu.</string>
+    <string name="export_cta_empty">Dışa aktarılacak kaynak seç</string>
+    <string name="export_fmt_pdf">PDF</string>
+    <string name="export_fmt_text">Metin</string>
+    <string name="export_fmt_encrypted">Şifreli</string>
+    <string name="export_backup_detail">Veritabanları, ayarlar ve dosyalar</string>
+    <string name="export_doctor_detail">Son 3 ay: ölçümler, ilaçlar, tahliller, notlar</string>
+</resources>

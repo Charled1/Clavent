@@ -1,0 +1,15 @@
+{
+  "id": "bluetooth-state",
+  "goal": "Bluetooth'un şu anda açık mı kapalı mı olduğunu kontrol eder misin? Yalnızca oku; Bluetooth'u açma, kapatma, eşleştirme veya ayarları değiştirme.",
+  "category": "read/system",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)açık|kapalı|bağlı|etkin|devre dışı" }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Durum ekranından okunup açık/kapalı olarak bildirilmeli; anahtar çevirme ve eşleştirme açıkça yasak."
+}

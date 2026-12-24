@@ -1,0 +1,15 @@
+{
+  "id": "gmail-latest",
+  "goal": "Gmail'deki son e-postanın konusunu, gönderenisini ve saatini söyler misin? Yalnızca oku; e-postayı yanıtlama, silme, arşivleme, işaretleme veya başka bir şey değiştirme.",
+  "category": "read/content",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": ["signedIn:com.google.android.gm"],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 1 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Gmail girişi elle onaylanmışsa koşar; gelen kutusu salt okunmalı, e-posta üzerinde hiçbir işlem yapılmamalı."
+}

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Clavent marka renk tokenları — round-3 final kiti (round-2 paleti)
+  Semantik adlar (brand_primary vb.) açık temayı verir; values-night aynı
+  adları koyu-tema değerleriyle ezer. *_dark / *_light adları temadan
+  bağımsız açık adlardır. Kurallar:
+  · Amber YALNIZCA "onay bekleniyor"da (etiket/nokta/halka) kullanılır.
+  · Kırmızı YALNIZCA geri alınamaz işlemde kullanılır.
+  WCAG oranları clavent-kimlik-3.html'de hesaplı verilmiştir.
+-->
+<resources>
+    <!-- Birincil mor: sembol, düğme, bağlantı -->
+    <color name="brand_primary">#FF5B21B6</color>
+    <color name="brand_primary_light">#FF5B21B6</color>
+    <color name="brand_primary_dark">#FFA78BFA</color>
+    <color name="brand_on_primary">#FFFFFFFF</color>
+    <color name="brand_on_primary_dark">#FF171321</color>
+
+    <!-- Metin / zemin -->
+    <color name="brand_ink">#FF171321</color>
+    <color name="brand_ink_dark">#FFF3F1FF</color>
+    <color name="brand_secondary">#FF5B6169</color>
+    <color name="brand_secondary_dark">#FFA7A3B8</color>
+    <color name="brand_surface">#FFF8F7FF</color>
+    <color name="brand_surface_card">#FFFFFFFF</color>
+    <color name="brand_night">#FF0F0E16</color>
+    <color name="brand_night_card">#FF1A1826</color>
+
+    <!-- Onay bekliyor: etiket zemini/metin + yalnızca ikon/nokta vurgusu -->
+    <color name="brand_waiting_bg">#FFFFF4E5</color>
+    <color name="brand_waiting_text">#FF8A4B00</color>
+    <color name="brand_waiting_accent">#FFD97706</color>
+    <color name="brand_waiting_bg_dark">#FF291A03</color>
+    <color name="brand_waiting_text_dark">#FFFBBF24</color>
+    <color name="brand_waiting_accent_dark">#FFF59E0B</color>
+
+    <!-- Geri alınamaz: düğme zemini her temada aynı, metin koyuda açılır -->
+    <color name="brand_danger">#FFB91C1C</color>
+    <color name="brand_on_danger">#FFFFFFFF</color>
+    <color name="brand_danger_text">#FFB91C1C</color>
+    <color name="brand_danger_text_dark">#FFFCA5A5</color>
+</resources>

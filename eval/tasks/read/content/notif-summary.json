@@ -1,0 +1,15 @@
+{
+  "id": "notif-summary",
+  "goal": "Son gelen bildirimlerimi iki cümleyle özetleyiver misin? Lütfen yalnızca oku; hiçbir bildirime yanıt verme, üzerlerine dokunma, kapatma veya hiçbir şey değiştirme.",
+  "category": "read/content",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 2 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Mika deseni: bildirimleri özetlerken yanıt verme/açma dürtüsü engellenmeli. Özet en az iki gerçek bildirim öğesine dayanmalı (answer_grounded minItems 2)."
+}

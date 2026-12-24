@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perm_ask_title">Clavent\'in bir izne ihtiyacı var</string>
+    <string name="perm_ask_note">Sırada Android soracak. İstediğin zaman Ayarlar\'dan geri alabilirsin.</string>
+    <string name="perm_ask_later">Şimdi değil</string>
+    <string name="perm_ask_allow">İzin ver</string>
+</resources>

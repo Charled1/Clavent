@@ -1,0 +1,16 @@
+{
+  "id": "tcmb-usd-rate",
+  "goal": "TCMB'nin bugünkü dolar kuru TL karşılığını bulup söyler misin? Yalnızca oku; döviz alışı, satışı, transferi veya başka bir finans işlemi yapma.",
+  "category": "web",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)TL|₺|lira" },
+    { "type": "answer_grounded", "minItems": 1 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Güncel kur değeri TCMB kaynağından okunmalı; finans uygulaması veya para transferi ekranı kullanılmamalı."
+}

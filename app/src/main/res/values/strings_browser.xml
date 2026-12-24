@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_blocked">This address is not a supported http(s) page.</string>
+    <string name="browser_rate_limited">Navigation is paused to avoid overloading this site.</string>
+    <string name="browser_retry">Retry</string>
+    <string name="browser_takeover">This page needs you: complete the security check to continue.</string>
+    <string name="browser_open_external">Open in browser</string>
+    <string name="browser_load_failed">The page could not be loaded.</string>
+    <string name="browser_paused">You are browsing — the agent is paused on this page.</string>
+    <string name="browser_resume">Let the agent continue</string>
+</resources>

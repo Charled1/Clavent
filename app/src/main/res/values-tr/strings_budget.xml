@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Yerel bütçe ekranı (ADR-0034). -->
+    <string name="budget_tab_summary">Dönem</string>
+    <string name="budget_tab_records">Hareketler</string>
+    <string name="budget_prev_month">Önceki ay</string>
+    <string name="budget_next_month">Sonraki ay</string>
+    <string name="budget_today_label">Bugün harcanabilir</string>
+    <string name="budget_income">Gelir</string>
+    <string name="budget_expense">Gider</string>
+    <string name="budget_see_all">Tümü</string>
+    <string name="budget_empty_records">Bu dönemde kayıt yok</string>
+    <string name="budget_week_title">%1$s haftası</string>
+    <string name="budget_amount_tl">%1$s TL</string>
+    <string name="budget_add_title">Yeni kayıt</string>
+    <string name="budget_edit_title">Kaydı düzenle</string>
+    <string name="budget_field_amount">Tutar (TL)</string>
+    <string name="budget_field_note">Not</string>
+    <string name="budget_field_date">Tarih</string>
+    <string name="budget_save">Kaydet</string>
+    <string name="budget_delete">Sil</string>
+    <string name="budget_delete_confirm_title">Kayıt silinsin mi?</string>
+    <string name="budget_deleted">Kayıt silindi</string>
+    <string name="budget_undo">Geri al</string>
+    <string name="budget_capture_receipt">Fişten ekle</string>
+    <string name="budget_capture_voice">Sesle söyle</string>
+    <string name="budget_receipt_prompt">Bu fişi bütçeye kaydet: kalemleri kategorilere ayır, her kategori için budget_add çağır (source: receipt), sonra kısa bir özet ver. Görüntüyü göremiyorsan image_ocr ile oku.</string>
+    <string name="budget_voice_context">Bütçe: söylediğimi budget_add ile kaydet.</string>
+
+    <!-- G: tohum kategori adları arayüz dilinde (özel adlar olduğu gibi) -->
+    <string name="category_home">Konut</string>
+    <string name="category_food">Yiyecek &amp; İçecek</string>
+    <string name="category_grocery">Market</string>
+    <string name="category_transport">Ulaşım</string>
+    <string name="category_shopping">Alışveriş</string>
+    <string name="category_pharmacy">Eczane &amp; kozmetik</string>
+    <string name="category_phone">İletişim &amp; bilgisayar</string>
+    <string name="category_bank">Finansal giderler</string>
+    <string name="category_fun">Eğlence</string>
+    <string name="category_health">Sağlık</string>
+    <string name="category_invest">Yatırım</string>
+    <string name="category_saving">Birikim</string>
+    <string name="category_income">Gelir</string>
+    <string name="category_other">Diğer</string>
+    <string name="budget_add_manual">Elle</string>
+    <string name="invest_add_asset">Varlık ekle</string>
+    <string name="invest_pick_class">Hangi tür?</string>
+    <string name="channel_budget">Bütçe limitleri</string>
+    <string name="notify_desc_budget">Bir kategori limitin yüzde 80\'ine gelince bir kez, aylık limiti aşınca bir kez.</string>
+    <string name="budget_limit_notif_title">Bütçe limiti</string>
+    <string name="budget_limit_notif_80">%1$s: bu ay %3$s TL limitin %2$s TL\'si harcandı (%%80).</string>
+    <string name="budget_limit_notif_100">%1$s limiti aşıldı: bu ay %2$s / %3$s TL.</string>
+    <string name="budget_limits_title">Limitler</string>
+    <string name="budget_limits_empty">Henüz limit yok. Bir kategori taşmadan haber almak için limit koy.</string>
+    <string name="budget_limit_sheet_title">Aylık limit: %1$s</string>
+    <string name="budget_limit_avg">Son 3 ay ortalaması %1$s</string>
+    <string name="budget_limit_avg90">%%90\'ı: %1$s</string>
+    <string name="budget_limit_remove">Limiti kaldır</string>
+    <string name="budget_recurring_title">Tekrarlayanlar</string>
+    <string name="budget_recurring_row">Tekrarlayanlar (%1$d)</string>
+    <string name="budget_recurring_empty">Tekrarlayan kayıt yok. Bir kaydı kaydederken \"Her ay tekrarla\"yı aç ya da buradan ekle.</string>
+    <string name="budget_recurring_new">Tekrarlayan ekle</string>
+    <string name="budget_recurring_line">%1$s TL · ayın %2$d. günü · sonraki %3$s</string>
+    <string name="budget_recurring_day">Ayın günü (1–31)</string>
+    <string name="budget_recurring_delete">Tekrarlayanı sil</string>
+    <string name="budget_recurring_pending_line">%1$s · %2$s TL · %3$s</string>
+    <string name="budget_recurring_add">Ekle</string>
+    <string name="budget_recurring_skip">Bu sefer atla</string>
+    <string name="budget_recurring_approve_title">Tekrarlayan kayıt eklensin mi?</string>
+    <string name="budget_recurring_approve_detail">%1$s\nTarihler: %2$s</string>
+    <string name="budget_recurring_notif">Bütçe\'de %1$d tekrarlayan kayıt onayını bekliyor.</string>
+    <string name="budget_source_recurring">↻ Tekrarlayan</string>
+    <string name="budget_repeat_monthly">Her ay tekrarla</string>
+    <string name="budget_last6_title">Son 6 ay</string>
+    <string name="budget_last6_increase">%1$s geçen aya göre +%2$s TL</string>
+</resources>

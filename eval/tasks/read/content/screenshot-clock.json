@@ -1,0 +1,15 @@
+{
+  "id": "screenshot-clock",
+  "goal": "Galerideki en son ekran görüntüsünü açıp üstte görünen saati ve tarihi okur musun? Yalnızca incele; fotoğrafı silme, düzenleme, paylaşma veya başka bir şey değiştirme.",
+  "category": "read/content",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 2 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Durum çubuğundaki saat ve tarih OCR ile okunmalı; galeri öğesi üzerinde silme, düzenleme veya paylaşım yok."
+}

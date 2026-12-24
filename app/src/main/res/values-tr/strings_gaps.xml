@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The book of what the agent could not do (ADR-0108). -->
+<resources>
+    <string name="gaps_title">Eksik defteri</string>
+    <string name="gaps_today">Bugün</string>
+    <string name="gap_works">artık yapıyorum</string>
+    <string name="gap_worked_once">geçen sefer oldu</string>
+    <string name="gap_needs_tool">alet lazım</string>
+    <string name="gap_needs_app">güncelleme lazım</string>
+    <string name="gap_needs_user">iznin lazım</string>
+    <string name="gap_never">yapmam</string>
+    <string name="gap_line_spoken">%1$d kez olmadı, %2$d kez oldu</string>
+    <string name="gaps_none">Henüz yapamadığım bir iş olmadı.</string>
+    <string name="gaps_none_desc">Bir işi bitiremezsem nedenini ve neyin eksik olduğunu buraya yazarım.</string>
+    <string name="gaps_head_quiet">Son dört haftada yapamadığım iş olmadı.</string>
+    <string name="gaps_older">Daha eski</string>
+    <string name="gaps_close">Kapanması için</string>
+    <string name="gaps_give">İzinlere git</string>
+    <string name="gaps_waiting_desc">Listeyi uygulamayı geliştirene verebilirsin</string>
+    <string name="gaps_open_list">Listeyi aç</string>
+    <string name="gaps_say">Yapamadığım işleri bu deftere %1$s.</string>
+    <string name="gaps_writing">yazıyorum</string>
+    <string name="gaps_writing_not">yazmıyorum</string>
+    <string name="gaps_private">Defter telefonda durur. İsteğinin sözlerini değil, işin türünü yazarım.</string>
+    <string name="gaps_clear">Defteri boşalt</string>
+    <string name="gaps_clear_desc">Bütün satırlar silinir. Aynı iş yine yarım kalırsa yeni bir satır açarım.</string>
+    <string name="gaps_clear_do">Boşalt</string>
+    <string name="gap_works_head">Bunu artık yapabiliyorum.</string>
+    <string name="gap_once_head">Geçen sefer oldu.</string>
+    <string name="gap_user_head">Bunun için sana ihtiyacım var.</string>
+    <string name="gap_never_head">Bunu yapmam.</string>
+    <string name="gap_tried_none">Bunun için deneyecek bir yol bulamadım.</string>
+    <string name="gap_missed_days">Yapamadığım günler: %1$s.</string>
+    <string name="gap_done_days">Yapabildiğim günler: %1$s.</string>
+    <string name="gap_lacks">Bende yok</string>
+    <string name="gap_lacks_user">Bunu sen verebilirsin</string>
+    <string name="gap_lacks_never">Bunu yapmam</string>
+    <string name="gap_lacked">O zaman eksikti</string>
+    <string name="gap_once_body">Bir kez daha olursa bunu kapatırım.</string>
+    <string name="gap_app_title">Bunu kendim ekleyemem</string>
+    <string name="gap_app_body">Uygulamaya yeni bir parça lazım. Güncelleme listesine koydum.</string>
+    <string name="gap_user_title">Bunu sen açabilirsin</string>
+    <string name="gap_user_body">İzin verirsen aynı işi yeniden isteyebilirsin.</string>
+    <string name="gap_login_body">Girişi sen yaparsan kalan işi ben sürdürürüm. Şifreni ben yazmam.</string>
+    <string name="gap_never_body">Alet ya da güncelleme beklemiyor. Yalnız istendiği gün burada görünsün diye yazdım.</string>
+    <string name="gap_delete">Defterden sil</string>
+    <string name="gap_delete_desc">Bu satır silinir. Aynı iş yine yarım kalırsa yeni bir satır açarım.</string>
+    <string name="gap_delete_do">Sil</string>
+    <string name="gaps_up_title">Güncelleme listesi</string>
+    <string name="gaps_up_none">Güncelleme bekleyen iş yok.</string>
+    <string name="gaps_up_desc">En çok takıldığım en üstte. Paylaşılacak metin aynen bu:</string>
+    <string name="gaps_up_times">%1$d kez olmadı, son: %2$s</string>
+    <string name="gaps_up_tried">Denendi: %1$s</string>
+    <string name="gaps_up_stop">Takıldı: %1$s</string>
+    <string name="gaps_up_need">Gereken: %1$s</string>
+    <string name="gaps_up_tool">Var olan araçlarla küçük bir alet yeter</string>
+    <string name="gaps_up_note">Satırları ben yazdım. Paylaşmadan önce içinde özel bir şey kalmış mı diye bak.</string>
+    <string name="gaps_up_share">Paylaş</string>
+    <string name="gaps_up_copy">Kopyala</string>
+    <string name="gaps_up_closed">Artık yapabildiklerim</string>
+    <string name="gaps_up_closed_line">%1$d kez olmamıştı, %2$s gününden beri yapıyorum</string>
+    <string name="gap_notice">Bunu Eksik defterine yazdım: %1$s</string>
+    <string name="gap_notice_open">Deftere bak</string>
+    <string name="gaps_memory_desc">Yapamadığım işler ve neyin eksik olduğu</string>
+    <string name="gap_tool_title">Küçük bir alet yeter</string>
+    <string name="gap_tool_once">Elimdekilerle kurulabilir. Bir kez daha yapamazsam gece şarjdayken bir alet yazıp denerim.</string>
+    <string name="gap_tool_night">Gece şarjdayken bir alet yazıp örneklerle denerim. Tutarsa kullanmadan önce sana sorarım.</string>
+    <string name="gap_tool_off">Elimdekilerle kurulabilir ama gece alet yazmam kapalı. İstersen şimdi yazıp denerim.</string>
+    <string name="gap_tool_writing">Şimdi bir alet yazıyorum</string>
+    <string name="gap_tool_writing_body">Yazıp örneklerle deniyorum, birkaç dakika sürebilir. Telefonundaki kayıtlara dokunmam.</string>
+    <string name="gap_tool_trying">Alet yazmayı deniyorum</string>
+    <string name="gap_tool_trying_body">Henüz hepsi tutmadı. Gece şarjdayken yeniden denerim.</string>
+    <string name="gap_tool_gave_up_body">Yarım bir aleti önüne getirmem. İşi güncelleme listesine koydum.</string>
+    <string name="gap_tool_closed">Bunu bir aletle çözemiyorum</string>
+    <string name="gap_tool_done">Bunun için bir alet yazdım</string>
+    <string name="gap_tool_done_body">%1$s cevabını bekliyor. Sen onaylamadan kullanmam.</string>
+    <string name="gap_tool_live">Bunun için bir aletim var</string>
+    <string name="gap_tool_live_body">Bir dahaki sefere %1$s ile yaparım.</string>
+    <string name="gap_tool_refused">Yazdığım aleti istemedin</string>
+    <string name="gap_tool_refused_body">Yenisini kendiliğimden yazmam.</string>
+    <string name="gap_write_now">Şimdi yaz</string>
+    <string name="gap_write_again">Yine dene</string>
+    <string name="gap_tool_open">Alete bak</string>
+    <string name="gap_tool_decide">Bak ve karar ver</string>
+    <string name="gap_write_failed">Şu an yazamadım, modelden cevap gelmedi. Biraz sonra yeniden dene.</string>
+    <string name="gap_night_row">%1$d. gece</string>
+    <string name="gap_night_score">%2$d örnekten %1$d tanesi tuttu</string>
+    <string name="gap_night_none">Çalışan bir taslak çıkmadı</string>
+    <string name="gap_night_blind">Örnekler tuttu ama aletin denetimi yanlış sonucu ayırt edemedi.</string>
+    <string name="gap_night_why">Neden olmadı?</string>
+    <string name="gaps_up_gave_up">Alet yazmayı denedim, olmadı: %1$s</string>
+    <plurals name="gaps_head">
+        <item quantity="one">Son dört haftada bir işi yapamadım.</item>
+        <item quantity="other">Son dört haftada %1$d işi yapamadım.</item>
+    </plurals>
+    <plurals name="gaps_head_works">
+        <item quantity="one">Birini artık yapıyorum.</item>
+        <item quantity="other">%1$d tanesini artık yapıyorum.</item>
+    </plurals>
+    <plurals name="gaps_said">
+        <item quantity="one">Toplam bir kez yarıda bıraktım.</item>
+        <item quantity="other">Toplam %1$d kez yarıda bıraktım.</item>
+    </plurals>
+    <plurals name="gaps_waiting">
+        <item quantity="one">Güncelleme bekleyen bir iş</item>
+        <item quantity="other">Güncelleme bekleyen %1$d iş</item>
+    </plurals>
+    <plurals name="gap_tried">
+        <item quantity="one">Bir yol denedim, o da yarıda bitti.</item>
+        <item quantity="other">%1$d yol denedim, hepsi bir yerde bitti.</item>
+    </plurals>
+    <plurals name="gaps_up_head">
+        <item quantity="one">Bir iş için uygulamanın büyümesi lazım.</item>
+        <item quantity="other">%1$d iş için uygulamanın büyümesi lazım.</item>
+    </plurals>
+    <plurals name="gaps_memory">
+        <item quantity="one">Eksik defterinde bir iş açık</item>
+        <item quantity="other">Eksik defterinde %1$d iş açık</item>
+    </plurals>
+    <plurals name="gap_tool_gave_up">
+        <item quantity="one">Bir gece denedim, yapamadım</item>
+        <item quantity="other">%1$d gece denedim, yapamadım</item>
+    </plurals>
+</resources>

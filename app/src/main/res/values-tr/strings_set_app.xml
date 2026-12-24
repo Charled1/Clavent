@@ -1,0 +1,64 @@
+<resources>
+    <string name="look_theme">Görünüm %1$s.</string>
+    <string name="look_launch">Açılınca %1$s geliyor.</string>
+    <string name="look_word_dark">koyu</string>
+    <string name="look_word_light">açık</string>
+    <string name="look_word_system">telefonla aynı</string>
+    <string name="look_word_agent">kişisel ajan</string>
+    <string name="look_word_home">ana ekran</string>
+    <string name="abt_said">Ben Clavent. Bu telefonda %1$s sürümüm kurulu.</string>
+    <string name="abt_notes_detail">Hangi sürümde ne değişti</string>
+    <string name="abt_privacy_detail">Telefonda ne kalıyor, ne zaman ne çıkıyor</string>
+    <string name="abt_feedback_detail">Göndermeden önce metni görürsün</string>
+    <string name="abt_licences_detail">Kullandığım açık kaynak parçalar</string>
+    <string name="abt_check">Denetle</string>
+    <string name="abt_again">Yeniden dene</string>
+    <string name="exp_none">Neyi dışa aktarayım?</string>
+    <plurals name="exp_said">
+        <item quantity="one">Seçtiğin %1$d kaydı dışa aktaracağım.</item>
+        <item quantity="other">Seçtiğin %1$d kaydı dışa aktaracağım.</item>
+    </plurals>
+    <string name="exp_how">Nereye gideceğini sen seçersin.</string>
+    <string name="exp_detail">%1$s · %2$s</string>
+    <string name="bak_said">Anahtarların ve parolaların yedeğe %1$s.</string>
+    <string name="bak_word_out">girmiyor</string>
+    <string name="bak_word_in">giriyor</string>
+    <string name="bak_password">Yedeği vereceğin parolayla şifreler, seçtiğin yere yazarım. Parolayı unutursan yedek açılmaz.</string>
+    <string name="bak_records">Kayıtların</string>
+    <string name="bak_records_detail">Bütçe, sağlık, hafıza ve vadeli. Sağlık verilerin yeni telefonda da açılır.</string>
+    <string name="bak_chats">Sohbetlerin ve projelerin</string>
+    <string name="bak_chats_detail">Resimleri ve çalışma klasöründeki dosyalarla birlikte</string>
+    <string name="bak_plans">Bütçe ve hedef planların</string>
+    <string name="bak_plans_detail">Planların ve onlara ait seçimlerin</string>
+    <string name="bak_jobs">İşlerin ve mini uygulamaların</string>
+    <string name="bak_jobs_detail">Görevler, şablonlar, konektörler, site tarifleri ve eklediğin sunucular</string>
+    <string name="bak_learned">Öğrendiklerim</string>
+    <string name="bak_learned_detail">Dersler, eksik defteri, kendi aletlerim ve günlerin hakkında gördüklerim</string>
+    <string name="bak_skills">Becerilerin</string>
+    <string name="bak_skills_detail">Açık, kapalı ve taslak olanlar</string>
+    <string name="bak_keys">Anahtarların ve parolaların</string>
+    <string name="bak_keys_detail">API anahtarları, uygulama parolaları, cihaz PIN\'i ve Binance anahtarları. Geri yükledikten sonra yeniden girersin.</string>
+    <string name="bak_adb">Kablosuz hata ayıklama eşleşmesi</string>
+    <string name="bak_adb_detail">Bunu yedeğe hiç koymam. Yeni kurulumda yeniden eşleştirirsin.</string>
+    <string name="priv_said">Yazdıkların %1$s üzerinden yanıtlanıyor.</string>
+    <string name="priv_said_none">Bana yanıt verecek modeli %1$s.</string>
+    <string name="priv_word_none">henüz seçmedin</string>
+    <string name="priv_android_ear">Android\'in ses tanıması; telefonuna göre internet kullanabilir</string>
+    <string name="priv_phone_voice">Telefonun sesi</string>
+    <string name="priv_phone_words">Kelime eşleştirerek, telefonda</string>
+    <plurals name="lic_said">
+        <item quantity="one">%1$d açık kaynak parça kullanıyorum.</item>
+        <item quantity="other">%1$d açık kaynak parça kullanıyorum.</item>
+    </plurals>
+    <plurals name="lic_count">
+        <item quantity="one">%1$d parça</item>
+        <item quantity="other">%1$d parça</item>
+    </plurals>
+    <string name="lic_look">Bak</string>
+    <string name="lic_close">Kapat</string>
+    <string name="fb_said">Geri bildirimin için kısa bir durum metni hazırlarım.</string>
+    <string name="fb_holds">Metinde ne var</string>
+    <string name="fb_log">Son 50 satır, sırlar gizlenerek</string>
+    <string name="rel_dated">%1$s · %2$s</string>
+    <string name="rel_older">Önceki sürümler</string>
+</resources>

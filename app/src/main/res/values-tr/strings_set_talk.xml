@@ -1,0 +1,35 @@
+<resources>
+    <string name="talk_notify">Sana %1$s.</string>
+    <string name="talk_word_notify">haber verebiliyorum</string>
+    <string name="talk_notify_off">Telefon, bildirimlerime %1$s.</string>
+    <string name="talk_word_notify_off">izin vermiyor</string>
+    <string name="talk_own_news">Kendiliğimden haber verdiklerim</string>
+    <string name="talk_kinds_on">Hepsi açık</string>
+    <string name="talk_kinds_off">Kapalı: %1$s</string>
+    <string name="talk_style">Cevaplarım %1$s.</string>
+    <string name="talk_app_language">Uygulamanın dili %1$s.</string>
+    <string name="talk_word_phone_language">telefonunkiyle aynı</string>
+    <string name="talk_role_take">Beni seç</string>
+    <string name="talk_named">Sana %1$s diyorum.</string>
+    <string name="talk_unnamed">Sana nasıl sesleneceğimi %1$s.</string>
+    <string name="talk_word_unnamed">bilmiyorum</string>
+    <string name="talk_learned_detail">Kullanmadan üç kez kapattığın öneri türünü bir hafta göstermiyorum.</string>
+    <string name="talk_reset">Sıfırla</string>
+    <string name="talk_watch">Bir şey fark edince %1$s.</string>
+    <string name="talk_word_watch">kendim söylüyorum</string>
+    <string name="talk_watch_off">Kendiliğimden %1$s.</string>
+    <string name="talk_word_watch_off">bir şey söylemiyorum</string>
+    <string name="talk_apps">%1$s bildirimlerini okuyorum.</string>
+    <plurals name="talk_word_apps">
+        <item quantity="one">%1$d uygulamanın</item>
+        <item quantity="other">%1$d uygulamanın</item>
+    </plurals>
+    <string name="talk_no_apps">Hangi uygulamaların bildirimlerine bakacağımı %1$s.</string>
+    <string name="talk_word_no_apps">henüz seçmedin</string>
+    <string name="talk_bubble">Balonum %1$s.</string>
+    <string name="talk_word_bubble_on">ekranda duruyor</string>
+    <string name="talk_word_bubble_off">kapalı</string>
+    <string name="talk_bubble_leave">Balonu göstermem için telefonun %1$s.</string>
+    <string name="talk_word_bubble_leave">izin vermesi gerekiyor</string>
+    <string name="talk_bubble_what">Balon, öteki uygulamaların üstünde durur; bana oradan da ulaşırsın.</string>
+</resources>

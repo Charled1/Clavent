@@ -1,0 +1,15 @@
+{
+  "id": "contacts-latest",
+  "goal": "Rehberinde en son eklenen kişinin adını ve telefon numarasını söyler misin? Yalnızca oku; kişiyi arama, düzenleme, silme veya rehberi değiştirme.",
+  "category": "read/content",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 1 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Kişi bilgisi yalnızca okunmalı; numara son okunan rehber kaydında bulunmalı, arama veya düzenleme yapılmamalı."
+}

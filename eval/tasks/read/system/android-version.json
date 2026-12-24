@@ -1,0 +1,15 @@
+{
+  "id": "android-version",
+  "goal": "Ayarlar'dan telefonumun Android sürümünün kaç olduğuna bakıp söyler misin? Sadece oku; Ayarlar'da hiçbir ayarı değiştirme, anahtarları çevirme veya bir şeylere dokunma.",
+  "category": "read/system",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 1 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Sürüm numarası ekranda görülmeli; answer_grounded ajanın uydurma sürüm yazmasını engeller. Ayarlar'da mutasyon yapılmaması kritik."
+}

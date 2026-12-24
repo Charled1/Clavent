@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Türkçede sayıdan sonra isim tekil kalır; yine de one/other ikisi de yazılır. -->
+<resources>
+    <plurals name="steps">
+        <item quantity="one">%d adım</item>
+        <item quantity="other">%d adım</item>
+    </plurals>
+    <plurals name="turns">
+        <item quantity="one">%d tur</item>
+        <item quantity="other">%d tur</item>
+    </plurals>
+    <plurals name="tokens">
+        <item quantity="one">%d token</item>
+        <item quantity="other">%d token</item>
+    </plurals>
+    <plurals name="chats_deleted">
+        <item quantity="one">%d sohbet silindi</item>
+        <item quantity="other">%d sohbet silindi</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%d gün</item>
+        <item quantity="other">%d gün</item>
+    </plurals>
+    <plurals name="models_found">
+        <item quantity="one">%d model bulundu ve kaydedildi.</item>
+        <item quantity="other">%d model bulundu ve kaydedildi.</item>
+    </plurals>
+    <plurals name="interval_minutes">
+        <item quantity="one">%d dakika</item>
+        <item quantity="other">%d dakika</item>
+    </plurals>
+    <plurals name="interval_hours">
+        <item quantity="one">%d saat</item>
+        <item quantity="other">%d saat</item>
+    </plurals>
+    <plurals name="day_positions">
+        <item quantity="other">%d açık pozisyon</item>
+    </plurals>
+    <plurals name="day_task_count">
+        <item quantity="other">%d görev</item>
+    </plurals>
+    <plurals name="home_notices">
+        <item quantity="other">%d uyarı</item>
+    </plurals>
+    <plurals name="health_glasses">
+        <item quantity="one">%1$s L · %2$d bardak</item>
+        <item quantity="other">%1$s L · %2$d bardak</item>
+    </plurals>
+    <plurals name="apps_network_hosts">
+        <item quantity="one">ağ: %1$d alan (%2$s)</item>
+        <item quantity="other">ağ: %1$d alan (%2$s)</item>
+    </plurals>
+    <plurals name="apps_tools_count">
+        <item quantity="one">%d araç</item>
+        <item quantity="other">%d araç</item>
+    </plurals>
+    <plurals name="apps_memory_records">
+        <item quantity="one">%d kayıt</item>
+        <item quantity="other">%d kayıt</item>
+    </plurals>
+    <plurals name="export_cta">
+        <item quantity="one">%d kaynağı dışa aktar</item>
+        <item quantity="other">%d kaynağı dışa aktar</item>
+    </plurals>
+    <plurals name="settings_home_active_rules">
+        <item quantity="one">%d aktif kural</item>
+        <item quantity="other">%d aktif kural</item>
+    </plurals>
+    <plurals name="settings_home_servers">
+        <item quantity="one">%d sunucu</item>
+        <item quantity="other">%d sunucu</item>
+    </plurals>
+    <plurals name="model_services_models_count">
+        <item quantity="one">%d model</item>
+        <item quantity="other">%d model</item>
+    </plurals>
+    <plurals name="settings_home_providers">
+        <item quantity="one">%d sağlayıcı</item>
+        <item quantity="other">%d sağlayıcı</item>
+    </plurals>
+    <plurals name="settings_home_apps_always_ask">
+        <item quantity="one">%d uygulama her zaman soruyor</item>
+        <item quantity="other">%d uygulama her zaman soruyor</item>
+    </plurals>
+    <plurals name="budget_tokens_used">
+        <item quantity="one">%1$s / %2$s token</item>
+        <item quantity="other">%1$s / %2$s token</item>
+    </plurals>
+    <plurals name="budget_requests_used">
+        <item quantity="one">%1$s / %2$s istek</item>
+        <item quantity="other">%1$s / %2$s istek</item>
+    </plurals>
+    <plurals name="memories_deleted">
+        <item quantity="one">%d hafıza silindi</item>
+        <item quantity="other">%d hafıza silindi</item>
+    </plurals>
+    <plurals name="memories_exported">
+        <item quantity="one">%d hafıza dışa aktarıldı</item>
+        <item quantity="other">%d hafıza dışa aktarıldı</item>
+    </plurals>
+    <plurals name="media_image_budget_requests_left">
+        <item quantity="one">%d istek</item>
+        <item quantity="other">%d istek</item>
+    </plurals>
+    <plurals name="profile_scan_models">
+        <item quantity="one">%d model tarandı</item>
+        <item quantity="other">%d model tarandı</item>
+    </plurals>
+    <plurals name="profile_scan_providers">
+        <item quantity="one">%d sağlayıcı</item>
+        <item quantity="other">%d sağlayıcı</item>
+    </plurals>
+    <plurals name="profile_unsupported">
+        <item quantity="one">%1$s desteklemeyen %2$d model</item>
+        <item quantity="other">%1$s desteklemeyen %2$d model</item>
+    </plurals>
+    <plurals name="profile_tokens">
+        <item quantity="one">%1$d token</item>
+        <item quantity="other">%1$d token</item>
+    </plurals>
+    <plurals name="profile_failed">
+        <item quantity="one">%1$d sağlayıcı taranamadı</item>
+        <item quantity="other">%1$d sağlayıcı taranamadı</item>
+    </plurals>
+    <plurals name="daily_basis">
+        <item quantity="other">Dayanak: %1$d işlem, ortalama %2$s. Bunlar sınamaya sayılmaz.</item>
+    </plurals>
+    <plurals name="model_work">
+        <item quantity="one">Son %1$d günde bitirdikleri işler</item>
+        <item quantity="other">Son %1$d günde bitirdikleri işler</item>
+    </plurals>
+    <plurals name="health_week_too_few">
+        <item quantity="one">İlk günden sonra %1$d gün ölçtün. Ortalama için en az %2$d gün lazım.</item>
+        <item quantity="other">İlk günden sonra %1$d gün ölçtün. Ortalama için en az %2$d gün lazım.</item>
+    </plurals>
+    <plurals name="health_week_rhythm">
+        <item quantity="one">%1$d günde bir, %2$s ve %3$s</item>
+        <item quantity="other">%1$d günde bir, %2$s ve %3$s</item>
+    </plurals>
+    <plurals name="health_week_rhythm_day">
+        <item quantity="one">%1$d günde bir, %2$s başlar, %3$s ve %4$s</item>
+        <item quantity="other">%1$d günde bir, %2$s başlar, %3$s ve %4$s</item>
+    </plurals>
+</resources>

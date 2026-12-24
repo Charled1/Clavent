@@ -1,0 +1,37 @@
+<resources>
+    <string name="jd_title">Görevler</string>
+    <string name="jd_next">Sıradaki işim %1$s: %2$s</string>
+    <string name="jd_later">Sıradaki işim %1$s, %2$s: %3$s</string>
+    <string name="jd_none">Bugün başka planlı işim yok.</string>
+    <string name="jd_stats">Bugün %1$d kez çalıştım.</string>
+    <string name="jd_error">%1$s bitiremedim: %2$s</string>
+    <string name="jd_absent">bugün yok</string>
+    <string name="jd_find">Son bulduklarım</string>
+    <string name="jd_paused">Duraklattığın %1$d iş</string>
+    <string name="jd_agent">Kendime kurduğum %1$d iş</string>
+    <string name="jd_history">Çalışma geçmişi</string>
+    <string name="jd_condition">Koşul ekle</string>
+    <string name="jd_every">Her gün</string>
+    <string name="jd_week">Hafta içi</string>
+    <string name="jd_at">saat</string>
+    <string name="jd_then">olunca</string>
+    <string name="jd_send">sonucu</string>
+    <string name="jd_notify">bildirimle</string>
+    <string name="jd_feed">akışta</string>
+    <string name="jd_end">göster.</string>
+    <string name="jd_last">Son %1$d çalışma</string>
+    <string name="jd_done">%1$d çalışmayı tamamladım.</string>
+    <string name="jd_result">Son söylediğim</string>
+    <string name="jd_pause">Duraklat</string>
+    <string name="jd_resume">Devam et</string>
+    <string name="jd_try">Şimdi dene</string>
+    <string name="jd_more">Tüm ayarlar</string>
+    <string name="jd_time">Saat kaçta?</string>
+    <string name="jd_prompt">Ne yapayım?</string>
+    <string name="jd_empty">Henüz çalışmadım.</string>
+    <string name="jd_open">Aç</string>
+    <string name="jd_running">Çalışıyorum</string>
+    <string name="jd_collapse">Kapat</string>
+    <string name="jd_show">Göster</string>
+    <string name="jd_comma">,</string>
+</resources>

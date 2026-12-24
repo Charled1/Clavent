@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trace_running">running</string>
+    <string name="trace_done">done</string>
+    <string name="trace_failed">failed</string>
+    <string name="trace_stopped">stopped</string>
+    <string name="chat_need_key">This model needs an API key and none is saved. Add it in Settings › Model, then try again.</string>
+    <string name="chat_need_sign_in">You are not signed in to DeepSeek. Sign in under Settings › Model or add an API key, then try again.</string>
+    <string name="ready_offline">No internet connection: the model can\'t be reached right now. The engine is fine; try again once you\'re back online.</string>
+    <string name="ready_engine_failed">The engine could not start, so chat and model tests are unavailable. Tap Repair engine below to try again.</string>
+    <string name="ready_sign_in">Sign in to DeepSeek below, or pick a provider with a key.</string>
+    <string name="ready_key">This provider needs an API key.</string>
+    <string name="ready_last_failed">The last try with this model failed: %1$s</string>
+    <string name="ready_untried">Not tried yet: send a message or test the connection.</string>
+    <string name="ready_ok">Ready: this model answered.</string>
+    <string name="engine_err_no_space">There is no room to install the engine. Free a few hundred MB and tap Repair engine.</string>
+    <string name="engine_err_damaged">The engine files are damaged. Tap Repair engine to install them again.</string>
+    <string name="engine_err_other">The engine could not be installed. Tap Repair engine to try again.</string>
+</resources>

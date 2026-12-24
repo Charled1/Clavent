@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tour_step">%1$d / %2$d · %3$s</string>
+    <string name="tour_write_title">Write what you want</string>
+    <string name="tour_write_body">Like “text Ayşe I\'m on my way” or “what did I spend this month”. If it has to do something on the phone, Clavent asks you first.</string>
+    <string name="tour_drawer_title">Drawer and areas</string>
+    <string name="tour_drawer_body">☰ at the top left opens your areas (Budget, Futures, Health…), projects and past chats.</string>
+    <string name="tour_approval_title">It asks you first</string>
+    <string name="tour_approval_body">For messages, taps and money a sheet like this comes up. Money and lock need your fingerprint. Bank apps are never touched.</string>
+    <string name="tour_stop_title">Pause and stop</string>
+    <string name="tour_stop_body">“Pause everything” at the end of Settings holds tasks and triggers. The working notification has “Stop all” for everything at once.</string>
+    <string name="tour_skip">Skip the tour</string>
+    <string name="tour_next">Next</string>
+    <string name="tour_done">Start</string>
+    <string name="tour_sample_title">✉ A message will be sent (sample)</string>
+    <string name="tour_sample_body">“I\'m on my way” will be sent to Ayşe.</string>
+    <string name="tour_sample_deny">Deny</string>
+    <string name="tour_sample_send">Send</string>
+    <string name="about_tour">Show the app tour again</string>
+    <string name="about_setup">First setup steps</string>
+</resources>

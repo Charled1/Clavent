@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_blocked">Bu adres desteklenen bir http(s) sayfası değil.</string>
+    <string name="browser_rate_limited">Siteyi aşırı yüklememek için gezinme duraklatıldı.</string>
+    <string name="browser_retry">Yeniden dene</string>
+    <string name="browser_takeover">Bu sayfa seni bekliyor: devam etmek için güvenlik doğrulamasını tamamla.</string>
+    <string name="browser_open_external">Tarayıcıda aç</string>
+    <string name="browser_load_failed">Sayfa yüklenemedi.</string>
+    <string name="browser_paused">Sayfaya bakıyorsun — aracı bu sayfada duraklatıldı.</string>
+    <string name="browser_resume">Aracının devam etmesine izin ver</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="replies_title">Cevap bekleyenler</string>
+    <string name="replies_count">%1$d bildirim yanıtını bekliyor.</string>
+    <string name="replies_single">Bir bildirim yanıtını bekliyor.</string>
+    <string name="replies_safe">Sen göndermeden yanıtın gitmez.</string>
+    <string name="replies_send">Gönder</string>
+    <string name="replies_skip">Boş ver</string>
+    <string name="replies_hint">Cevabını yaz</string>
+    <string name="replies_more">Ayrıntılar</string>
+    <string name="replies_less">Kapat</string>
+</resources>

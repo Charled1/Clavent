@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ADR-0095: the daily performance report. -->
+    <string name="daily_tab">Report</string>
+    <string name="daily_today">Today</string>
+    <string name="daily_running">The day is still running, so the numbers may change. The report is written after midnight.</string>
+    <string name="daily_final">Day closed. 00:00–24:00 Istanbul time.</string>
+    <string name="daily_updated">Day closed. Updated with results confirmed later: %1$s.</string>
+    <string name="daily_empty">No reports yet. Each day with trades, ideas or scans gets its report by itself after midnight.</string>
+    <string name="daily_no_trades">No trade was opened, closed or left open on this day.</string>
+
+    <string name="daily_section_real">Real account</string>
+    <string name="daily_section_demo">Demo account</string>
+    <string name="daily_section_paper">Virtual portfolio</string>
+    <string name="daily_section_experiment">Experiments</string>
+    <string name="daily_kind_demo">Demo</string>
+    <string name="daily_results">Closed %1$d · Won %2$d · Lost %3$d · Mean %4$s</string>
+    <string name="daily_unknown">unknown</string>
+    <string name="daily_no_result">No close with a known result</string>
+    <string name="daily_activity">Opened %1$d · Open at day end %2$d</string>
+    <string name="daily_unconfirmed">Closes without a confirmed result, left out of the total: %1$d</string>
+    <string name="daily_partial">Open trades with a part already sold: %1$d. They count once closed.</string>
+    <string name="daily_refused">Refused by the gate and followed virtually only: %1$d · Share of the total %2$s</string>
+
+    <string name="daily_commission">Commission (Binance record)</string>
+    <string name="daily_commission_estimated">Closing commission (estimate)</string>
+    <string name="daily_funding">Funding (Binance record)</string>
+    <string name="daily_paper_fees">Fees and slippage (estimate)</string>
+    <string name="daily_paper_funding">Funding (assumed by the plan)</string>
+    <string name="daily_no_record">No record</string>
+    <string name="daily_commission_missing">Trades with a missing commission record: %1$d. The real cost may be higher.</string>
+    <string name="daily_funding_missing">Trades held over a funding time without a funding record: %1$d</string>
+    <string name="daily_paper_fees_missing">Trades whose cost cannot be separated from the result: %1$d</string>
+    <string name="daily_paper_funding_missing">Trades whose funding is not shown separately or was not modelled: %1$d</string>
+    <string name="daily_costs_inside">The costs shown are part of the net result.</string>
+
+    <string name="daily_mistakes">Mistakes</string>
+    <string name="daily_mistakes_none">No mistake found in the records.</string>
+    <string name="daily_needless">Trades that may have been unnecessary</string>
+    <string name="daily_needless_none">No trade looks unnecessary in the records.</string>
+    <string name="daily_finding_detail">%1$s · %2$d× · %3$s</string>
+    <string name="daily_find_loss_over_plan">Loss clearly exceeded the planned risk</string>
+    <string name="daily_find_worse_entry">Entry filled at a worse price than planned</string>
+    <string name="daily_find_stop_unverified">Stop on the exchange could not be verified</string>
+    <string name="daily_find_plan_refused">A step of the position plan could not be carried out</string>
+    <string name="daily_find_order_failed">Order could not be placed</string>
+    <string name="daily_find_loss_limit">Daily loss limit reached</string>
+    <string name="daily_find_reentry">Same trade again within an hour of a loss</string>
+    <string name="daily_find_costs">Price gained, costs erased it</string>
+    <string name="daily_find_warned">The gate had warned and the trade lost</string>
+
+    <string name="daily_weakening">Weakening strategies</string>
+    <string name="daily_weakening_none">None. The comparison needs the newest 10 trades and the 10 before.</string>
+    <string name="daily_weak_strategy">Clavent strategy · Its own virtual trades</string>
+    <string name="daily_weak_change">Previous 10 trades %1$s · Newest 10 trades %2$s</string>
+    <string name="daily_weak_back">Lost its proof and is back on trial</string>
+    <string name="daily_weak_retired">Stopped because it lost</string>
+
+    <string name="daily_missed">Missed decisions</string>
+    <string name="daily_missed_none">No declined idea ended on this day.</string>
+    <string name="daily_missed_numbers">Declined ideas that ended: %1$d · Would have won %2$d · Would have lost %3$d · Mean %4$s</string>
+    <string name="daily_undecided">Ideas declined on this day without a virtual result: %1$d</string>
+
+    <string name="daily_claim">Hypothesis for tomorrow</string>
+    <string name="daily_claim_next">Claim to test</string>
+    <string name="daily_claim_before">Result of the previous claim</string>
+    <string name="daily_claim_goes_on">Claim still being tested</string>
+    <string name="daily_claim_setup">%1$s trades: the setup “%2$s” will keep losing.</string>
+    <string name="daily_claim_reentry">%1$s trades: going back to the same coin within an hour of a loss will lose again.</string>
+    <string name="daily_claim_declined_win">Declined ideas would win after costs. Declining may be too strict.</string>
+    <string name="daily_claim_declined_lose">Declined ideas would lose. Declining them is right.</string>
+    <string name="daily_claim_trades">%1$s trades will win after costs.</string>
+    <string name="daily_test_above">Test: once at least %2$d trades opened from %1$s on have closed, their mean R must be above zero.</string>
+    <string name="daily_test_below">Test: once at least %2$d trades opened from %1$s on have closed, their mean R must be below zero.</string>
+    <string name="daily_check_open">Running · %1$d/%2$d trades</string>
+    <string name="daily_check_supported">Supported · %1$d trades · Mean %2$s</string>
+    <string name="daily_check_refuted">Refuted · %1$d trades · Mean %2$s</string>
+    <string name="daily_check_expired">Too few trades within a week · %1$d/%2$d</string>
+    <string name="daily_claim_note">So few trades are a hint, not proof. The report changes no rule, setting or order.</string>
+
+    <string name="daily_ask">Review the report with Clavent</string>
+    <string name="daily_ask_prompt">Read my futures daily report for %1$s. Keep real and virtual results apart, name missing and estimated costs, and explain the most important mistake and tomorrow\'s hypothesis in plain words.</string>
+</resources>

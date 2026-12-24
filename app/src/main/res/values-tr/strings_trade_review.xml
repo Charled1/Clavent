@@ -1,0 +1,23 @@
+<resources>
+    <string name="missed_title">Elenen fırsatlar · Son 30 gün</string>
+    <string name="missed_numbers">%1$d sanal sonuç · %2$d kazanç · %3$d kayıp\n%4$d hedef · %5$d stop</string>
+    <string name="missed_skipped">Seçilmedi</string>
+    <string name="missed_expired">Süresi doldu</string>
+    <string name="missed_group">%1$s · %2$d işlem · Ortalama %3$s</string>
+    <string name="missed_note">Yalnızca açılıp kapanmış sanal işlemler sayılır. Birlikte devreye giren kuralların tek tek etkisi bu sonuçlardan anlaşılamaz.</string>
+    <string name="math_sample">%1$s %2$s · %3$s · %4$d benzer işlem</string>
+    <string name="math_metrics">Bayes kazanma oranı %%%1$s · ES95 %2$sR\nSortino %3$s · Kâr faktörü (R) %4$s\nÇeyrek Kelly (yalnızca simülasyon, %%) %5$s</string>
+    <string name="math_path">Gözlenen ortalamalar (%1$d işlem) · MAE %2$sR · MFE %3$sR</string>
+    <string name="review_none">Ders sonrasında karşılaştırılabilir kapanış yok.</string>
+    <string name="review_later">Ders sonrası · %1$d benzer işlem</string>
+    <string name="review_numbers">Ortalama %1$s · Toplam %2$s USDT · En büyük düşüş %3$s</string>
+    <string name="review_small">Örnek sayısı az. Bu sonuçlardan kural çıkarmak için erken.</string>
+    <string name="review_context">Aynı sembol, yön ve kurulum. Sonuçlar dersin etkisini tek başına göstermez.</string>
+    <string name="review_unknown_deadline">Emrin son geçerlilik zamanı bilinmiyor.</string>
+    <string name="review_sync">Süre doldu · Emir sonucu doğrulanıyor</string>
+    <string name="review_excluded">Sonucu doğrulanamayan %1$d kapanış özete dahil edilmedi.</string>
+    <string name="review_shadow">Gölge</string>
+    <string name="review_without_best">En yüksek kazançlı işlem hariç toplam: %1$s USDT</string>
+    <string name="review_same_day">Tek gün</string>
+    <string name="review_unverified">Bu dersi destekleyen doğrulanmış işlem henüz yok.</string>
+</resources>

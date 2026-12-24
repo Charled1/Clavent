@@ -1,0 +1,30 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+keystore.properties
+engine/.build/
+*.iml
+.idea/
+captures/
+*.apk
+*.apk.sha256
+*.keystore
+# Fetched by :app:fetchRuntime (libglibc-enosys.so is built from src/main/cpp and committed)
+app/src/main/jniLibs/**/*.so
+!app/src/main/jniLibs/arm64-v8a/libglibc-enosys.so
+# Built by :app:buildDshEngine from engine/ (node engine/scripts/build-engine.mjs)
+app/src/main/assets/engine.zip
+app/src/main/assets/engine.sha256
+app/src/main/assets/engine-version.txt
+app/src/main/assets/chart/lightweight-charts.standalone.production.js
+native/forge/target/
+shots/
+# Public-release hygiene: signing material, local env files and personal/generated output stay out of git.
+*.jks
+.env*
+dist/
+reports/
+graphify-out/
+graphify-full/
+.mcp.json

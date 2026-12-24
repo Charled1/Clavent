@@ -1,0 +1,87 @@
+A picture whose stored object is gone (a chat moved to another install without its pictures) becomes a
+short note instead of failing every later turn of that chat. Patch 29 does the same for the DeepSeek adapter.
+
+--- a/@snnh/dsh-llm-service-lite/lib/index.js
++++ b/@snnh/dsh-llm-service-lite/lib/index.js
+@@ -67,13 +67,22 @@
+ 	return offloadedImageText(block.attachment);
+ }
+ /**
++* What stands where a picture was whose stored object is gone (a chat that moved
++* to another install without its pictures). The chat goes on; the model is told.
++* @param ref - durable attachment whose object is missing.
++* @returns deterministic placeholder text.
++*/
++function missingImageText(ref) {
++	return `[image no longer on this device; ${String(ref.attachmentId).slice(7, 15)}. Ask the user to attach it again if it is needed.]`;
++}
++/**
+ * Read one request version per retained attachment id.
+ * @param model - the route's declared facts for this model.
+ * @param messages - complete request inputs.
+ * @param attachments - mounted attachment provider; absence is a configuration error, not an omission.
+ * @param budget - route budgets the accumulated request must fit.
+ * @param signal - optional cancellation for provider reads.
+-* @returns request versions keyed by durable attachment id.
++* @returns request versions keyed by durable attachment id, and the messages with every lost picture replaced by a note.
+ * @throws LlmError `INVALID_CONFIG` when no attachment provider is mounted, or
+ *   `IMAGE_OFFLOAD_REQUIRED` when the request exceeds the route budget.
+ */
+@@ -84,21 +93,36 @@
+ 		if (block.offloaded === true) return;
+ 		references.push(block);
+ 	});
+-	if (references.length === 0) return versions;
++	if (references.length === 0) return { messages, versions };
+ 	if (attachments === void 0) throw new LlmError("llm-service-lite: this model declares image input, but no attachment provider is mounted", "INVALID_CONFIG");
+ 	const bytesById = /* @__PURE__ */ new Map();
++	const missing = /* @__PURE__ */ new Set();
+ 	for (const block of references) {
+ 		const ref = block.attachment;
++		if (missing.has(ref.attachmentId)) continue;
+ 		let version = versions.get(ref.attachmentId);
+ 		if (version === void 0) {
+-			version = await attachments.readImageRequest(ref, requestImageTarget(model, ref), signal);
++			try {
++				version = await attachments.readImageRequest(ref, requestImageTarget(model, ref), signal);
++			} catch (error) {
++				if (error?.code !== "ATTACHMENT_NOT_FOUND") throw error;
++				missing.add(ref.attachmentId);
++				continue;
++			}
+ 			versions.set(ref.attachmentId, version);
+ 		}
+ 		bytesById.set(ref.attachmentId, version.bytes);
+ 	}
++	if (missing.size > 0) messages = messages.map((message) => ({
++		...message,
++		content: message.content.map((block) => block.type === "image" && block.offloaded !== true && missing.has(block.attachment.attachmentId) ? {
++			type: "text",
++			text: missingImageText(block.attachment)
++		} : block)
++	}));
+ 	const overBudget = requiredImageOffload(messages, budget, (block) => bytesById.get(block.attachment.attachmentId));
+ 	if (overBudget > 0) throw new LlmError(`llm-service-lite: provider image request exceeds the route budget; ${String(overBudget)} more oldest occurrence(s) must be offloaded.`, IMAGE_OFFLOAD_REQUIRED_CODE, { offloadImages: overBudget });
+-	return versions;
++	return { messages, versions };
+ }
+ /**
+ * The visual tokens one request image of these dimensions costs under a
+@@ -5372,7 +5396,7 @@
+ 		const apiKey = await this.dependencies.resolveApiKey(profile);
+ 		// DSH-Android (patch 18): secret headers resolve per request, like the key.
+ 		const secretHeaders = await (this.dependencies.resolveHeaders?.(profile) ?? {});
+-		const versions = await prepareRequestImages(model, options.messages, this.dependencies.resolveAttachments?.(), profile.imageRequestBudget, signal);
++		const { messages, versions } = await prepareRequestImages(model, options.messages, this.dependencies.resolveAttachments?.(), profile.imageRequestBudget, signal);
+ 		signal.throwIfAborted();
+ 		const transport = TRANSPORTS[profile.interfaceType];
+ 		// DSH-Android (patch 17): a chat endpoint that refuses an echoed thinking field by name (HTTP 400)
+@@ -5380,7 +5404,7 @@
+ 		let request;
+ 		let response;
+ 		for (let attempt = 0;; attempt += 1) {
+-			request = transport.request(profile, model, options, apiKey, versions);
++			request = transport.request(profile, model, messages === options.messages ? options : { ...options, messages }, apiKey, versions);
+ 			request.headers = routeHeaders(request.headers, profile, options.sessionId, secretHeaders);
+ 			response = await fetch(request.url, {
+ 				method: "POST",

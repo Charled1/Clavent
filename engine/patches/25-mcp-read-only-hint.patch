@@ -1,0 +1,19 @@
+--- a/@deepseek-ai/dsh-mcp-client/lib/index.js
++++ b/@deepseek-ai/dsh-mcp-client/lib/index.js
+@@ -718,6 +718,8 @@
+ 				inputSchema: tool.inputSchema,
+ 				outputSchema: tool.outputSchema,
+ 				taskRequired: tool.execution?.taskSupport === "required",
++				// claude-phone patch 25: keep the server's read-only hint (R24: only reads are retried on a dropped connection).
++				readOnly: tool.annotations?.readOnlyHint === true,
+ 				call: async (args, execution) => {
+ 					try {
+ 						return await send(args, execution);
+@@ -823,6 +825,7 @@
+ 		parameters: inputSchema,
+ 		output: createOutput(rawName, supportedOutputSchema(options.outputSchema)),
+ 		execute: createExecutor(ctx, options, projections),
++		...options.readOnly === true ? { readOnly: true } : {},
+ 		projectContent(exec, result) {
+ 			const projection = projections.get(exec);
+ 			if (projection === void 0) return void 0;

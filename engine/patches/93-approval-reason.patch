@@ -1,0 +1,58 @@
+--- a/@deepseek-ai/dsh-sdk-jsonrpc-server/lib/index.js
++++ b/@deepseek-ai/dsh-sdk-jsonrpc-server/lib/index.js
+@@ -491,6 +491,8 @@
+ 			const signal = request.signal === void 0 ? this.lifetime.signal : AbortSignal.any([request.signal, this.lifetime.signal]);
+ 			const result = await this.transport.request("approval/request", params, signal);
+ 			if (result === null || typeof result !== "object" || !("outcome" in result) || result.outcome !== "allowed-once" && result.outcome !== "rejected" && result.outcome !== "cancelled") throw new TypeError("approval/request response requires an allowed-once, rejected, or cancelled outcome");
++			// claude-phone patch 93: why the app refused (A9), recorded on the request so the guard does not report every refusal as the user's.
++			if (result.outcome === "rejected" && typeof result.reason === "string" && request !== null && typeof request === "object") { request.appRefusal = result.reason; if (typeof result.detail === "string") request.appRefusalDetail = result.detail; }
+ 			return result.outcome;
+ 		}));
+ 		const serverOptions = this.options;
+--- a/@dsh-android/plugin-guard/index.js
++++ b/@dsh-android/plugin-guard/index.js
+@@ -460,12 +460,27 @@
+     return input
+   }
+ 
++  /** claude-phone patch 93: a refusal the user did not make (A9); undefined = the user's no. */
++  const appRefusalText = (tool, why, detail) => {
++    const not = `The call to "${tool}" was not run: `
++    switch (why) {
++      case 'approval_timeout': return not + 'its approval card on the phone was not answered within 60 seconds. The user did not decline it. Do not retry it at once; tell the user it needs their approval on the phone and ask whether to try again.'
++      case 'approval_unavailable': return not + 'its approval card could not reach the user (the app was in the background and its approval notifications are off). The user did not decline it. Ask the user to open the app or allow its approval notifications, then whether to try again.'
++      case 'turn_ended': return not + 'its chat turn ended before the approval was answered. Do not retry it.'
++      case 'task_allow_list': return not + "this task's approved tool list does not include it. Do not retry it; finish without it and say in your result that it was needed."
++      case 'hardline': return not + "only this call was refused by a fixed safety rule (scope: call; the " + tool + " tool still works for other commands). Rule: " + (detail || "unspecified") + ". Recovery: nothing to unlock; run other commands normally, but do not seek the refused effect another way."
++      case 'approval_error': return not + "the phone's approval check failed. The user did not decline it. Do not retry it at once; tell the user what you could not do."
++      default: return undefined
++    }
++  }
++
+   /** Resolve an `ask` through dsh's approval service here, so a refusal can say why. */
+   const resolveAsk = async (exec, ask, { root, unattended, preset }) => {
+     const approval = ctx.get('approval')
+     if (approval === undefined || exec.agent === undefined) return ask // dsh's own degrade path
+     const reason = ask.reason
+-    const outcome = await approval.request({
++    // claude-phone patch 93: the SDK server records the app's refusal code on this object (appRefusal).
++    const asked = {
+       agent: exec.agent,
+       toolName: exec.name,
+       callId: exec.callId,
+@@ -473,12 +488,13 @@
+       ...ask.displayReason === undefined ? {} : { displayReason: ask.displayReason },
+       input: approvalInput(exec),
+       signal: exec.signal,
+-    })
++    }
++    const outcome = await approval.request(asked)
+     switch (outcome) {
+       case 'allowed-once':
+         return { kind: 'allow' }
+       case 'rejected':
+-        return { kind: 'deny', reason: rejectionText(exec.name, { unattended, preset: presets.get(root) ?? preset }) }
++        return { kind: 'deny', reason: appRefusalText(exec.name, asked.appRefusal, asked.appRefusalDetail) ?? rejectionText(exec.name, { unattended, preset: presets.get(root) ?? preset }) }
+       case 'cancelled':
+         return exec.signal?.aborted ? { kind: 'cancel' } : { kind: 'deny', reason: `approval for tool "${exec.name}" was cancelled` }
+       default:

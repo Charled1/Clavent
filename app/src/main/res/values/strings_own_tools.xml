@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tools the agent writes for itself (ADR-0109). -->
+<resources>
+    <string name="own_title">My own tools</string>
+    <string name="own_what">I write a tool for small jobs that keep coming back and have to be exact.</string>
+    <string name="own_none">I have not written a tool of my own yet.</string>
+    <string name="own_waiting">Waiting for your answer</string>
+    <string name="own_new_version">%1$s, new version</string>
+    <string name="own_mine">In use</string>
+    <string name="own_off">Off, not used</string>
+    <string name="own_not_used">No job yet</string>
+    <string name="own_runs_spoken">%1$d of %2$d jobs done</string>
+    <string name="own_rule">I ask you before using a new tool or a new version. A tool you approved does its job without asking. I cannot write one that sends messages, pays, deletes or opens a futures trade.</string>
+    <string name="own_ask">I wrote a tool. Shall I use it?</string>
+    <string name="own_ask_seed">A tool came with the app. Shall I use it?</string>
+    <string name="own_ask_version">There is a new version of %1$s. Shall I switch to it?</string>
+    <string name="own_new_doors">Unlike the version in use, it also reaches: %1$s.</string>
+    <string name="own_tried_note">I tried it on examples and touched nothing on your phone.</string>
+    <string name="own_yes_reads">If you say yes, it does its job without asking. It only reads and writes nothing on your phone.</string>
+    <string name="own_yes_writes">If you say yes, it also makes its records without asking. When its own check does not hold, it writes nothing.</string>
+    <string name="own_yes">Use it</string>
+    <string name="own_no">No thanks</string>
+    <string name="own_changed">The tool changed while you were looking. Look at the new text and decide again.</string>
+    <string name="own_first_job">Waiting for its first job.</string>
+    <string name="own_seconds">%1$s seconds</string>
+    <string name="own_stop">Why did it stop on %1$s?</string>
+    <string name="own_stop_note">It stopped instead of giving a wrong result, and wrote nothing on your phone.</string>
+    <string name="own_how">How does it work?</string>
+    <string name="own_code_show">Show the code</string>
+    <string name="own_code_hide">Hide the code</string>
+    <string name="own_versions">Versions</string>
+    <string name="own_version">Version %1$d</string>
+    <string name="own_version_live">in use</string>
+    <string name="own_version_back">Go back to it</string>
+    <string name="own_say">I %1$s this tool.</string>
+    <string name="own_using">use</string>
+    <string name="own_using_not">do not use</string>
+    <string name="own_remove">Remove the tool</string>
+    <string name="own_remove_desc">The tool, its older versions and its job history are deleted. Records it made in your budget or calendar stay.</string>
+    <string name="own_remove_do">Remove</string>
+    <string name="own_door_given">What you give</string>
+    <string name="own_door_result">The result</string>
+    <string name="own_door_budget_add">A budget record</string>
+    <string name="own_door_calendar_add">A calendar event</string>
+    <string name="own_door_notify">A notification to you</string>
+    <string name="own_door_archive">Your archive</string>
+    <string name="own_door_budget">Your budget</string>
+    <string name="own_door_calendar">Your calendar</string>
+    <string name="own_door_calls">Your call history</string>
+    <string name="own_door_contacts">Your contacts</string>
+    <string name="own_door_invest">Your investments</string>
+    <string name="own_door_files">Your files</string>
+    <string name="own_door_photos">Your photos</string>
+    <string name="own_door_goals">Your goals</string>
+    <string name="own_door_health">Your health records</string>
+    <string name="own_door_prices">Market prices</string>
+    <string name="own_door_notifications">Your notifications</string>
+    <string name="own_door_sms">Your text messages</string>
+    <string name="own_door_tasks">Your tasks</string>
+    <string name="own_door_usage">Your app usage</string>
+    <string name="own_door_device">The state of the phone</string>
+    <string name="own_door_site">A saved website</string>
+    <string name="own_door_sports">Match data</string>
+    <string name="own_door_other">Data on your phone</string>
+    <string name="own_shut_web">internet</string>
+    <string name="own_shut_messages">messages</string>
+    <string name="own_shut_pay">payment</string>
+    <string name="own_shut_delete">deleting</string>
+    <string name="own_notice">I wrote a tool called “%1$s”. I will not use it until you approve it.</string>
+    <string name="own_notice_open">Look and decide</string>
+    <string name="own_card">Shall I use %1$s?</string>
+    <string name="say_own_now">Using a tool of my own</string>
+    <string name="say_own_did">Used a tool of my own</string>
+    <string name="say_own_write_now">Writing a tool</string>
+    <string name="say_own_write_did">Wrote and tried a tool</string>
+    <string name="own_seed_bill">Bill splitter</string>
+    <string name="own_seed_bill_about">Splits a bill between people down to the last cent and, if you like, writes your share into your budget.</string>
+    <string name="own_seed_free">Free time finder</string>
+    <string name="own_seed_free_about">Finds free time of the length you want in your calendar.</string>
+    <string name="own_night_say">When I fail at a job twice, I %1$s a tool at night while charging. At most %2$s a week.</string>
+    <string name="own_night_say_off">I %1$s tools on my own at night.</string>
+    <string name="own_night_on">write</string>
+    <string name="own_night_off">do not write</string>
+    <string name="own_night_1">one</string>
+    <string name="own_night_2">two</string>
+    <string name="own_night_3">three</string>
+    <string name="own_for_job">I wrote it because I could not do this: “%1$s”.</string>
+    <string name="own_all_rest">All my tools are resting.</string>
+    <string name="own_resting">Resting</string>
+    <string name="own_resting_note">I have had no job for these in 60 days. I kept them and will use them again when needed.</string>
+    <string name="own_turned">Version %1$d stopped three times in its last jobs. I went back to version %2$d, which you had approved before.</string>
+    <string name="own_turned_short">Kept stopping, so I went back to version %1$d</string>
+    <string name="own_stumbles">It stopped three times in its last jobs. Switch it off, or tell me to fix it.</string>
+    <plurals name="own_lines">
+        <item quantity="one">%1$d line</item>
+        <item quantity="other">%1$d lines</item>
+    </plurals>
+    <plurals name="own_head">
+        <item quantity="one">I use one tool of my own.</item>
+        <item quantity="other">I use %1$d tools of my own.</item>
+    </plurals>
+    <plurals name="own_head_waiting">
+        <item quantity="one">One tool waits for your answer.</item>
+        <item quantity="other">%1$d tools wait for your answer.</item>
+    </plurals>
+    <plurals name="own_done">
+        <item quantity="one">One job, %2$d done</item>
+        <item quantity="other">%1$d jobs, %2$d done</item>
+    </plurals>
+    <plurals name="own_tried">
+        <item quantity="one">The one trial held</item>
+        <item quantity="other">All %1$d trials held</item>
+    </plurals>
+    <plurals name="own_memory">
+        <item quantity="one">I use one tool of my own</item>
+        <item quantity="other">I use %1$d tools of my own</item>
+    </plurals>
+    <plurals name="own_night_cost">
+        <item quantity="one">I wrote tools on one night this month; it took %2$s.</item>
+        <item quantity="other">I wrote tools on %1$d nights this month; it took %2$s in all.</item>
+    </plurals>
+    <plurals name="own_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+</resources>

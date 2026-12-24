@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trigger_daily">Her gün %1$s</string>
+    <string name="trigger_weekly">Her %1$s, %2$s</string>
+    <string name="trigger_bad_days">En az bir gün seç.</string>
+    <string name="trigger_interval">Her %1$s dk</string>
+    <string name="trigger_notification">Bildirim: %1$s</string>
+    <string name="trigger_notification_any">her bildirim</string>
+    <string name="trigger_manual">Elle</string>
+    <string name="trigger_once">%1$s, bir kez</string>
+    <string name="trigger_unknown">?</string>
+    <string name="trigger_bad_time">Saat SS:dd biçiminde olmalı (ör. 08:30)</string>
+    <string name="trigger_bad_interval">Aralık en az 5 dakika olmalı</string>
+    <string name="trigger_bad_notification">Uygulama paketi ya da aranacak metin gir</string>
+    <string name="trigger_bad_at">Zaman yyyy-AA-gg SS:dd biçiminde olmalı (ör. 2026-11-20 09:00)</string>
+    <string name="trigger_past">Zaman geçmişte olamaz</string>
+    <string name="trigger_bad_type">Tetik türü daily, interval, notification, once, event ya da manual olmalı</string>
+    <string name="trigger_event">%1$s olduğunda</string>
+    <string name="trigger_bad_event_kind">Bir olay türü seç: bildirim, uygulama, şarj, ekran ya da ağ</string>
+</resources>

@@ -1,0 +1,43 @@
+<resources>
+    <string name="agent_perf_title">How my work went</string>
+    <plurals name="agent_perf_headline">
+        <item quantity="one">In the last %3$d days I did %1$d job, %2$d finished cleanly.</item>
+        <item quantity="other">In the last %3$d days I did %1$d jobs, %2$d finished cleanly.</item>
+    </plurals>
+    <string name="agent_perf_empty">The result of every job I do with tools is counted here. Chats where we only talk are not.</string>
+    <string name="agent_perf_ok">Finished cleanly</string>
+    <string name="agent_perf_doubt">Not confirmed</string>
+    <string name="agent_perf_failed">Not finished</string>
+    <string name="agent_perf_trend">Last 7 days against the 4 weeks before</string>
+    <string name="agent_perf_trend_same">No clear difference with the same models</string>
+    <string name="agent_perf_trend_up">With the same models, %1$d more of 100 jobs finish cleanly</string>
+    <string name="agent_perf_trend_down">With the same models, %1$d fewer of 100 jobs finish cleanly</string>
+    <string name="agent_perf_trend_little">Too few jobs to compare yet</string>
+    <string name="agent_perf_trouble">When I got stuck</string>
+    <plurals name="agent_perf_trouble_value">
+        <item quantity="one">A step failed in %1$d job, %2$d still finished cleanly</item>
+        <item quantity="other">A step failed in %1$d jobs, %2$d still finished cleanly</item>
+    </plurals>
+    <string name="agent_perf_trouble_none">I did not get stuck in any job</string>
+    <string name="agent_perf_wasted">Wasted steps</string>
+    <string name="agent_perf_wasted_value">%1$d of 100</string>
+    <string name="agent_perf_time">How long a job takes</string>
+    <string name="agent_perf_time_value">Typically %1$s</string>
+    <string name="agent_perf_time_split">Thinking %1$d%%, tools %2$d%%, you %3$d%%, app %4$d%%</string>
+    <string name="agent_perf_seconds">%1$d s</string>
+    <string name="agent_perf_minutes">%1$d min %2$d s</string>
+    <string name="agent_perf_reasons">Why not finished</string>
+    <string name="agent_perf_reason_gave_up">I said I could not do it</string>
+    <string name="agent_perf_reason_unfinished">I left it half done</string>
+    <string name="agent_perf_reason_loop">I repeated the same thing</string>
+    <string name="agent_perf_reason_limit">I hit a limit</string>
+    <string name="agent_perf_reason_error">The model service failed</string>
+    <string name="agent_perf_reason_cut">The app or the time limit cut it off</string>
+    <string name="agent_perf_reason_other">Another reason</string>
+    <string name="agent_perf_count">%1$s: %2$d</string>
+    <plurals name="agent_perf_user">
+        <item quantity="one">%1$d job that you stopped, declined or still have to answer is not counted.</item>
+        <item quantity="other">%1$d jobs that you stopped, declined or still have to answer are not counted.</item>
+    </plurals>
+    <string name="agent_perf_note">I go by what can be verified on the phone, not by my own word; every model is counted the same way. Only times and counts are kept here, not what you asked for.</string>
+</resources>

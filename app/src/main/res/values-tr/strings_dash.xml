@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dash_line_match">Maç: %1$s</string>
+    <string name="dash_line_health">Tansiyon: %1$s</string>
+    <string name="dash_line_spend">Bugün kalan: %1$s</string>
+    <string name="dash_line_money">Ana para: %1$s</string>
+    <string name="dash_line_futures">Vadeli: %1$s</string>
+    <string name="dash_futures_open">%1$d açık</string>
+    <string name="dash_futures_value">%1$d açık · %2$s USDT</string>
+    <string name="dash_services">Motor %1$s · phone-mcp %2$s · Watchdog %3$s</string>
+    <string name="dash_settings_title">Durum bildirimi</string>
+    <string name="dash_settings_hint">Tek kalıcı bildirimim; kilit ekranında da durur, sessizce yenilenir.</string>
+    <string name="dash_show_match">Tuttuğun takımın maçı</string>
+    <string name="dash_show_health">Tansiyon ve nabız</string>
+    <string name="dash_show_spend">Bugün kalan harcama</string>
+    <string name="dash_show_money">Ana para</string>
+    <string name="dash_show_futures">Vadeli: açık işlemler ve kâr/zarar</string>
+    <string name="dash_hide_locked">Kilitliyken gizle</string>
+    <string name="dash_hide_locked_hint">Kilit ekranında tutarlar •••• olarak görünür.</string>
+</resources>

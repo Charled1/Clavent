@@ -1,0 +1,68 @@
+--- a/@deepseek-ai/dsh-sdk-jsonrpc-server/lib/index.js
++++ b/@deepseek-ai/dsh-sdk-jsonrpc-server/lib/index.js
+@@ -483,7 +483,10 @@
+ 				sessionId: request.agent.session.id,
+ 				toolName: request.toolName,
+ 				...request.callId === void 0 ? {} : { callId: request.callId },
+-				...request.reason === void 0 ? {} : { reason: request.reason }
++				...request.reason === void 0 ? {} : { reason: request.reason },
++				// claude-phone patch 90: the tool call's arguments (always an object), so the app's
++				// policy judges the actual command or path, not only the tool name.
++				input: request.input !== null && typeof request.input === "object" && !Array.isArray(request.input) ? request.input : {}
+ 			};
+ 			const signal = request.signal === void 0 ? this.lifetime.signal : AbortSignal.any([request.signal, this.lifetime.signal]);
+ 			const result = await this.transport.request("approval/request", params, signal);
+--- a/@deepseek-ai/dsh-tools/lib/shared-DQyaYz78.js
++++ b/@deepseek-ai/dsh-tools/lib/shared-DQyaYz78.js
+@@ -1716,6 +1716,8 @@
+ 			callId: exec.callId,
+ 			...ask.reason !== void 0 ? { reason: ask.reason } : {},
+ 			...ask.displayReason !== void 0 ? { displayReason: ask.displayReason } : {},
++			// claude-phone patch 90: the call's arguments reach the SDK client's approval/request.
++			...exec.arguments !== null && typeof exec.arguments === "object" ? { input: exec.arguments } : {},
+ 			signal: exec.signal
+ 		});
+ 		switch (outcome) {
+--- a/@dsh-android/plugin-guard/index.js
++++ b/@dsh-android/plugin-guard/index.js
+@@ -33,7 +33,7 @@
+ //     prefix of a conversation's log (dsh's boundary fork), written to dsh's session store.
+ import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
+ import { homedir, tmpdir } from 'node:os'
+-import { basename, dirname, join, posix } from 'node:path'
++import { basename, dirname, join, posix, resolve } from 'node:path'
+ import { format } from 'node:util'
+ import { checkCommand, isReadOnlyCommand, refusalText } from './hardline.js'
+ import { setupLessons } from './lessons.js'
+@@ -471,6 +471,23 @@
+     return false
+   }
+ 
++  /**
++   * claude-phone patch 90: what the app's approval sees of a call: its arguments, plus `command` and
++   * the resolved `cwd` for shell tools and the resolved `path` for write/edit.
++   */
++  const approvalInput = exec => {
++    const args = exec.arguments !== null && typeof exec.arguments === 'object' && !Array.isArray(exec.arguments) ? exec.arguments : {}
++    const input = { ...args }
++    const base = sessionCwd(exec.agent) ?? process.env.HOME ?? process.cwd()
++    const field = SHELL_TOOLS.get(exec.name)
++    if (field !== undefined) {
++      if (typeof args[field] === 'string') input.command = args[field]
++      input.cwd = typeof args.workdir === 'string' && args.workdir !== '' ? resolve(base, args.workdir) : base
++    }
++    if (FILE_WRITE_TOOLS.has(exec.name) && typeof args.file_path === 'string' && args.file_path.trim() !== '') input.path = resolve(base, args.file_path)
++    return input
++  }
++
+   /** Resolve an `ask` through dsh's approval service here, so a refusal can say why. */
+   const resolveAsk = async (exec, ask, { root, unattended, preset }) => {
+     const approval = ctx.get('approval')
+@@ -482,6 +499,7 @@
+       callId: exec.callId,
+       ...reason === undefined ? {} : { reason },
+       ...ask.displayReason === undefined ? {} : { displayReason: ask.displayReason },
++      input: approvalInput(exec),
+       signal: exec.signal,
+     })
+     switch (outcome) {

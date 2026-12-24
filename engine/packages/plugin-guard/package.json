@@ -1,0 +1,30 @@
+{
+  "name": "@dsh-android/plugin-guard",
+  "version": "0.1.0",
+  "description": "DSH-Android policy floor: hardline shell command blocking, approval for mutating built-ins, token/cost budgets, and the phone-context system prompt.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./hardline": "./hardline.js",
+    "./lessons": "./lessons.js",
+    "./book": "./book.js",
+    "./gaps": "./gaps.js",
+    "./performance": "./performance.js",
+    "./continuation": "./continuation.js",
+    "./session-model": "./session-model.js",
+    "./session-fork": "./session-fork.js",
+    "./observations": "./observations.js",
+    "./session-title": "./session-title.js",
+    "./translate": "./translate.js",
+    "./subagent-templates": "./subagent-templates.js",
+    "./paths": "./paths.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["index.js", "hardline.js", "lessons.js", "book.js", "gaps.js", "app-notes.js", "focus.js", "review.js", "performance.js", "continuation.js", "session-model.js", "session-fork.js", "observations.js", "session-title.js", "translate.js", "paths.js", "screen-lease.js", "repeat-guard.js", "jobs-ext.js", "subagent-stop.js", "subagent-loop.js", "task-abort.js", "task-done.js", "read-retry.js", "web-blocked.js", "subagent-templates.js", "todo-nudge.js", "plan-carry.js", "self-check.js", "tool-meta.js", "package.json"],
+  "engines": {
+    "dsh": "0.3.0-rc.2"
+  }
+}

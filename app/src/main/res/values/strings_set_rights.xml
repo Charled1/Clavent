@@ -1,0 +1,45 @@
+<resources>
+    <string name="rights_edit">Edit</string>
+    <string name="rights_rule">Set a rule</string>
+    <string name="rights_access">In apps without a rule %1$s.</string>
+    <string name="rights_access_ask">I ask you first</string>
+    <string name="rights_access_weighty">I ask you about the weighty things</string>
+    <string name="rights_access_full">I ask you only about payments</string>
+    <plurals name="rights_grants">
+        <item quantity="one">%1$d permission you gave me is still open.</item>
+        <item quantity="other">%1$d permissions you gave me are still open.</item>
+    </plurals>
+    <string name="rights_fixed_finance">I do not touch the screen in these apps. If I took an app for one by mistake, you can exempt it below.</string>
+    <string name="rights_fixed_lock">I never change these with a command.</string>
+    <string name="rights_fixed_wipe">I never uninstall an app or reset the phone with a command.</string>
+    <string name="rights_rotate">Renew</string>
+    <string name="rights_steps">I take at most %1$s in one answer.</string>
+    <plurals name="rights_word_steps">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
+    <string name="rights_limits_why">When I keep trying the same thing, I stop at these limits.</string>
+    <string name="rights_limits_default">All at their defaults</string>
+    <plurals name="rights_limits_moved">
+        <item quantity="one">You changed %1$d limit</item>
+        <item quantity="other">You changed %1$d limits</item>
+    </plurals>
+    <plurals name="rights_keys_ready">
+        <item quantity="one">I can use %1$d service.</item>
+        <item quantity="other">I can use %1$d services.</item>
+    </plurals>
+    <plurals name="rights_keys_missing">
+        <item quantity="one">%1$d service has no key yet.</item>
+        <item quantity="other">%1$d services have no key yet.</item>
+    </plurals>
+    <plurals name="rights_keys_trouble">
+        <item quantity="one">%1$d service is in trouble.</item>
+        <item quantity="other">%1$d services are in trouble.</item>
+    </plurals>
+    <plurals name="rights_keys_pending">
+        <item quantity="one">%1$d suggestion waits for your yes.</item>
+        <item quantity="other">%1$d suggestions wait for your yes.</item>
+    </plurals>
+    <string name="rights_manual">Tell me about the service you want to add.</string>
+    <string name="rights_pending">I need your approval to use this service.</string>
+</resources>

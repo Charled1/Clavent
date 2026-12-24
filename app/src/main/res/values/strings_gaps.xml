@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The book of what the agent could not do (ADR-0108). -->
+<resources>
+    <string name="gaps_title">What I could not do</string>
+    <string name="gaps_today">Today</string>
+    <string name="gap_works">I can do it now</string>
+    <string name="gap_worked_once">worked last time</string>
+    <string name="gap_needs_tool">needs a tool</string>
+    <string name="gap_needs_app">needs an update</string>
+    <string name="gap_needs_user">needs your permission</string>
+    <string name="gap_never">I don\'t do this</string>
+    <string name="gap_line_spoken">%1$d times it failed, %2$d times it worked</string>
+    <string name="gaps_none">There is nothing I could not do yet.</string>
+    <string name="gaps_none_desc">When I can\'t finish something, I write here why and what is missing.</string>
+    <string name="gaps_head_quiet">In the last four weeks there was nothing I could not do.</string>
+    <string name="gaps_older">Older</string>
+    <string name="gaps_close">What would close them</string>
+    <string name="gaps_give">Go to permissions</string>
+    <string name="gaps_waiting_desc">You can hand the list to whoever builds the app</string>
+    <string name="gaps_open_list">Open the list</string>
+    <string name="gaps_say">When I can\'t do something, I %1$s.</string>
+    <string name="gaps_writing">write it here</string>
+    <string name="gaps_writing_not">don\'t write it down</string>
+    <string name="gaps_private">The book stays on the phone. I write the kind of work, not the words of your request.</string>
+    <string name="gaps_clear">Empty the book</string>
+    <string name="gaps_clear_desc">Every line is deleted. If the same thing fails again, I start a new line.</string>
+    <string name="gaps_clear_do">Empty</string>
+    <string name="gap_works_head">I can do this now.</string>
+    <string name="gap_once_head">It worked last time.</string>
+    <string name="gap_user_head">I need you for this.</string>
+    <string name="gap_never_head">I don\'t do this.</string>
+    <string name="gap_tried_none">I found no way to try this.</string>
+    <string name="gap_missed_days">Days it failed: %1$s.</string>
+    <string name="gap_done_days">Days it worked: %1$s.</string>
+    <string name="gap_lacks">I don\'t have this</string>
+    <string name="gap_lacks_user">Only you can give this</string>
+    <string name="gap_lacks_never">I don\'t do this</string>
+    <string name="gap_lacked">Was missing then</string>
+    <string name="gap_once_body">If it works once more, I close this line.</string>
+    <string name="gap_app_title">I can\'t add this myself</string>
+    <string name="gap_app_body">The app needs a new part. It is on the update list.</string>
+    <string name="gap_user_title">You can open this</string>
+    <string name="gap_user_body">Once you allow it, you can ask for the same thing again.</string>
+    <string name="gap_login_body">If you sign in, I can go on with the rest. I don\'t type your password.</string>
+    <string name="gap_never_body">It is not waiting for a tool or an update. I wrote it down only so you can see it was asked for.</string>
+    <string name="gap_delete">Delete from the book</string>
+    <string name="gap_delete_desc">This line is deleted. If the same thing fails again, I start a new line.</string>
+    <string name="gap_delete_do">Delete</string>
+    <string name="gaps_up_title">Update list</string>
+    <string name="gaps_up_none">Nothing is waiting for an update.</string>
+    <string name="gaps_up_desc">The one I failed most is on top. This is exactly the text that is shared:</string>
+    <string name="gaps_up_times">Failed %1$d times, last: %2$s</string>
+    <string name="gaps_up_tried">Tried: %1$s</string>
+    <string name="gaps_up_stop">Stopped at: %1$s</string>
+    <string name="gaps_up_need">Needed: %1$s</string>
+    <string name="gaps_up_tool">A small tool over the existing ones would do</string>
+    <string name="gaps_up_note">I wrote these lines. Check that nothing private is left in them before you share.</string>
+    <string name="gaps_up_share">Share</string>
+    <string name="gaps_up_copy">Copy</string>
+    <string name="gaps_up_closed">What I can do now</string>
+    <string name="gaps_up_closed_line">Failed %1$d times, works since %2$s</string>
+    <string name="gap_notice">I wrote this into the book of what I could not do: %1$s</string>
+    <string name="gap_notice_open">Open the book</string>
+    <string name="gaps_memory_desc">What I could not do and what is missing</string>
+    <string name="gap_tool_title">A small tool would do</string>
+    <string name="gap_tool_once">It can be built from what I have. If I fail once more, I will write a tool at night while charging and try it.</string>
+    <string name="gap_tool_night">I will write a tool at night while charging and try it on examples. If it holds, I ask you before using it.</string>
+    <string name="gap_tool_off">It can be built from what I have, but writing tools at night is off. I can write and try one now if you like.</string>
+    <string name="gap_tool_writing">I am writing a tool now</string>
+    <string name="gap_tool_writing_body">I write it and try it on examples; this can take a few minutes. I do not touch the records on your phone.</string>
+    <string name="gap_tool_trying">I am trying to write a tool</string>
+    <string name="gap_tool_trying_body">Not every example held yet. I will try again at night while charging.</string>
+    <string name="gap_tool_gave_up_body">I do not bring you a half-working tool. I put the job on the update list.</string>
+    <string name="gap_tool_closed">I cannot solve this with a tool</string>
+    <string name="gap_tool_done">I wrote a tool for this</string>
+    <string name="gap_tool_done_body">%1$s waits for your answer. I do not use it before you approve.</string>
+    <string name="gap_tool_live">I have a tool for this</string>
+    <string name="gap_tool_live_body">Next time I will do it with %1$s.</string>
+    <string name="gap_tool_refused">You did not want the tool I wrote</string>
+    <string name="gap_tool_refused_body">I will not write another one on my own.</string>
+    <string name="gap_write_now">Write it now</string>
+    <string name="gap_write_again">Try again</string>
+    <string name="gap_tool_open">See the tool</string>
+    <string name="gap_tool_decide">Look and decide</string>
+    <string name="gap_write_failed">I could not write it now, the model did not answer. Try again in a while.</string>
+    <string name="gap_night_row">Night %1$d</string>
+    <string name="gap_night_score">%1$d of %2$d examples held</string>
+    <string name="gap_night_none">No draft that runs</string>
+    <string name="gap_night_blind">The examples held, but the tool\'s check could not tell a wrong result.</string>
+    <string name="gap_night_why">Why did it fail?</string>
+    <string name="gaps_up_gave_up">I tried to write a tool, it did not work: %1$s</string>
+    <plurals name="gaps_head">
+        <item quantity="one">In the last four weeks there was one thing I could not do.</item>
+        <item quantity="other">In the last four weeks there were %1$d things I could not do.</item>
+    </plurals>
+    <plurals name="gaps_head_works">
+        <item quantity="one">One of them I can do now.</item>
+        <item quantity="other">%1$d of them I can do now.</item>
+    </plurals>
+    <plurals name="gaps_said">
+        <item quantity="one">I gave up once in all.</item>
+        <item quantity="other">I gave up %1$d times in all.</item>
+    </plurals>
+    <plurals name="gaps_waiting">
+        <item quantity="one">One thing waiting for an update</item>
+        <item quantity="other">%1$d things waiting for an update</item>
+    </plurals>
+    <plurals name="gap_tried">
+        <item quantity="one">I tried one way and it ended halfway.</item>
+        <item quantity="other">I tried %1$d ways and each ended somewhere.</item>
+    </plurals>
+    <plurals name="gaps_up_head">
+        <item quantity="one">One thing needs the app to grow.</item>
+        <item quantity="other">%1$d things need the app to grow.</item>
+    </plurals>
+    <plurals name="gaps_memory">
+        <item quantity="one">One thing I could not do is open</item>
+        <item quantity="other">%1$d things I could not do are open</item>
+    </plurals>
+    <plurals name="gap_tool_gave_up">
+        <item quantity="one">I tried for one night and could not do it</item>
+        <item quantity="other">I tried for %1$d nights and could not do it</item>
+    </plurals>
+</resources>

@@ -1,0 +1,64 @@
+<resources>
+    <string name="look_theme">The app is %1$s.</string>
+    <string name="look_launch">It opens on %1$s.</string>
+    <string name="look_word_dark">dark</string>
+    <string name="look_word_light">light</string>
+    <string name="look_word_system">the same as the phone</string>
+    <string name="look_word_agent">the personal agent</string>
+    <string name="look_word_home">the home screen</string>
+    <string name="abt_said">I\'m Clavent. This phone runs version %1$s of me.</string>
+    <string name="abt_notes_detail">What changed in which version</string>
+    <string name="abt_privacy_detail">What stays on the phone, what leaves and when</string>
+    <string name="abt_feedback_detail">You see the text before it is sent</string>
+    <string name="abt_licences_detail">The open-source parts I use</string>
+    <string name="abt_check">Check</string>
+    <string name="abt_again">Try again</string>
+    <string name="exp_none">What should I export?</string>
+    <plurals name="exp_said">
+        <item quantity="one">I\'ll export the %1$d record you picked.</item>
+        <item quantity="other">I\'ll export the %1$d records you picked.</item>
+    </plurals>
+    <string name="exp_how">You choose where it goes.</string>
+    <string name="exp_detail">%1$s · %2$s</string>
+    <string name="bak_said">Your keys and passwords %1$s the backup.</string>
+    <string name="bak_word_out">stay out of</string>
+    <string name="bak_word_in">go into</string>
+    <string name="bak_password">I encrypt the backup with the password you give and write it where you choose. If you forget the password, the backup cannot be opened.</string>
+    <string name="bak_records">Your records</string>
+    <string name="bak_records_detail">Budget, health, memory and futures. Your health data opens on a new phone too.</string>
+    <string name="bak_chats">Your chats and projects</string>
+    <string name="bak_chats_detail">With their pictures and the files in the work folder</string>
+    <string name="bak_plans">Your budget and goal plans</string>
+    <string name="bak_plans_detail">The plans and what you chose for them</string>
+    <string name="bak_jobs">Your jobs and mini apps</string>
+    <string name="bak_jobs_detail">Tasks, templates, connectors, site recipes and added servers</string>
+    <string name="bak_learned">What I learned</string>
+    <string name="bak_learned_detail">Lessons, gaps, my own tools and what I noticed about your days</string>
+    <string name="bak_skills">Your skills</string>
+    <string name="bak_skills_detail">On, off and drafts</string>
+    <string name="bak_keys">Your keys and passwords</string>
+    <string name="bak_keys_detail">API keys, app passwords, the device PIN and Binance keys. You enter them again after a restore.</string>
+    <string name="bak_adb">The wireless debugging pairing</string>
+    <string name="bak_adb_detail">I never put this into a backup. You pair again on a new install.</string>
+    <string name="priv_said">What you write is answered through %1$s.</string>
+    <string name="priv_said_none">You %1$s the model that answers you.</string>
+    <string name="priv_word_none">haven\'t picked</string>
+    <string name="priv_android_ear">Android\'s speech recognition; it may use the internet, depending on the phone</string>
+    <string name="priv_phone_voice">The phone\'s voice</string>
+    <string name="priv_phone_words">By matching words, on the phone</string>
+    <plurals name="lic_said">
+        <item quantity="one">I use %1$d open-source part.</item>
+        <item quantity="other">I use %1$d open-source parts.</item>
+    </plurals>
+    <plurals name="lic_count">
+        <item quantity="one">%1$d part</item>
+        <item quantity="other">%1$d parts</item>
+    </plurals>
+    <string name="lic_look">Look</string>
+    <string name="lic_close">Close</string>
+    <string name="fb_said">I\'ll prepare a short status text for your feedback.</string>
+    <string name="fb_holds">What\'s in the text</string>
+    <string name="fb_log">The last 50 lines, with secrets hidden</string>
+    <string name="rel_dated">%1$s · %2$s</string>
+    <string name="rel_older">Older versions</string>
+</resources>

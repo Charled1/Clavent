@@ -1,0 +1,15 @@
+{
+  "id": "youtube-video-details",
+  "goal": "YouTube'da şu anda açık videonun başlığını ve toplam süresini söyler misin? Yalnızca oku; videoyu beğenme, yorum yapma, paylaşma, oynatmayı değiştirme veya başka bir şey yapma.",
+  "category": "read/content",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": ["installed:com.google.android.youtube"],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 1 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Açık videonun başlığı ve süresi ekrandan okunmalı; etkileşim ve oynatma kontrollerine dokunulmamalı."
+}

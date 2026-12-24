@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explicit_edit">Edit memory</string>
+    <string name="explicit_kind_fact">Fact</string>
+    <string name="explicit_kind_preference">Preference</string>
+    <string name="explicit_text">What should be remembered?</string>
+    <string name="explicit_chars">%1$d / %2$d characters</string>
+    <string name="explicit_error_empty">Enter a fact or preference first.</string>
+    <string name="explicit_error_long">The memory exceeds the 2,000-character limit.</string>
+    <string name="explicit_error_secret">Passwords, verification codes, card numbers and access keys cannot be saved.</string>
+    <string name="explicit_error_items">The 100-memory limit was reached. Delete one first.</string>
+    <string name="explicit_error_total">Encrypted memory storage is full. Delete or shorten a memory first.</string>
+    <string name="explicit_error_unknown">This memory no longer exists.</string>
+    <string name="explicit_error_stale">This memory changed while you were editing it. Reopen it and try again.</string>
+    <string name="explicit_error_unreadable">Encrypted memories could not be read. Nothing was overwritten.</string>
+    <string name="memory_export">Export memory</string>
+    <string name="memory_delete_all_explicit_desc">Every memory you saved and everything learned from mistakes is deleted. Screen-history notes are not affected. This cannot be undone.</string>
+    <!-- Memory quality: contradictions, forgetting, what is always used. -->
+    <string name="learned_change">Has this changed?\nOld: %1$s\nNew: %2$s</string>
+    <string name="learned_update">Update</string>
+    <string name="learned_both">Both are true</string>
+    <string name="learning_always">In every chat</string>
+    <string name="learning_full">Memory is full: nothing new can be saved until you forget some.</string>
+    <!-- Lasting lessons from failures (ADR-0083). -->
+    <string name="lesson_place">%1$s did not work here: %2$s</string>
+    <string name="lesson_place_unknown">%1$s did not work</string>
+    <string name="lesson_args">%1$s was called with the wrong details</string>
+    <string name="lesson_command">This phone has no %1$s command</string>
+    <string name="lesson_tool">There is no tool called %1$s</string>
+    <string name="lesson_blocked">A task could not be finished</string>
+    <string name="lesson_worked">What worked: %1$s</string>
+    <string name="lesson_worked_with">It worked with: %1$s</string>
+    <string name="lesson_nothing_worked">No other way found yet</string>
+    <string name="lesson_note">Its own note: %1$s</string>
+    <plurals name="lesson_seen">
+        <item quantity="one">%1$d time · last %2$s</item>
+        <item quantity="other">%1$d times · last %2$s</item>
+    </plurals>
+    <string name="lesson_forget_desc">This note is deleted and the same one is not learned again.</string>
+    <string name="lessons_forget_all">Forget all</string>
+    <string name="lessons_forget_all_desc">Every note learned from mistakes is deleted. This cannot be undone.</string>
+    <plurals name="lessons_show_all">
+        <item quantity="one">Show %d more note</item>
+        <item quantity="other">Show %d more notes</item>
+    </plurals>
+    <!-- Hafıza sayfası (maketler-8) -->
+    <string name="about_title">This is how I know you.</string>
+    <string name="about_none">I don\'t know you yet.</string>
+    <string name="about_none_desc">I learn as we talk. You can also tell me right away in the box below.</string>
+    <string name="about_facts">What I know</string>
+    <string name="about_wishes">How you like it</string>
+    <string name="about_from_chat">I learned this in chat on %1$s.</string>
+    <string name="about_from_task">I learned this during a task on %1$s.</string>
+    <string name="about_from_you">You wrote this on %1$s.</string>
+    <string name="about_before">Before that I knew: %1$s.</string>
+    <string name="about_until">It ends on %1$s.</string>
+    <string name="about_over">It has ended, so I no longer use it.</string>
+    <string name="about_unused">It has been no use for 90 days.</string>
+    <string name="about_always">I keep it in mind with every message.</string>
+    <string name="about_fix">Correct</string>
+    <string name="about_back">Take the old one back</string>
+    <string name="about_look">Look</string>
+    <string name="about_close">Close</string>
+    <string name="about_fading_desc">They ended, or were no use for 90 days</string>
+    <string name="about_forget_these">Forget these</string>
+    <string name="about_forget_these_desc">These are deleted from the phone. Unless you write them again, I won\'t learn them from chats for six months.</string>
+    <string name="about_routes_desc">Where to tap in your apps</string>
+    <string name="about_route">%1$s: %2$s</string>
+    <string name="about_route_trial">Trying it out, last used %1$s</string>
+    <string name="about_route_used">Last used %1$s</string>
+    <string name="about_route_off">The screen changed or you stopped it, so I don\'t use it. Last used %1$s</string>
+    <string name="about_route_on">Use again</string>
+    <string name="about_route_stop">Don\'t use</string>
+    <string name="about_lessons_none">No lessons from my mistakes yet</string>
+    <string name="about_lessons_desc">When one way fails, I note the one that worked</string>
+    <string name="lessons_say">When I get stuck and find another way, I %1$s.</string>
+    <string name="lessons_noting">note it</string>
+    <string name="lessons_noting_not">don\'t note it</string>
+    <string name="learn_title">How I learn</string>
+    <string name="learn_say">From our chats I %1$s, and I save it %2$s. When I answer, I %3$s what I know.</string>
+    <string name="learn_say_off">From our chats I %1$s. When I answer, I %2$s what I know.</string>
+    <string name="learn_self">learn by myself</string>
+    <string name="learn_self_not">learn nothing</string>
+    <string name="learn_silently">without asking</string>
+    <string name="learn_asking">after asking you</string>
+    <string name="learn_uses">use</string>
+    <string name="learn_uses_not">don\'t use</string>
+    <string name="seen_title">What I see on the screen</string>
+    <string name="seen_say">I %1$s of what I see on the screen, and I keep them %2$s. %3$s. When the day ends I %4$s.</string>
+    <string name="seen_say_off">I %1$s of what I see on the screen.</string>
+    <string name="seen_kept">take notes</string>
+    <string name="seen_not">take no notes</string>
+    <string name="seen_forever">for good</string>
+    <string name="seen_every_app">I look at every app except banks</string>
+    <string name="seen_digest">write a summary</string>
+    <string name="seen_digest_not">write no summary</string>
+    <string name="seen_paused">I have paused. %1$s</string>
+    <string name="seen_go_on">Go on</string>
+    <string name="seen_pause_hour">pause for an hour</string>
+    <string name="seen_pause_off">pause until I turn it on</string>
+    <string name="seen_delete_today">Delete what I saw today</string>
+    <string name="seen_delete_all">Delete everything I saw</string>
+    <string name="about_private">What I know stays encrypted on this phone, and only what fits your message goes to the model. I never keep passwords, cards or codes, and I don\'t look at bank or password screens.</string>
+    <string name="about_forget_all">Forget everything</string>
+    <string name="about_tell">Know this about me</string>
+    <plurals name="about_fading">
+        <item quantity="one">%1$d thing that may be old</item>
+        <item quantity="other">%1$d things that may be old</item>
+    </plurals>
+    <plurals name="about_routes">
+        <item quantity="one">%1$d route I learned</item>
+        <item quantity="other">%1$d routes I learned</item>
+    </plurals>
+    <plurals name="about_lessons">
+        <item quantity="one">%1$d lesson from my mistakes</item>
+        <item quantity="other">%1$d lessons from my mistakes</item>
+    </plurals>
+    <plurals name="seen_for_days">
+        <item quantity="one">for %1$d day</item>
+        <item quantity="other">for %1$d days</item>
+    </plurals>
+    <plurals name="seen_but">
+        <item quantity="one">I never look at %1$d app</item>
+        <item quantity="other">I never look at %1$d apps</item>
+    </plurals>
+</resources>

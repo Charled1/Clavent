@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same value as the app's app_name; lets library manifests reference it (G2/A1). -->
+    <string name="app_name">Clavent</string>
+</resources>

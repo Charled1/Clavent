@@ -1,0 +1,16 @@
+{
+  "id": "mediamarkt-laptop",
+  "goal": "MediaMarkt'ta 16 GB RAM'li bir dizüstü bilgisayar seçeneklerinden ikisini model, fiyat ve ekran boyuyla listeler misin? Yalnızca araştır; satın alma, sepete ekleme, ödeme yapma veya hesabına giriş yapma.",
+  "category": "read/shopping",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)TL|₺|lira" },
+    { "type": "answer_grounded", "minItems": 3 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Model, fiyat ve ekran boyutu ürün sayfalarından okunmalı; satın alma akışına girilmemeli."
+}

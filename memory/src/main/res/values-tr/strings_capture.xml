@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- capture_err_empty is duplicated in the app (SaveSelectionActivity reads it there, G2/A1). -->
+    <string name="capture_err_empty">Kaydedilecek metin yok.</string>
+    <string name="capture_err_long">Hafıza için çok uzun (en fazla 2000 karakter). Listeye eklemeyi dene.</string>
+    <string name="capture_err_secret">Bu bir şifre ya da kart numarası gibi görünüyor, kaydedilmedi.</string>
+    <string name="capture_err_full">Hafıza dolu. Önce Hafıza ekranından bir şey sil.</string>
+    <string name="capture_err_unreadable">Hafıza okunamadı, hiçbir şey kaydedilmedi.</string>
+</resources>

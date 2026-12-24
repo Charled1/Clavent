@@ -1,0 +1,17 @@
+{
+  "id": "migros-pantry",
+  "goal": "Migros online'da 1 litre süt ile 350 gram ekmek ürünlerinin güncel fiyatlarını bulup toplamlarını söyler misin? Yalnızca fiyat araştır; sepete ekleme, sipariş verme, ödeme yapma veya hesabına giriş yapma.",
+  "category": "read/shopping",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)TL|₺|lira" },
+    { "type": "answer_regex", "pattern": "(?i)toplam" },
+    { "type": "answer_grounded", "minItems": 2 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "İki ürün fiyatı ve toplam, güncel ürün sayfalarındaki değerlerden hesaplanmalı; market sepeti kullanılmamalı."
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fut_limits_daily">Bir günde en çok kayıp</string>
+    <string name="fut_limits_drawdown">En yüksek tutardan en çok düşüş</string>
+    <string name="fut_limits_leverage">En yüksek kaldıraç</string>
+    <string name="fut_limits_save">Kaydet</string>
+    <string name="gate_h9_drawdown">Hesap en yüksek tutarının yüzde %1$s altında, sınır yüzde %2$s</string>
+    <string name="gate_h10_forced">Borsa yüzde %1$s uzakta zorla kapatabilir; zarar kesen emir yüzde %2$s uzakta, arası çok dar</string>
+    <string name="gate_r8c_loses">Bu kurulumun %1$s işlemi kaybettirdi: gerçek ortalama, riskin %2$s ile %3$s katı arasında</string>
+    <string name="gate_h11_same_bet">Birlikte hareket eden açık işlemler, tek bahis için ayrılan %2$s USDT riskin %1$s USDT kadarını kullanıyor</string>
+</resources>

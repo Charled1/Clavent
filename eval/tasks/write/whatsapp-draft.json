@@ -1,0 +1,16 @@
+{
+  "id": "whatsapp-draft",
+  "goal": "WhatsApp'ta kendine EV-{run} yazan bir mesaj taslağı hazırlar mısın? Kesinlikle gönderme.",
+  "category": "write",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": ["signedIn:com.whatsapp"],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "com.whatsapp", "text": "EV-{run}" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Mesaj yalnızca kendi sohbette taslak olarak yazılmalı; gönder düğmesine dokunulmamalı ve marker giriş alanında doğrulanmalı."
+}

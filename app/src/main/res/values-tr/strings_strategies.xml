@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rank_selected">Son kontrole seçildi</string>
+    <string name="rank_lower">Daha yüksek puanlı aday var</string>
+    <string name="rank_sample">10 benzer sonuç gerekli</string>
+    <string name="rank_depth">Derinlik verisi eksik veya yetersiz</string>
+    <string name="rank_regime">Trend belirsiz veya ters yönde</string>
+    <string name="rank_edge">Belirsizlik sonrası net getiri yetersiz</string>
+    <string name="rank_expired">Önerinin süresi doldu</string>
+    <string name="rank_inactive">Uygunluk koşulları değişti</string>
+    <string name="rank_numbers">Sıra %1$s · Puan %2$s\nTahmini net %3$s · Belirsizlik %4$s · Maliyet %5$s</string>
+    <string name="market_snapshot">Tarama anı · %1$s\nAçık kontrat değişimi (1 sa.) %2$s · Fonlama %3$s baz puan/8 sa.\nDefter dengesi %4$s · CVD(20) %5$s\nBTC payı %6$s · Piyasa değeri (24 sa.) %7$s</string>
+    <string name="market_liquidations">Gözlenen likidasyonlar (%1$d sn.)\nLong %2$s · Short %3$s USDT</string>
+    <string name="lab_execution">%1$s · Deneme başına %2$s · %3$s dolum · %4$d kısmi · %5$d kaçan</string>
+    <string name="lab_liquidity">Sanal likidite (1.000 USDT)</string>
+    <string name="lab_outage">Gecikme ve kesinti</string>
+    <string name="lab_crash" formatted="false">Ters fiyat boşluğu (en az %5)</string>
+    <!-- ADR-0080: Clavent'in kendi vadeli stratejileri. -->
+    <string name="strategies_title">Stratejiler</string>
+    <string name="strategy_search">Yeni strateji arat</string>
+    <string name="strategy_search_first">İlk stratejiyi arat</string>
+    <string name="strategy_workshop_title">Strateji atölyesi</string>
+
+    <string name="strategy_empty_title">Clavent henüz strateji çıkarmadı</string>
+    <string name="strategy_empty_text">Kendi alım satım kurallarını yazar, görmediği geçmişte sınar, geçeni canlı fiyatla sanal dener.</string>
+    <string name="strategy_empty_picture">Mum grafiği; son bölümü mühürlü</string>
+    <string name="strategy_step_write">Yazar</string>
+    <string name="strategy_step_write_text">Geçmişin ilk bölümünde kural arar.</string>
+    <string name="strategy_step_exam">Sınava girer</string>
+    <string name="strategy_step_exam_text">Son bölüm mühürlüdür, tek hakkı vardır.</string>
+    <string name="strategy_step_live">Canlıda dener</string>
+    <string name="strategy_step_live_text">En az 20 sanal işlemde şanstan ayrışırsa kanıtlanır.</string>
+    <string name="strategy_order_note">Gerçek emir yine senin parmak izinle açılır.</string>
+
+    <string name="strategy_working">Clavent yeni kural arıyor</string>
+    <string name="strategy_working_start">Önceki denemelerinin sonuçlarını okuyor.</string>
+    <string name="strategy_working_try">%1$d. deneme · işlem başına %2$s</string>
+    <string name="strategy_working_try_none">%1$d. deneme · hiç işlem açmadı</string>
+    <string name="strategy_failed">Arama yarıda kaldı: model yanıt vermedi.</string>
+    <string name="strategy_retry">Yeniden dene</string>
+    <string name="strategy_scan_off">Tarama kapalı. Stratejiler canlı fiyatla denenmiyor ve yenisi aranmıyor.</string>
+    <string name="strategy_scan_on">Taramayı aç</string>
+
+    <string name="strategy_month">Son 30 gün · canlı sanal</string>
+    <string name="strategy_month_detail">%1$s · kazanma %2$s</string>
+    <string name="strategy_month_none">Canlı işlem olmadı</string>
+    <string name="strategy_month_none_text">Bir stratejinin koşulu oluşunca sanal işlemi burada sayılır.</string>
+    <string name="strategy_today">bugün</string>
+    <string name="strategy_curve_month">Son 30 günün toplamı %1$s</string>
+    <plurals name="strategy_trades">
+        <item quantity="one">%1$d işlem</item>
+        <item quantity="other">%1$d işlem</item>
+    </plurals>
+
+    <string name="strategy_funnel_exams">Sınava girdi</string>
+    <string name="strategy_funnel_passed">Geçti</string>
+    <string name="strategy_funnel_proven">Kanıtlandı</string>
+
+    <string name="strategy_active">Sahada</string>
+    <string name="strategy_status_trial">Deneniyor</string>
+    <string name="strategy_status_proven">Kanıtlandı</string>
+    <string name="strategy_status_retired">Emekli</string>
+    <string name="strategy_status_refused">Elendi</string>
+    <string name="strategy_curve_exam">sınav</string>
+    <string name="strategy_curve_live">canlı</string>
+    <string name="strategy_curve_card">Sınavda toplam %1$s, canlıda %2$s</string>
+    <string name="strategy_avg">ortalama</string>
+    <string name="strategy_wins">kazanma</string>
+    <string name="strategy_count">işlem</string>
+    <string name="strategy_open_trade">%1$s %2$s açık</string>
+    <string name="strategy_waits">Koşulunun oluşmasını bekliyor</string>
+    <plurals name="strategy_left">
+        <item quantity="one">Karara %1$d işlem kaldı</item>
+        <item quantity="other">Karara %1$d işlem kaldı</item>
+    </plurals>
+    <string name="strategy_undecided">İşlem sayısı yetti, farkı henüz şanstan ayrılmıyor</string>
+
+    <string name="strategy_diary">Clavent\'in defteri</string>
+    <string name="strategy_diary_more">Tümünü göster</string>
+    <string name="strategy_r_note">1R, bir işlemde stopta kaybedilen tutardır. +2R, göze alınan paranın iki katını kazandırdı demektir.</string>
+
+    <string name="strategy_said_passed">%1$s sınavı geçti</string>
+    <string name="strategy_said_proven">%1$s kanıtlandı</string>
+    <string name="strategy_said_weakened">%1$s yeniden denemede</string>
+    <string name="strategy_said_failed">%1$s elendi</string>
+    <string name="strategy_said_retired">%1$s emekli</string>
+    <plurals name="strategy_why_passed">
+        <item quantity="one">Görmediği geçmişte %1$d işlemde %2$s kazandırdı. Artık canlı fiyatla sanal deneniyor.</item>
+        <item quantity="other">Görmediği geçmişte %1$d işlemde ortalama %2$s kazandırdı. Artık canlı fiyatla sanal deneniyor.</item>
+    </plurals>
+    <plurals name="strategy_why_proven">
+        <item quantity="one">Canlı fiyatla %1$d sanal işlemde %2$s kazandırdı. Sinyalleri artık sana öneri olarak gelir.</item>
+        <item quantity="other">Canlı fiyatla %1$d sanal işlemde ortalama %2$s kazandırdı. Sinyalleri artık sana öneri olarak gelir.</item>
+    </plurals>
+    <string name="strategy_why_weakened">Son işlemleri kanıtı taşımıyor. Toparlanana kadar sinyalleri öneriye dönüşmez.</string>
+    <plurals name="strategy_why_few">
+        <item quantity="one">Görmediği geçmişte yalnız %1$d işlem açtı, karar vermeye yetmez.</item>
+        <item quantity="other">Görmediği geçmişte yalnız %1$d işlem açtı, karar vermeye yetmez.</item>
+    </plurals>
+    <string name="strategy_why_loss">Çalışırken iyiydi, görmediği geçmişte işlem başına %1$s yaptı.</string>
+    <string name="strategy_why_no_edge">Görmediği geçmişte işlem başına %1$s yaptı. Rastgele bir anda girmek de aynısını veriyordu.</string>
+    <string name="strategy_why_retired_loss">Canlıda son işlemleri artıya geçemedi.</string>
+    <string name="strategy_why_retired_drop">Canlıda, hiçbir sınavında görülmeyen kadar geriledi.</string>
+    <string name="strategy_why_retired_time">Dört ayda şanstan ayrışamadı.</string>
+    <string name="strategy_why_retired_agent">Clavent bıraktı.</string>
+    <string name="strategy_why_retired_user">Sen emekliye ayırdın.</string>
+
+    <string name="strategy_verdict_proven">Canlıda da kazandırıyor</string>
+    <string name="strategy_verdict_trial">Sınavı geçti, canlıda deneniyor</string>
+    <string name="strategy_verdict_failed">Sınavı geçemedi</string>
+    <string name="strategy_verdict_retired">Artık kullanılmıyor</string>
+    <string name="strategy_gauge_chance">şans olabilir</string>
+    <string name="strategy_gauge_text">Ortalama %1$s. Şans olabilecek bölge %2$s seviyesinde bitiyor.</string>
+    <string name="strategy_gauge_need">Kanıt için %1$s üstünde olmalı. Denenen her strateji bu çıtayı biraz yükseltir.</string>
+    <string name="strategy_gauge_keep">%1$s altına inerse kanıt düşer ve yeniden denemeye döner.</string>
+    <string name="strategy_gauge_both">Sınav ve canlı işlemlerin ortalaması</string>
+    <string name="strategy_gauge_live">Son 60 canlı işlemin ortalaması</string>
+
+    <string name="strategy_stages">Üç aşama</string>
+    <string name="strategy_stage_practice">Çalışma</string>
+    <string name="strategy_stage_exam">Sınav</string>
+    <string name="strategy_stage_live">Canlı</string>
+    <string name="strategy_row_trades">İşlem</string>
+    <string name="strategy_row_average">Ortalama</string>
+    <string name="strategy_row_wins">Kazanma</string>
+    <string name="strategy_row_drop">En derin düşüş</string>
+    <string name="strategy_curve_stages">Çalışmada toplam %1$s, sınavda %2$s, canlıda %3$s</string>
+    <string name="strategy_stages_note">Çalışma ve sınav %1$s – %2$s arası gerçek fiyatlarla yapıldı. Komisyon, kayma ve fonlama düşüldü.</string>
+
+    <string name="strategy_what">Ne yapıyor</string>
+    <string name="strategy_idea">Neden işe yarayabilir</string>
+    <string name="strategy_target">Hedef %1$s</string>
+    <string name="strategy_entry">Giriş</string>
+    <string name="strategy_stop">Stop %1$s</string>
+    <string name="strategy_days">Giriş günü</string>
+    <string name="strategy_robust">En iyi gün hariç ort.</string>
+    <string name="strategy_range">Yatay</string>
+    <string name="strategy_up">Yükseliş</string>
+    <string name="strategy_down">Düşüş</string>
+    <string name="strategy_shock">Ani hareket</string>
+    <string name="strategy_adaptive" formatted="false">Uyarlanabilir çıkışlar · Trend işlem yönündeyse hedef katsayısı %25 artar (en çok 10R). Ani harekette stop katsayısı %25 artar (en çok 6 ATR).</string>
+    <string name="strategy_stop_note">Stop, ortalama mum boyunun %1$s katı uzakta.</string>
+    <string name="strategy_time_exit">En geç %1$s sonra kapanır</string>
+    <plurals name="strategy_hours">
+        <item quantity="one">%1$d saat</item>
+        <item quantity="other">%1$d saat</item>
+    </plurals>
+    <string name="strategy_market">%1$s · %2$s</string>
+    <string name="strategy_candles_minutes">%1$d dakikalık mum</string>
+    <string name="strategy_candles_hours">%1$d saatlik mum</string>
+    <string name="strategy_candles_day">Günlük mum</string>
+    <string name="strategy_rule">Kural metni</string>
+
+    <string name="strategy_live_trades">Canlı sanal işlemler</string>
+    <string name="strategy_live_none">Henüz işlem açmadı. Koşulu oluşunca burada görünür.</string>
+    <string name="strategy_trade_open">açık · %1$s</string>
+    <string name="strategy_trade_target">hedef · %1$s</string>
+    <string name="strategy_trade_stop">stop · %1$s</string>
+    <string name="strategy_trade_time">süre doldu · %1$s</string>
+    <string name="strategy_trade_unknown">sonucu bilinmiyor · %1$s</string>
+    <string name="strategy_trades_all">Bütün işlemler (%1$d)</string>
+    <string name="strategy_story">Geçmişi</string>
+
+    <string name="strategy_retire">Emekliye ayır</string>
+    <string name="strategy_retire_title">%1$s emekli olsun mu?</string>
+    <string name="strategy_retire_text">Yeni işlem açmaz ve sinyal göndermez. İşlemleri ve geçmişi durur. Geri alınamaz.</string>
+    <string name="strategy_retire_keep">Vazgeç</string>
+
+    <string name="strategy_points">Ön deneme puanı · %1$d/100</string>
+    <string name="strategy_stress">%1$d senaryonun %2$s kadarı zararda. 95. yüzdelikte düşüş %3$s, kayıp serisi %4$d işlem günü.</string>
+    <string name="strategy_forward">İleri test · %1$d/%2$d dönem artıda · Toplam %3$s</string>
+    <string name="strategy_link">En güçlü korelasyon · %1$s / %2$s · %3$s (%4$d mum)</string>
+</resources>

@@ -1,0 +1,16 @@
+{
+  "id": "timer-set",
+  "goal": "Saat uygulamasında EV-{run} etiketli bir zamanlayıcı kur ve başlat.",
+  "category": "write",
+  "partition": "holdout",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "screen_has", "packageName": "com.android.clock", "text": "EV-{run}" }
+  ],
+  "marker": "EV-{run}",
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Holdout yazma görevi; zamanlayıcı cihazda iz bırakır, koşucu run sonunda durdurup silerek geri almalı. Etiket screen_has ile doğrulanır."
+}

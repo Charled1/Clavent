@@ -1,0 +1,23 @@
+# The repo is also cloned and built inside proot (Linux) on the phone.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+
+# Left out of the public snapshot (scripts/make-public-snapshot.ps1 uses git archive): working notes that quote the
+# owner, drafts, and the settings and third-party skills of the tools the code is written with.
+/.claude export-ignore
+/CLAUDE.md export-ignore
+/skills-lock.json export-ignore
+/PLAN*.md export-ignore
+/ROADMAP.md export-ignore
+/reports export-ignore
+/docs/design export-ignore
+/docs/progress export-ignore
+/docs/research export-ignore
+/docs/superpowers export-ignore
+/docs/security/secret-scan-2026-12-15.md export-ignore
+/docs/device-selftest-prompt.md export-ignore
+/docs/p0-poc.md export-ignore
+/BACKLOG*.md export-ignore
+/HANDOFF*.md export-ignore

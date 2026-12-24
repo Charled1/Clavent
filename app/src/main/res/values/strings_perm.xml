@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perm_ask_title">Clavent needs one permission</string>
+    <string name="perm_ask_note">Android will ask next. You can take it back any time in Settings.</string>
+    <string name="perm_ask_later">Not now</string>
+    <string name="perm_ask_allow">Allow</string>
+</resources>

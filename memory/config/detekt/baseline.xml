@@ -1,0 +1,78 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:UserMemoryStore.kt$UserMemoryStore$private fun write( kind: MemoryKind, text: String, existingId: String?, provenance: MemoryProvenance, expectedUpdatedAt: Long?, shape: (saved: UserMemory, old: UserMemory?) -&gt; UserMemory = { saved, _ -&gt; saved }, ): MemorySaveResult</ID>
+    <ID>CyclomaticComplexMethod:VaultMigration.kt$VaultMigration$@Synchronized fun run(): Boolean</ID>
+    <ID>LongParameterList:SavedSearch.kt$SavedSearch$( query: String, memories: List&lt;UserMemory&gt;, lists: List&lt;Checklist&gt;, screens: (String, Int) -&gt; List&lt;VaultStore.Entry&gt;, summaries: (String, Int) -&gt; List&lt;Digest&gt;, limit: Int = 20, zone: ZoneId = ZoneId.systemDefault(), )</ID>
+    <ID>LongParameterList:VaultMigration.kt$VaultMigration$( private val legacyScreen: VaultStore, private val legacyNotifications: NotificationLog, private val legacyDigests: FileDigestStore, private val legacyDirs: List&lt;File&gt;, private val screen: ScreenNotes, private val notifications: NotificationHistory, private val digests: DigestStore, private val markerFile: File, private val startedAt: () -&gt; Instant, private val zone: () -&gt; ZoneId = { ZoneId.systemDefault() }, )</ID>
+    <ID>LoopWithTooManyJumpStatements:VaultMigration.kt$VaultMigration$for</ID>
+    <ID>LoopWithTooManyJumpStatements:VaultStore.kt$VaultStore$for</ID>
+    <ID>MagicNumber:Capture.kt$Capture$40</ID>
+    <ID>MagicNumber:ChecklistStore.kt$ChecklistStore$8</ID>
+    <ID>MagicNumber:MemoryDatabase.kt$MemoryDatabase.Companion.&lt;no name provided&gt;$3</ID>
+    <ID>MagicNumber:NotificationLog.kt$NotificationLog$24</ID>
+    <ID>MagicNumber:NotificationLog.kt$NotificationLog$3600</ID>
+    <ID>MagicNumber:RoomMemoryStores.kt$12</ID>
+    <ID>MagicNumber:RoomMemoryStores.kt$31</ID>
+    <ID>MagicNumber:RoomMemoryStores.kt$9999</ID>
+    <ID>MagicNumber:RoomMemoryStores.kt$RoomNotificationHistory$3600</ID>
+    <ID>MagicNumber:SavedSearch.kt$SavedSearch$3</ID>
+    <ID>MagicNumber:SavedSearch.kt$SavedSearch$60</ID>
+    <ID>MagicNumber:VaultMigration.kt$VaultMigration$150</ID>
+    <ID>MagicNumber:VaultMigration.kt$VaultMigration$300</ID>
+    <ID>MagicNumber:VaultStore.kt$VaultStore.Companion$80</ID>
+    <ID>MaxLineLength:Capture.kt$Capture$MemoryRejection.UNKNOWN_ID, MemoryRejection.STALE_WRITE, MemoryRejection.UNREADABLE -&gt; R.string.capture_err_unreadable</ID>
+    <ID>MaxLineLength:Capture.kt$Capture$fun</ID>
+    <ID>MaxLineLength:CaptureTest.kt$CaptureTest$listOf("- [ ] Un", "- [ ] Şeker", "- [ ] Süt", "- [ ] Yumurta", "- [ ] Tuz", "- [ ] Maya", "- [ ] Tereyağı", "- [ ] Kakao")</ID>
+    <ID>MaxLineLength:ChecklistDrafts.kt$ChecklistDrafts$val bounded = current.entries.sortedByDescending { it.value.savedAt }.take(MAX_DRAFTS).associate { it.key to it.value }</ID>
+    <ID>MaxLineLength:ChecklistStore.kt$ChecklistStore$val next = (current.filterNot { it.id == item.id } + item).sortedByDescending(Checklist::updatedAt).take(MAX_LISTS)</ID>
+    <ID>MaxLineLength:DailyDigest.kt$DailyDigest$*</ID>
+    <ID>MaxLineLength:DailyDigest.kt$DailyDigest.Companion$"Bunlardan kısa, okunabilir bir günlük notu yaz. Araç kullanma; yalnızca bu metne dayan, emin olmadığın şeyi yazma.\n"</ID>
+    <ID>MaxLineLength:DailyDigest.kt$DailyDigest.Companion$"[${e.time}] ${e.app}" + (if (e.title.isNotEmpty()) " — ${e.title}" else "") + "\n" + e.text.take(MAX_ENTRY_CHARS)</ID>
+    <ID>MaxLineLength:DailyDigest.kt$DailyDigest.Companion$val apps = entries.map { it.app }.filter { it.isNotBlank() }.distinct().joinToString(", ") { it.replace(",", " ") }</ID>
+    <ID>MaxLineLength:MemoryDatabase.kt$MemoryDatabase$entities = [ScreenNoteRow::class, ScreenNoteFts::class, NotificationRow::class, DigestRow::class, DigestFts::class, NavPathRow::class]</ID>
+    <ID>MaxLineLength:MemoryDatabase.kt$MemoryDatabase.Companion$)</ID>
+    <ID>MaxLineLength:MemoryDatabase.kt$MemoryDatabase.Companion$fun inMemory(context: Context): MemoryDatabase</ID>
+    <ID>MaxLineLength:MemoryDatabase.kt$MemoryDatabase.Companion.&lt;no name provided&gt;$"CREATE TABLE IF NOT EXISTS `nav_paths` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `pkg` TEXT NOT NULL, "</ID>
+    <ID>MaxLineLength:MemoryDatabase.kt$MemoryDatabase.Companion.&lt;no name provided&gt;$"`request` TEXT NOT NULL, `steps` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `last_used_at` INTEGER NOT NULL, "</ID>
+    <ID>MaxLineLength:MemoryStores.kt$FileDigestStore$override fun read(date: LocalDate): String?</ID>
+    <ID>MaxLineLength:NotificationLog.kt$NotificationLog$*</ID>
+    <ID>MaxLineLength:NotificationLog.kt$NotificationLog$.</ID>
+    <ID>MaxLineLength:NotificationLog.kt$NotificationLog$class</ID>
+    <ID>MaxLineLength:NotificationLog.kt$NotificationLog$fun</ID>
+    <ID>MaxLineLength:NotificationLog.kt$NotificationLog$return runCatching { f.readLines() }.getOrDefault(emptyList()).mapIndexedNotNull { i, line -&gt; parse(day, i, line) }</ID>
+    <ID>MaxLineLength:NotificationLog.kt$NotificationLog$val body = "- ${TIME.format(at)}$SEP${clean(label)}$SEP${clean(e.title)}$DASH${clean(e.text)}".take(MAX_LINE)</ID>
+    <ID>MaxLineLength:NotificationLog.kt$NotificationLog.Companion$*</ID>
+    <ID>MaxLineLength:NotificationLog.kt$NotificationLog.Companion$/** A notification posted before this process started: the listener's catch-up at connect, already logged earlier. */</ID>
+    <ID>MaxLineLength:NotificationLog.kt$NotificationLog.Companion$/** One-time codes and money: words that keep a notification out of the vault whatever app posted it (bank SMS come from Messages). */</ID>
+    <ID>MaxLineLength:NotificationLog.kt$NotificationLog.Companion$/** Same strict line as screen memory: no finance app (no exemption loosens it), no excluded app, not our own. */</ID>
+    <ID>MaxLineLength:NotificationLog.kt$NotificationLog.Companion$SENSITIVE_TEXT.containsMatchIn("$title $text")</ID>
+    <ID>MaxLineLength:NotificationLog.kt$NotificationLog.Companion$setOf("com.google.android.apps.messaging", "com.android.mms", "com.samsung.android.messaging", "com.miui.smsextra")</ID>
+    <ID>MaxLineLength:RoomMemoryStores.kt$RoomDigestStore$return db.dao().searchDigests(match, since ?: FIRST_DAY, until ?: LAST_DAY, limit.coerceAtLeast(1)).map { Digest(it.day, it.note) }</ID>
+    <ID>MaxLineLength:RoomMemoryStores.kt$RoomNotificationHistory$NotificationEntry(key = "restored:${it.id}", packageName = it.pkg, title = it.title, text = it.text, postTime = it.postTime)</ID>
+    <ID>MaxLineLength:RoomMemoryStores.kt$RoomScreenNotes$val rows = if (match == null) dao.listScreen(pattern, from, to, n) else dao.searchScreen(match, pattern, from, to, n)</ID>
+    <ID>MaxLineLength:SavedSearch.kt$SavedSearch$SavedHit(SavedKind.MEMORY, it.text.lineSequence().first().take(60), it.text.take(SNIPPET), date(it.updatedAt), it.id)</ID>
+    <ID>MaxLineLength:SavedSearch.kt$SavedSearch$SavedHit(SavedKind.SCREEN, listOf(e.app, e.title).filter { it.isNotBlank() }.joinToString(" · "), e.text.take(SNIPPET), e.date, null)</ID>
+    <ID>MaxLineLength:SavedSearch.kt$SavedSearch$lists.filter { matches(query, it.title + "\n" + it.content) }.sortedByDescending { it.updatedAt }</ID>
+    <ID>MaxLineLength:SavedSearch.kt$SavedSearch$return soFar + summaries(query, limit - soFar.size).map { SavedHit(SavedKind.SUMMARY, "", it.note.take(SNIPPET), it.date, null) }</ID>
+    <ID>MaxLineLength:UserMemoryStore.kt$MemoryKind.Companion$fun parse(value: String): MemoryKind?</ID>
+    <ID>MaxLineLength:UserMemoryStore.kt$UserMemoryStore$sortedWith(compareByDescending(UserMemory::updatedAt).thenByDescending(UserMemory::createdAt).thenBy(UserMemory::id))</ID>
+    <ID>MaxLineLength:VaultMigration.kt$VaultMigration$VaultStore.Capture(day.atTime(time).atZone(zone()).toInstant().toEpochMilli(), e.app, e.title, e.text)</ID>
+    <ID>MaxLineLength:VaultStore.kt$VaultStore$*</ID>
+    <ID>MaxLineLength:VaultStore.kt$VaultStore$class</ID>
+    <ID>MaxLineLength:VaultStore.kt$VaultStore$override</ID>
+    <ID>MaxLineLength:VaultStore.kt$VaultStore$val heading = listOf(TIME.format(at), oneLine(c.app), oneLine(c.title)).filter { it.isNotEmpty() }.joinToString(SEP)</ID>
+    <ID>MaxLineLength:VaultStore.kt$VaultStore.Companion$private fun unescape(line: String)</ID>
+    <ID>NestedBlockDepth:VaultStore.kt$VaultStore$override fun search( query: String, app: String?, since: LocalDate?, until: LocalDate?, limit: Int, ): List&lt;Entry&gt;</ID>
+    <ID>ReturnCount:DailyDigest.kt$DailyDigest$suspend fun summarize(date: LocalDate): Boolean</ID>
+    <ID>ReturnCount:NotificationLog.kt$NotificationLog$private fun parse( day: LocalDate, index: Int, line: String, ): Pair&lt;NotificationEntry, String&gt;?</ID>
+    <ID>ReturnCount:SavedSearch.kt$SavedSearch$fun search( query: String, memories: List&lt;UserMemory&gt;, lists: List&lt;Checklist&gt;, screens: (String, Int) -&gt; List&lt;VaultStore.Entry&gt;, summaries: (String, Int) -&gt; List&lt;Digest&gt;, limit: Int = 20, zone: ZoneId = ZoneId.systemDefault(), ): List&lt;SavedHit&gt;</ID>
+    <ID>ReturnCount:UserMemoryStore.kt$UserMemoryStore$@Synchronized fun delete(id: String): Boolean</ID>
+    <ID>ReturnCount:UserMemoryStore.kt$UserMemoryStore$private fun write( kind: MemoryKind, text: String, existingId: String?, provenance: MemoryProvenance, expectedUpdatedAt: Long?, shape: (saved: UserMemory, old: UserMemory?) -&gt; UserMemory = { saved, _ -&gt; saved }, ): MemorySaveResult</ID>
+    <ID>ReturnCount:UserMemoryStore.kt$UserMemoryStore$private fun load(): List&lt;UserMemory&gt;?</ID>
+    <ID>ReturnCount:VaultMigration.kt$VaultMigration$@Synchronized fun run(): Boolean</ID>
+    <ID>TooManyFunctions:MemoryDao.kt$MemoryDao</ID>
+    <ID>UnusedPrivateProperty:UserMemoryStore.kt$UserMemoryStore$private val lock = Any()</ID>
+  </CurrentIssues>
+</SmellBaseline>

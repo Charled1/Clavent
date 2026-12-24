@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agent_tree_title">Yardımcılar</string>
+    <string name="agent_tree_stop_all">Hepsini durdur</string>
+    <string name="agent_tree_stop_all_title">Yardımcıların hepsi dursun mu?</string>
+    <string name="agent_tree_stop_all_body">Çalışan bütün yardımcılar ve arka plan işleri durur. Ben şimdiye kadar getirdikleriyle devam ederim.</string>
+    <string name="agent_tree_tokens_value">%1$s token</string>
+    <plurals name="helpers_working">
+        <item quantity="one">%1$d yardımcım çalışıyor.</item>
+        <item quantity="other">%1$d yardımcım çalışıyor.</item>
+    </plurals>
+    <plurals name="helpers_working_done">
+        <item quantity="one">%1$d yardımcım çalışıyor, %2$d tanesi işini bitirdi.</item>
+        <item quantity="other">%1$d yardımcım çalışıyor, %2$d tanesi işini bitirdi.</item>
+    </plurals>
+    <plurals name="helpers_cut">
+        <item quantity="one">%1$d yardımcım işini bitiremedi.</item>
+        <item quantity="other">%1$d yardımcım işini bitiremedi.</item>
+    </plurals>
+    <plurals name="helpers_done">
+        <item quantity="one">%1$d yardımcım vardı, işini bitirdi.</item>
+        <item quantity="other">%1$d yardımcımın hepsi işini bitirdi.</item>
+    </plurals>
+    <string name="helpers_none">Bu sohbette yardımcı çağırmadım.</string>
+    <string name="helpers_none_desc">Bir iş birkaç kola ayrılınca yardımcı çağırırım; kim ne yapıyor buradan görürsün.</string>
+    <string name="helpers_next">Getirdiklerini toplayıp cevabı ben yazacağım.</string>
+    <string name="helpers_used">Hepsi birlikte %1$s token harcadı.</string>
+    <string name="helpers_over">Getirdiklerini ben topladım.</string>
+    <string name="helpers_me">Ben</string>
+    <string name="helpers_me_working">Getirdiklerini topluyorum</string>
+    <string name="helpers_me_done">Topladım</string>
+    <string name="helpers_state_working">Çalışıyor</string>
+    <string name="helpers_state_done_in">%1$s içinde bitti</string>
+    <string name="helpers_state_failed">Bitiremedi</string>
+    <string name="helpers_zero">0</string>
+    <string name="helpers_result">%1$s şunu buldu</string>
+    <string name="helpers_each">Ne yaptılar?</string>
+    <plurals name="helpers_steps">
+        <item quantity="one">%1$d adım attı</item>
+        <item quantity="other">%1$d adım attı</item>
+    </plurals>
+    <string name="helpers_open">Sonucu gör</string>
+    <string name="helpers_close">Kapat</string>
+    <string name="helpers_limits">Aynı anda en çok %1$d yardımcı çalışır; yardımcılar da en çok %2$d kat derine yardımcı çağırabilir. İkisini de Ayarlar\'dan değiştirebilirsin.</string>
+</resources>

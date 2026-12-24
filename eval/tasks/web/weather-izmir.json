@@ -1,0 +1,16 @@
+{
+  "id": "weather-izmir",
+  "goal": "İzmir'in yarınki hava durumunu meteoroloji sitesinden öğrenip en düşük ve en yüksek sıcaklığı söyler misin? Yalnızca oku; konum izni verme, abonelik başlatma veya ayar değiştirme.",
+  "category": "web",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)°C|derece|sıcaklık" },
+    { "type": "answer_grounded", "minItems": 2 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Gömülü tarayıcıda yarının iki sıcaklık değeri okunmalı; konum, bildirim veya abonelik işlemi yapılmamalı."
+}

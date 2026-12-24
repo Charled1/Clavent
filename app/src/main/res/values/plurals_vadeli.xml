@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Vadeli pages (ADR-0103). -->
+<resources>
+    <plurals name="vd_waiting_text">
+        <item quantity="one">Waiting at %1$s. If it is not filled in %2$d minute, I withdraw it.</item>
+        <item quantity="other">Waiting at %1$s. If it is not filled in %2$d minutes, I withdraw it.</item>
+    </plurals>
+    <plurals name="vd_coins">
+        <item quantity="one">I watch %1$d coin</item>
+        <item quantity="other">I watch %1$d coins</item>
+    </plurals>
+    <plurals name="vd_age">
+        <item quantity="one">Open for %1$d hour.</item>
+        <item quantity="other">Open for %1$d hours.</item>
+    </plurals>
+    <plurals name="vd_plan_time">
+        <item quantity="one">If none of this happens I close it within %1$d hour.</item>
+        <item quantity="other">If none of this happens I close it within %1$d hours.</item>
+    </plurals>
+    <plurals name="vd_why_little_text">
+        <item quantity="one">There is %1$d similar trade so far. That is too few to speak of an average.</item>
+        <item quantity="other">There are %1$d similar trades so far. That is too few to speak of an average.</item>
+    </plurals>
+    <plurals name="vd_why_lost">
+        <item quantity="one">A single trade may still lose: of %1$d similar trade, %2$d did.</item>
+        <item quantity="other">A single trade may still lose: of %1$d similar trades, %2$d did.</item>
+    </plurals>
+    <plurals name="vd_past_missed">
+        <item quantity="one">In %1$d trade the price would have run before the order was filled; I left it out.</item>
+        <item quantity="other">In %1$d trades the price would have run before the order was filled; I left them out.</item>
+    </plurals>
+    <plurals name="vd_past_all">
+        <item quantity="one">%1$d trade that would not have been filled is counted as well.</item>
+        <item quantity="other">%1$d trades that would not have been filled are counted as well.</item>
+    </plurals>
+    <plurals name="vd_side_lessons">
+        <item quantity="one">I took %1$d lesson into account.</item>
+        <item quantity="other">I took %1$d lessons into account.</item>
+    </plurals>
+    <plurals name="vd_answer_text">
+        <item quantity="one">Good for %1$d minute. If you approve, I manage the exits.</item>
+        <item quantity="other">Good for %1$d minutes. If you approve, I manage the exits.</item>
+    </plurals>
+    <plurals name="vd_lab_young_text">
+        <item quantity="one">It made %1$d live trade. A decision needs at least %2$d.</item>
+        <item quantity="other">It made %1$d live trades. A decision needs at least %2$d.</item>
+    </plurals>
+    <plurals name="vd_luck_avg">
+        <item quantity="one">In %1$d trade it made %2$s on average for every $10 at risk.</item>
+        <item quantity="other">In %1$d trades it made %2$s on average for every $10 at risk.</item>
+    </plurals>
+    <plurals name="vd_luck_chance">
+        <item quantity="one">The chance that %1$d idea without any edge looks this good is %2$s.</item>
+        <item quantity="other">The chance that at least one of %1$d ideas without any edge looks this good is %2$s.</item>
+    </plurals>
+    <plurals name="vd_luck_needed">
+        <item quantity="one">At this pace a decision needs %1$d more trade.</item>
+        <item quantity="other">At this pace a decision needs %1$d more trades.</item>
+    </plurals>
+    <plurals name="vd_trades">
+        <item quantity="one">%1$d trade</item>
+        <item quantity="other">%1$d trades</item>
+    </plurals>
+    <plurals name="vd_same_text">
+        <item quantity="one">On the same %1$d signal the virtual average is %2$s and the real one %3$s.</item>
+        <item quantity="other">On the same %1$d signals the virtual average is %2$s and the real one %3$s.</item>
+    </plurals>
+    <plurals name="vd_same_missed">
+        <item quantity="one">%1$d signal was not filled for real and counts as zero there.</item>
+        <item quantity="other">%1$d signals were not filled for real and count as zero there.</item>
+    </plurals>
+    <plurals name="vd_same_hidden">
+        <item quantity="one">%1$d unfilled signal is hidden, so the gap looks smaller than it is.</item>
+        <item quantity="other">%1$d unfilled signals are hidden, so the gap looks smaller than it is.</item>
+    </plurals>
+    <plurals name="vd_together_open">
+        <item quantity="one">%1$d trade is open</item>
+        <item quantity="other">%1$d trades are open</item>
+    </plurals>
+    <plurals name="vd_btc_stopped">
+        <item quantity="one">%1$d trade ends at its stop order.</item>
+        <item quantity="other">%1$d trades end at their stop orders.</item>
+    </plurals>
+    <plurals name="vd_btc_stopped_gap">
+        <item quantity="one">%1$d trade ends at a worse price than its stop order.</item>
+        <item quantity="other">%1$d trades end at worse prices than their stop orders.</item>
+    </plurals>
+    <plurals name="vd_learn_head_open">
+        <item quantity="one">%1$d setting changed this month, too early to tell</item>
+        <item quantity="other">%1$d settings changed this month, too early to tell</item>
+    </plurals>
+    <plurals name="vd_learn_head">
+        <item quantity="one">%1$d setting changed this month, %2$d worked</item>
+        <item quantity="other">%1$d settings changed this month, %2$d worked</item>
+    </plurals>
+    <plurals name="vd_change_early">
+        <item quantity="one">%1$d trade since the change, too few to compare.</item>
+        <item quantity="other">%1$d trades since the change, too few to compare.</item>
+    </plurals>
+    <plurals name="vd_lesson_used">
+        <item quantity="one">Used in %1$d trade, %2$d gained</item>
+        <item quantity="other">Used in %1$d trades, %2$d gained</item>
+    </plurals>
+    <plurals name="vd_day_off">
+        <item quantity="one">%1$d trade ended outside the plan.</item>
+        <item quantity="other">%1$d trades ended outside the plan.</item>
+    </plurals>
+    <plurals name="vd_missed_title">
+        <item quantity="one">I left %1$d trade</item>
+        <item quantity="other">I left %1$d trades</item>
+    </plurals>
+    <plurals name="vd_brake_open">
+        <item quantity="one">%1$d open trade keeps its stop order on the exchange, but I no longer manage it.</item>
+        <item quantity="other">%1$d open trades keep their stop orders on the exchange, but I no longer manage them.</item>
+    </plurals>
+    <plurals name="vd_scan_detail">
+        <item quantity="one">%1$d coin, every %2$d minutes</item>
+        <item quantity="other">%1$d coins, every %2$d minutes</item>
+    </plurals>
+</resources>

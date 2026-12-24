@@ -1,0 +1,123 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:InvestTools.kt$EditTradeTool$qty == null &amp;&amp; price == null &amp;&amp; fee == null &amp;&amp; date == null</ID>
+    <ID>CyclomaticComplexMethod:InvestRules.kt$InvestRules$fun evaluate( view: PortfolioView, dailyMoves: Map&lt;Long, Double&gt;, today: LocalDate, ): List&lt;Rule&gt;</ID>
+    <ID>CyclomaticComplexMethod:InvestTools.kt$AddTradeTool$override fun run(args: JsonObject): ToolResult</ID>
+    <ID>CyclomaticComplexMethod:InvestTools.kt$PortfolioStatusTool$override fun run(args: JsonObject): ToolResult</ID>
+    <ID>CyclomaticComplexMethod:PriceUpdater.kt$PriceUpdater$suspend fun tick(now: LocalDateTime): TickResult</ID>
+    <ID>LongParameterList:InvestNotes.kt$InvestNotes$( private val repo: InvestRepo, private val alertsOn: () -&gt; Boolean, private val ranAt: () -&gt; String?, private val markRan: (String) -&gt; Unit, private val write: suspend (String) -&gt; String?, private val notify: (String) -&gt; Unit, private val enqueueFallback: (List&lt;String&gt;) -&gt; Unit, private val fixedText: (Rule) -&gt; String, )</ID>
+    <ID>LongParameterList:InvestRepo.kt$InvestRepo$( assetId: Long, price: BigDecimal, currency: String, source: String, origin: PriceOrigin, at: LocalDateTime, )</ID>
+    <ID>LongParameterList:InvestRepo.kt$InvestRepo$( bank: String, principal: BigDecimal, annualRate: BigDecimal, start: LocalDate, end: LocalDate, net: Boolean, )</ID>
+    <ID>LongParameterList:InvestRepo.kt$InvestRepo$( cls: AssetClass, symbol: String, name: String?, side: TradeSide, quantity: BigDecimal, price: BigDecimal, fee: BigDecimal, date: LocalDate, source: TradeSource, entryId: Long?, )</ID>
+    <ID>LongParameterList:PortfolioView.kt$PortfolioView.Companion$( assets: List&lt;AssetRow&gt;, trades: List&lt;TradeRow&gt;, deposits: List&lt;DepositRow&gt;, latest: List&lt;PriceRow&gt;, targets: List&lt;TargetRow&gt;, notes: List&lt;NoteRow&gt;, investEntries: List&lt;EntryRow&gt;, today: LocalDate, now: LocalDateTime, )</ID>
+    <ID>LongParameterList:TradeForm.kt$TradeForm$( qty: String, price: String, fee: String, date: String, today: LocalDate, tryPriced: Boolean = true, )</ID>
+    <ID>LoopWithTooManyJumpStatements:InvestRules.kt$InvestRules$for</ID>
+    <ID>MagicNumber:Http.kt$Http$200</ID>
+    <ID>MagicNumber:Http.kt$Http$299</ID>
+    <ID>MagicNumber:InvestClock.kt$1_000L</ID>
+    <ID>MagicNumber:InvestFormat.kt$InvestFormat$10</ID>
+    <ID>MagicNumber:InvestFormat.kt$InvestFormat$10.0</ID>
+    <ID>MagicNumber:InvestMath.kt$InvestMath$100</ID>
+    <ID>MagicNumber:InvestMath.kt$InvestMath$365</ID>
+    <ID>MagicNumber:InvestNotes.kt$InvestNotes$100</ID>
+    <ID>MagicNumber:InvestNotes.kt$InvestNotes$3</ID>
+    <ID>MagicNumber:InvestNotes.kt$InvestSlots$10</ID>
+    <ID>MagicNumber:InvestNotes.kt$InvestSlots$20</ID>
+    <ID>MagicNumber:InvestTools.kt$AddTradeTool$4</ID>
+    <ID>MagicNumber:InvestTools.kt$InvestTool$6</ID>
+    <ID>MagicNumber:InvestTools.kt$PortfolioListTool$200</ID>
+    <ID>MagicNumber:InvestTools.kt$PortfolioListTool$30</ID>
+    <ID>MagicNumber:InvestTools.kt$PortfolioStatusTool$4</ID>
+    <ID>MagicNumber:InvestTools.kt$PortfolioStatusTool$5</ID>
+    <ID>MagicNumber:PriceSchedule.kt$PriceSchedule$10</ID>
+    <ID>MagicNumber:PriceSchedule.kt$PriceSchedule$11</ID>
+    <ID>MagicNumber:PriceSchedule.kt$PriceSchedule$120</ID>
+    <ID>MagicNumber:PriceSchedule.kt$PriceSchedule$15</ID>
+    <ID>MagicNumber:PriceSchedule.kt$PriceSchedule$18</ID>
+    <ID>MagicNumber:PriceSchedule.kt$PriceSchedule$180</ID>
+    <ID>MagicNumber:PriceSchedule.kt$PriceSchedule$20</ID>
+    <ID>MagicNumber:PriceSchedule.kt$PriceSchedule$26</ID>
+    <ID>MagicNumber:PriceSchedule.kt$PriceSchedule$30</ID>
+    <ID>MagicNumber:PriceSchedule.kt$PriceSchedule$60</ID>
+    <ID>MagicNumber:TefasReader.kt$TefasReader$10</ID>
+    <ID>MaxLineLength:InvestClock.kt$fun</ID>
+    <ID>MaxLineLength:InvestEntities.kt$DepositRow$foreignKeys = [ForeignKey(entity = AssetRow::class, parentColumns = ["id"], childColumns = ["asset_id"], onDelete = ForeignKey.CASCADE)]</ID>
+    <ID>MaxLineLength:InvestEntities.kt$PriceRow$foreignKeys = [ForeignKey(entity = AssetRow::class, parentColumns = ["id"], childColumns = ["asset_id"], onDelete = ForeignKey.CASCADE)]</ID>
+    <ID>MaxLineLength:InvestEntities.kt$TradeRow$/** A buy or sell. Quantities and prices are exact decimals. [entryId] links a budget "Yatırım" record (at most once). */</ID>
+    <ID>MaxLineLength:InvestEntities.kt$TradeRow$foreignKeys = [ForeignKey(entity = AssetRow::class, parentColumns = ["id"], childColumns = ["asset_id"], onDelete = ForeignKey.CASCADE)]</ID>
+    <ID>MaxLineLength:InvestMath.kt$InvestMath$)</ID>
+    <ID>MaxLineLength:InvestMath.kt$InvestMath$*</ID>
+    <ID>MaxLineLength:InvestMath.kt$InvestMath$/** Whether replaying [trades] by date never takes the holding below zero (checked before a trade is removed or edited). */</ID>
+    <ID>MaxLineLength:InvestMath.kt$InvestMath$fun depositMaturity(d: DepositRow): BigDecimal</ID>
+    <ID>MaxLineLength:InvestMath.kt$InvestMath$val probe = TradeRow(id = Long.MAX_VALUE, assetId = 0, side = TradeSide.SELL, quantity = qty, price = BigDecimal.ZERO, fee = BigDecimal.ZERO, currency = "", date = date, source = TradeSource.MANUAL, entryId = null)</ID>
+    <ID>MaxLineLength:InvestNotes.kt$InvestNotes$a.asset.id to (last.price.divide(before.price, MathContext.DECIMAL64).subtract(BigDecimal.ONE).toDouble() * 100)</ID>
+    <ID>MaxLineLength:InvestNotes.kt$InvestNotes.Companion$"Aşağıdaki portföy uyarılarından kullanıcıya en fazla üç cümlelik, sakin ve yönlendirici bir Türkçe not yaz. "</ID>
+    <ID>MaxLineLength:InvestNotes.kt$InvestNotes.Companion$"Yalnız verilen rakamları kullan, yeni rakam uydurma, al-sat emri verme; yalnız ne yapabileceğini öner.\n"</ID>
+    <ID>MaxLineLength:InvestTools.kt$/** The note a rejected web price leaves on its asset (spec "Fiyatlar": "doğrulanamadı"); the symbol is the argument. */</ID>
+    <ID>MaxLineLength:InvestTools.kt$AddTradeTool$ToolResult("Kaydedildi: ${if (side == TradeSide.BUY) "alış" else "satış"} ${plain(qty)} $symbol × ${plain(price)}, $date.$after", Effect.CHANGED)</ID>
+    <ID>MaxLineLength:InvestTools.kt$AddTradeTool$override val allowed = setOf("class", "symbol", "name", "side", "quantity", "price", "fee", "date", "source", "entry_id")</ID>
+    <ID>MaxLineLength:InvestTools.kt$AddTradeTool$return</ID>
+    <ID>MaxLineLength:InvestTools.kt$AddTradeTool$val after = held?.let { " Elde: ${plain(it.holding.quantity)} adet, ort. ${plain(it.holding.avgCost.setScale(4, RoundingMode.HALF_UP))}." }.orEmpty()</ID>
+    <ID>MaxLineLength:InvestTools.kt$AddTradeTool$val entryId = args.text("entry_id")?.let { it.trim().toLongOrNull() ?: throw ToolArgumentException("entry_id must be a number") }</ID>
+    <ID>MaxLineLength:InvestTools.kt$AddTradeTool$val held = repo.view(today()).classes.flatMap { it.assets }.firstOrNull { it.asset.cls == cls &amp;&amp; it.asset.symbol == symbol }</ID>
+    <ID>MaxLineLength:InvestTools.kt$AddTradeTool$val price = args.decimal("price", thousandsDot = cls != AssetClass.CRYPTO) ?: throw ToolArgumentException("price is required")</ID>
+    <ID>MaxLineLength:InvestTools.kt$AddTradeTool$val symbol = args.text("symbol")?.trim()?.uppercase()?.ifEmpty { null } ?: throw ToolArgumentException("symbol is required")</ID>
+    <ID>MaxLineLength:InvestTools.kt$DepositAddTool$is WriteResult.Ok -&gt; ToolResult("Mevduat kaydedildi (#${r.id}): $bank ${tl(principal)} TL, %${plain(rate)}, $start→$end.", Effect.CHANGED)</ID>
+    <ID>MaxLineLength:InvestTools.kt$DepositAddTool$val days = args.text("days")?.let { it.trim().toLongOrNull() ?: throw ToolArgumentException("days must be a whole number") }</ID>
+    <ID>MaxLineLength:InvestTools.kt$DepositAddTool$val end = args.date("end") ?: days?.let { start.plusDays(it) } ?: throw ToolArgumentException("days or end is required")</ID>
+    <ID>MaxLineLength:InvestTools.kt$DepositCloseTool$is WriteResult.Ok -&gt; ToolResult(if (end != null) "Mevduat yenilendi, yeni vade $end." else "Mevduat kapatıldı.", Effect.CHANGED)</ID>
+    <ID>MaxLineLength:InvestTools.kt$DepositCloseTool$val id = args.text("asset_id")?.trim()?.toLongOrNull() ?: throw ToolArgumentException("asset_id must be the deposit's #")</ID>
+    <ID>MaxLineLength:InvestTools.kt$DepositCloseTool$val renewDays = args.text("renew_days")?.let { it.trim().toLongOrNull() ?: throw ToolArgumentException("renew_days must be a whole number") }</ID>
+    <ID>MaxLineLength:InvestTools.kt$DepositListTool$put("days_left", java.time.temporal.ChronoUnit.DAYS.between(day, d.end).coerceAtLeast(0))</ID>
+    <ID>MaxLineLength:InvestTools.kt$EditTradeTool$if (qty == null &amp;&amp; price == null &amp;&amp; fee == null &amp;&amp; date == null) throw ToolArgumentException("give at least one of quantity, price, fee, date")</ID>
+    <ID>MaxLineLength:InvestTools.kt$InvestTool$CLASS_NAMES[v.trim().lowercase()] ?: throw ToolArgumentException("$name must be one of: ${CLASS_NAMES.keys.take(6).joinToString(" | ")}")</ID>
+    <ID>MaxLineLength:InvestTools.kt$InvestTool$text(name)?.let { parseAmount(it, thousandsDot) ?: throw ToolArgumentException("$name must be a number like 3100,50") }</ID>
+    <ID>MaxLineLength:InvestTools.kt$InvestTool$text(name)?.let { runCatching { LocalDate.parse(it.trim()) }.getOrNull() ?: throw ToolArgumentException("$name must be a date like 2026-11-14") }</ID>
+    <ID>MaxLineLength:InvestTools.kt$MarketPriceTool$return ToolResult(untrusted("price", "$symbol ${plain(p.price)} ${p.currency} (${p.source}, ${p.at}$web)"), Effect.NO_CHANGE)</ID>
+    <ID>MaxLineLength:InvestTools.kt$MarketPriceTool$val asset = repo.assets().firstOrNull { it.symbol == symbol } ?: return ToolResult("$symbol portföyde yok.", Effect.NO_CHANGE)</ID>
+    <ID>MaxLineLength:InvestTools.kt$PortfolioListTool$.</ID>
+    <ID>MaxLineLength:InvestTools.kt$PortfolioStatusTool$" - ${a.asset.symbol} (${a.asset.name}): ${plain(a.holding.quantity)} adet, ort. ${plain(a.holding.avgCost.setScale(4, RoundingMode.HALF_UP))} ${a.asset.currency}, "</ID>
+    <ID>MaxLineLength:InvestTools.kt$PortfolioStatusTool$" - mevduat #${a.asset.id} ${d.bank}: anapara ${tl(d.principal)} TL, %${plain(d.annualRate)}${if (d.net) " net" else " brüt"}, "</ID>
+    <ID>MaxLineLength:InvestTools.kt$PortfolioStatusTool$"${d.start}→${d.end}, bugün ${tl(a.valueTry ?: d.principal)} TL, vade sonu ${tl(InvestMath.depositMaturity(d))} TL"</ID>
+    <ID>MaxLineLength:InvestTools.kt$PortfolioStatusTool$"Kullanıcıya yalnızca bir kez, bu ay neye yatırdığını sor ve portfolio_add_trade source=budget entry_id=&lt;id&gt; "</ID>
+    <ID>MaxLineLength:InvestTools.kt$PortfolioStatusTool$"olabilir; kayıt defterine her ay tek kayıt düşmesi normaldir, eksik/fazla bir şey olduğu anlamına gelmez. "</ID>
+    <ID>MaxLineLength:InvestTools.kt$PortfolioStatusTool$"son ${plain(p.price)} ${p.currency} (${p.source}, ${p.at}${if (p.origin == PriceOrigin.AGENT_WEB) ", internetten bulundu" else ""})"</ID>
+    <ID>MaxLineLength:InvestTools.kt$PortfolioStatusTool$b</ID>
+    <ID>MaxLineLength:InvestTools.kt$PortfolioStatusTool$b.appendLine("${c.cls.name.lowercase()}: ${tl(c.valueTry)} TL, pay %${pct(c.share)}$target${if (c.hasStale) " · bazı fiyatlar eski" else ""}")</ID>
+    <ID>MaxLineLength:InvestTools.kt$PortfolioStatusTool$b.appendLine("Portföyde henüz varlık yok. Kullanıcı bugünkü varlıklarını söylerse her birini portfolio_add_trade (source=opening) ile kaydet.")</ID>
+    <ID>MaxLineLength:InvestTools.kt$PortfolioStatusTool$b.appendLine("Toplam ${tl(v.totalTry)} TL · maliyet ${tl(v.costTry)} TL · açık K/Z ${tl(open)} TL · bu yıl gerçekleşen ${tl(v.realizedThisYear)} TL")</ID>
+    <ID>MaxLineLength:InvestTools.kt$PortfolioStatusTool$v.pendingEntries.forEach { b.appendLine(" - entry_id ${it.id}: ${it.date} ${dev.clavent.budget.Money.format(it.amount)} TL ${it.note}") }</ID>
+    <ID>MaxLineLength:InvestTools.kt$RecordPriceTool$is WriteResult.Ok -&gt; ToolResult("Fiyat yazıldı: $symbol ${plain(price)} $currency (internetten).", Effect.CHANGED)</ID>
+    <ID>MaxLineLength:InvestTools.kt$RecordPriceTool$val asset = repo.assets().firstOrNull { it.symbol == symbol &amp;&amp; !it.archived } ?: return rejected(Reason.UNKNOWN_ASSET)</ID>
+    <ID>MaxLineLength:InvestTools.kt$RecordPriceTool$val currency = args.text("currency")?.trim()?.uppercase()?.takeIf { it == "TRY" || it == "USD" } ?: throw ToolArgumentException("currency must be TRY or USD")</ID>
+    <ID>MaxLineLength:InvestTools.kt$RemoveTradeTool$is WriteResult.Ok -&gt; ToolResult("Silindi: kayıt #$id" + (t?.let { " (${plain(it.quantity)} × ${plain(it.price)}, ${it.date})" }.orEmpty()) + ".", Effect.CHANGED)</ID>
+    <ID>MaxLineLength:InvestTools.kt$SetTargetTool$is WriteResult.Ok -&gt; ToolResult(if (percent == null) "Hedef kaldırıldı: ${cls.name.lowercase()}." else "Hedef: ${cls.name.lowercase()} %$percent.", Effect.CHANGED)</ID>
+    <ID>MaxLineLength:InvestTools.kt$SetTargetTool$val percent = raw?.ifEmpty { null }?.let { it.toIntOrNull() ?: throw ToolArgumentException("percent must be a whole number 0-100") }</ID>
+    <ID>MaxLineLength:PortfolioView.kt$AssetView$*</ID>
+    <ID>MaxLineLength:PortfolioView.kt$PortfolioView.Companion$AssetView(a, h, p, value, cost, p == null || value == null || PriceSchedule.stale(a.cls, p.at, now), null, realizedTry(h, a))</ID>
+    <ID>MaxLineLength:PortfolioView.kt$PortfolioView.Companion$InvestMath.toTry(InvestMath.holding(byAsset[a.id].orEmpty(), today.year).realizedThisYear, a.currency, rate)</ID>
+    <ID>MaxLineLength:PortfolioView.kt$PortfolioView.Companion$if (value == null) BigDecimal.ZERO else InvestMath.toTry(h.quantity.multiply(h.avgCost, MC), a.currency, rate) ?: BigDecimal.ZERO</ID>
+    <ID>MaxLineLength:PortfolioView.kt$PortfolioView.Companion$val rate = assets.firstOrNull { it.cls == AssetClass.COMMODITY &amp;&amp; it.symbol == USDTRY }?.let { prices[it.id]?.price }</ID>
+    <ID>MaxLineLength:PriceSchedule.kt$PriceSchedule$age.toHours() &gt;= 26 || (marketOpen(now) &amp;&amp; !now.toLocalTime().isBefore(OPEN_GRACE) &amp;&amp; age.toMinutes() &gt; 180)</ID>
+    <ID>MaxLineLength:PriceSchedule.kt$PriceSchedule$val expected = if (now.toLocalTime().isBefore(FUND_GRACE)) now.toLocalDate().minusDays(1) else now.toLocalDate()</ID>
+    <ID>MaxLineLength:PriceUpdater.kt$PriceUpdater$*</ID>
+    <ID>MaxLineLength:PriceUpdater.kt$PriceUpdater$gold.forEach { a -&gt; record(a, if (a.symbol == "CEYREK") InvestMath.ceyrekFromGram(g) else g, "TRY", ounce.source) }</ID>
+    <ID>MaxLineLength:PriceUpdater.kt$PriceUpdater$val live = repo.assets().filter { !it.archived &amp;&amp; it.cls != AssetClass.DEPOSIT &amp;&amp; it.symbol != PortfolioView.USDTRY }</ID>
+    <ID>MaxLineLength:PriceUpdater.kt$PriceUpdater$val rateAsset = if (needsRate) repo.ensureAsset(AssetClass.COMMODITY, PortfolioView.USDTRY, "TRY", archived = true) else null</ID>
+    <ID>MaxLineLength:PriceUpdater.kt$PriceUpdater$val rateDue = rateAsset != null &amp;&amp; (PriceSchedule.due(AssetClass.COMMODITY, repo.latest(rateAsset.id)?.at, now) || due.any { it.isDerivedGold() })</ID>
+    <ID>MaxLineLength:PriceUpdater.kt$PriceUpdater$yahooAssets.forEach { a -&gt; yq[YahooReader.ticker(a.cls, a.symbol)]?.let { record(a, it.price, it.currency, it.source) } }</ID>
+    <ID>MaxLineLength:YahooReader.kt$YahooReader$val at = LocalDateTime.ofInstant(Instant.ofEpochSecond(meta["regularMarketTime"]!!.jsonPrimitive.long), ISTANBUL)</ID>
+    <ID>MaxLineLength:YahooReader.kt$YahooReader$val meta = (Json.parseToJsonElement(body) as JsonObject)["chart"]!!.jsonObject["result"]!!.jsonArray[0].jsonObject["meta"]!!.jsonObject</ID>
+    <ID>MaxLineLength:YahooReader.kt$YahooReader$val url = "https://query1.finance.yahoo.com/v8/finance/chart/${URLEncoder.encode(sym, "UTF-8")}?range=1d&amp;interval=1d"</ID>
+    <ID>NestedBlockDepth:InvestTools.kt$PortfolioStatusTool$override fun run(args: JsonObject): ToolResult</ID>
+    <ID>ReturnCount:InvestTools.kt$MarketPriceTool$override fun run(args: JsonObject): ToolResult</ID>
+    <ID>ReturnCount:InvestTools.kt$fun parseAmount( s: String, thousandsDot: Boolean = false, ): BigDecimal?</ID>
+    <ID>ReturnCount:PriceSchedule.kt$PriceSchedule$fun stale( cls: AssetClass, last: LocalDateTime?, now: LocalDateTime, ): Boolean</ID>
+    <ID>ReturnCount:PriceUpdater.kt$PriceUpdater$suspend fun ask( source: String, symbols: List&lt;String&gt;, ): Map&lt;String, Quote&gt;</ID>
+    <ID>TooManyFunctions:InvestDao.kt$InvestDao</ID>
+    <ID>TooManyFunctions:InvestMath.kt$InvestMath</ID>
+    <ID>TooManyFunctions:InvestRepo.kt$InvestRepo</ID>
+  </CurrentIssues>
+</SmellBaseline>

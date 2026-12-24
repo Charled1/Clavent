@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mm_free">free %1$s</string>
+    <string name="mm_in_goals">counted to goals %1$s</string>
+    <string name="mm_plus_invest">+ investments %1$s</string>
+    <string name="mm_goals_title">Saving goals</string>
+    <string name="mm_goals_empty">No goals yet. House, car, computer… What is left of the main balance counts towards goals in order; spending lowers the last goal first.</string>
+    <string name="mm_goal_percent">%1$d%%</string>
+    <string name="mm_goal_progress">%1$s / %2$s TL</string>
+    <string name="mm_goal_share">%1$s from main balance</string>
+    <string name="mm_goal_rest">rest of main balance</string>
+    <string name="mm_goal_asset">+ %1$s %2$s</string>
+    <string name="mm_goal_new_title">New saving goal</string>
+    <string name="mm_goal_name">Name</string>
+    <string name="mm_goal_target">Target amount</string>
+    <string name="mm_goal_asset_label">Linked investment (optional)</string>
+    <string name="mm_goal_asset_none">None</string>
+    <string name="mm_goal_due_label">Date (optional)</string>
+    <string name="mm_goal_due_none">No date</string>
+    <string name="mm_goal_order_note">#%1$d · from what is left of the main balance. Tell Clavent to change the order or the share.</string>
+    <string name="mm_goal_preview">%1$s TL (%2$d%%) counts now.</string>
+    <string name="mm_goal_preview_eta">At the last 3 months\' saving pace it fills in %1$s.</string>
+    <string name="mm_goal_preview_monthly">Reaching the date needs %1$s TL a month.</string>
+    <string name="mm_icon_home">House</string>
+    <string name="mm_icon_car">Car</string>
+    <string name="mm_icon_computer">Computer</string>
+    <string name="mm_icon_phone">Phone</string>
+    <string name="mm_icon_travel">Holiday</string>
+    <string name="mm_icon_emergency">Emergency</string>
+    <string name="mm_icon_education">Education</string>
+    <string name="mm_icon_wedding">Wedding</string>
+    <string name="mm_icon_other">Other</string>
+    <string name="mm_hide_title">Hide amounts</string>
+    <string name="mm_hide_body">The main balance, goal amounts and investment amounts show as •••• in the app, the widget and the “Today” strip. Percentages stay visible.</string>
+    <string name="mm_day">main balance %1$s TL</string>
+    <string name="mm_widget">Main balance %1$s</string>
+</resources>

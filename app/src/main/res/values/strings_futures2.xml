@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fut_limits_daily">Most a day may lose</string>
+    <string name="fut_limits_drawdown">Most it may fall from its highest point</string>
+    <string name="fut_limits_leverage">Highest leverage</string>
+    <string name="fut_limits_save">Save</string>
+    <string name="gate_h9_drawdown">The account stands %1$s%% below its highest point; the limit is %2$s%%</string>
+    <string name="gate_h10_forced">The exchange could close it by force %1$s%% away, too near the stop order at %2$s%%</string>
+    <string name="gate_r8c_loses">%1$s trades of this setup lost: the true average is between %2$s and %3$s times the risk</string>
+    <string name="gate_h11_same_bet">Open trades that move together already risk %1$s of the %2$s USDT one bet may lose</string>
+</resources>

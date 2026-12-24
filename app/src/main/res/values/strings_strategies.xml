@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rank_selected">Selected for final checks</string>
+    <string name="rank_lower">Higher scoring candidate available</string>
+    <string name="rank_sample">Need 10 comparable outcomes</string>
+    <string name="rank_depth">Missing or insufficient depth</string>
+    <string name="rank_regime">Unknown or opposing trend</string>
+    <string name="rank_edge">Insufficient net return after uncertainty</string>
+    <string name="rank_expired">Proposal expired</string>
+    <string name="rank_inactive">No longer eligible</string>
+    <string name="rank_numbers">Rank %1$s · Score %2$s\nEstimated net %3$s · Uncertainty %4$s · Cost %5$s</string>
+    <string name="market_snapshot">At scan · %1$s\nOI change (1h) %2$s · Funding %3$s bps/8h\nBook imbalance %4$s · CVD(20) %5$s\nBTC share %6$s · Market cap (24h) %7$s</string>
+    <string name="market_liquidations">Liquidation samples (%1$d s)\nLong %2$s · Short %3$s USDT</string>
+    <string name="lab_execution">%1$s · %2$s per attempt · %3$s filled · %4$d partial · %5$d missed</string>
+    <string name="lab_liquidity">Simulated liquidity (1,000 USDT)</string>
+    <string name="lab_outage">Delay and outage</string>
+    <string name="lab_crash" formatted="false">Adverse gap (≥5%)</string>
+    <!-- ADR-0080: Clavent's own futures strategies. -->
+    <string name="strategies_title">Strategies</string>
+    <string name="strategy_search">Look for a new strategy</string>
+    <string name="strategy_search_first">Look for the first strategy</string>
+    <string name="strategy_workshop_title">Strategy workshop</string>
+
+    <string name="strategy_empty_title">Clavent has no strategy yet</string>
+    <string name="strategy_empty_text">It writes its own trading rules, tests them on history it has not seen, and tries the ones that pass on live prices with virtual trades.</string>
+    <string name="strategy_empty_picture">A candle chart whose last part is sealed</string>
+    <string name="strategy_step_write">It writes</string>
+    <string name="strategy_step_write_text">It looks for a rule in the first part of the history.</string>
+    <string name="strategy_step_exam">It takes an exam</string>
+    <string name="strategy_step_exam_text">The last part is sealed and gives one chance.</string>
+    <string name="strategy_step_live">It tries it live</string>
+    <string name="strategy_step_live_text">At least 20 virtual trades must stand out from luck.</string>
+    <string name="strategy_order_note">A real order still needs your fingerprint.</string>
+
+    <string name="strategy_working">Clavent is looking for a new rule</string>
+    <string name="strategy_working_start">Reading how its earlier tries went.</string>
+    <string name="strategy_working_try">Try %1$d · %2$s per trade</string>
+    <string name="strategy_working_try_none">Try %1$d · it opened no trade</string>
+    <string name="strategy_failed">The search stopped: the model did not answer.</string>
+    <string name="strategy_retry">Try again</string>
+    <string name="strategy_scan_off">Scanning is off. Strategies are not tried on live prices and no new one is looked for.</string>
+    <string name="strategy_scan_on">Turn scanning on</string>
+
+    <string name="strategy_month">Last 30 days · live, virtual</string>
+    <string name="strategy_month_detail">%1$s · %2$s won</string>
+    <string name="strategy_month_none">No live trade yet</string>
+    <string name="strategy_month_none_text">Once a strategy\'s condition is met, its virtual trade counts here.</string>
+    <string name="strategy_today">today</string>
+    <string name="strategy_curve_month">Total of the last 30 days %1$s</string>
+    <plurals name="strategy_trades">
+        <item quantity="one">%1$d trade</item>
+        <item quantity="other">%1$d trades</item>
+    </plurals>
+
+    <string name="strategy_funnel_exams">Examined</string>
+    <string name="strategy_funnel_passed">Passed</string>
+    <string name="strategy_funnel_proven">Proven</string>
+
+    <string name="strategy_active">Running</string>
+    <string name="strategy_status_trial">On trial</string>
+    <string name="strategy_status_proven">Proven</string>
+    <string name="strategy_status_retired">Retired</string>
+    <string name="strategy_status_refused">Failed</string>
+    <string name="strategy_curve_exam">exam</string>
+    <string name="strategy_curve_live">live</string>
+    <string name="strategy_curve_card">%1$s in the exam, %2$s live</string>
+    <string name="strategy_avg">average</string>
+    <string name="strategy_wins">won</string>
+    <string name="strategy_count">trades</string>
+    <string name="strategy_open_trade">%1$s %2$s open</string>
+    <string name="strategy_waits">Waiting for its condition</string>
+    <plurals name="strategy_left">
+        <item quantity="one">%1$d trade until a verdict</item>
+        <item quantity="other">%1$d trades until a verdict</item>
+    </plurals>
+    <string name="strategy_undecided">Enough trades, but not yet distinct from luck</string>
+
+    <string name="strategy_diary">Clavent\'s notebook</string>
+    <string name="strategy_diary_more">Show all</string>
+    <string name="strategy_r_note">1R is what one trade loses at its stop. +2R means it earned twice the money it risked.</string>
+
+    <string name="strategy_said_passed">%1$s passed its exam</string>
+    <string name="strategy_said_proven">%1$s is proven</string>
+    <string name="strategy_said_weakened">%1$s is back on trial</string>
+    <string name="strategy_said_failed">%1$s failed its exam</string>
+    <string name="strategy_said_retired">%1$s is retired</string>
+    <plurals name="strategy_why_passed">
+        <item quantity="one">%1$d trade on unseen history returned %2$s. It now trades virtually on live prices.</item>
+        <item quantity="other">%1$d trades on unseen history returned %2$s on average. It now trades virtually on live prices.</item>
+    </plurals>
+    <plurals name="strategy_why_proven">
+        <item quantity="one">%1$d virtual trade on live prices returned %2$s. Its signals now reach you as proposals.</item>
+        <item quantity="other">%1$d virtual trades on live prices returned %2$s on average. Its signals now reach you as proposals.</item>
+    </plurals>
+    <string name="strategy_why_weakened">Its latest trades no longer carry the proof. Its signals are no proposals until it recovers.</string>
+    <plurals name="strategy_why_few">
+        <item quantity="one">It opened only %1$d trade on unseen history, too few to judge.</item>
+        <item quantity="other">It opened only %1$d trades on unseen history, too few to judge.</item>
+    </plurals>
+    <string name="strategy_why_loss">Good while practising, but %1$s per trade on unseen history.</string>
+    <string name="strategy_why_no_edge">%1$s per trade on unseen history. Entering at any moment paid the same.</string>
+    <string name="strategy_why_retired_loss">Its latest live trades did not gain.</string>
+    <string name="strategy_why_retired_drop">It fell further live than in any of its tests.</string>
+    <string name="strategy_why_retired_time">It did not stand out from luck in four months.</string>
+    <string name="strategy_why_retired_agent">Clavent dropped it.</string>
+    <string name="strategy_why_retired_user">You retired it.</string>
+
+    <string name="strategy_verdict_proven">It also gains live</string>
+    <string name="strategy_verdict_trial">Passed its exam, now tried live</string>
+    <string name="strategy_verdict_failed">Did not pass its exam</string>
+    <string name="strategy_verdict_retired">No longer used</string>
+    <string name="strategy_gauge_chance">could be luck</string>
+    <string name="strategy_gauge_text">Average %1$s. What luck could explain ends at %2$s.</string>
+    <string name="strategy_gauge_need">It must be above %1$s to count as proof. Every strategy tried raises this bar a little.</string>
+    <string name="strategy_gauge_keep">Below %1$s the proof is gone and it goes back on trial.</string>
+    <string name="strategy_gauge_both">Average of the exam and the live trades</string>
+    <string name="strategy_gauge_live">Average of the last 60 live trades</string>
+
+    <string name="strategy_stages">Three stages</string>
+    <string name="strategy_stage_practice">Practice</string>
+    <string name="strategy_stage_exam">Exam</string>
+    <string name="strategy_stage_live">Live</string>
+    <string name="strategy_row_trades">Trades</string>
+    <string name="strategy_row_average">Average</string>
+    <string name="strategy_row_wins">Won</string>
+    <string name="strategy_row_drop">Deepest fall</string>
+    <string name="strategy_curve_stages">%1$s while practising, %2$s in the exam, %3$s live</string>
+    <string name="strategy_stages_note">Practice and exam used real prices from %1$s to %2$s. Commission, slippage and funding are taken off.</string>
+
+    <string name="strategy_what">What it does</string>
+    <string name="strategy_idea">Why it may work</string>
+    <string name="strategy_target">Target %1$s</string>
+    <string name="strategy_entry">Entry</string>
+    <string name="strategy_stop">Stop %1$s</string>
+    <string name="strategy_days">Entry days</string>
+    <string name="strategy_robust">Avg. excl. best day</string>
+    <string name="strategy_range">Range</string>
+    <string name="strategy_up">Uptrend</string>
+    <string name="strategy_down">Downtrend</string>
+    <string name="strategy_shock">Price shock</string>
+    <string name="strategy_adaptive" formatted="false">Adaptive exits · With the trend, the target increases by 25% (up to 10R). On a shock, the stop distance increases by 25% (up to 6 ATR).</string>
+    <string name="strategy_stop_note">The stop is %1$s times the average candle away.</string>
+    <string name="strategy_time_exit">Closed after %1$s at the latest</string>
+    <plurals name="strategy_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <string name="strategy_market">%1$s · %2$s</string>
+    <string name="strategy_candles_minutes">%1$d-minute candles</string>
+    <string name="strategy_candles_hours">%1$d-hour candles</string>
+    <string name="strategy_candles_day">Daily candles</string>
+    <string name="strategy_rule">Rule text</string>
+
+    <string name="strategy_live_trades">Live virtual trades</string>
+    <string name="strategy_live_none">No trade yet. It shows here once its condition is met.</string>
+    <string name="strategy_trade_open">open · %1$s</string>
+    <string name="strategy_trade_target">target · %1$s</string>
+    <string name="strategy_trade_stop">stop · %1$s</string>
+    <string name="strategy_trade_time">time ran out · %1$s</string>
+    <string name="strategy_trade_unknown">result unknown · %1$s</string>
+    <string name="strategy_trades_all">All trades (%1$d)</string>
+    <string name="strategy_story">Its story</string>
+
+    <string name="strategy_retire">Retire</string>
+    <string name="strategy_retire_title">Retire %1$s?</string>
+    <string name="strategy_retire_text">It opens no new trade and sends no signal. Its trades and history stay. This cannot be undone.</string>
+    <string name="strategy_retire_keep">Cancel</string>
+
+    <string name="strategy_points">Practice rating · %1$d/100</string>
+    <string name="strategy_stress">%2$s of %1$d scenarios lost money. 95th percentile drawdown %3$s, losing streak %4$d active days.</string>
+    <string name="strategy_forward">Walk-forward · %1$d/%2$d profitable periods · Total %3$s</string>
+    <string name="strategy_link">Strongest correlation · %1$s / %2$s · %3$s (%4$d candles)</string>
+</resources>

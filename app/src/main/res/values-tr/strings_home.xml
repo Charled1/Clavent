@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_card_invest">Yatırım</string>
+    <string name="home_card_calendar">Takvim</string>
+    <string name="home_edit">Düzenle</string>
+    <string name="home_edit_title">Alanları düzenle</string>
+    <string name="home_edit_on">Görünüyor</string>
+    <string name="home_edit_done">Bitti</string>
+    <string name="home_edit_max">En çok %1$d alan seçebilirsin. Sıra sabittir, ilk altısı ana ekranda durur.</string>
+</resources>

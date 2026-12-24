@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ADR-0079: Clavent kuralları kendisi yönetir. -->
+    <string name="rule_changes_channel">Vadeli kurallar ve stratejiler</string>
+    <string name="rule_change_notice">Clavent değiştirdi. %1$s</string>
+    <string name="rule_change_undone_title">Geri alındı</string>
+    <string name="rule_change_back">%1$s yeniden %2$s</string>
+    <string name="rule_change_undo_late_title">Geri alınamadı</string>
+    <string name="rule_change_undo_late">Bu değer o zamandan beri yeniden değişti. Son durumu Vadeli ayarlarında görebilirsin.</string>
+    <string name="rule_learned_added">Yeni uyarı kuralı %1$s</string>
+    <string name="rule_learned_block">%1$s artık engelliyor</string>
+    <string name="rule_learned_warn">%1$s artık yalnız uyarıyor</string>
+    <string name="rule_learned_removed">%1$s kaldırıldı</string>
+    <string name="rule_learned_restored">%1$s geri geldi</string>
+    <string name="rule_by_agent">Clavent · %1$s</string>
+    <string name="rule_by_undo">Sen geri aldın · %1$s</string>
+    <string name="rule_by_rejected">Sen reddettin · %1$s</string>
+    <string name="rule_tag_undone">Geri alındı</string>
+    <string name="rule_history_title">Son kararlar</string>
+    <string name="rule_history_note">Clavent ayarları kanıtına göre kendisi değiştirir. Beğenmediğini tek dokunuşla geri al; aynı yöne iki hafta dönmez.</string>
+    <plurals name="rule_evidence_hits">
+        <item quantity="one">Bu kurala takılan %1$d işlem ortalama %2$s getirdi.</item>
+        <item quantity="other">Bu kurala takılan %1$d işlem ortalama %2$s getirdi.</item>
+    </plurals>
+    <plurals name="rule_evidence_experiment">
+        <item quantity="one">%1$d deneyde ortalama %2$s, olağan işlemlerde %3$s.</item>
+        <item quantity="other">%1$d deneyde ortalama %2$s, olağan işlemlerde %3$s.</item>
+    </plurals>
+    <plurals name="rule_evidence_wrong_blocks">
+        <item quantity="one">%1$d engelin %2$d tanesi haksız çıktı.</item>
+        <item quantity="other">%1$d engelin %2$d tanesi haksız çıktı.</item>
+    </plurals>
+    <plurals name="rule_effect">
+        <item quantity="one">O günden beri %1$d işlem · ort. %2$s</item>
+        <item quantity="other">O günden beri %1$d işlem · ort. %2$s</item>
+    </plurals>
+</resources>

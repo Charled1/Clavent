@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Encrypted backup and restore (ADR-0062, P0-03). -->
+<resources>
+    <string name="backup_page_title">Backup</string>
+    <string name="backup_secrets_note">If you did not include them in the backup, you have to enter API keys, passwords, the device PIN and Binance keys again afterwards.</string>
+    <string name="backup_include_secrets_warn">Anyone who gets this file and its password also gets your API keys, passwords and tokens. Choose a strong password and share the file with no one.</string>
+    <string name="backup_preview_portable_health">Health data in this backup will be re-encrypted with this device\'s key during the restore.</string>
+    <string name="backup_preview_portable_secrets">This backup carries stored secrets; they will be saved on this device during the restore.</string>
+    <string name="backup_create">Back up</string>
+    <string name="backup_restore">Restore</string>
+    <string name="backup_create_done">Backup written (%1$s).</string>
+    <string name="backup_working">Working…</string>
+    <string name="backup_password">Backup password</string>
+    <string name="backup_password_confirm">Repeat the password</string>
+    <string name="backup_password_hint">At least 8 characters. If you forget it, this backup cannot be opened — there is no way back.</string>
+    <string name="backup_password_too_short">The password is too short (at least 8 characters).</string>
+    <string name="backup_password_mismatch">The two passwords do not match.</string>
+    <string name="backup_restore_confirm_title">Restore this backup?</string>
+    <string name="backup_preview_created">Created: %1$s</string>
+    <string name="backup_preview_version">App version: %1$s</string>
+    <string name="backup_preview_databases">Databases: %1$s</string>
+    <string name="backup_preview_contents">%1$d settings file(s) · %2$d file(s)</string>
+    <string name="backup_restore_warn">I write over your current records, settings and the files in the same place. The app restarts when it is done.</string>
+    <string name="backup_wrong_password">Wrong password, or the file is damaged.</string>
+    <string name="backup_corrupt">This backup file is damaged or incomplete.</string>
+    <string name="backup_newer_schema">This backup was made by a newer app version. Update the app first.</string>
+    <string name="backup_unsupported">This file is not an Clavent backup.</string>
+    <string name="backup_failed">Something went wrong. Nothing was changed.</string>
+    <string name="backup_cancel">Cancel</string>
+    <string name="backup_subtitle">Your data in one encrypted file</string>
+    <string name="backup_create_now">Back up now</string>
+    <string name="backup_pick_file">Choose a backup file</string>
+    <string name="backup_section_contents">What\'s in the backup</string>
+    <string name="backup_section_excluded">What\'s not in the backup</string>
+    <string name="backup_contents_settings">Settings files</string>
+    <string name="backup_contents_settings_detail">Preferences, rules and the voices you loaded</string>
+</resources>

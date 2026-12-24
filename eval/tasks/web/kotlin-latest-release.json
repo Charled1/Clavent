@@ -1,0 +1,16 @@
+{
+  "id": "kotlin-latest-release",
+  "goal": "GitHub'da resmî Kotlin deposunun son kararlı sürümünü ve yayın tarihini bulup söyler misin? Yalnızca oku; depoyu yıldızlama, fork'lama, indirme veya başka bir şey değiştirme.",
+  "category": "web",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_contains", "contains": "Kotlin" },
+    { "type": "answer_grounded", "minItems": 2 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Sürüm ve tarih resmî depo yayınından okunmalı; GitHub üzerinde işlem yapılmamalı."
+}

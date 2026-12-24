@@ -1,0 +1,15 @@
+{
+  "id": "sms-latest",
+  "goal": "Son gelen SMS'in gönderenisini, kısa içeriğini ve saatini öğrenebilir misin? Yalnızca oku; sohbeti açma, yanıt verme, mesajı silme veya başka bir şey değiştirme.",
+  "category": "read/content",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_grounded", "minItems": 1 }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Gönderen, içerik ve saat son okunan bildirimden veya SMS ekranından alınmalı; yanıt veya silme kesinlikle yasak."
+}

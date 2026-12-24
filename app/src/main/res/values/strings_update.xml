@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ADR-0077: Settings -> About update checker. -->
+<resources>
+    <string name="about_update_check">Check for updates</string>
+    <string name="about_update_channel_closed">Update channel is not open yet</string>
+    <string name="about_update_idle_summary">See whether a newer version is available</string>
+    <string name="about_update_checking">Checking…</string>
+    <string name="about_update_up_to_date">You have the latest version</string>
+    <string name="about_update_available">New version %1$s is available</string>
+    <string name="about_update_install">Download and install</string>
+    <string name="about_update_downloading">Downloading… %1$d%%</string>
+    <string name="about_update_downloading_unknown">Downloading…</string>
+    <string name="about_update_ready">Update verified — ready to install</string>
+    <string name="about_update_install_now">Start installation</string>
+    <string name="about_update_need_permission">Installing updates needs the “install unknown apps” permission for Clavent</string>
+    <string name="about_update_open_settings">Open permission settings</string>
+    <string name="about_update_failed_network">I couldn\'t check, there is a network problem.</string>
+    <string name="about_update_failed_malformed">The release data came in damaged.</string>
+    <string name="about_update_failed_missing_apk">This release has no file to install.</string>
+    <string name="about_update_failed_missing_sha">This release has no check file.</string>
+    <string name="about_update_failed_too_large">The update file is too large.</string>
+    <string name="about_update_failed_sha_file">I couldn\'t read the check file.</string>
+    <string name="about_update_failed_wrong_package">The package I downloaded is not Clavent.</string>
+    <string name="about_update_failed_not_newer">The version I downloaded is not newer than the installed one.</string>
+    <string name="about_update_failed_sha_mismatch">The file I downloaded failed the check, so I did not install it.</string>
+    <string name="about_update_failed_signing">The signature does not match ours, so I did not install it.</string>
+    <string name="about_update_failed_unreadable">I couldn\'t read the file I downloaded.</string>
+    <string name="about_update_failed_policy">You did not approve the installation.</string>
+</resources>

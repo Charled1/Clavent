@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Clavent marka renk tokenları — koyu tema ("gece") değerleri
+  values/brand_colors.xml'deki semantik adların gece karşılıklarıdır.
+  brand_danger (düğme zemini) her iki temada aynı kaldığı için burada
+  tekrar tanımlanmaz; açık adlar (*_dark) values'ta zaten durur.
+-->
+<resources>
+    <color name="brand_primary">#FFA78BFA</color>
+    <color name="brand_on_primary">#FF171321</color>
+    <color name="brand_ink">#FFF3F1FF</color>
+    <color name="brand_secondary">#FFA7A3B8</color>
+    <color name="brand_surface">#FF0F0E16</color>
+    <color name="brand_surface_card">#FF1A1826</color>
+    <color name="brand_waiting_bg">#FF291A03</color>
+    <color name="brand_waiting_text">#FFFBBF24</color>
+    <color name="brand_waiting_accent">#FFF59E0B</color>
+    <color name="brand_danger_text">#FFFCA5A5</color>
+</resources>

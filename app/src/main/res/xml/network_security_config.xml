@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTTPS only, with exceptions on this device only: the engine's phone-mcp probe talks token-gated plain HTTP to the
+     server bound on the literal 127.0.0.1 (PhoneMcpEndpoint.probe), and the local (Termux) MCP status check
+     (LocalMcpProbe) speaks plain HTTP to a loopback server the user configured. The traffic never leaves the device.
+     Only the two loopback names below are allowed; no subdomains, no other host. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

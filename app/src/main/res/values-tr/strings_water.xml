@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="water_ask_title">Yanında su içtin mi?</string>
+    <string name="water_none">İçmedim</string>
+    <plurals name="water_glasses">
+        <item quantity="one">%d bardak</item>
+        <item quantity="other">%d bardak</item>
+    </plurals>
+    <string name="water_day_empty">Bugün su yazılmadı.</string>
+    <string name="water_day_empty_usual">Bugün su yazılmadı, genelde %1$d bardak içiyorsun.</string>
+    <plurals name="water_day_written">
+        <item quantity="one">Bugün %1$d bardak su yazılı.</item>
+        <item quantity="other">Bugün %1$d bardak su yazılı.</item>
+    </plurals>
+    <plurals name="water_day_usual">
+        <item quantity="one">Bugün %1$d bardak su yazılı, genelde %2$d içiyorsun.</item>
+        <item quantity="other">Bugün %1$d bardak su yazılı, genelde %2$d içiyorsun.</item>
+    </plurals>
+    <string name="water_day_how_many">Kaç oldu?</string>
+    <string name="water_day_pick">Bardakları seç</string>
+    <string name="water_day_right">%1$d doğru</string>
+    <string name="water_day_leave">Böyle kalsın</string>
+    <string name="water_day_nothing_new">Yeni kayıt eklenmeyecek.</string>
+    <plurals name="water_day_adding">
+        <item quantity="one">%1$d kayıtlı, %2$d yeni eklenecek. Sen onaylamadan yazılmaz.</item>
+        <item quantity="other">%1$d kayıtlı, %2$d yeni eklenecek. Sen onaylamadan yazılmaz.</item>
+    </plurals>
+    <plurals name="water_day_save">
+        <item quantity="one">%d bardak olarak kaydet</item>
+        <item quantity="other">%d bardak olarak kaydet</item>
+    </plurals>
+    <string name="water_source_day_fill">gün sonunda tamamlandı</string>
+    <string name="water_liters">%1$s L</string>
+    <string name="water_liters_of">%1$s / %2$s L</string>
+    <string name="water_last">Son kayıt %1$s</string>
+    <string name="water_nothing_yet">Bugün kayıt yok</string>
+    <string name="water_untracked">Su takibi kapalı</string>
+    <string name="water_add_one">+1 bardak</string>
+    <string name="water_widget_label">Su</string>
+    <string name="water_widget_desc">Bugünkü suyun ve uygulamayı açmadan +1 bardak</string>
+    <string name="settings_water_ask">Su içtin mi diye sor</string>
+    <string name="settings_water_ask_desc">Genelde içtiğin saatlerde ve gün eksik görünüyorsa akşam bir kez sorar. Saatleri kayıtlarından öğrenir, sen dokunmadan miktar yazmaz.</string>
+</resources>

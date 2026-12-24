@@ -1,0 +1,19 @@
+buildscript {
+    repositories { mavenCentral() }
+    dependencies {
+        // Build-time only: unpacking Termux .deb packages in app's fetchRuntime task (ADR-0008).
+        classpath(libs.commons.compress)
+        classpath(libs.xz)
+    }
+}
+
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.kotlin.android) apply false
+    alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.room) apply false
+}

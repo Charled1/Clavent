@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Duplicates of the app copies (Bubble/QuickChatActivity read them there, G2/A1); keep identical. -->
+    <string name="bubble_thinking">Thinking…</string>
+    <string name="bubble_status">%1$s…</string>
+    <string name="bubble_step">%1$d/%2$d · %3$s</string>
+    <string name="working_waiting">Waiting for your approval</string>
+    <string name="working_paused">Paused</string>
+</resources>

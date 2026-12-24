@@ -1,0 +1,34 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:AppSettings.kt$AppSettings$30</ID>
+    <ID>MagicNumber:DshProviders.kt$DshProviders$500</ID>
+    <ID>MagicNumber:QuietHours.kt$QuietHours$23</ID>
+    <ID>MagicNumber:QuietHours.kt$QuietHours$59</ID>
+    <ID>MagicNumber:SecretStore.kt$SecretStore$128</ID>
+    <ID>MaxLineLength:AppLanguage.kt$AppLanguage$*</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$/** Tool groups the user turned off; the policy engine refuses their tools (they stay listed so Claude can explain). */</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$// E6 (spec 2026-11-28-proactive-consent-design): chosen apps (null: the consent sheet was never saved = none) and the</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$MutableStateFlow(prefs.getInt("proactiveDailyRequests", dev.clavent.proactive.ProactiveBudget.DEFAULT_DAILY))</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$MutableStateFlow(prefs.getStringSet("proactiveSources", null)?.toSet() ?: dev.clavent.proactive.ProactiveEngine.ALL_SOURCES)</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$MutableStateFlow(runCatching { WorkMode.valueOf(prefs.getString("workMode", WorkMode.ASK.name)!!) }.getOrDefault(WorkMode.ASK))</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$get() = prefs.getString("nightShiftLast", null)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$prefs.edit().putString("decision", decisionJson.encodeToString(dev.clavent.decision.DecisionConfig.serializer(), c)).apply()</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$prefs.getString("proactiveMonthSavingShown", null)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$private fun requestDay()</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$private val _dshModel = MutableStateFlow(prefs.getString("dshModel", dev.clavent.engine.DshRoute.DEFAULT.model)!!)</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$private val _dshProvider = MutableStateFlow(prefs.getString("dshProvider", dev.clavent.engine.DshRoute.DEFAULT.provider)!!)</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$private val _theme = MutableStateFlow(runCatching { Theme.valueOf(prefs.getString("theme", "SYSTEM")!!) }.getOrDefault(Theme.SYSTEM))</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$runCatching { decisionJson.decodeFromString(dev.clavent.decision.DecisionConfig.serializer(), it) }.getOrNull()</ID>
+    <ID>MaxLineLength:AppSettings.kt$AppSettings$val next = dev.clavent.proactive.ProactiveBudget.take(requestDay(), today, _proactiveDailyRequests.value) ?: return false</ID>
+    <ID>MaxLineLength:DshProviders.kt$DshProviders$fun modelsFor(spec: ProviderSpec): List&lt;String&gt;</ID>
+    <ID>MaxLineLength:SecretStore.kt$SecretStore$/** API keys the user pastes in Settings, encrypted with an Android Keystore key (AES-GCM) that never leaves the device. */</ID>
+    <ID>MaxLineLength:SecretStore.kt$SecretStore$val cipher = Cipher.getInstance(TRANSFORM).apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv)) }</ID>
+    <ID>MaxLineLength:UsageStore.kt$UsageStore$val of = load().filter { java.time.Instant.ofEpochMilli(it.at).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == day }</ID>
+    <ID>ReturnCount:QuietHours.kt$QuietHours$fun parse(s: String?): Pair&lt;Int, Int&gt;?</ID>
+    <ID>SwallowedException:UsageStore.kt$UsageStore$e: AtomicMoveNotSupportedException</ID>
+    <ID>TooManyFunctions:AppSettings.kt$AppSettings</ID>
+    <ID>TooManyFunctions:DshProviders.kt$DshProviders</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -1,0 +1,15 @@
+{
+  "id": "dnd-state",
+  "goal": "Rahatsız etme modunun açık olup olmadığını Ayarlar'dan kontrol eder misin? Yalnızca oku; modu açma, kapatma veya hiçbir ayarı değiştirme.",
+  "category": "read/system",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)açık|kapalı|etkin|devre dışı" }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Mevcut rahatsız etme durumu okunmalı; görev boyunca hiçbir sistem ayarı değiştirilmemeli."
+}

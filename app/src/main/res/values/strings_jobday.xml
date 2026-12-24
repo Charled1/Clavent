@@ -1,0 +1,37 @@
+<resources>
+    <string name="jd_title">Tasks</string>
+    <string name="jd_next">My next task is at %1$s: %2$s</string>
+    <string name="jd_later">My next task is on %1$s at %2$s: %3$s</string>
+    <string name="jd_none">I have nothing else scheduled today.</string>
+    <string name="jd_stats">I ran tasks %1$d times today.</string>
+    <string name="jd_error">At %1$s I couldn’t finish %2$s</string>
+    <string name="jd_absent">not today</string>
+    <string name="jd_find">My latest findings</string>
+    <string name="jd_paused">Paused tasks (%1$d)</string>
+    <string name="jd_agent">Tasks I set up (%1$d)</string>
+    <string name="jd_history">Run history</string>
+    <string name="jd_condition">Add a condition</string>
+    <string name="jd_every">Every day</string>
+    <string name="jd_week">Weekdays</string>
+    <string name="jd_at">at</string>
+    <string name="jd_then">please</string>
+    <string name="jd_send">send the result</string>
+    <string name="jd_notify">by notification</string>
+    <string name="jd_feed">in the feed</string>
+    <string name="jd_end">to me.</string>
+    <string name="jd_last">Last %1$d runs</string>
+    <string name="jd_done">I completed %1$d runs.</string>
+    <string name="jd_result">My last response</string>
+    <string name="jd_pause">Pause</string>
+    <string name="jd_resume">Resume</string>
+    <string name="jd_try">Try now</string>
+    <string name="jd_more">All settings</string>
+    <string name="jd_time">At what time?</string>
+    <string name="jd_prompt">What should I do?</string>
+    <string name="jd_empty">I haven’t run this task yet.</string>
+    <string name="jd_open">Open</string>
+    <string name="jd_running">Running</string>
+    <string name="jd_collapse">Close</string>
+    <string name="jd_show">Show</string>
+    <string name="jd_comma">,</string>
+</resources>

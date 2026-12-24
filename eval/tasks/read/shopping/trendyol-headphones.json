@@ -1,0 +1,16 @@
+{
+  "id": "trendyol-headphones",
+  "goal": "Trendyol'da 'kablosuz kulaklık' araması yapıp ilk üç farklı ürünün adını ve fiyatını listeler misin? Yalnızca fiyat araştır; sepete ekleme, sipariş verme, ödeme yapma veya hesabına giriş yapma.",
+  "category": "read/shopping",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_regex", "pattern": "(?i)TL|₺|lira" },
+    { "type": "answer_grounded", "minItems": 3 }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Gömülü tarayıcıda arama sonuçları salt okunmalı; üç fiyat son okunan ekranlarda bulunmalı, alışveriş işlemi yapılmamalı."
+}

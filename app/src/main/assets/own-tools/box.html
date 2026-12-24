@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; connect-src 'none'">
+<!--
+  ADR-0109: where a tool the agent wrote runs. The code sits in a worker: no page, no frames, no network (the policy above
+  is inherited, and the WebView loads nothing). Its only way out is `phone`, and what comes through is judged in Kotlin.
+-->
+<script id="head" type="text/plain">
+"use strict";
+const start = (() => {
+  const post = self.postMessage.bind(self);
+  const waits = new Map();
+  let seq = 0;
+  const phone = Object.freeze({
+    read(tool, args = {}) {
+      return new Promise((done, fail) => {
+        const id = ++seq;
+        waits.set(id, { done, fail });
+        post({ ask: "read", id, tool: String(tool), args });
+      });
+    },
+    write(tool, args = {}) {
+      post({ ask: "write", id: 0, tool: String(tool), args });
+    },
+  });
+  const why = (e) => String((e && e.message) || e || "it stopped without a reason");
+  return (run, check) => {
+    self.onmessage = async ({ data }) => {
+      if (data.answer) {
+        const wait = waits.get(data.answer.id);
+        waits.delete(data.answer.id);
+        if (!wait) return;
+        if (typeof data.answer.text === "string") wait.done(data.answer.text);
+        else wait.fail(new Error(data.answer.why));
+        return;
+      }
+      try {
+        const output = await run(structuredClone(data.input), phone);
+        if (output === undefined || output === null) throw new Error("it returned nothing");
+        const held = await check(structuredClone(data.input), structuredClone(output));
+        if (held === true) post({ ask: "end", ok: true, output });
+        else post({ ask: "end", ok: false, why: typeof held === "string" ? held : "its own check did not hold" });
+      } catch (e) {
+        post({ ask: "end", ok: false, why: why(e) });
+      }
+    };
+  };
+})();
+</script>
+<script>
+"use strict";
+(() => {
+  const head = document.getElementById("head").textContent;
+  const part = (code, name) => `(() => {\n${code}\nreturn ${name};\n})()`;
+  let port = null;
+  let worker = null;
+  const say = (message) => port.postMessage(JSON.stringify(message));
+  const begin = ({ code, check, input }) => {
+    const text = `${head}\nstart(${part(code, "run")}, ${part(check, "check")});\n`;
+    worker = new Worker(URL.createObjectURL(new Blob([text], { type: "text/javascript" })));
+    worker.onmessage = (e) => say(e.data);
+    worker.onerror = (e) => {
+      e.preventDefault();
+      say({ ask: "end", ok: false, why: String(e.message || "the code could not be read") });
+    };
+    worker.postMessage({ input });
+  };
+  window.addEventListener("message", function first(e) {
+    if (!e.ports.length) return;
+    window.removeEventListener("message", first);
+    port = e.ports[0];
+    port.onmessage = (m) => {
+      const message = JSON.parse(m.data);
+      if (message.job) begin(message.job);
+      else if (worker) worker.postMessage({ answer: message });
+    };
+  });
+})();
+</script>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_title">Bugün</string>
+    <string name="today_mode_ask">Sor modu</string>
+    <string name="today_sleep_hm">%1$dsa %2$ddk</string>
+    <string name="today_water_l">%1$s L</string>
+    <string name="today_water_ml">%1$s ml</string>
+</resources>

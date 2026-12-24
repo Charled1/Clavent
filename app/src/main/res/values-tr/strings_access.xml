@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="access_title">Uygulama erişimi</string>
+    <string name="access_hint">Okumamı, dokunmamı ve göndermemi uygulama uygulama ayarlayabilirsin. Bir kural yalnız daha çok sordurur ya da kapatır; öteki korumaları kaldırmaz.</string>
+    <string name="access_app">Uygulama</string>
+    <string name="access_read">Oku</string>
+    <string name="access_tap">Dokun</string>
+    <string name="access_send">Gönder</string>
+    <string name="access_span">Süre</string>
+    <string name="access_allow">İzinli</string>
+    <string name="access_ask">Sor</string>
+    <string name="access_off">Kapalı</string>
+    <string name="access_span_always">Her zaman</string>
+    <string name="access_span_session">Bu oturum</string>
+    <string name="access_span_hour">1 saat</string>
+    <string name="access_span_default">varsayılan</string>
+    <string name="access_span_expired">doldu</string>
+    <string name="access_span_note">Süre bitince bu uygulamadaki her eylem "sor"a döner.</string>
+    <string name="access_hardline">Banka ya da ödeme uygulaması; ekranını kontrol etmem.</string>
+    <string name="access_save">Kaydet</string>
+    <string name="access_clear">Kuralı kaldır</string>
+    <string name="access_section_other">Diğer uygulamalar</string>
+    <string name="access_summary_read">okuma</string>
+    <string name="access_summary_tap">dokunma</string>
+    <string name="access_summary_send">gönderme</string>
+</resources>

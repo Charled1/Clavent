@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_title">Apps</string>
+    <string name="apps_areas">Areas</string>
+    <string name="apps_mini_title">Your mini apps</string>
+    <string name="apps_search">Search mini apps</string>
+    <string name="apps_search_hint">Search by name</string>
+    <string name="apps_empty">No mini apps yet.</string>
+    <string name="apps_no_match">No mini app matches your search.</string>
+    <string name="apps_new_title">+ New mini app</string>
+    <string name="apps_new_sub">Describe it in chat; Clavent builds it.</string>
+    <string name="apps_isolation_note">Mini apps run on this phone, in isolation; every tool call passes the approval rules.</string>
+    <string name="apps_network_none">network: none</string>
+    <string name="apps_no_tools">Uses no phone tools</string>
+    <string name="apps_version">v%1$s</string>
+    <string name="apps_actions">Mini app actions</string>
+    <string name="apps_menu_details">Details</string>
+    <string name="apps_menu_delete_chat">Ask in chat to remove</string>
+    <string name="apps_menu_rollback_chat">Ask in chat to roll back</string>
+    <string name="apps_details_versions">Saved versions: %1$s</string>
+    <string name="apps_details_tools">Tools: %1$s</string>
+    <string name="apps_details_network">Network: %1$s</string>
+    <string name="apps_details_none">none</string>
+    <string name="apps_ask_delete">I want to remove the “%1$s” mini app.</string>
+    <string name="apps_ask_rollback">Please roll back the “%1$s” mini app to its previous version.</string>
+    <string name="apps_area_budget_desc">Budget left this month</string>
+    <string name="apps_area_futures_desc">Open futures positions</string>
+    <string name="apps_area_invest_desc">Your investment portfolio</string>
+    <string name="apps_area_health_desc">Steps, sleep and water</string>
+    <string name="apps_area_sports_desc">Live scores of the leagues you follow</string>
+    <string name="apps_area_memory_desc">What Clavent remembers</string>
+    <string name="apps_details_description">Description: %1$s</string>
+    <string name="apps_futures_up">▲ +%1$s USDT</string>
+    <string name="apps_futures_down">▼ %1$s USDT</string>
+</resources>

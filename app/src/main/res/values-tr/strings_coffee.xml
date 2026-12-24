@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coffee_title">Kahve ısmarla</string>
+    <string name="abt_coffee_detail">Clavent ücretsiz, destek isteğe bağlı</string>
+    <string name="coffee_said">Clavent ücretsiz. Bir kahve ısmarlarsan yapımına katkı olur.</string>
+    <string name="coffee_thanks">Kahve için teşekkürler, afiyetle içildi.</string>
+    <string name="coffee_free">Ismarlamazsan hiçbir özellik kapanmaz. Ödeme tarayıcıda, Buy Me a Coffee sayfasında yapılır; uygulama kimin ödediğini görmez.</string>
+    <string name="coffee_card_body">İsteğe bağlı; hiçbir özellik buna bağlı değil.</string>
+    <string name="coffee_buy">Kahve ısmarla</string>
+    <string name="coffee_given">Destekledim</string>
+    <string name="coffee_given_detail">Teşekkür kodunu yaz, haftalık kart bir daha çıkmasın</string>
+    <string name="coffee_later">Sonra</string>
+    <string name="coffee_no_browser">Sayfayı açacak bir tarayıcı bulunamadı</string>
+    <string name="coffee_code_title">Teşekkür kodu</string>
+    <string name="coffee_code_where">Kod, kahve ısmarladıktan sonra Buy Me a Coffee sayfasındaki teşekkür mesajında yazar.</string>
+    <string name="coffee_code_label">Kod</string>
+    <string name="coffee_code_wrong">Bu kod olmadı. Teşekkür mesajındakiyle karşılaştır.</string>
+    <string name="coffee_code_ok">Tamam</string>
+</resources>

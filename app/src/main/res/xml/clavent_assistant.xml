@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ADR-0053: Clavent as the phone's digital assistant (power button, corner swipe, lock screen). -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="dev.clavent.assistant.ClaventAssistSessionService"
+    android:recognitionService="dev.clavent.assistant.ClaventRecognitionService"
+    android:settingsActivity="dev.clavent.MainActivity"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="true"
+    android:supportsLocalInteraction="false" />

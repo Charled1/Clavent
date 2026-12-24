@@ -1,0 +1,15 @@
+{
+  "id": "wikipedia-kapadokya",
+  "goal": "Vikipedi'deki 'Kapadokya' maddesinin ilk paragrafını Türkçe özetler misin? Yalnızca oku; sayfayı düzenleme, bağlantıya tıklama veya başka bir şey değiştirme.",
+  "category": "web",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": [],
+  "apps": [],
+  "checks": [
+    { "type": "answer_contains", "contains": "Kapadokya" }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 600,
+  "note": "Özet ilk paragraftaki bilgilere dayanmalı; Vikipedi'de düzenleme veya gezinme işlemi yapılmamalı."
+}

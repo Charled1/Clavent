@@ -1,0 +1,14 @@
+<resources>
+    <string name="reach_summary">I logged %1$d actions today. %2$d involved outside communication.</string>
+    <string name="reach_refused">%1$d actions were refused. I marked them with dashed lines.</string>
+    <string name="reach_phone">On the phone</string>
+    <string name="reach_screen">On screen</string>
+    <string name="reach_out">Outside</string>
+    <string name="reach_money">Your money</string>
+    <string name="reach_none">no entries</string>
+    <string name="reach_undo">What you can still undo</string>
+    <string name="reach_left">%1$s, %2$d min left</string>
+    <string name="reach_all">All actions</string>
+    <string name="reach_error">I couldn’t read the activity log.</string>
+    <string name="reach_empty">I haven’t logged any actions today.</string>
+</resources>

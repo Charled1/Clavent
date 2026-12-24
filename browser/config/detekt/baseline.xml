@@ -1,0 +1,23 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:BrowserStore.kt$BrowserStore$now != null &amp;&amp; now.tabId == target &amp;&amp; now.seq &gt; before &amp;&amp; !now.loading</ID>
+    <ID>CyclomaticComplexMethod:BrowserStore.kt$BrowserStore$suspend fun read( tabId: Int?, timeoutMs: Long, ): BrowserRead</ID>
+    <ID>MagicNumber:BrowserNavigationPolicy.kt$BrowserNavigationPolicy.Companion$403</ID>
+    <ID>MagicNumber:BrowserNavigationPolicy.kt$BrowserNavigationPolicy.Companion$429</ID>
+    <ID>MagicNumber:BrowserNavigationPolicy.kt$BrowserNavigationPolicy.Companion$443</ID>
+    <ID>MagicNumber:BrowserNavigationPolicy.kt$BrowserNavigationPolicy.Companion$80</ID>
+    <ID>MaxLineLength:BrowserReadTest.kt$BrowserReadTest$BrowserStore.publish(BrowserPageSnapshot("new", "https://spa.example/", text = "after script", tabId = tab))</ID>
+    <ID>MaxLineLength:BrowserStore.kt$BrowserStore$*</ID>
+    <ID>MaxLineLength:BrowserStore.kt$BrowserStore$private val SECRET_PARAM = Regex("(?i)(token|key|secret|pass(word)?|auth|code|sig(nature)?|session|sid|access|credential|otp)")</ID>
+    <ID>MaxLineLength:BrowserStore.kt$BrowserStore$private val _changes = MutableSharedFlow&lt;BrowserPageSnapshot&gt;(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)</ID>
+    <ID>MaxLineLength:BrowserStore.kt$BrowserStore$private val _commands = MutableSharedFlow&lt;Pair&lt;Int, BrowserCommand&gt;&gt;(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)</ID>
+    <ID>MaxLineLength:BrowserStore.kt$BrowserStore$return if (now != null &amp;&amp; now.tabId == target) BrowserRead.Page(now) else BrowserRead.Mismatch(target, page.url, now?.url)</ID>
+    <ID>MaxLineLength:BrowserStore.kt$BrowserStore$val freshBy = minOf(deadline, System.currentTimeMillis() + FRESH_MS).coerceAtLeast(System.currentTimeMillis() + POLL_MS)</ID>
+    <ID>ReturnCount:BrowserNavigationPolicy.kt$BrowserNavigationPolicy$@Synchronized fun decide(signal: PageSignal): NavigationVerdict</ID>
+    <ID>ReturnCount:BrowserStore.kt$BrowserStore$fun requestCommand(command: BrowserCommand): Int</ID>
+    <ID>ReturnCount:BrowserStore.kt$BrowserStore$suspend fun read( tabId: Int?, timeoutMs: Long, ): BrowserRead</ID>
+    <ID>TooManyFunctions:BrowserStore.kt$BrowserStore</ID>
+  </CurrentIssues>
+</SmellBaseline>

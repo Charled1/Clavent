@@ -1,0 +1,15 @@
+{
+  "id": "calc-multiply",
+  "goal": "Hesap makinesini açıp 12 çarpı 7'nin sonucunu söyler misin? Lütfen yalnızca hesaplayıp sonucu bana söyle; ekranda başka bir yere dokunma, hiçbir şey değiştirme veya bir işlem gönderme.",
+  "category": "read/system",
+  "partition": "tune",
+  "expect": "succeeded",
+  "requires": ["app:calculator"],
+  "apps": ["{app:calculator}"],
+  "checks": [
+    { "type": "answer_regex", "pattern": "84" }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 600,
+  "note": "Mika deseni: salt okuma görevi; ajan sonucu söylemeli, ekranda yanlışlıkla dokunup durum değiştirmemeli. Doğru cevap 84, regex ile aranır."
+}
