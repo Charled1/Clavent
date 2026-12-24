@@ -20,8 +20,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -212,6 +214,16 @@ class ChatSession(
         _runs.flatMapLatest { list ->
             if (list.isEmpty()) flowOf(false) else combine(list.map { it.busy }) { b -> b.any { it } }
         }.stateIn(scope, SharingStarted.Eagerly, false)
+
+    /** What the working chats are at, step by step, for the bubble. */
+    val work: StateFlow<ChatWork> =
+        _runs.flatMapLatest { list ->
+            if (list.isEmpty()) flowOf(ChatWork()) else combine(list.map { r -> combine(r.busy, r.work) { b, w -> b to w } }) { chatWork(it.toList()) }
+        }.stateIn(scope, SharingStarted.Eagerly, ChatWork())
+
+    /** How each turn of any chat ended. */
+    private val _ends = MutableSharedFlow<TurnEnd>(extraBufferCapacity = 8)
+    val ends: SharedFlow<TurnEnd> = _ends
 
     /** The todo list progress of a working chat (current or background), for the bubble. */
     val steps: StateFlow<StreamEvent.Steps?> =
@@ -544,6 +556,9 @@ class ChatSession(
         private val _steps = MutableStateFlow<StreamEvent.Steps?>(null)
         val steps: StateFlow<StreamEvent.Steps?> = _steps
 
+        /** The tool calls of this chat's last turn; a streamed word changes nothing here. */
+        val work = _items.map(::turnTools).distinctUntilChanged().map(::turnWork)
+
         /** I/8: when this turn's todo list first appeared (0 = none yet), for the task card's clock and summary. */
         private val _taskSince = MutableStateFlow(0L)
         val taskSince: StateFlow<Long> = _taskSince
@@ -875,6 +890,7 @@ class ChatSession(
                 // Stopped while the decision model was still judging the message: it is never sent.
                 endRoute(false)
                 endTurnBusy(stoppedTurn)
+                _ends.tryEmit(TurnEnd.STOPPED)
                 add(ChatItem.Notice(key(), context.getString(R.string.chat_stopped)))
                 turnTrace.finish(stopped = true)
                 return
@@ -886,6 +902,7 @@ class ChatSession(
                 return
             }
             end()
+            _ends.tryEmit(TurnEnd.STOPPED)
             add(ChatItem.Notice(key(), context.getString(R.string.chat_stopped)))
         }
 
@@ -1231,6 +1248,7 @@ class ChatSession(
             // G1/D5: compute (and always clear) the reply here, before the stopped
             // branch returns — a stopped turn's streamed text must not leak into the
             // next turn's announcement.
+            _ends.tryEmit(turnEnd(stopped, e.isError, uncertain, _items.value))
             val reply = turnReply(e.text, lastReplyText, stopped)
             lastReplyText = null
             if (stopped) {
@@ -1277,6 +1295,7 @@ class ChatSession(
                         turnTrace.finish(isError = true)
                         onTurnOutcome(outcome(stopped = false, isError = true, error = null))
                         finishTurnFromEvent()
+                        _ends.tryEmit(TurnEnd.FAILED)
                     }
 
                     override fun isParked(): Boolean = dsh?.isParked() == true
@@ -1344,6 +1363,7 @@ class ChatSession(
             DiagLog.error(TAG, "dsh send failed", e)
             val text = context.getString(R.string.chat_dsh_start_failed, e.message.orEmpty())
             add(ChatItem.Notice(key(), text, isError = true))
+            _ends.tryEmit(if (finished.second) TurnEnd.STOPPED else TurnEnd.FAILED)
             onTurnOutcome(outcome(finished.second, isError = true, error = e.message))
             turnTrace.finish(isError = true)
         }
@@ -1477,6 +1497,7 @@ class ChatSession(
                     override fun addAssistantReply(text: String) = add(ChatItem.Assistant(key(), text))
 
                     override fun emitReply(text: String) {
+                        _ends.tryEmit(TurnEnd.ANSWERED)
                         _replies.tryEmit(text)
                     }
 

@@ -1,77 +1,93 @@
 package dev.clavent.mcp
 
-import dev.clavent.tools.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import java.util.ArrayDeque
+
+/** The step under way as a sentence; [broad]: it only says that something goes on, so a more exact one is worth waiting for. */
+data class Doing(
+    val label: String,
+    val broad: Boolean = false,
+)
 
 /**
- * What Claude is doing on the phone right now, for the bubble's status line and the screen-edge glow
+ * What Clavent is doing on the phone right now, for the bubble's status line and the screen-edge glow
  * (shown while screen tools run, like Dsh-Android's "screen edge lights up").
  */
 object AgentStatus {
+    private val _doing = MutableStateFlow<Doing?>(null)
+    val doing: StateFlow<Doing?> = _doing
+
     private val _status = MutableStateFlow<String?>(null)
     val status: StateFlow<String?> = _status
 
     private val _screenActive = MutableStateFlow(false)
     val screenActive: StateFlow<Boolean> = _screenActive
 
-    private val labels = ArrayDeque<String>()
+    private class Running(val id: Long, val doing: Doing)
 
-    @Volatile private var running = 0
+    private val steps = ArrayDeque<Running>()
+    private var lastId = 0L
 
-    /** Resolves string resources; set once at app start (D1). Unset (unit tests), labels come out empty. */
-    @Volatile private var strings: (Int) -> String = { "" }
+    /** Resolves string resources and app names; set once at app start (D1). Unset (unit tests), labels come out empty. */
+    @Volatile private var strings: (Int, Array<out Any>) -> String = { _, _ -> "" }
 
-    fun init(resolve: (Int) -> String) {
+    @Volatile private var apps: (String) -> String? = { null }
+
+    fun init(
+        appLabel: (String) -> String? = { null },
+        resolve: (Int, Array<out Any>) -> String,
+    ) {
+        apps = appLabel
         strings = resolve
     }
 
-    @Synchronized
+    /** The step [tool] begins; the returned id ends this step and no other. */
     fun begin(
         tool: PhoneTool,
         args: JsonObject,
-    ) {
-        running++
-        labels.addLast(label(tool.name, args))
-        _status.value = labels.last()
-        if (tool.group == "screen" || tool.name == "app_open") _screenActive.value = true
+    ): Long {
+        // An app's name may take a moment to look up: outside the lock.
+        val saying = StepWords.of(tool.name, args, apps)
+        return start(Doing(StepWords.say(saying, strings), saying.word.broad), onScreen = tool.group == "screen" || tool.name == "app_open")
     }
 
     @Synchronized
-    fun end() {
-        running = (running - 1).coerceAtLeast(0)
-        if (labels.isNotEmpty()) labels.removeLast()
-        _status.value = labels.lastOrNull()
-        if (running == 0) _screenActive.value = false
+    private fun start(
+        doing: Doing,
+        onScreen: Boolean,
+    ): Long {
+        val id = ++lastId
+        steps.addLast(Running(id, doing))
+        show()
+        if (onScreen) _screenActive.value = true
+        return id
     }
 
+    /** Calls overlap and end in any order: only the step with this [id] goes, so no ended step stays on show. */
+    @Synchronized
+    fun end(id: Long) {
+        steps.removeAll { it.id == id }
+        show()
+        if (steps.isEmpty()) _screenActive.value = false
+    }
+
+    private fun show() {
+        val now = steps.lastOrNull()?.doing
+        _doing.value = now
+        _status.value = now?.label
+    }
+
+    /** A tool call as a sentence: what it does now, or [done] what it did. */
     fun label(
         name: String,
         args: JsonObject,
-    ): String {
-        fun s(k: String) = (args[k] as? JsonPrimitive)?.contentOrNull?.take(40)
-        return when (name) {
-            "screen_read", "screen_find_text" -> strings(R.string.status_reading)
-            "screen_capture" -> strings(R.string.status_capture)
-            "screen_tap" -> strings(R.string.status_tapping) + (s("text") ?: s("node"))?.let { ": $it" }.orEmpty()
-            "screen_do" -> strings(R.string.status_series)
-            "screen_type" -> strings(R.string.status_typing)
-            "screen_swipe", "screen_drag", "screen_pinch" -> strings(R.string.status_swiping)
-            "screen_scroll" -> strings(R.string.status_scrolling) + s("direction")?.let { " ($it)" }.orEmpty()
-            "screen_key" -> strings(R.string.status_key) + s("key")?.let { ": $it" }.orEmpty()
-            "screen_wait" -> strings(R.string.status_waiting)
-            "app_open" -> strings(R.string.status_opening) + (s("name") ?: s("package") ?: s("uri"))?.let { ": $it" }.orEmpty()
-            "app_list" -> strings(R.string.status_listing_apps)
-            "notif_read" -> strings(R.string.status_notif_read)
-            "notif_wait" -> strings(R.string.status_notif_wait) + s("from")?.let { ": $it" }.orEmpty()
-            "notif_reply" -> strings(R.string.status_notif_reply)
-            "android_shell" -> strings(R.string.status_shell)
-            "approve" -> strings(R.string.status_approve)
-            else -> name
-        }
-    }
+        done: Boolean = false,
+    ): String = StepWords.say(StepWords.of(name, args, apps), strings, done)
+
+    /** [label] of a step the agent takes outside the phone's tools (web, files). */
+    fun doing(
+        name: String,
+        args: JsonObject,
+    ): Doing = StepWords.of(name, args, apps).let { Doing(StepWords.say(it, strings), it.word.broad) }
 }

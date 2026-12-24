@@ -54,24 +54,27 @@ class BubblePanelScreenshotTest {
             override val onApproveInApp: () -> Unit = {}
         }
 
-    private val eightSteps =
-        (1..8).map { i -> BubbleStepUi("Adım $i tamamlandı", if (i == 8) StepState.ACTIVE else StepState.DONE) }
+    private val workingRows =
+        listOf(
+            BubbleStepUi("WhatsApp açıldı", StepState.DONE),
+            BubbleStepUi("Ekrana dokunuldu", StepState.DONE),
+            BubbleStepUi("Ekranda işlem yapılıyor", StepState.ACTIVE),
+        )
 
     @Test fun workingWithApproval() {
         val ui =
             BubblePanelUi(
-                header = "Görev çalışıyor · WhatsApp'ta mesaj hazırlanıyor…",
+                header = "Görev beklemede",
                 percent = 67,
                 steps =
                     listOf(
-                        BubbleStepUi("Ayşe kişisi bulundu", StepState.DONE),
-                        BubbleStepUi("Mesaj taslağı oluşturuldu", StepState.DONE),
-                        BubbleStepUi("Gönderim onayı bekleniyor", StepState.ACTIVE),
+                        BubbleStepUi("Kişilere bakıldı", StepState.DONE),
+                        BubbleStepUi("WhatsApp açıldı", StepState.DONE),
                     ),
                 approval =
                     BubbleApprovalUi(
                         id = 1,
-                        title = "Ayşe'ye gönder",
+                        title = "Bunu WhatsApp üzerinden göndereyim mi?",
                         detail = "Akşam eve erken geleceğim.",
                         allowInApp = false,
                         options = listOf(GrantSpan.ONCE, GrantSpan.TASK),
@@ -90,7 +93,7 @@ class BubblePanelScreenshotTest {
     @Test fun finishedReply() {
         val ui =
             BubblePanelUi(
-                header = "Mesaj Ayşe'ye gönderildi.",
+                header = "Görev tamamlandı",
                 percent = null,
                 steps = emptyList(),
                 approval = null,
@@ -118,13 +121,13 @@ class BubblePanelScreenshotTest {
     @Test fun longStepsWithApprovalTurkishLargeFont() {
         val ui =
             BubblePanelUi(
-                header = "Görev çalışıyor · Telefonda komut çalıştırılıyor…",
+                header = "Görev beklemede",
                 percent = 40,
-                steps = eightSteps,
+                steps = workingRows,
                 approval =
                     BubbleApprovalUi(
                         id = 7,
-                        title = "android_shell",
+                        title = "Telefonda bu komutu çalıştırayım mı?",
                         detail = "ls -la /sdcard/\ncat /sdcard/notlar.txt",
                         allowInApp = false,
                         options = listOf(GrantSpan.ONCE, GrantSpan.TASK, GrantSpan.HOUR),
@@ -171,13 +174,13 @@ class BubblePanelScreenshotTest {
         }
     }
 
-    /** No pending approval: the panel is compact (header + current step + actions), whatever the step list length. */
+    /** No pending approval: the panel is compact (header + last steps + actions), whatever the step list length. */
     @Test fun workingWithoutApprovalIsCompact() {
         val ui =
             BubblePanelUi(
-                header = "Görev çalışıyor · Ekran okunuyor…",
+                header = "Görev çalışıyor",
                 percent = 75,
-                steps = eightSteps,
+                steps = workingRows,
                 approval = null,
                 stoppable = true,
             )
@@ -206,12 +209,12 @@ class BubblePanelScreenshotTest {
     @Test fun runningPill() {
         val ui =
             BubblePanelUi(
-                header = "Görev çalışıyor · Düşünüyor…",
+                header = "Görev çalışıyor",
                 percent = 67,
                 steps =
                     listOf(
-                        BubbleStepUi("Ayşe kişisi bulundu", StepState.DONE),
-                        BubbleStepUi("Maç detayını çek ve anlat lütfen", StepState.ACTIVE),
+                        BubbleStepUi("Kişilere bakıldı", StepState.DONE),
+                        BubbleStepUi("Bağlı servis kullanılıyor", StepState.ACTIVE),
                     ),
                 approval = null,
                 stoppable = true,
@@ -230,13 +233,14 @@ class BubblePanelScreenshotTest {
     @Test fun approvalStrip() {
         val ui =
             BubblePanelUi(
-                header = "Görev çalışıyor · Onay bekleniyor",
+                header = "Görev beklemede",
                 percent = 67,
-                steps = listOf(BubbleStepUi("Gönderim onayı bekleniyor", StepState.ACTIVE)),
+                steps = listOf(BubbleStepUi("WhatsApp açıldı", StepState.DONE)),
                 approval =
                     BubbleApprovalUi(
                         id = 1,
-                        title = "Ayşe'ye gönderme onayı ver",
+                        title = "Bunu WhatsApp üzerinden göndereyim mi?",
+                        short = "Mesaj gönderilsin mi?",
                         detail = "Akşam eve erken geleceğim.",
                         allowInApp = false,
                         options = listOf(GrantSpan.ONCE, GrantSpan.TASK),
@@ -257,9 +261,9 @@ class BubblePanelScreenshotTest {
     @Test fun expandedWorking() {
         val ui =
             BubblePanelUi(
-                header = "Görev çalışıyor · Ekran okunuyor…",
+                header = "Görev çalışıyor",
                 percent = 75,
-                steps = eightSteps,
+                steps = workingRows,
                 approval = null,
                 stoppable = true,
                 display = BubbleSideDisplay.EXPANDED,

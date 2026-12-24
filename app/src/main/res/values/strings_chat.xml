@@ -94,8 +94,28 @@
     <string name="bubble_mood_waiting">Clavent · waiting for you</string>
     <string name="bubble_mood_done">Clavent · done</string>
     <string name="bubble_mood_listening">Clavent · listening</string>
+    <string name="bubble_mood_thinking">Clavent · thinking</string>
+    <string name="bubble_mood_failed">Clavent · could not finish</string>
+    <string name="bubble_now_thinking">Thinking</string>
+    <string name="bubble_several">%1$d tasks running</string>
+    <string name="bubble_panel_held">Task on hold</string>
+    <string name="bubble_end_done">Task finished</string>
+    <string name="bubble_end_answered">The answer is ready</string>
+    <string name="bubble_end_check">Check the result</string>
+    <string name="bubble_end_failed">The task did not finish</string>
+    <string name="bubble_end_stopped">Stopped</string>
+    <string name="bubble_ask_send">Send the message?</string>
+    <string name="bubble_ask_tap">Tap the screen?</string>
+    <string name="bubble_ask_type">Type the text?</string>
+    <string name="bubble_ask_series">Do these steps?</string>
+    <string name="bubble_ask_open">Open the app?</string>
+    <string name="bubble_ask_money">A money approval</string>
+    <string name="bubble_ask_lock">A lock approval</string>
+    <string name="bubble_ask_command">Run the command?</string>
+    <string name="bubble_ask_calendar">Change the calendar?</string>
+    <string name="bubble_ask_files">Change the files?</string>
+    <string name="bubble_ask_other">Needs your approval</string>
     <string name="bubble_thinking">Thinking…</string>
-    <string name="bubble_done">Task done ✓</string>
     <string name="bubble_need_permission">Allow display over other apps</string>
     <string name="tile_label">Clavent</string>
 
@@ -144,7 +164,6 @@
     <string name="bubble_status">%1$s…</string>
     <string name="bubble_step">%1$d/%2$d · %3$s</string>
     <string name="bubble_panel_working">Task running</string>
-    <string name="bubble_panel_header">%1$s · %2$s</string>
     <string name="bubble_panel_waiting">Waiting for your approval</string>
     <string name="bubble_panel_percent">%1$d%%</string>
     <string name="bubble_panel_percent_desc">%1$d%% done</string>

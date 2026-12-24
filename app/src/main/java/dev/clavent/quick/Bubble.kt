@@ -1,7 +1,5 @@
 package dev.clavent.quick
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -9,15 +7,15 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
-import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.compose.foundation.layout.widthIn
@@ -28,16 +26,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
-import dev.clavent.bubble.BubbleApprovalUi
 import dev.clavent.bubble.BubblePanel
 import dev.clavent.bubble.BubblePanelActions
 import dev.clavent.bubble.BubblePanelUi
 import dev.clavent.bubble.BubbleSideDisplay
-import dev.clavent.bubble.bubbleProgressPercent
-import dev.clavent.bubble.bubbleStepsUi
+import dev.clavent.bubble.BubbleStepUi
 import dev.clavent.chat.ChatSession
+import dev.clavent.chat.ChatWork
 import dev.clavent.chat.StreamEvent
+import dev.clavent.chat.TurnEnd
 import dev.clavent.mcp.AgentStatus
+import dev.clavent.mcp.Doing
+import dev.clavent.mcp.PauseGate
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.settings.AppSettings
 import dev.clavent.tools.apps.InstalledApps
@@ -57,6 +57,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 /**
  * Floating Claude bubble over every app.
@@ -113,7 +114,8 @@ class Bubble(
     @Volatile private var busyNow = false
     private var sideLp: WindowManager.LayoutParams? = null
     private var dismissTarget: View? = null
-    private var lastReply: String? = null
+
+    private val words: Words = { id, args -> context.getString(id, *args) }
 
     private enum class Side { NONE, LABEL, APPROVAL }
 
@@ -208,18 +210,20 @@ class Bubble(
         val size = dp(DISC_DP)
         val margin = dp(MARGIN_DP)
         val win = size + 2 * margin
-        // The Clavent mascot (spec 2026-11-27-orion-bubble-design): transparent, drawn by its own view.
+        // The face of the app icon, drawn by its own view; its wings reach over the disc, so it fills the whole window.
         val disc = ClaventMascotView(context)
-        // The window is a little larger than the mascot so its halo is not clipped.
         val v =
             FrameLayout(context).apply {
-                setPadding(margin, margin, margin, margin)
                 contentDescription = context.getString(moodLabel(BubbleMood.IDLE))
-                addView(disc, FrameLayout.LayoutParams(size, size))
+                addView(disc, FrameLayout.LayoutParams(win, win))
             }
 
-        fun setMood(m: BubbleMood) {
+        fun setMood(
+            m: BubbleMood,
+            percent: Int?,
+        ) {
             disc.mood = m
+            disc.progress = percent?.let { it / 100f }
             v.contentDescription = context.getString(moodLabel(m))
         }
         val metrics = context.resources.displayMetrics
@@ -239,41 +243,52 @@ class Bubble(
         // Left alone it tucks half off the edge and fades; touch/state change brings it back (position stays untucked).
         var tuck: ValueAnimator? = null
         var tucked = false
-        var snap: ValueAnimator? = null
+        var snap = emptyList<ValueAnimator>()
+        var press: ValueAnimator? = null
+        var lean: ValueAnimator? = null
         var touching = false
         val edgeX = { m: android.util.DisplayMetrics -> if (lp.x + win / 2 < m.widthPixels / 2) 0 else m.widthPixels - win }
+
+        fun place(
+            x: Int = lp.x,
+            y: Int = lp.y,
+        ) {
+            if (x == lp.x && y == lp.y) return
+            lp.x = x
+            lp.y = y
+            if (v.isAttachedToWindow) {
+                wm.updateViewLayout(v, lp)
+                positionSide()
+            }
+        }
+
+        fun stopMoving() {
+            tuck?.cancel()
+            snap.forEach { it.cancel() }
+        }
 
         fun slideTo(
             target: Int,
             animate: Boolean,
         ) {
-            tuck?.cancel()
-            snap?.cancel()
-            if (!animate) {
-                lp.x = target
-                if (v.isAttachedToWindow) {
-                    wm.updateViewLayout(v, lp)
-                    positionSide()
-                }
-                return
-            }
-            tuck =
-                ValueAnimator.ofInt(lp.x, target).apply {
-                    duration = TUCK_MS
-                    interpolator = DecelerateInterpolator()
-                    addUpdateListener {
-                        lp.x = it.animatedValue as Int
-                        if (v.isAttachedToWindow) {
-                            wm.updateViewLayout(v, lp)
-                            positionSide()
-                        }
-                    }
-                    start()
+            stopMoving()
+            if (animate) tuck = springMove(lp.x.toFloat(), target.toFloat(), Give.TUCK) { place(x = it.roundToInt()) } else place(x = target)
+        }
+
+        fun squeeze(
+            scale: Float,
+            give: Give,
+        ) {
+            press?.cancel()
+            press =
+                springMove(disc.scaleX, scale, give) {
+                    disc.scaleX = it
+                    disc.scaleY = it
                 }
         }
         val rest =
             Runnable {
-                if (!mayTuck(sideKind != Side.NONE, busyNow, touching, snap?.isRunning == true)) return@Runnable
+                if (!mayTuck(sideKind != Side.NONE, busyNow, touching, snap.any { it.isRunning })) return@Runnable
                 val m = context.resources.displayMetrics
                 val edge = edgeX(m)
                 val hidden = margin + size / 2
@@ -298,6 +313,15 @@ class Bubble(
         wakeUp = ::wake
 
         val slop = ViewConfiguration.get(context).scaledTouchSlop
+        val speed = VelocityTracker.obtain()
+
+        // The window moves with the finger, so the speed is measured on the screen, not in the window.
+        fun track(e: MotionEvent) {
+            val onScreen = MotionEvent.obtain(e).apply { setLocation(e.rawX, e.rawY) }
+            speed.addMovement(onScreen)
+            onScreen.recycle()
+            speed.computeCurrentVelocity(1000)
+        }
         var downX = 0f
         var downY = 0f
         var startX = 0
@@ -366,7 +390,10 @@ class Bubble(
         v.setOnTouchListener { _, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    snap?.cancel()
+                    stopMoving()
+                    lean?.cancel()
+                    speed.clear()
+                    track(e)
                     // A tucked bubble jumps back at once so the drag starts from where the finger is.
                     wake(animate = false)
                     // No tucking under the finger; the idle timer restarts when it lifts.
@@ -378,10 +405,11 @@ class Bubble(
                     startY = lp.y
                     moved = false
                     longPressed = false
-                    disc.animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).start()
+                    squeeze(PRESSED_SCALE, Give.PRESS)
                     handler.postDelayed(longPress, ViewConfiguration.getLongPressTimeout().toLong())
                 }
                 MotionEvent.ACTION_MOVE -> {
+                    track(e)
                     val dx = e.rawX - downX
                     val dy = e.rawY - downY
                     if (!moved && (abs(dx) > slop || abs(dy) > slop)) {
@@ -399,11 +427,13 @@ class Bubble(
                         showDismissTarget(true)
                     }
                     if (moved) {
-                        lp.x = startX + dx.toInt()
-                        lp.y = startY + dy.toInt()
-                        wm.updateViewLayout(v, lp)
+                        place(startX + dx.toInt(), startY + dy.toInt())
+                        // It leans into the way it is pulled.
+                        if (ValueAnimator.areAnimatorsEnabled()) {
+                            val pull = (speed.xVelocity / density / LEAN_DP_PER_DEGREE).coerceIn(-LEAN_MAX, LEAN_MAX)
+                            disc.rotation += (pull - disc.rotation) * LEAN_FOLLOW
+                        }
                         highlightDismiss(overDismiss(lp, win))
-                        positionSide()
                     }
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -411,7 +441,8 @@ class Bubble(
                     touching = false
                     handler.removeCallbacks(rest)
                     handler.postDelayed(rest, REST_AFTER_MS)
-                    disc.animate().scaleX(1f).scaleY(1f).setDuration(160).setInterpolator(OvershootInterpolator(3f)).start()
+                    squeeze(1f, Give.RELEASE)
+                    if (disc.rotation != 0f) lean = springMove(disc.rotation, 0f, Give.RELEASE) { disc.rotation = it }
                     if (moved) {
                         val dropHide = overDismiss(lp, win)
                         showDismissTarget(false)
@@ -422,30 +453,16 @@ class Bubble(
                             lp.y = startY
                             hideByUser()
                         } else {
-                            // Glide to the nearest edge and stay inside the screen.
+                            // It flies on as it was thrown, to the edge it would reach, and stays inside the screen.
                             val m = context.resources.displayMetrics
-                            lp.y = lp.y.coerceIn(0, (m.heightPixels - win).coerceAtLeast(0))
-                            val target = if (lp.x + win / 2 < m.widthPixels / 2) 0 else m.widthPixels - win
+                            val toX = if (thrownTo(lp.x + win / 2f, speed.xVelocity) < m.widthPixels / 2f) 0 else m.widthPixels - win
+                            val toY = thrownTo(lp.y.toFloat(), speed.yVelocity).roundToInt().coerceIn(0, (m.heightPixels - win).coerceAtLeast(0))
+                            prefs.edit().putInt("x", toX).putInt("y", toY).apply()
                             snap =
-                                ValueAnimator.ofInt(lp.x, target).apply {
-                                    duration = 220
-                                    interpolator = DecelerateInterpolator()
-                                    addUpdateListener {
-                                        lp.x = it.animatedValue as Int
-                                        if (v.isAttachedToWindow) {
-                                            wm.updateViewLayout(v, lp)
-                                            positionSide()
-                                        }
-                                    }
-                                    addListener(
-                                        object : AnimatorListenerAdapter() {
-                                            override fun onAnimationEnd(animation: Animator) {
-                                                prefs.edit().putInt("x", lp.x).putInt("y", lp.y).apply()
-                                            }
-                                        },
-                                    )
-                                    start()
-                                }
+                                listOf(
+                                    springMove(lp.x.toFloat(), toX.toFloat(), Give.SNAP, speed.xVelocity) { place(x = it.roundToInt()) },
+                                    springMove(lp.y.toFloat(), toY.toFloat(), Give.SNAP, speed.yVelocity) { place(y = it.roundToInt()) },
+                                )
                         }
                     } else if (longPressed) {
                         released = true
@@ -485,109 +502,141 @@ class Bubble(
         wm.addView(v, lp)
         root = v
         rootLp = lp
+        disc.scaleX = PRESSED_SCALE
+        disc.scaleY = PRESSED_SCALE
+        squeeze(1f, Give.RELEASE)
         wake()
 
         stateJob =
             scope.launch {
-                launch { chat.replies.collect { lastReply = it } }
-                var wasBusy = false
-                var doneJob: Job? = null
                 var latest: State? = null
-                var justFinished = false
-                refreshMood = {
-                    val l = latest
-                    setMood(bubbleMood(l?.busy == true, l?.status, l?.approval != null, listening, justFinished))
+                var wasActive = false
+                // The end on show, and one that came while something else still worked.
+                var end: TurnEnd? = null
+                var ended: TurnEnd? = null
+                var closing: Job? = null
+                var turning: Job? = null
+                val steady = SteadyLine(SystemClock::elapsedRealtime)
+
+                fun percent() = latest?.takeIf { busyNow }?.let { bubblePercent(it.steps, it.work.running) }
+                refreshMood = { setMood(bubbleMood(steady.shown, latest?.approval != null, listening, end), percent()) }
+
+                fun closeAfter(ms: Long) {
+                    closing?.cancel()
+                    closing =
+                        launch {
+                            delay(ms)
+                            end = null
+                            steady.offer(null)
+                            refreshMood()
+                            if (sideKind == Side.LABEL) removeSide(reset = true)
+                        }
+                }
+
+                fun finish(how: TurnEnd) {
+                    ended = null
+                    turning?.cancel()
+                    steady.offer(null)
+                    if (latest?.hidden == true) return
+                    end = how
+                    sideController.onTaskFinished()
+                    showLabel(context.getString(turnEndText(how)), compact = true)
+                    wake()
+                    refreshMood()
+                    closeAfter(DONE_MS)
+                }
+
+                fun render(s: State) {
+                    val waiting = s.approval != null
+                    val header = bubbleHeader(s.work, waiting, s.paused, words)
+                    val rows = bubbleRows(s.work, steady.shown, waiting)
+                    if (s.approval != null) showApproval(s.approval, header, rows, percent()) else showLabel(header, stoppable = true, steps = rows, percent = percent())
+                }
+
+                /** The sentence that waits for its turn comes on time even if nothing else happens meanwhile. */
+                fun turnOver() {
+                    turning?.cancel()
+                    if (steady.waitMs() == null) return
+                    turning =
+                        launch {
+                            while (true) {
+                                delay(steady.waitMs() ?: break)
+                                if (!steady.tick()) continue
+                                latest?.takeIf { busyNow && !it.hidden }?.let(::render)
+                                refreshMood()
+                            }
+                        }
+                }
+                launch {
+                    chat.ends.collect {
+                        ended = it
+                        if (!busyNow && latest != null) finish(it)
+                    }
                 }
                 launch {
                     positionMessages.collect { message ->
                         // Give an active approval, voice recording or chat priority over a fill.
                         val ready = kotlinx.coroutines.withTimeoutOrNull(30_000L) {
-                            while (busyNow || previewUp() || listening || doneJob?.isActive == true) delay(250L)
+                            while (busyNow || previewUp() || listening || closing?.isActive == true) delay(250L)
                             true
                         }
                         if (ready != true || suppressed.value || liveTalk.value) return@collect
-                        doneJob?.cancel()
-                        justFinished = true
+                        end = TurnEnd.DONE
                         sideController.onTaskFinished()
                         showLabel(message, compact = true)
                         wake()
                         refreshMood()
-                        doneJob = launch {
-                            delay(DONE_MS)
-                            justFinished = false
-                            refreshMood()
-                            if (sideKind == Side.LABEL) removeSide(reset = true)
-                        }
-                        doneJob?.join()
+                        closeAfter(DONE_MS)
+                        closing?.join()
                     }
                 }
                 combine(
-                    chat.anyBusy,
+                    combine(chat.work, AgentStatus.doing, PauseGate.shared.paused, ::Triple),
                     approvals.pending,
-                    AgentStatus.status,
                     combine(suppressed, liveTalk) { own, live -> own || live },
                     chat.steps,
-                ) { busy, pending, status, hidden, steps ->
-                    State(busy, pending.firstOrNull(), status, hidden, steps)
+                ) { (work, doing, paused), pending, hidden, steps ->
+                    State(work, doing, paused, pending.firstOrNull(), hidden, steps)
                 }.collect { s ->
                     v.visibility = if (s.hidden) View.GONE else View.VISIBLE
-                    val working = s.busy || s.status != null
-                    val waiting = s.approval != null
-                    busyNow = working || waiting
+                    val active = s.work.running > 0 || s.doing != null || s.approval != null
+                    busyNow = active
                     latest = s
-                    if (waiting || working) {
-                        doneJob?.cancel()
-                        justFinished = false
+                    if (active) {
+                        if (!wasActive) ended = null
+                        closing?.cancel()
+                        end = null
+                        steady.offer(bubbleLine(s.work, s.doing, s.paused, words))
+                        turnOver()
                         wake()
-                        feedSideController(waiting, s.approval?.id)
+                        feedSideController(s.approval != null, s.approval?.id)
                         scheduleExpandCollapse()
                     }
-                    // Panel header (Stitch 27): "Task running · <doing>"; percent and steps ride inside the panel.
-                    val workingHeader =
-                        context.getString(
-                            R.string.bubble_panel_header,
-                            context.getString(R.string.bubble_panel_working),
-                            if (s.status != null) {
-                                context.getString(R.string.bubble_status, s.status)
-                            } else {
-                                context.getString(R.string.bubble_thinking)
-                            },
-                        )
+                    val how = ended
                     when {
-                        s.hidden -> removeSide(reset = true)
-                        waiting -> showApproval(s.approval!!, workingHeader, s.steps)
-                        s.status != null -> showLabel(workingHeader, stoppable = true, steps = s.steps)
-                        s.busy -> showLabel(workingHeader, stoppable = true, steps = s.steps)
-                        wasBusy -> {
-                            justFinished = true
-                            sideController.onTaskFinished()
-                            val reply = lastReply?.replace(Regex("[*_`#>]+"), "")?.replace('\n', ' ')?.trim()
-                            showLabel(
-                                if (reply.isNullOrEmpty()) context.getString(R.string.bubble_done) else reply,
-                                compact = true,
-                            )
-                            wake()
-                            doneJob =
-                                scope.launch {
-                                    delay(DONE_MS)
-                                    justFinished = false
-                                    refreshMood()
-                                    if (sideKind == Side.LABEL) removeSide(reset = true)
-                                }
+                        s.hidden -> {
+                            removeSide(reset = true)
+                            if (!active) {
+                                ended = null
+                                steady.offer(null)
+                            }
                         }
-                        doneJob?.isActive != true && sideShowing() && !previewUp() -> removeSide(reset = true)
+                        active -> render(s)
+                        // A turn says itself how it ended. A single tool of a background job only pauses here: no "finished".
+                        wasActive -> if (how != null) finish(how) else closeAfter(LINGER_MS)
+                        closing?.isActive != true && sideShowing() && !previewUp() -> removeSide(reset = true)
                     }
                     refreshMood()
-                    if (working || waiting) lastReply = null
-                    wasBusy = working || waiting
+                    wasActive = active
                 }
             }
     }
 
     private data class State(
-        val busy: Boolean,
+        val work: ChatWork,
+        val doing: Doing?,
+        val paused: Boolean,
         val approval: ApprovalCenter.Pending?,
-        val status: String?,
         val hidden: Boolean,
         val steps: StreamEvent.Steps? = null,
     )
@@ -725,19 +774,20 @@ class Bubble(
         wakeUp()
     }
 
-    /** Status card ("Ekranı okuyor…", or the start of the reply) as the Stitch 27 panel. */
+    /** Status card (the step under way, or how the task ended) as the Stitch 27 panel. */
     private fun showLabel(
         text: String,
         /** Working: the panel offers "Stop" (Tasarım 5 güven); it asks before stopping. */
         stoppable: Boolean = false,
-        steps: StreamEvent.Steps? = null,
+        steps: List<BubbleStepUi> = emptyList(),
+        percent: Int? = null,
         compact: Boolean = false,
     ) {
         panelUi =
             BubblePanelUi(
                 header = text,
-                percent = bubbleProgressPercent(steps),
-                steps = bubbleStepsUi(steps),
+                percent = percent,
+                steps = steps,
                 approval = null,
                 stoppable = stoppable,
                 compact = compact,
@@ -755,34 +805,26 @@ class Bubble(
     private fun showApproval(
         p: ApprovalCenter.Pending,
         header: String,
-        steps: StreamEvent.Steps?,
+        steps: List<BubbleStepUi>,
+        percent: Int?,
     ) {
         if (sideKind == Side.APPROVAL && panelUi?.approval?.id == p.id) {
             panelUi =
                 panelUi?.copy(
                     header = header,
-                    percent = bubbleProgressPercent(steps),
-                    steps = bubbleStepsUi(steps),
+                    percent = percent,
+                    steps = steps,
                     display = sideController.display,
                 )
             positionSide()
             return
         }
-        // Money and lock need the fingerprint sheet (Tasarım 5): the bubble only opens the app for them, never allows.
-        val inApp = dev.clavent.ui.ApprovalLook.needsBiometric(dev.clavent.ui.ApprovalLook.kind(p.tool))
         panelUi =
             BubblePanelUi(
                 header = header,
-                percent = bubbleProgressPercent(steps),
-                steps = bubbleStepsUi(steps),
-                approval =
-                    BubbleApprovalUi(
-                        id = p.id,
-                        title = p.title,
-                        detail = p.detail.take(300),
-                        allowInApp = inApp,
-                        options = p.options,
-                    ),
+                percent = percent,
+                steps = steps,
+                approval = bubbleApproval(p, words),
                 stoppable = true,
                 display = sideController.display,
             )
@@ -1325,6 +1367,13 @@ class Bubble(
         const val DISC_DP = 56
         const val MARGIN_DP = 6
         const val DONE_MS = 8_000L
+
+        /** A background job may be between two steps: its pill waits this long and then goes without a word. */
+        const val LINGER_MS = 2_500L
+        const val PRESSED_SCALE = 0.88f
+        const val LEAN_MAX = 12f
+        const val LEAN_DP_PER_DEGREE = 90f
+        const val LEAN_FOLLOW = 0.25f
         const val SCREEN_DO_BUDGET_TIMEOUT_MS = 30L * 60 * 1000
         const val EXPAND_TICK_MS = 500L
         const val HOLD_RESULT_MS = 8_000L

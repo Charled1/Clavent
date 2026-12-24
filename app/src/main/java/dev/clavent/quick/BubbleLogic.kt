@@ -1,25 +1,35 @@
 package dev.clavent.quick
 
 import dev.clavent.bubble.BubbleSideDisplay
+import dev.clavent.chat.TurnEnd
 import dev.clavent.ui.screenContextPrefix
 import dev.clavent.voice.VoiceError
 
 // BubbleMood lives in :overlay (MascotPose.kt, G2/A1); same package, no import needed.
 
-/** Priority when several are true: listening > waiting > working > done > idle. */
-fun bubbleMood(
-    busy: Boolean,
-    status: String?,
+/** Priority when several are true: listening > waiting > working > ended > idle. */
+internal fun bubbleMood(
+    line: BubbleLine?,
     waiting: Boolean,
     listening: Boolean,
-    justFinished: Boolean,
+    end: TurnEnd?,
 ): BubbleMood =
     when {
         listening -> BubbleMood.LISTENING
         waiting -> BubbleMood.WAITING
-        busy || status != null -> BubbleMood.WORKING
-        justFinished -> BubbleMood.DONE
-        else -> BubbleMood.IDLE
+        line != null ->
+            when (line.kind) {
+                BubbleLine.Kind.THINKING -> BubbleMood.THINKING
+                BubbleLine.Kind.STEP -> BubbleMood.WORKING
+                BubbleLine.Kind.PAUSED -> BubbleMood.IDLE
+            }
+        else ->
+            when (end) {
+                TurnEnd.DONE, TurnEnd.ANSWERED -> BubbleMood.DONE
+                TurnEnd.CHECK -> BubbleMood.WAITING
+                TurnEnd.FAILED -> BubbleMood.FAILED
+                TurnEnd.STOPPED, null -> BubbleMood.IDLE
+            }
     }
 
 fun secondTapIsDouble(

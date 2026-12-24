@@ -1,6 +1,7 @@
 package dev.clavent.quick
 
 import dev.clavent.chat.StreamEvent
+import dev.clavent.chat.TurnEnd
 import dev.clavent.chat.activeSteps
 import dev.clavent.ui.screenContextPrefix
 import dev.clavent.voice.VoiceError
@@ -11,25 +12,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BubbleLogicTest {
+    private val step = BubbleLine("Ekran okunuyor", BubbleLine.Kind.STEP)
+
     @Test fun `listening beats everything`() {
-        assertEquals(BubbleMood.LISTENING, bubbleMood(busy = true, status = "x", waiting = true, listening = true, justFinished = true))
+        assertEquals(BubbleMood.LISTENING, bubbleMood(step, waiting = true, listening = true, end = TurnEnd.DONE))
     }
 
     @Test fun `waiting beats working`() {
-        assertEquals(BubbleMood.WAITING, bubbleMood(true, "x", true, false, false))
+        assertEquals(BubbleMood.WAITING, bubbleMood(step, waiting = true, listening = false, end = null))
     }
 
-    @Test fun `status alone is working`() {
-        assertEquals(BubbleMood.WORKING, bubbleMood(false, "Chrome", false, false, false))
+    @Test fun `a step is working, no step is thinking, a pause is still`() {
+        fun mood(kind: BubbleLine.Kind) = bubbleMood(BubbleLine("x", kind), waiting = false, listening = false, end = null)
+        assertEquals(BubbleMood.WORKING, mood(BubbleLine.Kind.STEP))
+        assertEquals(BubbleMood.THINKING, mood(BubbleLine.Kind.THINKING))
+        assertEquals(BubbleMood.IDLE, mood(BubbleLine.Kind.PAUSED))
     }
 
-    @Test fun `done only when nothing else`() {
-        assertEquals(BubbleMood.DONE, bubbleMood(false, null, false, false, true))
-        assertEquals(BubbleMood.WORKING, bubbleMood(true, null, false, false, true))
-    }
-
-    @Test fun `idle by default`() {
-        assertEquals(BubbleMood.IDLE, bubbleMood(false, null, false, false, false))
+    @Test fun `done only when nothing else, idle by default`() {
+        assertEquals(BubbleMood.DONE, bubbleMood(null, waiting = false, listening = false, end = TurnEnd.DONE))
+        assertEquals(BubbleMood.WORKING, bubbleMood(step, waiting = false, listening = false, end = TurnEnd.DONE))
+        assertEquals(BubbleMood.IDLE, bubbleMood(null, waiting = false, listening = false, end = null))
     }
 
     @Test fun `second tap inside window is double`() {

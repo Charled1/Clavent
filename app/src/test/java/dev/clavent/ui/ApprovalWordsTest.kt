@@ -55,6 +55,14 @@ class ApprovalWordsTest {
         assertNull("nothing left to add", w.about)
     }
 
+    @Test fun `the id of a place on the screen is not a word`() {
+        val w = approvalWords(ask("screen_tap", "Clavent: screen_tap", """screen_tap {"node":"w12_n4"}"""))
+        assertEquals(R.string.ask_tap to null, w.ask to w.arg)
+        assertEquals("the sheet of the app hides nothing", listOf("node" to "w12_n4"), w.given)
+        val named = approvalWords(ask("screen_tap", "Clavent: screen_tap", """screen_tap {"node":"w12_n4","text":"Faturalarım"}"""))
+        assertEquals("Faturalarım", named.arg)
+    }
+
     @Test fun `other data reads as lines, not as json`() {
         val w = approvalWords(ask("calendar_add", "Orion: calendar_add", """calendar_add {"title":"Dişçi","at_time":"16:30","tags":[1]}"""))
         assertEquals(R.string.ask_calendar, w.ask)

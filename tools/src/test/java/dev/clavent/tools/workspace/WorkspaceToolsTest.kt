@@ -20,7 +20,8 @@ import java.util.zip.ZipOutputStream
  * (zip-slip guarded), release archives under releases/. No shell, no proot needed.
  */
 class WorkspaceToolsTest {
-    private val root = Files.createTempDirectory("ws").toFile()
+    // In a folder of its own: the tests look beside the workspace for leftovers, and the shared temp folder holds other people's files.
+    private val root = File(Files.createTempDirectory("ws").toFile(), "workspace").apply { mkdirs() }
 
     private fun tools() = workspaceTools(root).associateBy { it.name }
 

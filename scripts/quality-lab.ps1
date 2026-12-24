@@ -48,7 +48,7 @@ try {
         Futures = @("futures/futures.RegimeReplayTest", "futures/futures.TradeReviewTest", "app/futures.LearningLoopTest", "app/futures.PaperEngineTest")
         Memory = @("memory/memory.EmbeddingRecallTest", "memory/memory.MemoryQualityTest")
         Recovery = @("app/chat.ChatDshRunOfflineTest", "app/chat.TurnCheckpointTest", "automation/automation.TaskRunNotifyUserTest")
-        Companion = @("app/quick.BubbleGestureTest")
+        Companion = @("app/quick.MascotPoseTest", "app/quick.BubbleWordsTest")
         Notifications = @("proactive/proactive.ProactiveEngineTest")
         Voice = @("voice/voice.PiperWorkerTest", "app/voice.ReadVoiceTest")
     }

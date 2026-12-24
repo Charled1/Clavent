@@ -12,22 +12,36 @@ class AgentStatusTest {
 
     @Test
     fun `overlapping tools show top label and restore previous one on end`() {
-        AgentStatus.begin(FakeTool("screen_read", "screen"), args)
-        AgentStatus.begin(FakeTool("app_open", "app"), args)
+        AgentStatus.init { id, _ -> "text $id" }
+        val read = AgentStatus.begin(FakeTool("screen_read", "screen"), args)
+        val open = AgentStatus.begin(FakeTool("app_open", "app"), args)
 
         assertEquals(AgentStatus.label("app_open", args), AgentStatus.status.value)
-        AgentStatus.end()
+        AgentStatus.end(open)
         assertEquals(AgentStatus.label("screen_read", args), AgentStatus.status.value)
-        AgentStatus.end()
+        AgentStatus.end(read)
+        assertNull(AgentStatus.status.value)
+    }
+
+    @Test
+    fun `a call that ends first takes its own label with it, not the newer one's`() {
+        AgentStatus.init { id, _ -> "text $id" }
+        val wait = AgentStatus.begin(FakeTool("notif_wait", "notif"), args)
+        val read = AgentStatus.begin(FakeTool("screen_read", "screen"), args)
+        AgentStatus.end(wait)
+        assertEquals(AgentStatus.label("screen_read", args), AgentStatus.status.value)
+        AgentStatus.end(wait)
+        assertEquals(AgentStatus.label("screen_read", args), AgentStatus.status.value)
+        AgentStatus.end(read)
         assertNull(AgentStatus.status.value)
     }
 
     @Test
     fun `screen group tool sets screenActive until it ends`() {
-        AgentStatus.begin(FakeTool("screen_read", "screen"), args)
+        val read = AgentStatus.begin(FakeTool("screen_read", "screen"), args)
 
         assertTrue(AgentStatus.screenActive.value)
-        AgentStatus.end()
+        AgentStatus.end(read)
         assertFalse(AgentStatus.screenActive.value)
     }
 

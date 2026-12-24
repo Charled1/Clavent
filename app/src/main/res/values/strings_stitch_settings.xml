@@ -39,6 +39,10 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.2.1|2026-12-24|new|The bubble wears the face of the app icon, and the face shows what it does: listens, thinks, works, waits for you, done or could not finish</item>
+        <item>1.2.1|2026-12-24|new|While a task runs the bubble says the step in one short sentence, never a tool name or half a word</item>
+        <item>1.2.1|2026-12-24|new|The bubble tells apart how a task ended: finished, answered, check it, did not finish or stopped</item>
+        <item>1.2.1|2026-12-24|new|It moves like a real thing: throw it to an edge, it leans as you pull it</item>
         <item>1.2.0|2026-12-24|new|Work on the screen together: it uses the phone while you talk, touch it and the phone is yours</item>
         <item>1.2.0|2026-12-24|new|While you talk it thinks more briefly, takes what you add into the running work, and says what it does during long work</item>
         <item>1.2.0|2026-12-24|new|When a word is unclear it looks at every guess of the speech recogniser, and asks instead of guessing amounts and names</item>

@@ -1,5 +1,12 @@
 package dev.clavent.bubble
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,14 +69,16 @@ internal fun BubbleRunningPill(
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         StateDot(c.accent, 8.dp)
-        Text(
+        // One sentence hands over to the next; at a large font it wraps between words instead of being cut.
+        AnimatedContent(
             bubblePillLabel(ui.steps, ui.header),
             Modifier.weight(1f, fill = false),
-            style = MaterialTheme.typography.bodyMedium,
-            color = c.labelPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+            transitionSpec = { fadeIn(tween(FADE_MS)) togetherWith fadeOut(tween(FADE_MS / 2)) using SizeTransform(clip = false) { _, _ -> snap() } },
+            contentAlignment = Alignment.CenterStart,
+            label = "step",
+        ) { text ->
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = c.labelPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
         val percent = ui.percent
         if (percent != null) {
             val percentDesc = stringResource(R.string.bubble_panel_percent_desc, percent)
@@ -106,14 +115,14 @@ internal fun BubbleApprovalStrip(
     ) {
         Icon(CpIcons.Clock, null, Modifier.size(18.dp), tint = c.warn)
         Text(
-            bubbleEllipsize(approval.title),
+            approval.short,
             Modifier.weight(1f, fill = false)
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.bubble_panel_expand)) {
                     actions.onExpand()
                 },
             style = MaterialTheme.typography.labelLarge,
             color = c.labelPrimary,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         TextButton(
@@ -147,28 +156,13 @@ internal fun BubbleApprovalStrip(
     }
 }
 
-/**
- * Steps the panel renders: while an approval is pending every step stays reachable in the scrolling step list;
- * without one the panel is compact and shows only the current step (the active one, else the last) above the
- * fixed actions, so a working panel stays small however long the task's step list grows.
- */
-fun bubbleVisibleSteps(
-    steps: List<BubbleStepUi>,
-    hasApproval: Boolean,
-): List<BubbleStepUi> {
-    if (hasApproval || steps.isEmpty()) return steps
-    val current = steps.firstOrNull { it.state == StepState.ACTIVE } ?: steps.last()
-    return listOf(current)
-}
-
-/** Character budget for the pill's step text and the approval strip's question ("küçük hap" stays one line). */
-const val BUBBLE_PILL_MAX_CHARS = 22
-
 /** The pill may cover at most this share of the screen width; it wraps its content inside that cap. */
-private const val PILL_MAX_WIDTH_FRACTION = 0.6f
+private const val PILL_MAX_WIDTH_FRACTION = 0.72f
 
 /** Pill width when the host configuration reports no screen width (a preview or an unusual window). */
-private const val PILL_FALLBACK_MAX_WIDTH_DP = 240
+private const val PILL_FALLBACK_MAX_WIDTH_DP = 280
+
+private const val FADE_MS = 180
 
 /** Slim one-line height of the running pill and its approval-strip buttons. */
 private const val PILL_MIN_HEIGHT_DP = 36
@@ -176,26 +170,8 @@ private const val PILL_MIN_HEIGHT_DP = 36
 /** Strip height: one line taller than the pill buttons, still well under the bubble's own height. */
 private const val STRIP_MIN_HEIGHT_DP = 44
 
-/** Ellipsizes [text] to at most [maxChars] characters, the last one being the ellipsis itself. */
-fun bubbleEllipsize(
-    text: String,
-    maxChars: Int = BUBBLE_PILL_MAX_CHARS,
-): String =
-    when {
-        text.length <= maxChars -> text
-        maxChars <= 1 -> text.take(maxChars)
-        else -> text.take(maxChars - 1) + "…"
-    }
-
-/**
- * The pill's one line: the current step (the active one, else the last), ellipsized; without steps the status
- * part of the header ("Thinking…"), so the pill never repeats the whole "Task running · …" header.
- */
+/** The pill's one sentence: the step under way, else the header; both are whole and short, so nothing is cut here. */
 fun bubblePillLabel(
     steps: List<BubbleStepUi>,
     header: String,
-): String {
-    val current = bubbleVisibleSteps(steps, hasApproval = false).firstOrNull()
-    val raw = current?.text ?: header.substringAfter(" · ", header).trim()
-    return bubbleEllipsize(raw)
-}
+): String = steps.lastOrNull { it.state == StepState.ACTIVE }?.text ?: header

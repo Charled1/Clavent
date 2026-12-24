@@ -29,6 +29,9 @@ internal data class ApprovalWords(
 private val named = Regex("""^(Orion|Clavent): """)
 private const val GIVEN_MAX = 6
 
+/** The place of a thing on the screen, an id of the app's own: never the word that is tapped or typed. */
+internal const val NODE = "node"
+
 internal fun approvalToolName(tool: String): String = tool.substringAfterLast("__").removePrefix("dsh_").lowercase()
 
 /** Whether a yes sends something to somebody. Reading messages or a call log is not sending. */
@@ -46,7 +49,7 @@ internal fun approvalWords(p: ApprovalCenter.Pending): ApprovalWords {
     val outgoing = if (sends) data?.text("text") ?: data?.text("message") ?: body.takeUnless { structured || it.isBlank() } else null
     val own = p.title.takeUnless { it.isBlank() || named.containsMatchIn(it) }
     val app = (p.scope?.pkgLabel ?: p.scope?.pkg)?.takeIf { it.isNotBlank() }
-    val (ask, arg) = question(name, ApprovalLook.kind(p.tool), sends, app, data?.let { StepText.arg(it.toString()) })
+    val (ask, arg) = question(name, ApprovalLook.kind(p.tool), sends, app, data?.let { StepText.arg(JsonObject(it - NODE).toString()) })
     val about =
         when {
             outgoing != null -> null

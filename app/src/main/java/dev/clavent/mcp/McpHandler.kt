@@ -435,8 +435,8 @@ class McpHandler(
         args: JsonObject,
     ): ToolResult {
         val showStatus = currentCoroutineContext()[TaskCalls.Grant]?.taskId != "futures-scan"
+        val step = if (showStatus) AgentStatus.begin(tool, args) else null
         return try {
-            if (showStatus) AgentStatus.begin(tool, args)
             val limit = RunDeadline.limitFor(args, runLimitMs)
             val deadline = RunDeadline(limit)
             deadline.run { tool.execute(args, deadline.wrap(policy.context(tool))) } ?: overdue(tool, limit)
@@ -449,7 +449,7 @@ class McpHandler(
             DiagLog.error("mcp", "Tool ${tool.name} failed", e)
             failure(tool, e)
         } finally {
-            if (showStatus) AgentStatus.end()
+            step?.let(AgentStatus::end)
         }
     }
 

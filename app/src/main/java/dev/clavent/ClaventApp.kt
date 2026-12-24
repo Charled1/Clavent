@@ -622,7 +622,8 @@ open class ClaventApp : Application() {
         // E3: every user-facing channel exists from the start, so Settings › Notifications can open each one.
         runCatching { dev.clavent.notify.NotificationChannels.ensure(this) }.onFailure { DiagLog.error("notify", "channels", it) }
         // The bubble's status labels resolve through resources (D1).
-        dev.clavent.mcp.AgentStatus.init { res -> getString(res) }
+        val named = dev.clavent.tools.apps.InstalledApps(this)
+        dev.clavent.mcp.AgentStatus.init(named::label) { res, args -> getString(res, *args) }
         dev.clavent.engine.ModelDiscovery.init(dev.clavent.BuildConfig.VERSION_NAME).also { legacyMigration() }
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, e ->

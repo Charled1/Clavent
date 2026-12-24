@@ -94,8 +94,28 @@
     <string name="bubble_mood_waiting">Clavent · seni bekliyor</string>
     <string name="bubble_mood_done">Clavent · bitti</string>
     <string name="bubble_mood_listening">Clavent · dinliyor</string>
+    <string name="bubble_mood_thinking">Clavent · düşünüyor</string>
+    <string name="bubble_mood_failed">Clavent · tamamlayamadı</string>
+    <string name="bubble_now_thinking">Düşünüyor</string>
+    <string name="bubble_several">%1$d görev çalışıyor</string>
+    <string name="bubble_panel_held">Görev beklemede</string>
+    <string name="bubble_end_done">Görev tamamlandı</string>
+    <string name="bubble_end_answered">Yanıt hazır</string>
+    <string name="bubble_end_check">Sonucu kontrol et</string>
+    <string name="bubble_end_failed">Görev tamamlanamadı</string>
+    <string name="bubble_end_stopped">Durduruldu</string>
+    <string name="bubble_ask_send">Mesaj gönderilsin mi?</string>
+    <string name="bubble_ask_tap">Ekrana dokunulsun mu?</string>
+    <string name="bubble_ask_type">Metin yazılsın mı?</string>
+    <string name="bubble_ask_series">Adımlar yapılsın mı?</string>
+    <string name="bubble_ask_open">Uygulama açılsın mı?</string>
+    <string name="bubble_ask_money">Para işlemi onayı</string>
+    <string name="bubble_ask_lock">Kilit onayı</string>
+    <string name="bubble_ask_command">Komut çalışsın mı?</string>
+    <string name="bubble_ask_calendar">Takvim değişsin mi?</string>
+    <string name="bubble_ask_files">Dosyalar değişsin mi?</string>
+    <string name="bubble_ask_other">Onayın gerekiyor</string>
     <string name="bubble_thinking">Düşünüyor…</string>
-    <string name="bubble_done">Görev tamamlandı ✓</string>
     <string name="bubble_need_permission">Diğer uygulamaların üstünde göster iznini ver</string>
     <string name="tile_label">Clavent</string>
 
@@ -144,7 +164,6 @@
     <string name="bubble_status">%1$s…</string>
     <string name="bubble_step">%1$d/%2$d · %3$s</string>
     <string name="bubble_panel_working">Görev çalışıyor</string>
-    <string name="bubble_panel_header">%1$s · %2$s</string>
     <string name="bubble_panel_waiting">Onay bekleniyor</string>
     <string name="bubble_panel_percent">%1$d%%</string>
     <string name="bubble_panel_percent_desc">%1$d%% tamamlandı</string>

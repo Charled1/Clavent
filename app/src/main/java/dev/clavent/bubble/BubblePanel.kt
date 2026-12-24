@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -48,7 +51,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.chat.StepState
-import dev.clavent.chat.StreamEvent
 import dev.clavent.policy.GrantSpan
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIcons
@@ -57,7 +59,7 @@ import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.StateDot
 import dev.clavent.ui.theme.hairline
 
-/** One row of the panel's step list: the agent's own wording plus where it stands. */
+/** One row of the panel's step list, in the app's own words, and where it stands. */
 data class BubbleStepUi(
     val text: String,
     val state: StepState,
@@ -77,6 +79,8 @@ data class BubbleApprovalUi(
     val detail: String,
     val allowInApp: Boolean,
     val options: List<GrantSpan>,
+    /** The question of the slim strip: what kind of thing is asked, without its content. */
+    val short: String = title,
 )
 
 /**
@@ -94,18 +98,6 @@ data class BubblePanelUi(
     /** The "ne gönderilecek" preview (A3) shown in the expanded panel while a look waits to send. */
     val screenPreview: ScreenSendPreviewUi? = null,
 )
-
-/** Percent done for the header (Stitch 27's "67%"); null when the agent reported no step list. */
-fun bubbleProgressPercent(steps: StreamEvent.Steps?): Int? {
-    val total = steps?.total ?: 0
-    val done = steps?.done ?: 0
-    return if (total > 0) ((done * PERCENT_SCALE + total / 2) / total).coerceIn(0, PERCENT_SCALE) else null
-}
-
-/** The panel rows from the agent's step list, in order; empty when there is no list. */
-fun bubbleStepsUi(steps: StreamEvent.Steps?): List<BubbleStepUi> {
-    return steps?.items?.map { BubbleStepUi(it.text, it.state) }.orEmpty()
-}
 
 /** What the panel's controls do; the bubble host wires these to the same calls the old pill and card made. */
 interface BubblePanelActions {
@@ -141,8 +133,7 @@ interface BubblePanelActions {
  * The card never covers the app underneath: its height is capped at [PANEL_MAX_HEIGHT_FRACTION] of the screen.
  * Inside that cap the step list scrolls and yields space first, then the approval card's title/detail scrolls
  * inside its own bound, so the header/progress, the scope chip, the Deny/Allow buttons and the action row stay
- * visible without scrolling. Without an approval the panel is compact (header, the current step and the
- * actions) instead of scrolling through the whole step list.
+ * visible without scrolling. The list holds the last finished steps and the one under way.
  */
 @Composable
 fun BubblePanel(
@@ -183,10 +174,12 @@ private fun BubbleExpandedPanel(
         } else {
             PANEL_FALLBACK_MAX_HEIGHT_DP.dp
         }
+    // One sentence is as wide as it is; the working card keeps its width while its steps change.
+    val width = if (ui.compact) Modifier.width(IntrinsicSize.Max) else Modifier.fillMaxWidth()
     Column(
-        Modifier.fillMaxWidth().heightIn(max = maxHeight).clip(Radius.panel).background(c.bgLayer1)
+        width.heightIn(max = maxHeight).clip(Radius.panel).background(c.bgLayer1)
             .hairline(Radius.panel, c.borderStrong)
-            .padding(Space.lg),
+            .padding(horizontal = Space.lg, vertical = if (ui.compact) Space.xs else Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         BubbleHeader(ui, actions.onHeader)
@@ -199,14 +192,15 @@ private fun BubbleExpandedPanel(
                 strokeCap = StrokeCap.Round,
             )
         }
-        val visibleSteps = bubbleVisibleSteps(ui.steps, hasApproval = ui.approval != null)
-        if (visibleSteps.isNotEmpty()) {
+        // With large letters the question needs the room: a list cut to a sliver says nothing.
+        val roomForSteps = ui.approval == null || LocalDensity.current.fontScale < LARGE_LETTERS
+        if (ui.steps.isNotEmpty() && roomForSteps) {
             Column(
                 Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())
                     .clip(Radius.xl).background(c.bgBase).padding(Space.md),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
-                visibleSteps.forEach { row -> BubbleStepRow(row) }
+                ui.steps.forEach { row -> BubbleStepRow(row) }
             }
         }
         // The approval card is capped to what the fixed rows (header, progress, actions, paddings and gaps —
@@ -527,6 +521,9 @@ private const val PANEL_FALLBACK_MAX_HEIGHT_DP = 640
 
 /** Floor for the primary approval button so its label can never be squeezed into a vertical pill. */
 private const val APPROVE_MIN_WIDTH_DP = 96
+
+/** From this font scale on, a waiting question hides the list of steps. */
+private const val LARGE_LETTERS = 1.3f
 
 /**
  * Height the fixed panel parts need around the approval card: vertical padding (32) + header row (48) +
