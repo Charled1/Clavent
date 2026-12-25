@@ -27,12 +27,11 @@ class ScreenAssistantStitchTest {
         assertTrue(doCard.contains("ScreenInsetText("))
     }
 
-    @Test fun `look strip keeps ask and do modes and the shield note`() {
+    @Test fun `look strip keeps ask and do, and the note on asking before each step`() {
         assertTrue(strip.contains("R.string.bubble_look_what"))
         assertTrue(strip.contains("R.string.bubble_do_what"))
-        assertTrue(strip.contains("R.string.bubble_look_only_on_tap"))
-        assertTrue(strip.contains("R.string.bubble_look_hint"))
         assertTrue(strip.contains("R.string.bubble_do_hint"))
+        assertTrue(strip.contains("R.string.bubble_do_note"))
     }
 
     @Test fun `preview setting, privacy gate and counters stay in the host`() {

@@ -79,11 +79,11 @@ internal fun turnTools(items: List<ChatItem>): List<ChatItem.Tool> =
 
 internal data class QuickActions(
     val onSize: () -> Unit,
-    val onOpenApp: () -> Unit,
-    val onHideBubble: () -> Unit,
     val onClose: () -> Unit,
     /** Null while nothing runs. */
     val onStop: (() -> Unit)?,
+    /** What stands behind ⋮: the words and what a tap does. */
+    val more: List<Pair<Int, () -> Unit>> = emptyList(),
 )
 
 /** The sheet's head: Clavent's face and name, how long it has been at work, and Stop within reach while it works. */
@@ -94,7 +94,6 @@ internal fun QuickHead(
     expanded: Boolean,
     actions: QuickActions,
 ) {
-    val c = Cp.colors
     Column(Modifier.fillMaxWidth()) {
         val size = stringResource(if (expanded) R.string.quick_shrink else R.string.quick_expand)
         val now by rememberUpdatedState(expanded to actions.onSize)
@@ -110,26 +109,39 @@ internal fun QuickHead(
                 },
             contentAlignment = Alignment.Center,
         ) { ScreenSheetHandle() }
-        Row(
-            Modifier.fillMaxWidth().padding(start = Space.page, end = Space.xs, bottom = Space.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AndroidView({ ClaventMascotView(it) }, Modifier.size(44.dp), update = { it.mood = mood })
-            Column(Modifier.weight(1f).padding(horizontal = Space.md)) {
-                Text(
-                    stringResource(R.string.app_name),
-                    Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = c.labelPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.labelSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            }
-            actions.onStop?.let { StopPill(it) }
-            MoreMenu(actions)
-            CpIconButton(CpIcons.Close, stringResource(R.string.dialog_close), actions.onClose)
+        ChatHead(mood, note, actions)
+    }
+}
+
+/** Clavent's face and name, a note under it, and what can be done with this chat. */
+@Composable
+internal fun ChatHead(
+    mood: BubbleMood,
+    note: String?,
+    actions: QuickActions,
+    extra: @Composable () -> Unit = {},
+) {
+    val c = Cp.colors
+    Row(
+        Modifier.fillMaxWidth().padding(start = Space.page, end = Space.xs, bottom = Space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AndroidView({ ClaventMascotView(it) }, Modifier.size(44.dp), update = { it.mood = mood })
+        Column(Modifier.weight(1f).padding(horizontal = Space.md)) {
+            Text(
+                stringResource(R.string.app_name),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+                color = c.labelPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.labelSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
+        actions.onStop?.let { StopPill(it) }
+        extra()
+        if (actions.more.isNotEmpty()) MoreMenu(actions.more)
+        CpIconButton(CpIcons.Close, stringResource(R.string.dialog_close), actions.onClose)
     }
 }
 
@@ -154,12 +166,12 @@ private fun StopPill(onStop: () -> Unit) {
 }
 
 @Composable
-private fun MoreMenu(actions: QuickActions) {
+private fun MoreMenu(entries: List<Pair<Int, () -> Unit>>) {
     var open by remember { mutableStateOf(false) }
     Box {
         CpIconButton(CpIcons.MoreVertical, stringResource(R.string.quick_more), { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            listOf(R.string.quick_open_app to actions.onOpenApp, R.string.quick_hide_bubble to actions.onHideBubble).forEach { (label, go) ->
+            entries.forEach { (label, go) ->
                 DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
                     open = false
                     go()

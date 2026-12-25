@@ -27,6 +27,7 @@ import dev.clavent.R
 import dev.clavent.diag.DiagLog
 import dev.clavent.mcp.AgentStatus
 import dev.clavent.policy.ApprovalCenter
+import dev.clavent.ui.ApprovalLook
 import dev.clavent.tools.screen.OwnTouches
 import dev.clavent.ui.chat.liveFrame
 import dev.clavent.ui.theme.ClaventTheme
@@ -197,7 +198,7 @@ class LiveService : Service() {
         val cards by app.approvals.pending.collectAsState()
         ClaventTheme(theme) {
             LiveDockUi(
-                view, cards.firstOrNull()?.ui(), wide,
+                view, cards.firstOrNull(), wide,
                 LiveDockActs({ act(mine, it) }, { mine.mute(!view.muted) }, ::allow, { app.approvals.resolve(it.id, false) }) {
                     window?.nowAt(it.takeIf { mine.view.value.phase == LivePhase.LIVE })
                 },
@@ -235,11 +236,9 @@ class LiveService : Service() {
         }
     }
 
-    private fun allow(card: LiveCardUi) {
-        if (card.finger) startActivity(LiveFingerActivity.intent(this, card.id)) else app.approvals.resolve(card.id, true)
+    private fun allow(card: ApprovalCenter.Pending) {
+        if (ApprovalLook.needsBiometric(ApprovalLook.kind(card.tool))) startActivity(LiveFingerActivity.intent(this, card.id)) else app.approvals.resolve(card.id, true)
     }
-
-    private fun ApprovalCenter.Pending.ui() = LiveCardUi(id, tool, title, detail, needsHand)
 
     private fun notification(): Notification {
         getSystemService(NotificationManager::class.java)

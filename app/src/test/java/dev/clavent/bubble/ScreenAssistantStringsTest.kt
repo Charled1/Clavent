@@ -23,9 +23,6 @@ class ScreenAssistantStringsTest {
         val names =
             listOf(
                 "bubble_look_what",
-                "bubble_look_hint",
-                "bubble_look_send_desc",
-                "bubble_look_only_on_tap",
                 "screen_preview_title",
                 "screen_preview_meta",
                 "screen_preview_note",

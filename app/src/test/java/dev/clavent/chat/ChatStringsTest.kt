@@ -21,7 +21,6 @@ class ChatStringsTest {
                 "provider_error_empty" to emptyList(),
                 "provider_error_network" to emptyList(),
                 "chat_retrying" to listOf("%1\$d", "%2\$d"),
-                "approval_time_left" to listOf("%1\$d"),
                 "approval_expired_notice" to emptyList(),
                 "approval_expired_again" to emptyList(),
                 "approval_expired_retry_prompt" to listOf("%1\$s"),

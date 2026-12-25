@@ -11,5 +11,4 @@
     <string name="grant_scope_task">Bu görev boyunca</string>
     <string name="grant_scope_hour">Bu uygulama için 1 saat</string>
     <string name="grant_scope_always">Bu kişiye her zaman</string>
-    <string name="grant_scope_line">Kapsam: %1$s</string>
 </resources>

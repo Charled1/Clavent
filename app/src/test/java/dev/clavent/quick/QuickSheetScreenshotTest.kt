@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import dev.clavent.chat.ChatItem
 import dev.clavent.ui.ChatRow
 import dev.clavent.ui.ScreenshotTestApplication
+import dev.clavent.ui.chat.keepPicture
 import dev.clavent.ui.chat.userPicture
 import dev.clavent.ui.chat.workNow
 import dev.clavent.ui.settings.SettingsShots
@@ -33,7 +34,7 @@ import java.io.File
 @Config(sdk = [35], application = ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h844dp-xhdpi")
 class QuickSheetScreenshotTest {
     private val folder = File(RuntimeEnvironment.getApplication().filesDir, "home/uploads")
-    private val none = QuickActions({}, {}, {}, {}, null)
+    private val none = QuickActions({}, {}, null, emptyList())
 
     @Before fun picture() {
         // The face stands still, or the picture would wait for its endless loop.
@@ -43,6 +44,9 @@ class QuickSheetScreenshotTest {
         val sky = Paint().apply { shader = LinearGradient(0f, 0f, 0f, 1200f, 0xff3f8f6b.toInt(), 0xfff3c24d.toInt(), Shader.TileMode.CLAMP) }
         Canvas(b).drawRect(0f, 0f, 1600f, 1200f, sky)
         File(folder, "foto.jpg").outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+        // Read beforehand: the shot does not wait for the reader in the background.
+        keepPicture("foto.jpg", folder)
+        keepPicture("foto.jpg", folder, dev.clavent.ui.chat.DRAFT_SIDE)
     }
 
     @Test fun `a picture is read by its plain name only`() {

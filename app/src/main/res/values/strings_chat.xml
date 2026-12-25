@@ -10,13 +10,11 @@
     <string name="chat_queued_undo">Undo</string>
     <string name="chat_new">New chat</string>
     <string name="chat_attach_image">Image</string>
-    <string name="chat_attach_file">File</string>
     <string name="chat_voice">Voice</string>
     <string name="chat_thinking">Clavent is working…</string>
     <string name="chat_attach_failed">Could not attach: %1$s</string>
     <string name="chat_quick_sent">Clavent is on it — watch the bubble.</string>
     <string name="chat_context">You are in: %1$s</string>
-    <string name="voice_partial">Listening: %1$s</string>
     <string name="voice_permission">Microphone permission is required for voice input.</string>
     <string name="voice_unavailable">Speech recognition is not available on this device.</string>
     <string name="voice_network">Speech recognition needs a network connection.</string>
@@ -155,6 +153,7 @@
     <string name="msg_retry">Try again</string>
     <string name="msg_copied">Copied</string>
     <string name="chat_scroll_down">Jump to latest</string>
+    <string name="composer_hint">Write or talk</string>
     <string name="chat_attached_picture">A picture you added</string>
     <string name="chat_remove_attachment">Remove %1$s</string>
     <string name="code_label">code</string>
@@ -192,9 +191,6 @@
     <string name="bubble_prompt_summarize">Read this screen and summarise it in a few short sentences.</string>
     <string name="bubble_prompt_translate">Read this screen and translate its text into English. Write only the translation, keeping the order on screen.</string>
     <string name="bubble_look_what">What is this?</string>
-    <string name="bubble_look_hint">Ask about this screen…</string>
-    <string name="bubble_look_send_desc">Ask about this screen</string>
-    <string name="bubble_look_only_on_tap">The screen is read only when you tap</string>
     <string name="screen_preview_title">What will be sent</string>
     <string name="screen_preview_meta">%1$s · %2$d redactions</string>
     <string name="screen_preview_note">Only this redacted text will be sent to the model.</string>
@@ -307,7 +303,6 @@
     <string name="tile_lists">Lists</string>
     <string name="tile_running">running</string>
     <!-- UX bulguları 4/5: approval countdown, expiry notice and the stale-notification notice. -->
-    <string name="approval_time_left">Time left: %1$d s</string>
     <string name="approval_expired_notice">Approval time expired — nothing was done.</string>
     <string name="approval_expired_again">Ask again</string>
     <string name="approval_expired_retry_prompt">The approval timed out before, so this was not done. Ask again for it now: %1$s</string>
@@ -340,7 +335,7 @@
     <string name="approval_why_hardline">Fixed limits never loosen in any mode</string>
     <!-- Stitch 22: the running-task chat chrome (header subtitle, stop pill, steps card, composer hint). -->
     <string name="chat_task_running">task running</string>
-    <string name="chat_hint_running">You can write while it works</string>
+    <string name="chat_hint_running">Add something</string>
     <string name="task_step_details">Details</string>
     <string name="reply_details">Details</string>
     <string name="reply_less">Hide details</string>
@@ -385,7 +380,6 @@
     <string name="screen_changed_close">Close</string>
     <!-- ADR-0053 (B): the assistant sheet -->
     <string name="assist_listening">Listening…</string>
-    <string name="assist_thinking">Thinking</string>
     <string name="assist_context">This screen: %1$s · %2$s</string>
     <string name="assist_context_app">This screen: %1$s</string>
     <string name="assist_context_close">Do not use this screen</string>
@@ -394,15 +388,14 @@
     <string name="assist_owner_why">The phone is locked. Clavent needs the owner\'s confirmation to go on.</string>
     <string name="assist_owner_confirm">Confirm with fingerprint</string>
     <!-- Spec 2026-12-06: full-screen voice mode -->
-    <string name="voice_listening">listening</string>
-    <string name="voice_thinking">thinking</string>
-    <string name="voice_working">working on the background screen</string>
-    <string name="voice_hushed">quiet · the job goes on</string>
-    <string name="voice_hush">tap: hush</string>
-    <string name="voice_tap_to_talk">tap the mic to talk</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_thinking">Thinking</string>
+    <string name="voice_working">Working on the background screen</string>
+    <string name="voice_hushed">Quiet; the work goes on</string>
+    <string name="voice_hush">Tap to hush</string>
+    <string name="voice_tap_to_talk">Tap the microphone to talk</string>
     <string name="voice_type">Type instead</string>
     <string name="voice_mic">Talk</string>
-    <string name="voice_close">Close voice mode</string>
     <!-- Round 4: voice approval -->
     <string name="voice_approval_ask">Say “onaylıyorum” or “hayır”.</string>
     <string name="voice_approval_money">This needs your fingerprint. To approve, use the fingerprint button; to decline, say “hayır”.</string>
@@ -410,12 +403,8 @@
     <string name="voice_approval_unclear">I didn\'t catch that. Say “onaylıyorum” or “hayır”.</string>
     <string name="voice_approval_yes">OK, going on.</string>
     <string name="voice_approval_no">OK, I won\'t.</string>
-    <string name="voice_approval_waiting">Waiting for approval</string>
     <string name="voice_mute_replies">Mute spoken replies</string>
     <string name="voice_unmute_replies">Unmute spoken replies</string>
-    <string name="voice_stt_local">System speech recognition</string>
-    <string name="voice_stt_remote">Online speech recognition</string>
-    <string name="voice_stt_label">%1$s · %2$s</string>
     <string name="learned_suggestion">Learned: %1$s</string>
     <string name="learned_save">Save</string>
     <string name="learned_ignore">Ignore</string>

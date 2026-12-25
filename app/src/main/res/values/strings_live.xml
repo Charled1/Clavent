@@ -1,7 +1,6 @@
 <resources>
-    <string name="clavent_live">Clavent Live</string>
+    <string name="clavent_live">Voice chat</string>
     <string name="live_begin">Tap the mic to begin</string>
-    <string name="live_ready">Ready</string>
     <string name="live_greeting">What shall we do?</string>
     <string name="live_vision_refused">The model rejected an image. Clavent will use on-device OCR for screen text. Retry your request.</string>
     <string name="live_channel">Live talk</string>
@@ -58,9 +57,6 @@
     <string name="live_card_finger">A spoken yes is not enough here, it needs your fingerprint.</string>
     <string name="live_card_tap">A spoken yes is not enough here, you have to tap the button.</string>
     <string name="live_say_tap">You cannot approve this by voice. Tap the button on the strip to allow it, or say “hayır” to refuse.</string>
-    <string name="live_card_print">Allow with fingerprint</string>
-    <string name="live_card_yes">Allow</string>
-    <string name="live_card_no">Refuse</string>
     <string name="live_pip_small">Make it smaller</string>
     <string name="live_pip_big">Make it bigger</string>
     <string name="live_summary_title">Summary of the talk</string>

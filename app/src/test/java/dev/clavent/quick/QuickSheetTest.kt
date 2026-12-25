@@ -39,6 +39,13 @@ class QuickSheetTest {
     @Test fun `the small sheet keeps the newest rows`() =
         assertEquals(listOf("8", "9"), quickRows((0..9).map { ChatItem.Assistant("$it", "x") }, "", 2).map { it.key })
 
+    @Test fun `a locked phone shows only the last question and its answer`() {
+        val next = user.copy(key = "u2")
+        assertEquals(listOf("u2", "a2"), lockedRows(listOf(user, reply, next, reply.copy(key = "a2"))).map { it.key })
+        assertEquals(listOf("a"), lockedRows(listOf(reply)).map { it.key })
+        assertEquals(emptyList<String>(), lockedRows(emptyList()).map { it.key })
+    }
+
     @Test fun `the head follows the steps of this turn only`() {
         val items = listOf(user, tool("old", "ok"), reply, user.copy(key = "u2"), tool("new"), user.copy(key = "q", queued = true))
         assertEquals(listOf("new"), turnTools(items).map { it.key })

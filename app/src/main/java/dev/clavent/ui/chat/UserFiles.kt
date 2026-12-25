@@ -3,6 +3,7 @@ package dev.clavent.ui.chat
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.util.LruCache
 import android.media.ExifInterface
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,7 +71,11 @@ private fun UserFile(
     folder: File,
 ) {
     val picture = rememberPicture(name, folder, PICTURE_SIDE)
-    picture?.let {
+    if (picture.loading) {
+        Box(Modifier.fillMaxWidth().height(180.dp).clip(Radius.md).background(Cp.colors.bgModule))
+        return
+    }
+    picture.bitmap?.let {
         Image(
             it.asImageBitmap(),
             stringResource(R.string.chat_sent_picture),
@@ -110,9 +116,9 @@ private fun DraftFile(
 ) {
     val picture = rememberPicture(name, folder, DRAFT_SIDE)
     val remove = stringResource(R.string.chat_remove_attachment, name)
-    if (picture != null) {
-        Box(Modifier.size(96.dp).clip(Radius.md)) {
-            Image(picture.asImageBitmap(), stringResource(R.string.chat_attached_picture), Modifier.size(96.dp), contentScale = ContentScale.Crop)
+    if (picture.loading || picture.bitmap != null) {
+        Box(Modifier.size(96.dp).clip(Radius.md).background(Cp.colors.bgModule)) {
+            picture.bitmap?.let { Image(it.asImageBitmap(), stringResource(R.string.chat_attached_picture), Modifier.size(96.dp), contentScale = ContentScale.Crop) }
             Box(
                 Modifier.align(Alignment.TopEnd).size(48.dp).clickable(onClickLabel = remove, role = Role.Button, onClick = onRemove),
                 contentAlignment = Alignment.TopEnd,
@@ -149,15 +155,39 @@ private fun rememberPicture(
     name: String,
     folder: File,
     side: Int,
-): Bitmap? {
-    val picture by produceState<Bitmap?>(null, name) {
-        value = withContext(Dispatchers.IO) { runCatching { userPicture(name, folder, side) }.getOrNull() }
+): Picture {
+    val key = "$folder/$name@$side"
+    val picture by produceState(seen.get(key).let { Picture(it, loading = it == null && Attachments.imageMime(name) != null) }, key) {
+        value = Picture(withContext(Dispatchers.IO) { runCatching { keepPicture(name, folder, side) }.getOrNull() }, loading = false)
     }
     return picture
 }
 
+/** A picture on its way holds its place, so its file name never flashes by first. */
+private class Picture(
+    val bitmap: Bitmap?,
+    val loading: Boolean,
+)
+
+/** The pictures drawn last; scrolling back to one shows it at once. */
+private val seen =
+    object : LruCache<String, Bitmap>(SEEN_BYTES) {
+        override fun sizeOf(
+            key: String,
+            value: Bitmap,
+        ) = value.byteCount
+    }
+
+internal fun keepPicture(
+    name: String,
+    folder: File,
+    side: Int = PICTURE_SIDE,
+): Bitmap? = userPicture(name, folder, side)?.also { seen.put("$folder/$name@$side", it) }
+
+private const val SEEN_BYTES = 24 * 1024 * 1024
+
 private const val PICTURE_SIDE = 720
-private const val DRAFT_SIDE = 288
+internal const val DRAFT_SIDE = 288
 
 /** Only a plain name of a picture still in [folder]; read small, and upright: a camera writes the turn next to the pixels. */
 internal fun userPicture(

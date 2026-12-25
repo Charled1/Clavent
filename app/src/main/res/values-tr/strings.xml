@@ -798,7 +798,6 @@ Ne yapmalıyım?</string>
     <string name="thread_sports">Spor</string>
     <string name="thread_history">Geçmiş sohbetler</string>
     <string name="thread_settings">Ayarlar</string>
-    <string name="thread_hint">Clavent\'e yaz…</string>
     <string name="thread_date">Bugün · %1$s</string>
     <string name="thread_greet">Günaydın</string>
     <string name="thread_brief">Bugünün özeti</string>

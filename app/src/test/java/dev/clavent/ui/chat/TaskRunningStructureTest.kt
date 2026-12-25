@@ -318,7 +318,7 @@ class TaskRunningStructureTest {
         val chat = java.io.File("src/main/java/dev/clavent/ui/ChatScreen.kt").readText()
         assertTrue(chat.contains("TaskRunningHeaderStop(app)"))
         assertTrue(chat.contains("R.string.chat_task_running"))
-        assertTrue(chat.contains("R.string.chat_hint_running"))
+        assertTrue(java.io.File("src/main/java/dev/clavent/ui/chat/ComposerField.kt").readText().contains("R.string.chat_hint_running"))
         val sheet = java.io.File("src/main/java/dev/clavent/ui/ApprovalSheet.kt").readText()
         assertTrue(sheet.contains("approvals.resolve(p.id, true, verified = true)"))
         assertTrue(sheet.contains("approvals.resolve(p.id, false)"))

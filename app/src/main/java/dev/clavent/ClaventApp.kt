@@ -1378,6 +1378,9 @@ open class ClaventApp : Application() {
 
     private var taskEngineForStop: dev.clavent.engine.TaskEngine? = null
 
+    /** Stop in a chat: this turn, or everything while Clavent is held by Pause. */
+    fun stopTurn() = if (dev.clavent.mcp.PauseGate.shared.paused.value) stopEverything() else chat.stop()
+
     /**
      * The user's Stop from the working notification, or a pause that ran out (D.14): held calls are released as
      * stopped, every working chat and background job stops, tasks waiting their turn are taken off the queue (or the

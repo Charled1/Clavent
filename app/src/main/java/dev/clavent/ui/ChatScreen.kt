@@ -16,7 +16,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -24,7 +23,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -44,7 +42,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -58,8 +55,6 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -79,7 +74,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -793,7 +787,6 @@ fun ChatScreen(
                     tools = {
                         dev.clavent.ui.chat.MainComposerTools(
                             app,
-                            it,
                             openSecurity = { onOpenSettings(dev.clavent.ui.settings.SettingsPage.SECURITY) },
                         )
                     },
@@ -1548,7 +1541,7 @@ fun ChatComposer(
     onAction: ((String) -> Unit)? = null,
     onSent: () -> Unit = {},
     /** Replaces the image/file buttons (main chat: ＋ menu, shield, model picker). Mic and send stay. */
-    tools: (@Composable (dev.clavent.ui.chat.ComposerActions) -> Unit)? = null,
+    tools: (@Composable () -> Unit)? = null,
     /** Told whether the field holds text (the empty chat hides its suggestions while the user types). */
     onDraftChange: (Boolean) -> Unit = {},
     /** The draft as typed (Tasarım 5 harita lights the app it names). */
@@ -1862,7 +1855,11 @@ fun ChatComposer(
             app.voice.stopSpeaking()
         }
     }
-    LaunchedEffect(startWithVoice, enabled) { if (startWithVoice && enabled) beginVoiceInput(autoSend = true) }
+    LaunchedEffect(startWithVoice, enabled) {
+        if (!startWithVoice || !enabled) return@LaunchedEffect
+        voicePanel = true
+        beginVoiceInput(autoSend = true)
+    }
 
     Column(Modifier.fillMaxWidth().padding(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         if (attached.isNotEmpty()) {
@@ -1893,11 +1890,7 @@ fun ChatComposer(
             }
         }
         dev.clavent.ui.chat.TypingPreview(app, text)
-        // Dsh-style composer: one rounded hairline card holding the field and its actions.
-        Column(
-            Modifier.fillMaxWidth().clip(Radius.xl).background(Cp.colors.input)
-                .hairline(Radius.xl, Cp.colors.borderStrong),
-        ) composer@{
+        Column(Modifier.fillMaxWidth()) composer@{
             if (pendingSince != null) {
                 VoiceSendRing(ringProgress, onHold = { pendingSince = null }, onCancel = {
                     pendingSince = null
@@ -1917,16 +1910,6 @@ fun ChatComposer(
                     }.padding(horizontal = Space.md, vertical = Space.sm),
                     style = MaterialTheme.typography.labelMedium,
                     color = Cp.colors.accentText,
-                )
-            }
-            partial?.let {
-                Text(
-                    stringResource(R.string.voice_partial, it),
-                    Modifier.padding(horizontal = Space.md, vertical = Space.sm),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Cp.colors.accentText,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             voiceNote?.let {
@@ -1961,180 +1944,51 @@ fun ChatComposer(
                 )
                 return@composer
             }
-            TextField(
-                value = text,
-                onValueChange = {
+            val paused by dev.clavent.mcp.PauseGate.shared.paused.collectAsState()
+            val picks =
+                dev.clavent.ui.chat.ComposerActions(
+                    { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    { pickFile.launch(arrayOf("*/*")) },
+                    enabled,
+                    takePhoto = launchCamera,
+                    attach = { attach(it) },
+                    edit = { f -> text = f(text) },
+                )
+            dev.clavent.ui.chat.ComposerField(
+                text = text,
+                onText = {
                     text = it
                     voiceNote = null
                     pendingSince = null
                 },
+                slot = SendSlot.of(busy, hasDraft = text.isNotBlank() || attached.isNotEmpty()),
+                busy = busy,
+                paused = paused,
                 enabled = enabled,
-                modifier = Modifier.fillMaxWidth().focusRequester(inputFocus),
-                placeholder = {
-                    Text(
-                        stringResource(if (busy) R.string.chat_hint_running else R.string.thread_hint),
-                        color = Cp.colors.labelSecondary,
-                    )
-                },
-                maxLines = 6,
-                textStyle = MaterialTheme.typography.bodyLarge,
-                colors =
-                    TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        disabledContainerColor = Color.Transparent,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
-                    ),
-            )
-            Row(Modifier.fillMaxWidth().padding(horizontal = Space.xxs), verticalAlignment = Alignment.CenterVertically) {
-                val launchImage = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                val launchFile = { pickFile.launch(arrayOf("*/*")) }
-                if (tools != null) {
-                    // Weighted, so it is measured after Mic/Pause/Stop: the model chip shrinks, Stop never runs off the edge.
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        tools(
-                            dev.clavent.ui.chat.ComposerActions(
-                                launchImage,
-                                launchFile,
-                                enabled,
-                                takePhoto = launchCamera,
-                                attach = { attach(it) },
-                                edit = { f -> text = f(text) },
-                            ),
-                        )
-                    }
-                    CpIconButton(
-                        CpIcons.Mic,
-                        stringResource(if (voiceState == VoiceState.LISTENING) R.string.voice_stop else R.string.chat_voice),
-                        {
+                speakToo = text.isBlank() && attached.isNotEmpty(),
+                focus = inputFocus,
+                actions =
+                    dev.clavent.ui.chat.FieldActions(
+                        onMic = {
                             voicePanel = true
                             listen()
                         },
-                        enabled = enabled,
-                        tint = Cp.colors.onBrand,
-                        container = Cp.colors.brand,
-                    )
+                        onSend = { send(voice = voiceDraft) },
+                        onStopAndSend = {
+                            if (paused) app.stopEverything() else app.chat.stop()
+                            send(voice = voiceDraft)
+                        },
+                        onPause = { dev.clavent.mcp.PauseGate.shared.run { if (paused) resume() else pause() } },
+                    ),
+            ) {
+                if (tools != null) {
+                    dev.clavent.ui.chat.PlusMenu(app, picks)
                 } else {
-                    CpIconButton(CpIcons.Image, stringResource(R.string.chat_attach_image), launchImage, enabled = enabled)
-                    CpIconButton(CpIcons.Attach, stringResource(R.string.chat_attach_file), launchFile, enabled = enabled)
-                    CpIconButton(
-                        CpIcons.Mic,
-                        stringResource(if (voiceState == VoiceState.LISTENING) R.string.voice_stop else R.string.chat_voice),
-                        { listen() },
-                        enabled = enabled,
-                        tint = if (voiceState == VoiceState.LISTENING) Cp.colors.accentText else Cp.colors.labelSecondary,
-                    )
-                    Box(Modifier.weight(1f))
-                }
-                // Send and stop share one spot and swap with a quick scale + fade. A draft typed during a run gets its own
-                // "add to the running task" button next to Stop (the engine steers it in at the next step).
-                val slot = SendSlot.of(busy, hasDraft = enabled && (text.isNotBlank() || attached.isNotEmpty()))
-                AnimatedContent(
-                    slot,
-                    label = "send-stop",
-                    transitionSpec = {
-                        (
-                            fadeIn(Motion.fade(Motion.FAST)) +
-                                scaleIn(Motion.snap(), initialScale = 0.7f)
-                        ) togetherWith fadeOut(Motion.fade(Motion.FAST))
-                    },
-                ) { shown ->
-                    if (shown != SendSlot.SEND) {
-                        val steering = shown == SendSlot.STEER
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            // D.14: hold Clavent's next phone action; Resume continues the same call.
-                            val paused by dev.clavent.mcp.PauseGate.shared.paused.collectAsState()
-                            CpIconButton(
-                                if (paused) CpIcons.Play else CpIcons.Pause,
-                                stringResource(if (paused) R.string.resume_action else R.string.pause_action),
-                                {
-                                    if (paused) {
-                                        dev.clavent.mcp.PauseGate.shared.resume()
-                                    } else {
-                                        dev.clavent.mcp.PauseGate.shared.pause()
-                                    }
-                                },
-                                tint = Cp.colors.labelSecondary,
-                                haptic = true,
-                            )
-                            if (steering) {
-                                // Gece tasarımı A: Send gives the draft to the running task at its next step; a long
-                                // press stops the task first and sends the draft as a new one.
-                                SteerButton(
-                                    onSend = { send(voice = voiceDraft) },
-                                    onStopAndSend = {
-                                        if (paused) app.stopEverything() else app.chat.stop()
-                                        send(voice = voiceDraft)
-                                    },
-                                )
-                            } else {
-                                // Stitch 22: stop moved to the header pill; the composer keeps its
-                                // send circle while the task runs (a draft turns it into the steer send). Nothing to send
-                                // yet, so it looks like it: a bright circle that does nothing read as broken.
-                                Box(
-                                    Modifier.size(48.dp).clip(CircleShape).background(Cp.colors.bgModule)
-                                        .clickable(
-                                            enabled = false,
-                                            role = Role.Button,
-                                            onClickLabel = stringResource(R.string.chat_send),
-                                        ) {},
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        CpIcons.ArrowUp,
-                                        stringResource(R.string.chat_send),
-                                        Modifier.size(26.dp),
-                                        tint = Cp.colors.labelTertiary,
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        val canSend = enabled && (text.isNotBlank() || attached.isNotEmpty())
-                        CpIconButton(
-                            CpIcons.ArrowUp,
-                            stringResource(R.string.chat_send),
-                            { send(voice = voiceDraft) },
-                            enabled = canSend,
-                            tint = Cp.colors.onBrand,
-                            container = if (canSend) Cp.colors.brand else Cp.colors.bgModule,
-                            haptic = true,
-                        )
-                    }
+                    CpIconButton(CpIcons.Image, stringResource(R.string.chat_attach_image), picks.pickImage, enabled = enabled)
                 }
             }
+            tools?.invoke()
         }
-    }
-}
-
-/** Gece tasarımı A: the main button while a task runs and a draft is typed. Tap sends now; long press stops, then sends. */
-@Composable
-private fun SteerButton(
-    onSend: () -> Unit,
-    onStopAndSend: () -> Unit,
-) {
-    val feedback = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val stopAndSend = stringResource(R.string.chat_stop_and_send)
-    Box(
-        Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Cp.colors.brand)
-            .combinedClickable(
-                onClick = {
-                    feedback.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                    onSend()
-                },
-                onClickLabel = stringResource(R.string.chat_steer),
-                onLongClick = {
-                    feedback.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                    onStopAndSend()
-                },
-                onLongClickLabel = stopAndSend,
-                role = androidx.compose.ui.semantics.Role.Button,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(CpIcons.ArrowUp, stringResource(R.string.chat_steer), Modifier.size(26.dp), tint = Cp.colors.onBrand)
     }
 }
 

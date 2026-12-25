@@ -2,8 +2,10 @@ package dev.clavent.ui.chat
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -55,18 +57,18 @@ class ComposerActions(
 )
 
 /**
- * The main chat's toolbar: ＋ menu, work-mode shield, and the embedded dsh provider/model/effort picker.
+ * The quiet line under the field: when Clavent asks, and the embedded dsh provider/model/effort picker.
  * [openSecurity] opens Settings › Security and approvals (the shield's full-approval link); null hides it.
  */
 @Composable
 fun MainComposerTools(
     app: ClaventApp,
-    actions: ComposerActions,
     openSecurity: (() -> Unit)? = null,
 ) {
-    PlusMenu(app, actions)
-    WorkModeButton(app, openSecurity)
-    DshModelPicker(app)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        WorkModeButton(app, openSecurity)
+        DshModelPicker(app)
+    }
 }
 
 /**
@@ -186,7 +188,7 @@ internal fun PickItem(
 }
 
 @Composable
-private fun PlusMenu(
+internal fun PlusMenu(
     app: ClaventApp,
     actions: ComposerActions,
 ) {
@@ -220,18 +222,7 @@ private fun WorkModeButton(
     var open by remember { mutableStateOf(false) }
     val label = stringResource(shieldLabelRes(mode, full))
     Box {
-        CpIconButton(
-            CpIcons.Shield,
-            label,
-            { open = true },
-            tint = if (full || autonomous) Cp.colors.accentText else Cp.colors.labelSecondary,
-            container =
-                if (full || autonomous) {
-                    Cp.colors.accentSoft
-                } else {
-                    androidx.compose.ui.graphics.Color.Transparent
-                },
-        )
+        ToolLine(CpIcons.Shield, label, if (full || autonomous) Cp.colors.accentText else Cp.colors.labelSecondary) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (full) {
                 Text(
@@ -269,6 +260,24 @@ private fun WorkModeButton(
                 )
             }
         }
+    }
+}
+
+/** One quiet entry of the line: an icon and what is set now. */
+@Composable
+internal fun ToolLine(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    tint: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.heightIn(min = Space.touch).clip(Radius.md).clickable(role = Role.DropdownList, onClick = onClick).padding(horizontal = Space.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.xs),
+    ) {
+        Icon(icon, null, Modifier.size(16.dp), tint = tint)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
