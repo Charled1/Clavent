@@ -38,6 +38,7 @@ import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
+import dev.clavent.ui.theme.panelFill
 
 /** Parts shared by the strategies page, the detail page and the cockpit. */
 
@@ -97,7 +98,7 @@ internal fun TimelineNode(
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).then(tap), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
         Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                Modifier.size(32.dp).clip(CircleShape).background(c.bgLayer1).hairline(CircleShape, c.borderStrong),
+                Modifier.size(32.dp).clip(CircleShape).panelFill().hairline(CircleShape, c.borderStrong),
                 contentAlignment = Alignment.Center,
             ) { Icon(icon, null, Modifier.size(16.dp), tint = tint) }
             if (!last) Box(Modifier.width(1.dp).weight(1f).background(c.borderStrong))

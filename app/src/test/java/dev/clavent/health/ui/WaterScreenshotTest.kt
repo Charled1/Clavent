@@ -1,7 +1,6 @@
 package dev.clavent.health.ui
 
 import android.widget.FrameLayout
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,6 +15,7 @@ import dev.clavent.health.WaterWidget
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,7 +34,7 @@ class WaterScreenshotTest {
         ask: WaterAsk.Day,
     ) = captureRoboImage(java.io.File("src/test/screenshots/$name.png")) {
         ClaventTheme(theme) {
-            Column(Modifier.width(411.dp).background(Cp.colors.bgBase).padding(top = 24.dp)) { WaterDaySheet(ask) {} }
+            Column(Modifier.width(411.dp).page().padding(top = 24.dp)) { WaterDaySheet(ask) {} }
         }
     }
 

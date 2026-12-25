@@ -34,6 +34,8 @@ import dev.clavent.futures.WalletRead
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.panelFill
+import dev.clavent.ui.theme.panelLine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -112,7 +114,7 @@ private fun WalletSection(
 ) {
     val c = Cp.colors
     Column(
-        Modifier.fillMaxWidth().clip(Radius.lg).background(c.bgLayer1).padding(Space.lg),
+        Modifier.fillMaxWidth().clip(Radius.lg).panelFill().panelLine(Radius.lg).padding(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

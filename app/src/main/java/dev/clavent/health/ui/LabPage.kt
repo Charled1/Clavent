@@ -58,6 +58,7 @@ import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -100,7 +101,7 @@ internal fun LabPage(
     onBack: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().background(Cp.colors.bgBase)) {
+    Column(Modifier.fillMaxSize().page()) {
         CpTopBar(line.name, leading = { CpIconButton(CpIcons.ArrowBack, stringResource(R.string.back), onBack, tint = Cp.colors.labelPrimary) })
         Column(Modifier.weight(1f).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = Space.page).padding(bottom = Space.xxl)) {
             LabBody(line, zone, questions, onQuestion, onDoctor)

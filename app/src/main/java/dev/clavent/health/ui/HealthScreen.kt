@@ -87,6 +87,8 @@ import dev.clavent.ui.theme.emptyState
 import dev.clavent.ui.theme.errorState
 import dev.clavent.ui.theme.hairline
 import dev.clavent.ui.theme.loadingBlock
+import dev.clavent.ui.theme.page
+import dev.clavent.ui.theme.panelFill
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -185,7 +187,7 @@ fun HealthScreen(
         return
     }
 
-    Column(Modifier.fillMaxSize().background(Cp.colors.bgBase)) {
+    Column(Modifier.fillMaxSize().page()) {
         CpTopBar(
             stringResource(R.string.settings_health),
             leading = { CpIconButton(CpIcons.ArrowBack, stringResource(R.string.back), onBack, tint = Cp.colors.labelPrimary) },
@@ -524,7 +526,7 @@ private fun Card(
     content: @Composable () -> Unit,
 ) {
     Column(
-        modifier.clip(Radius.xl).background(Cp.colors.bgLayer1).hairline(Radius.xl, Cp.colors.border)
+        modifier.clip(Radius.xl).panelFill().hairline(Radius.xl, Cp.colors.border)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .heightIn(min = Space.touch).padding(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.xxs),

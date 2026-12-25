@@ -60,6 +60,7 @@ import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.GroupCard
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.loadingBlock
+import dev.clavent.ui.theme.page
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -152,7 +153,7 @@ internal fun FoundPage(
     val version by finder.version.collectAsState()
     val state by produceState<FoundState?>(null, version) { value = withContext(Dispatchers.IO) { runCatching { finder.state() }.getOrNull() } }
     BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().background(Cp.colors.bgBase)) {
+    Column(Modifier.fillMaxSize().page()) {
         CpTopBar(stringResource(R.string.health_found), leading = { CpIconButton(CpIcons.ArrowBack, stringResource(R.string.back), onBack, tint = Cp.colors.labelPrimary) })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.page).padding(bottom = Space.xxl)) {
             state?.let { s ->

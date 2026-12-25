@@ -20,6 +20,8 @@ import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
+import dev.clavent.ui.theme.pageGround
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -112,7 +114,7 @@ class ModelPageTest {
         theme: AppSettings.Theme = AppSettings.Theme.DARK,
         content: @Composable () -> Unit,
     ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
-        ClaventTheme(theme) { Surface(color = Cp.colors.bgBase, contentColor = Cp.colors.labelPrimary) { content() } }
+        ClaventTheme(theme) { Surface(Modifier.page(), color = pageGround, contentColor = Cp.colors.labelPrimary) { content() } }
     }
 
     @Test fun dark() = shoot("model-dark") { Page(used) }

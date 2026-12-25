@@ -22,19 +22,24 @@ import dev.clavent.bubble.BubbleLookStrip
 import dev.clavent.chat.ChatItem
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.quick.BubbleMood
+import dev.clavent.quick.ChatHead
 import dev.clavent.quick.QuickActions
 import dev.clavent.quick.QuickHead
 import dev.clavent.quick.SmallChat
 import dev.clavent.quick.SmallTalk
 import dev.clavent.quick.SmallWork
 import dev.clavent.quick.rememberSmallWork
+import dev.clavent.settings.AppSettings.Look
 import dev.clavent.ui.ApprovalSheet
+import dev.clavent.ui.ChatRow
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.SendSlot
+import dev.clavent.ui.settings.LookChoices
 import dev.clavent.ui.settings.SettingsShots
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
+import dev.clavent.ui.theme.Looks
 import dev.clavent.ui.theme.Space
 import dev.clavent.voice.VoiceState
 import kotlinx.coroutines.CompletableDeferred
@@ -151,17 +156,45 @@ class SharedChatScreenshotTest {
     @Test fun spokenReady() = SettingsShots.shots("shared-spoken-ready") { Spoken(view(emptyList(), VoiceState.IDLE, "Başlamak için mikrofona dokun")) }
 
     @Test fun spokenApproval() {
-        val approvals =
-            ApprovalCenter(
-                RuntimeEnvironment.getApplication(),
-                iconRes = android.R.drawable.ic_dialog_info,
-                channelNameRes = R.string.app_name,
-                allowRes = R.string.approve_allow,
-                denyRes = R.string.approve_deny,
-            )
+        val approvals = approvals()
         val ask = ApprovalCenter.Pending(7, "screen_tap", "Sepete ekleyeyim mi?", "Kablosuz kulaklık, 2.499 TL", CompletableDeferred())
         SettingsShots.shots("shared-spoken-approval") {
             Spoken(view(talk + ChatItem.User("u2", "O zaman sepete ekle"), VoiceState.IDLE, "Onayını bekliyorum", busy = true)) { ApprovalSheet(ask, approvals) }
         }
     }
+
+    /** The same chat in every look. */
+    @Test fun looks() {
+        val approvals = approvals()
+        val ask = ApprovalCenter.Pending(8, "screen_tap", "Sepete ekleyeyim mi?", "Kablosuz kulaklık, 2.499 TL", CompletableDeferred())
+        try {
+            Look.entries.forEach { look ->
+                Looks.now = look
+                SettingsShots.shots("look-${look.name.lowercase()}") {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                        ChatHead(BubbleMood.IDLE, null, QuickActions({}, {}, null, listOf(R.string.quick_open_app to {})))
+                        Column(Modifier.padding(horizontal = Space.md)) { talk.forEach { ChatRow(it) } }
+                        ApprovalSheet(ask, approvals)
+                        Column(Modifier.padding(Space.sm)) {
+                            Field("", SendSlot.MIC)
+                            Line()
+                        }
+                    }
+                }
+            }
+        } finally {
+            Looks.now = Look.CLAVENT
+        }
+    }
+
+    @Test fun lookChoices() = SettingsShots.shots("look-choices") { Column(Modifier.padding(Space.page)) { LookChoices(Look.PLAIN, Cp.colors.isDark) {} } }
+
+    private fun approvals() =
+        ApprovalCenter(
+            RuntimeEnvironment.getApplication(),
+            iconRes = android.R.drawable.ic_dialog_info,
+            channelNameRes = R.string.app_name,
+            allowRes = R.string.approve_allow,
+            denyRes = R.string.approve_deny,
+        )
 }

@@ -1,6 +1,5 @@
 package dev.clavent.ui.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +13,7 @@ import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,7 +44,7 @@ class WhatDidIDoScreenshotTest {
                 color = Cp.colors.bgBase,
                 contentColor = Cp.colors.labelPrimary,
             ) {
-                Box(Modifier.width(390.dp).background(Cp.colors.bgBase).padding(Space.page)) {
+                Box(Modifier.width(390.dp).page().padding(Space.page)) {
                     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) { content() }
                 }
             }

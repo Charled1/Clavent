@@ -1,6 +1,5 @@
 package dev.clavent.ui.chat
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -15,6 +14,7 @@ import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,7 +41,7 @@ class InterruptedTurnCardTest {
             )
         captureRoboImage(java.io.File("src/test/screenshots/interrupted-turn.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
-                Box(Modifier.width(360.dp).background(Cp.colors.bgBase).padding(Space.page)) {
+                Box(Modifier.width(360.dp).page().padding(Space.page)) {
                     InterruptedTurnCard(
                         steps = StreamEvent.Steps(2, items.size, items),
                         point = TurnCheckpoint(6, 0, 1),

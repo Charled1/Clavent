@@ -48,6 +48,7 @@ import dev.clavent.ui.theme.hairline
 import java.time.LocalDate
 import java.time.ZoneId
 import dev.clavent.proactive.R as PR
+import dev.clavent.ui.theme.panelFill
 
 private const val WAIT_MS = 48 * 3_600_000L
 private const val WAITING = 4
@@ -245,7 +246,7 @@ internal data class ProactiveCardActions(
 internal fun FeedCard(content: @Composable ColumnScope.() -> Unit) {
     val c = Cp.colors
     Column(
-        Modifier.fillMaxWidth().clip(Radius.xl).background(c.bgLayer1).hairline(Radius.xl, c.border)
+        Modifier.fillMaxWidth().clip(Radius.xl).panelFill().hairline(Radius.xl, c.border)
             .padding(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.md),
         content = content,

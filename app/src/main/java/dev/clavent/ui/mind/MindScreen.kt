@@ -48,6 +48,8 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.panelFill
+import dev.clavent.ui.theme.panelLine
 
 /** What the Proaktif page shows; the screen fills it from the stores, tests from fixtures. */
 internal data class MindUi(
@@ -149,7 +151,7 @@ private fun TopBlock(
     val view = ui.memory.view
     val best = view?.best
     Column(
-        Modifier.fillMaxWidth().clip(Radius.panel).background(Cp.colors.bgLayer1).padding(horizontal = Space.lg + Space.xxs, vertical = Space.lg),
+        Modifier.fillMaxWidth().clip(Radius.panel).panelFill().panelLine(Radius.panel).padding(horizontal = Space.lg + Space.xxs, vertical = Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         when {

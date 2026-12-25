@@ -1,6 +1,5 @@
 package dev.clavent.goals.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -33,6 +32,7 @@ import dev.clavent.ui.settings.GoalSettingsRows
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -97,7 +97,7 @@ class PlanCardTest {
         wide: Int = 392,
         page: @Composable () -> Unit,
     ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
-        ClaventTheme(theme) { Box(Modifier.width(wide.dp).height(tall.dp).background(Cp.colors.bgBase).padding(Space.page)) { Column { page() } } }
+        ClaventTheme(theme) { Box(Modifier.width(wide.dp).height(tall.dp).page().padding(Space.page)) { Column { page() } } }
     }
 
     @Composable

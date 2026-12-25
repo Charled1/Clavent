@@ -46,6 +46,8 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.panelFill
+import dev.clavent.ui.theme.panelLine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -115,7 +117,7 @@ private fun IdeaChip(
 ) {
     val c = Cp.colors
     Row(
-        Modifier.heightIn(min = Space.touch).clip(androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)).background(c.bgLayer1)
+        Modifier.heightIn(min = Space.touch).clip(androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)).panelFill().panelLine(androidx.compose.foundation.shape.RoundedCornerShape(percent = 50))
             .clickable(role = Role.Button, onClickLabel = idea.text) { onPick(idea.text) }
             .padding(horizontal = Space.md, vertical = Space.sm),
         verticalAlignment = Alignment.CenterVertically,

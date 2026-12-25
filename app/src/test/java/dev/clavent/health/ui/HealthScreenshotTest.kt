@@ -1,6 +1,5 @@
 package dev.clavent.health.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -17,6 +16,7 @@ import dev.clavent.signal.Usual
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -89,7 +89,7 @@ class HealthScreenshotTest {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Column(
                     Modifier
-                        .background(Cp.colors.bgBase)
+                        .page()
                         .width(411.dp)
                         .padding(horizontal = Space.page, vertical = Space.sm),
                 ) {

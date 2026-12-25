@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +33,7 @@ import dev.clavent.ui.chat.WorkHead
 import dev.clavent.ui.chat.workNow
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 
 /**
  * The chat in its small size, over another app or the lock screen: one sheet for the bubble, the share sheet, the power
@@ -45,18 +45,20 @@ internal fun SmallChat(
     onClose: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val blurred = blurBehind()
+    val ground = Cp.colors.bgBase
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)).clickable(remember { MutableInteractionSource() }, null, onClick = onClose),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(
             Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) {}.imePadding().navigationBarsPadding(),
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = Cp.colors.bgBase,
+            shape = dev.clavent.ui.theme.Radius.sheet,
+            color = if (blurred) ground.copy(alpha = blurredAlpha(Cp.colors.isDark)) else ground,
             contentColor = Cp.colors.labelPrimary,
         ) {
             Column(
-                Modifier.then(if (expanded) Modifier.fillMaxHeight(0.92f) else Modifier),
+                (if (blurred) Modifier else Modifier.page()).then(if (expanded) Modifier.fillMaxHeight(0.92f) else Modifier),
                 verticalArrangement = Arrangement.spacedBy(Space.xs),
                 content = content,
             )

@@ -1,6 +1,5 @@
 package dev.clavent.ui.futures
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -10,6 +9,7 @@ import dev.clavent.futures.PaperPortfolio
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -36,7 +36,7 @@ class WalletScreenshotTest {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density, scale),
                 ) {
-                    Box(Modifier.background(Cp.colors.bgBase)) {
+                    Box(Modifier.page()) {
                         WalletDetails(
                             dev.clavent.futures.WalletRead.Ok(dev.clavent.futures.FuturesAccount(1234.56, 1200.0, 875.0, 34.56)),
                             dev.clavent.futures.WalletRead.NoKey,

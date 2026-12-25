@@ -36,6 +36,17 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
         prefs.edit().putString("theme", t.name).apply()
     }
 
+    /** What the whole app looks like; the colours, corners and letters live with the theme. */
+    enum class Look { CLAVENT, GLASS, PLAIN, NOTEBOOK, CONTRAST }
+
+    private val _look = MutableStateFlow(runCatching { Look.valueOf(prefs.getString("look", Look.CLAVENT.name)!!) }.getOrDefault(Look.CLAVENT))
+    val look: StateFlow<Look> = _look
+
+    fun setLook(look: Look) {
+        _look.value = look
+        prefs.edit().putString("look", look.name).apply()
+    }
+
     enum class LaunchScreen { PERSONAL_AGENT, HOME }
 
     private val _launchScreen =

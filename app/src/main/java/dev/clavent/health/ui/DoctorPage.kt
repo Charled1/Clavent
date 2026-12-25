@@ -58,6 +58,7 @@ import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.UiState
 import dev.clavent.ui.theme.errorState
 import dev.clavent.ui.theme.loadingBlock
+import dev.clavent.ui.theme.page
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -103,7 +104,7 @@ internal fun DoctorPage(
     val sheet by produceState<UiState<DoctorSheet>>(UiState.Loading, rows, file, again) {
         value = withContext(Dispatchers.IO) { UiState.fromResult(runCatching { readDoctorSheet(context, app, zone) }) { false } }
     }
-    Column(Modifier.fillMaxSize().background(Cp.colors.bgBase)) {
+    Column(Modifier.fillMaxSize().page()) {
         CpTopBar(
             stringResource(R.string.health_doctor),
             leading = { CpIconButton(CpIcons.ArrowBack, stringResource(R.string.back), onBack, tint = Cp.colors.labelPrimary) },

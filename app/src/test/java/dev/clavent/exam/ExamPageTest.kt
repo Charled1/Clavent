@@ -1,6 +1,5 @@
 package dev.clavent.exam
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,6 +18,7 @@ import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -76,7 +76,7 @@ class ExamPageTest {
         theme: AppSettings.Theme = AppSettings.Theme.DARK,
         page: @Composable () -> Unit,
     ) = captureRoboImage(File("src/test/screenshots/exam-$name.png")) {
-        ClaventTheme(theme) { Box(Modifier.width(392.dp).height(tall.dp).background(Cp.colors.bgBase).padding(horizontal = Space.page)) { page() } }
+        ClaventTheme(theme) { Box(Modifier.width(392.dp).height(tall.dp).page().padding(horizontal = Space.page)) { page() } }
     }
 
     private fun text(

@@ -31,6 +31,8 @@ import dev.clavent.ui.settings.HEALTH_METRIC_LABELS
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.panelFill
+import dev.clavent.ui.theme.panelLine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -136,7 +138,7 @@ internal fun HealthCardView(
     onOpen: (HealthMetric) -> Unit,
 ) {
     Column(
-        Modifier.fillMaxWidth().padding(vertical = Space.sm).clip(Radius.panel).background(Cp.colors.bgLayer1)
+        Modifier.fillMaxWidth().padding(vertical = Space.sm).clip(Radius.panel).panelFill().panelLine(Radius.panel)
             .padding(horizontal = Space.lg, vertical = Space.sm).testTag("health-chat-card"),
     ) {
         if (data.empty) {

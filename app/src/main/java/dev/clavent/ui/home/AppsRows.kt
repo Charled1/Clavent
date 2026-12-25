@@ -44,6 +44,7 @@ import dev.clavent.ui.theme.Hairline
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.captionCase
+import dev.clavent.ui.theme.panelFill
 
 /** An uppercase section caption ("ALANLAR", "MİNİ UYGULAMALARIN"), read as a heading. */
 @Composable
@@ -88,7 +89,7 @@ fun AreaCard(
         modifier
             .heightIn(min = 104.dp)
             .clip(Radius.xl)
-            .background(c.bgLayer1)
+            .panelFill()
             .border(Hairline, c.border, Radius.xl)
             .clickable(role = Role.Button, onClickLabel = area.title, onClick = onClick)
             .padding(Space.lg),
@@ -270,7 +271,7 @@ fun MiniAppRow(
         Modifier
             .fillMaxWidth()
             .clip(Radius.xl)
-            .background(c.bgLayer1)
+            .panelFill()
             .border(Hairline, c.border, Radius.xl)
             .clickable(role = Role.Button, onClick = onOpen)
             .padding(Space.lg),

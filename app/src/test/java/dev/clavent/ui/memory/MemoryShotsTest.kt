@@ -2,6 +2,7 @@ package dev.clavent.ui.memory
 
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.memory.LearningMemoryAuto
 import dev.clavent.memory.Lesson
@@ -17,6 +18,8 @@ import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
+import dev.clavent.ui.theme.pageGround
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -67,7 +70,7 @@ class MemoryShotsTest {
         theme: AppSettings.Theme = AppSettings.Theme.DARK,
         content: @Composable () -> Unit,
     ) = captureRoboImage(File("src/test/screenshots/memory-$name.png")) {
-        ClaventTheme(theme) { Surface(color = Cp.colors.bgBase, contentColor = Cp.colors.labelPrimary) { content() } }
+        ClaventTheme(theme) { Surface(Modifier.page(), color = pageGround, contentColor = Cp.colors.labelPrimary) { content() } }
     }
 
     @Test fun known() {

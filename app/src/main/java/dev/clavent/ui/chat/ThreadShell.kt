@@ -49,6 +49,7 @@ import dev.clavent.ui.theme.RowDivider
 import dev.clavent.ui.theme.RowText
 import dev.clavent.ui.theme.SettingsRow
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.pageGround
 
 @Composable
 internal fun ThreadPulse(green: Boolean) {
@@ -73,7 +74,7 @@ internal fun ThreadBar(
     menu: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().background(Cp.colors.bgBase.copy(alpha = BAR_ALPHA)).padding(start = Space.lg),
+        Modifier.fillMaxWidth().background(pageGround).padding(start = Space.lg),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
@@ -203,6 +204,5 @@ internal fun CalmLine(
     }
 }
 
-private const val BAR_ALPHA = 0.9f
 private const val MIN_OPACITY = 0.4f
 private const val PULSE_MS = 900

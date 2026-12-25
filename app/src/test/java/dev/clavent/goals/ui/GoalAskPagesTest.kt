@@ -1,6 +1,5 @@
 package dev.clavent.goals.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -31,6 +30,7 @@ import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -123,7 +123,7 @@ class GoalAskPagesTest {
         wide: Int = 392,
         page: @Composable () -> Unit,
     ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
-        ClaventTheme(theme) { Box(Modifier.width(wide.dp).height(tall.dp).background(Cp.colors.bgBase)) { page() } }
+        ClaventTheme(theme) { Box(Modifier.width(wide.dp).height(tall.dp).page()) { page() } }
     }
 
     @Test

@@ -55,6 +55,7 @@ import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.SettingsRow
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.loadingBlock
+import dev.clavent.ui.theme.page
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -108,7 +109,7 @@ internal fun WatchPage(
             forget = { app.scope.launch(Dispatchers.IO) { desk.allow(false) } },
         )
     BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().background(Cp.colors.bgBase)) {
+    Column(Modifier.fillMaxSize().page()) {
         CpTopBar(stringResource(R.string.watch_title), leading = { CpIconButton(CpIcons.ArrowBack, stringResource(R.string.back), onBack, tint = Cp.colors.labelPrimary) })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.page).padding(bottom = Space.xxl)) {
             memory?.let { WatchBody(it, busy, failed, actions) } ?: loadingBlock()

@@ -1,6 +1,5 @@
 package dev.clavent.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -13,6 +12,7 @@ import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -47,7 +47,7 @@ class ApprovalWhyScreenshotTest {
         captureRoboImage(java.io.File("src/test/screenshots/approval-why.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(
-                    Modifier.width(390.dp).background(Cp.colors.bgBase).padding(Space.page),
+                    Modifier.width(390.dp).page().padding(Space.page),
                 ) {
                     ApprovalWhyContent(model, onAppAccess = {})
                 }

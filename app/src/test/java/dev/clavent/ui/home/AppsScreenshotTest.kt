@@ -1,6 +1,5 @@
 package dev.clavent.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -17,6 +16,7 @@ import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIcons
+import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -161,7 +161,7 @@ class AppsScreenshotTest {
     @Test fun appsDark() {
         captureRoboImage(java.io.File("src/test/screenshots/apps-dark.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
-                Box(Modifier.width(390.dp).height(844.dp).background(Cp.colors.bgBase)) {
+                Box(Modifier.width(390.dp).height(844.dp).page()) {
                     AppsContent(areas, miniApps, actions)
                 }
             }
@@ -172,7 +172,7 @@ class AppsScreenshotTest {
         captureRoboImage(java.io.File("src/test/screenshots/apps-large-text.png")) {
             ClaventTheme(AppSettings.Theme.LIGHT) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.5f)) {
-                    Box(Modifier.width(320.dp).height(844.dp).background(Cp.colors.bgBase)) {
+                    Box(Modifier.width(320.dp).height(844.dp).page()) {
                         AppsContent(areas, miniApps, actions)
                     }
                 }
@@ -183,7 +183,7 @@ class AppsScreenshotTest {
     @Test fun appsLight() {
         captureRoboImage(java.io.File("src/test/screenshots/apps-light.png")) {
             ClaventTheme(AppSettings.Theme.LIGHT) {
-                Box(Modifier.width(390.dp).height(844.dp).background(Cp.colors.bgBase)) {
+                Box(Modifier.width(390.dp).height(844.dp).page()) {
                     AppsContent(areas, miniApps, actions)
                 }
             }

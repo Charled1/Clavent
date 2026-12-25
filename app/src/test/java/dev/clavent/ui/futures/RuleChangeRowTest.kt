@@ -2,7 +2,6 @@ package dev.clavent.ui.futures
 
 import android.app.Application
 import android.app.NotificationManager
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
@@ -23,6 +22,7 @@ import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Group
+import dev.clavent.ui.theme.page
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -84,7 +84,7 @@ class RuleChangeRowTest {
                 RuleChangeView(undone, Summary(2, 0.0, -1.0, 2.0, -2.0), undoable = false, undone = true),
             )
         ClaventTheme(theme) {
-            Box(Modifier.width(360.dp).background(Cp.colors.bgBase)) {
+            Box(Modifier.width(360.dp).page()) {
                 Group("Son kararlar") { rows.forEach { RuleChangeRow(it) {} } }
             }
         }

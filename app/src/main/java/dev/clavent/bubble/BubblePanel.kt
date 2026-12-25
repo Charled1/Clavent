@@ -58,6 +58,7 @@ import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.StateDot
 import dev.clavent.ui.theme.hairline
+import dev.clavent.ui.theme.panelLine
 
 /** One row of the panel's step list, in the app's own words, and where it stands. */
 data class BubbleStepUi(
@@ -427,7 +428,7 @@ private fun BubbleScopeChip(
             },
         )
     Row(
-        Modifier.heightIn(min = Space.touch).clip(CircleShape).background(c.bgLayer1)
+        Modifier.heightIn(min = Space.touch).clip(CircleShape).background(c.bgLayer1).panelLine(CircleShape)
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.bubble_panel_scope, label)) {
                 onCycleSpan()
             }

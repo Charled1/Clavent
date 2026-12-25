@@ -34,6 +34,7 @@ import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
+import dev.clavent.ui.theme.panelFill
 
 /** A goal as the user reads it: "2,75 L", "6 000 adım", "7:00 sa". */
 @Composable
@@ -56,7 +57,7 @@ fun GoalCards(prefs: HealthPrefs) {
     var editing by remember { mutableStateOf<Pair<HealthMetric, Double>?>(null) }
     waiting.forEach { (m, v) ->
         Column(
-            Modifier.fillMaxWidth().clip(Radius.xl).background(Cp.colors.bgLayer1).hairline(Radius.xl, Cp.colors.border).padding(Space.lg),
+            Modifier.fillMaxWidth().clip(Radius.xl).panelFill().hairline(Radius.xl, Cp.colors.border).padding(Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.xs),
         ) {
             Text(stringResource(R.string.health_goal_proposal, stringResource(HEALTH_METRIC_LABELS.getValue(m))), style = MaterialTheme.typography.labelMedium, color = Cp.colors.labelTertiary)

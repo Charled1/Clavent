@@ -1,5 +1,18 @@
 <resources>
     <string name="look_theme">The app is %1$s.</string>
+    <string name="look_style">The style is %1$s.</string>
+    <string name="look_style_title">Style</string>
+    <string name="look_glass">Glass</string>
+    <string name="look_plain">Plain</string>
+    <string name="look_notebook">Notebook</string>
+    <string name="look_contrast">Contrast</string>
+    <string name="look_clavent_says">Night violet, soft corners</string>
+    <string name="look_glass_says">Coloured light behind, clear cards, lit edges</string>
+    <string name="look_plain_says">One blue, tight letters, a black or grey page</string>
+    <string name="look_notebook_says">Pale paper, green ink, letters for reading</string>
+    <string name="look_contrast_says">Black and white, clear lines, heavier letters</string>
+    <string name="look_sample_you">Will it rain tomorrow?</string>
+    <string name="look_sample_reply">In the afternoon. Take your umbrella.</string>
     <string name="look_launch">It opens on %1$s.</string>
     <string name="look_word_dark">dark</string>
     <string name="look_word_light">light</string>

@@ -22,6 +22,7 @@ import dev.clavent.ui.futures.ConfirmGate
 import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import kotlinx.coroutines.launch
 
 /** What the last live talk did. */
@@ -37,7 +38,7 @@ class LiveSummaryActivity : ComponentActivity() {
         setContent {
             val theme by app.settings.theme.collectAsState()
             ClaventTheme(theme) {
-                Box(Modifier.fillMaxSize().background(Cp.colors.bgBase).systemBarsPadding()) {
+                Box(Modifier.fillMaxSize().page().systemBarsPadding()) {
                     MoneyPage(stringResource(R.string.live_summary_title), ::finish) { LiveSummaryView(summary, ::openChat) }
                 }
             }

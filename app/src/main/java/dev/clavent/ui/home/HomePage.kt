@@ -37,6 +37,8 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.panelFill
+import dev.clavent.ui.theme.panelLine
 import java.time.LocalTime
 
 /** An area as the page shows it: its name and, where there is one, today's one fact about it. */
@@ -198,7 +200,7 @@ private fun Ask(
 ) {
     val c = Cp.colors
     Column(
-        Modifier.fillMaxWidth().padding(top = Space.lg).clip(Radius.xl).background(c.bgLayer1).padding(Space.lg),
+        Modifier.fillMaxWidth().padding(top = Space.lg).clip(Radius.xl).panelFill().panelLine(Radius.xl).padding(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
         Text(ask.title, style = MaterialTheme.typography.titleLarge, color = c.labelPrimary, maxLines = 5, overflow = TextOverflow.Ellipsis)

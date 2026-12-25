@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,6 +37,8 @@ import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Motion
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.panelFill
+import dev.clavent.ui.theme.panelLine
 
 internal class FieldActions(
     val onMic: () -> Unit,
@@ -66,7 +67,7 @@ internal fun ComposerField(
     lead: @Composable () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clip(FIELD).background(Cp.colors.input).padding(horizontal = Space.xs),
+        Modifier.fillMaxWidth().clip(FIELD).panelFill().panelLine(FIELD).padding(horizontal = Space.xs),
         verticalAlignment = Alignment.Bottom,
     ) {
         Box(Modifier.padding(vertical = Space.xs)) { lead() }
@@ -156,4 +157,4 @@ private fun MainButton(
     }
 }
 
-private val FIELD = RoundedCornerShape(28.dp)
+private val FIELD get() = dev.clavent.ui.theme.Radius.panel

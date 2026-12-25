@@ -61,7 +61,7 @@ fun GroupCard(
 ) {
     val c = Cp.colors
     Column(
-        modifier.fillMaxWidth().clip(Radius.xl).background(c.bgLayer1).hairline(Radius.xl, c.border),
+        modifier.fillMaxWidth().clip(Radius.xl).panelFill().hairline(Radius.xl, c.border),
         content = content,
     )
 }
@@ -183,7 +183,7 @@ fun PageScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        Modifier.fillMaxSize().background(Cp.colors.bgBase)
+        Modifier.fillMaxSize().page()
             .then(if (scrollable) Modifier.verticalScroll(scroll) else Modifier)
             .padding(horizontal = Space.page, vertical = Space.sm).then(modifier),
         content = content,

@@ -4,7 +4,6 @@ import android.content.Context
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +28,7 @@ import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -137,7 +137,7 @@ class HealthChatCardTest {
         for ((name, theme) in listOf("dark" to AppSettings.Theme.DARK, "light" to AppSettings.Theme.LIGHT)) {
             captureRoboImage(File("src/test/screenshots/health-chat-$name.png")) {
                 ClaventTheme(theme) {
-                    Column(Modifier.width(411.dp).background(Cp.colors.bgBase).padding(Space.page)) { HealthCardView(data, zone) {} }
+                    Column(Modifier.width(411.dp).page().padding(Space.page)) { HealthCardView(data, zone) {} }
                 }
             }
         }
