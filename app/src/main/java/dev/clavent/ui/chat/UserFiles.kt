@@ -2,15 +2,23 @@ package dev.clavent.ui.chat
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +32,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
@@ -59,9 +68,7 @@ private fun UserFile(
     name: String,
     folder: File,
 ) {
-    val picture by produceState<Bitmap?>(null, name) {
-        value = withContext(Dispatchers.IO) { runCatching { userPicture(name, folder) }.getOrNull() }
-    }
+    val picture = rememberPicture(name, folder, PICTURE_SIDE)
     picture?.let {
         Image(
             it.asImageBitmap(),
@@ -81,18 +88,98 @@ private fun UserFile(
     }
 }
 
-private const val PICTURE_SIDE = 720
+/** The files waiting to be sent, over the text field: a picture is shown as itself, any other file by its name. */
+@Composable
+internal fun DraftFiles(
+    names: List<String>,
+    onRemove: (Int) -> Unit,
+) {
+    val folder = File(LocalContext.current.filesDir, "home/uploads")
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+    ) { names.forEachIndexed { i, name -> DraftFile(name, folder) { onRemove(i) } } }
+}
 
-/** Only a plain name of a picture still in [folder]; read small enough for a chat bubble. */
+@Composable
+private fun DraftFile(
+    name: String,
+    folder: File,
+    onRemove: () -> Unit,
+) {
+    val picture = rememberPicture(name, folder, DRAFT_SIDE)
+    val remove = stringResource(R.string.chat_remove_attachment, name)
+    if (picture != null) {
+        Box(Modifier.size(96.dp).clip(Radius.md)) {
+            Image(picture.asImageBitmap(), stringResource(R.string.chat_attached_picture), Modifier.size(96.dp), contentScale = ContentScale.Crop)
+            Box(
+                Modifier.align(Alignment.TopEnd).size(48.dp).clickable(onClickLabel = remove, role = Role.Button, onClick = onRemove),
+                contentAlignment = Alignment.TopEnd,
+            ) {
+                Box(Modifier.padding(Space.xs).size(24.dp).clip(CircleShape).background(Cp.colors.bgModule), Alignment.Center) {
+                    Icon(CpIcons.Close, remove, Modifier.size(14.dp), tint = Cp.colors.labelPrimary)
+                }
+            }
+        }
+        return
+    }
+    Row(
+        Modifier.clip(Radius.md).background(Cp.colors.bgModule).padding(start = Space.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        Icon(if (Attachments.imageMime(name) != null) CpIcons.Image else CpIcons.Document, null, Modifier.size(18.dp), tint = Cp.colors.labelSecondary)
+        Text(
+            name,
+            Modifier.widthIn(max = 160.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = Cp.colors.labelSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.MiddleEllipsis,
+        )
+        Box(Modifier.size(48.dp).clickable(onClickLabel = remove, role = Role.Button, onClick = onRemove), Alignment.Center) {
+            Icon(CpIcons.Close, remove, Modifier.size(14.dp), tint = Cp.colors.labelSecondary)
+        }
+    }
+}
+
+@Composable
+private fun rememberPicture(
+    name: String,
+    folder: File,
+    side: Int,
+): Bitmap? {
+    val picture by produceState<Bitmap?>(null, name) {
+        value = withContext(Dispatchers.IO) { runCatching { userPicture(name, folder, side) }.getOrNull() }
+    }
+    return picture
+}
+
+private const val PICTURE_SIDE = 720
+private const val DRAFT_SIDE = 288
+
+/** Only a plain name of a picture still in [folder]; read small, and upright: a camera writes the turn next to the pixels. */
 internal fun userPicture(
     name: String,
     folder: File,
+    side: Int = PICTURE_SIDE,
 ): Bitmap? {
     if (Attachments.imageMime(name) == null) return null
     val path = Attachments.restorable(listOf(name), folder).singleOrNull()?.path ?: return null
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(path, bounds)
     var sample = 1
-    while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= PICTURE_SIDE) sample *= 2
-    return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+    while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= side) sample *= 2
+    val flat = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+    val turn = runCatching { turnOf(path) }.getOrDefault(0f)
+    return if (turn == 0f) flat else Bitmap.createBitmap(flat, 0, 0, flat.width, flat.height, Matrix().apply { postRotate(turn) }, true)
 }
+
+private fun turnOf(path: String): Float =
+    when (ExifInterface(path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+        ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+        ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+        else -> 0f
+    }

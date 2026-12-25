@@ -22,7 +22,7 @@ class Attachments(private val context: Context) {
         val mime = resolver.getType(uri).orEmpty()
         val name = displayName(uri) ?: "dosya-${System.currentTimeMillis()}"
         val dir = File(context.filesDir, "home/uploads").apply { mkdirs() }
-        val target = uniqueFile(dir, sanitize(name))
+        val target = uniqueFile(dir, uploadName(name, mime))
         var size = 0L
         try {
             val stream =
@@ -98,10 +98,27 @@ class Attachments(private val context: Context) {
                 "webp" -> "image/webp"
                 "gif" -> "image/gif"
                 "heic", "heif" -> "image/heif"
+                "avif" -> "image/avif"
+                "bmp" -> "image/bmp"
                 else -> null
             }
 
         fun sanitize(name: String): String = name.replace(Regex("[^A-Za-z0-9._-]"), "_").trim('.', '_').ifEmpty { "dosya" }.take(80)
+
+        /**
+         * The name a picked file is kept under. A picture always keeps an ending that says it is one: a long name loses its
+         * middle, not its ending, and a picture shared without an ending gets the one of its type.
+         */
+        fun uploadName(
+            name: String,
+            mime: String,
+        ): String {
+            val ending = name.substringAfterLast('.', "").takeIf { it.length in 1..5 && it.all(Char::isLetterOrDigit) }
+            val clean = if (ending == null) sanitize(name) else sanitize(name.substringBeforeLast('.')).take(74) + "." + sanitize(ending)
+            if (!mime.startsWith("image/") || imageMime(clean) != null) return clean
+            val type = mime.removePrefix("image/").replace("jpeg", "jpg")
+            return if (imageMime("x.$type") == null) clean else clean.take(74) + "." + type
+        }
 
         fun uniqueFile(
             dir: File,

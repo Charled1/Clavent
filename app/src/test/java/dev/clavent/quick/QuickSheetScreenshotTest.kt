@@ -65,6 +65,24 @@ class QuickSheetScreenshotTest {
             }
         }
 
+    @Test fun `a photo taken upright is shown upright`() {
+        val photo = File(folder, "dik.jpg")
+        File(folder, "foto.jpg").copyTo(photo, overwrite = true)
+        android.media.ExifInterface(photo.path).run {
+            setAttribute(android.media.ExifInterface.TAG_ORIENTATION, "6")
+            saveAttributes()
+        }
+        val shown = userPicture("dik.jpg", folder)!!
+        org.junit.Assert.assertTrue("${shown.width}x${shown.height}", shown.height > shown.width)
+    }
+
+    @Test fun attached() =
+        SettingsShots.shots("chat-attached") {
+            Column(Modifier.padding(Space.md)) {
+                dev.clavent.ui.chat.DraftFiles(listOf("foto.jpg", "fatura-aralik-2026.pdf")) {}
+            }
+        }
+
     @Test fun resting() =
         SettingsShots.shots("quick-sheet-resting") {
             Column {
