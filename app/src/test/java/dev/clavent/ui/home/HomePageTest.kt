@@ -100,7 +100,7 @@ class HomePageTest {
         screen.click(page, "Benim işlerim: " + listOf("07:30 Kargo nerede?, Tamam", "08:00 Kargo nerede?, Tamam", "09:00 Kargo nerede?, Tamam", "10:00 Su, Planlı", "11:00 Su, Planlı", "13:30 Su, Planlı", "16:00 Su, Planlı", "18:30 Su, Planlı", "21:15 Su, Planlı").joinToString() + ". Görevleri aç")
         for (word in listOf("Bak ve yanıtla", "Şimdi değil", "Sağlık")) screen.click(page, word)
         screen.assertTextGone(page, "Hafıza")
-        for (word in listOf("Bütün alanlar", "Hafıza", "Düzenle", "Kişisel ajan", "Uygulama haritası")) screen.click(page, word)
+        for (word in listOf("Bütün alanlar", "Hafıza", "Düzenle", "Kişisel ajan", "Atlas")) screen.click(page, word)
         assertEquals(listOf("calendar", "jobs", "yes sugg:1", "no sugg:1", "health", "memory", "edit", "personal", "map"), done)
     }
 

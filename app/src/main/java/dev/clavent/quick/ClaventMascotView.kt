@@ -55,10 +55,29 @@ class ClaventMascotView(context: Context) : View(context) {
             if (field == value) return
             field = value
             from = last
+            looked = false
             changed = SystemClock.uptimeMillis()
             contentDescription = context.getString(moodLabel(value))
             invalidate()
         }
+
+    private var lookX = 0f
+    private var lookY = 0f
+    private var looked = false
+
+    /** Turns the eyes that way, with a blink ([x] and [y] are -1..1); 0, 0 looks straight ahead. */
+    fun lookAt(
+        x: Float,
+        y: Float,
+    ) {
+        if (x == lookX && y == lookY) return
+        lookX = x
+        lookY = y
+        from = last
+        looked = true
+        changed = SystemClock.uptimeMillis()
+        invalidate()
+    }
 
     init {
         contentDescription = context.getString(moodLabel(mood))
@@ -92,8 +111,9 @@ class ClaventMascotView(context: Context) : View(context) {
         ms: Long?,
     ) {
         val share = if (ms == null) 1f else easing.getInterpolation((ms / TRANSITION_MS).coerceAtMost(1f))
-        val pose = between(from, if (ms == null) restingPose(mood) else facePose(mood, ms), share)
-        last = pose
+        val glided = between(from, looking(if (ms == null) restingPose(mood) else facePose(mood, ms)), share)
+        last = glided
+        val pose = if (looked && share < 1f) glided.copy(eye = glided.eye * abs(1f - 2f * share)) else glided
         val scale = minOf(width, height) / SIZE
         canvas.save()
         canvas.translate(width / 2f, height / 2f)
@@ -109,6 +129,9 @@ class ClaventMascotView(context: Context) : View(context) {
         eyes(canvas, pose)
         canvas.restore()
     }
+
+    private fun looking(pose: FacePose): FacePose =
+        if (lookX == 0f && lookY == 0f) pose else pose.copy(gazeX = LOOK_X * lookX, gazeY = LOOK_Y * lookY, tilt = pose.tilt + LOOK_TILT * lookX)
 
     private fun disc(canvas: Canvas) {
         fill.shader = null
@@ -260,6 +283,9 @@ class ClaventMascotView(context: Context) : View(context) {
         private const val RING = 24.6f
         private const val RING_WIDTH = 2.4f
         private const val FACE = 0.744f
+        private const val LOOK_X = 4.6f
+        private const val LOOK_Y = 3.6f
+        private const val LOOK_TILT = 5f
         private const val MOTES = 9
         private const val FULL = 360f
         private const val TOP = -90f

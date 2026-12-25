@@ -66,7 +66,7 @@ fun MiniAppSearchField(
 }
 
 @Composable
-private fun hueColor(hue: AreaHue): Color {
+internal fun hueColor(hue: AreaHue): Color {
     val c = Cp.colors
     return when (hue) {
         AreaHue.VIOLET -> c.accentText

@@ -23,6 +23,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - name: Android jars for Robolectric
+        run: bash scripts/fetch-robolectric.sh 14-robolectric-10818077-i7 15-robolectric-12650502-i7
       # Modules without Android have no testDebugUnitTest; their tests run as plain "test".
       - name: Unit tests
         run: ./gradlew testDebugUnitTest :apivault:test :browser:test :mcp:test --continue --console=plain

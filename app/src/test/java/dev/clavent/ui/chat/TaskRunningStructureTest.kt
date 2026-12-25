@@ -250,15 +250,6 @@ class TaskRunningStructureTest {
         assertEquals(AgentStop.NOW, agentStop(busy = true, jobs = 0, tasks = 0))
         assertEquals(AgentStop.NOW, agentStop(busy = false, jobs = 1, tasks = 0))
         assertEquals(AgentStop.ASK, agentStop(busy = true, jobs = 1, tasks = 1))
-        var stopped = false
-        val activity = render { ThreadBar(2, false, {}, {}, onStop = { stopped = true }) {} }
-        clickTag(activity, "task-running-stop")
-        assertTrue(stopped)
-    }
-
-    @Test fun personalAgentBar_idleHasNoStop() {
-        val activity = render { ThreadBar(0, false, {}, {}) {} }
-        assertTrue(ownersOf(activity).none { findByTag(it.unmergedRootSemanticsNode, "task-running-stop") != null })
     }
 
     @Test fun approvalSheet_allow_resolvesThePendingCard() {
@@ -316,7 +307,7 @@ class TaskRunningStructureTest {
 
     @Test fun wiring_headerStopComposerHintAndApprovalResolve() {
         val chat = java.io.File("src/main/java/dev/clavent/ui/ChatScreen.kt").readText()
-        assertTrue(chat.contains("TaskRunningHeaderStop(app)"))
+        assertTrue(chat.contains("TaskRunningStopPill(stop)"))
         assertTrue(chat.contains("R.string.chat_task_running"))
         assertTrue(java.io.File("src/main/java/dev/clavent/ui/chat/ComposerField.kt").readText().contains("R.string.chat_hint_running"))
         val sheet = java.io.File("src/main/java/dev/clavent/ui/ApprovalSheet.kt").readText()

@@ -72,10 +72,9 @@ private val THUMB_LIGHT_BAR = Color(THUMB_LIGHT_BAR_VALUE)
 private val THUMB_LIGHT_ACCENT = Color(THUMB_LIGHT_ACCENT_VALUE)
 
 /** The words of the page's sentence. */
-internal enum class LookWord { THEME, STYLE, LAUNCH }
+internal enum class LookWord { THEME, STYLE }
 
 /** The screens the app can open on, in the order they are offered. */
-internal val LAUNCH_SCREENS = listOf(AppSettings.LaunchScreen.PERSONAL_AGENT, AppSettings.LaunchScreen.HOME)
 
 /**
  * Görünüm ve yedek (maketler-13): the theme and the screen the app opens on as the words of one sentence, whether a
@@ -86,18 +85,16 @@ fun AppearancePage(app: ClaventApp) {
     val nav = LocalSettingsNav.current
     val theme by app.settings.theme.collectAsState()
     val look by app.settings.look.collectAsState()
-    val launchScreen by app.settings.launchScreen.collectAsState()
     val showPreview by app.settings.screenLookShowPreview.collectAsState()
     val backupAt by app.settings.lastBackupAt.collectAsState()
     LookView(
-        LookUi(theme, launchScreen, showPreview, backupAt, look),
-        LookActs(app.settings::setTheme, app.settings::setLaunchScreen, app.settings::setScreenLookShowPreview, app::setLook) { nav.open(it) },
+        LookUi(theme, showPreview, backupAt, look),
+        LookActs(app.settings::setTheme, app.settings::setScreenLookShowPreview, app::setLook) { nav.open(it) },
     )
 }
 
 internal class LookUi(
     val theme: AppSettings.Theme,
-    val launch: AppSettings.LaunchScreen,
     /** A screen is shown to the user before it is sent. */
     val preview: Boolean,
     /** When the last backup was made here, 0 for never. */
@@ -107,7 +104,6 @@ internal class LookUi(
 
 internal class LookActs(
     val theme: (AppSettings.Theme) -> Unit = {},
-    val launch: (AppSettings.LaunchScreen) -> Unit = {},
     val preview: (Boolean) -> Unit = {},
     val look: (AppSettings.Look) -> Unit = {},
     val page: (SettingsPage) -> Unit = {},
@@ -127,18 +123,14 @@ internal fun LookView(
     ui: LookUi,
     acts: LookActs,
 ) {
-    val launchTitle = stringResource(R.string.settings_launch_screen)
-    val sought = LocalSettingsFocus.current == launchTitle
-    var open by rememberSaveable { mutableStateOf(LookWord.LAUNCH.takeIf { sought }) }
+    var open by rememberSaveable { mutableStateOf<LookWord?>(null) }
     val close = { open = null }
     Column {
         PageSaid(
             listOf(
                 said(stringResource(R.string.look_theme), stringResource(lookThemeWord(ui.theme))) { open = LookWord.THEME },
                 said(stringResource(R.string.look_style), stringResource(lookName(ui.look))) { open = LookWord.STYLE },
-                said(stringResource(R.string.look_launch), stringResource(lookLaunchWord(ui.launch))) { open = LookWord.LAUNCH },
             ),
-            Modifier.searchAnchor(launchTitle),
         )
         PlainSwitch(stringResource(R.string.screen_look_preview_label), stringResource(R.string.screen_look_preview_desc), ui.preview, onChange = acts.preview)
         PlainDoor(stringResource(R.string.backup_page_title), backupLine(ui.backupAt)) { acts.page(SettingsPage.BACKUP) }
@@ -147,21 +139,8 @@ internal fun LookView(
     when (open) {
         LookWord.THEME -> AskSheet(stringResource(R.string.set_appearance), close) { ThemeChoiceRow(ui.theme, acts.theme) }
         LookWord.STYLE -> AskSheet(stringResource(R.string.look_style_title), close) { LookChoices(ui.look, Cp.colors.isDark, acts.look) }
-        LookWord.LAUNCH -> AskSheet(launchTitle, close) { LaunchWays(ui.launch) {
-            close()
-            acts.launch(it)
-        } }
         null -> Unit
     }
-}
-
-/** The screens the app can open on. */
-@Composable
-internal fun LaunchWays(
-    chosen: AppSettings.LaunchScreen,
-    onPick: (AppSettings.LaunchScreen) -> Unit,
-) = LAUNCH_SCREENS.forEachIndexed { i, launch ->
-    AskChoice(stringResource(lookLaunchWord(launch)).replaceFirstChar { it.uppercase() }, null, launch == chosen, last = i == LAUNCH_SCREENS.lastIndex) { onPick(launch) }
 }
 
 /** The theme as it stands in the sentence. */
@@ -170,13 +149,6 @@ internal fun lookThemeWord(theme: AppSettings.Theme): Int =
         AppSettings.Theme.DARK -> R.string.look_word_dark
         AppSettings.Theme.LIGHT -> R.string.look_word_light
         AppSettings.Theme.SYSTEM -> R.string.look_word_system
-    }
-
-/** The launch screen as it stands in the sentence. */
-internal fun lookLaunchWord(launch: AppSettings.LaunchScreen): Int =
-    when (launch) {
-        AppSettings.LaunchScreen.PERSONAL_AGENT -> R.string.look_word_agent
-        AppSettings.LaunchScreen.HOME -> R.string.look_word_home
     }
 
 /** The page's one drawing: the three themes in small; the chosen one carries the accent border and label. */

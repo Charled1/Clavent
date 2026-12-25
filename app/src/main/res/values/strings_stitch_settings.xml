@@ -39,6 +39,13 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.5.0|2026-12-25|new|The home page is Clavent’s universe: its face in the middle, your areas around it, your apps further out, each with its own logo, light and emoji</item>
+        <item>1.5.0|2026-12-25|new|Tap the face and Today opens; after ten seconds without a touch the universe comes back</item>
+        <item>1.5.0|2026-12-25|new|The app opens on the home page, and Back leads there from every chat</item>
+        <item>1.5.0|2026-12-25|new|The personal agent is one chat of its own at the top of the menu; an ordinary chat no longer turns into it</item>
+        <item>1.5.0|2026-12-25|new|Every chat has the same top bar with the new chat button, and the menu sorts chats by day</item>
+        <item>1.5.0|2026-12-25|fixed|A step on the screen no longer waits for the bubble or the status bar to stand still</item>
+        <item>1.5.0|2026-12-25|fixed|The diagnostic log is filled again, and reading it no longer takes five seconds</item>
         <item>1.4.0|2026-12-25|new|Five styles: Clavent, Glass, Plain, Notebook and Contrast. Pick one on the Appearance page in Settings</item>
         <item>1.4.0|2026-12-25|new|A style changes the colours, corners and letters of the whole app, in the light and the dark theme</item>
         <item>1.3.0|2026-12-25|new|The bubble, sharing, the power button and “Hey Clavent” now open the same small chat</item>

@@ -140,7 +140,7 @@ class CalmPagesTest {
 
     @Test fun theBackupLineSaysWhenOrThatThereIsNone() =
         with { harness ->
-            val activity = harness.render { LookView(LookUi(AppSettings.Theme.DARK, AppSettings.LaunchScreen.HOME, true, 0L), LookActs()) }
+            val activity = harness.render { LookView(LookUi(AppSettings.Theme.DARK, true, 0L), LookActs()) }
             harness.assertTextShown(activity, activity.getString(R.string.look_no_backup))
         }
 }

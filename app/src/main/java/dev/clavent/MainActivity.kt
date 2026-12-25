@@ -73,10 +73,7 @@ class MainActivity : ComponentActivity() {
         val req = resolveLaunchRequest(intent, freshLaunch = savedInstanceState == null)
         if (req.newChat && app.startupFailure.value == null) app.chat.newChat(prewarm = false)
         if (savedInstanceState == null && intent.action == Intent.ACTION_MAIN && app.startupFailure.value == null) {
-            when (launchTargetFor(app.settings.launchScreen.value)) {
-                LaunchTarget.PERSONAL_AGENT -> app.chat.openMain(prewarm = false)
-                LaunchTarget.HOME -> app.chat.newChat(prewarm = false)
-            }
+            app.chat.newChat(prewarm = false)
         }
         // Deep links (`clavent://open/<screen>`) only navigate: LaunchNav applies the same strict
         // allowlist on this cold path and in `onNewIntent`; query, fragment and extras never act.
@@ -392,10 +389,7 @@ class MainActivity : ComponentActivity() {
         val request = resolveLaunchRequest(intent, freshLaunch = true)
         val app = application as ClaventApp
         if (!request.hasExplicitNavigation && intent.action == Intent.ACTION_MAIN && app.startupFailure.value == null) {
-            when (launchTargetFor(app.settings.launchScreen.value)) {
-                LaunchTarget.PERSONAL_AGENT -> app.chat.openMain()
-                LaunchTarget.HOME -> app.chat.newChat()
-            }
+            app.chat.newChat()
             warmNavRequest.value = request.copy(destination = Destination.CHAT, seq = ++warmNavSeq)
         } else if (request.hasExplicitNavigation) {
             warmNavRequest.value = request.copy(seq = ++warmNavSeq)
@@ -474,8 +468,6 @@ class MainActivity : ComponentActivity() {
     private val proposalId = mutableStateOf<String?>(null)
     private val strategyId = mutableStateOf<String?>(null)
 
-    enum class LaunchTarget { PERSONAL_AGENT, HOME }
-
     companion object {
         const val EXTRA_TAB = "tab"
         const val EXTRA_HEALTH_METRIC = "health_metric"
@@ -496,13 +488,6 @@ class MainActivity : ComponentActivity() {
             requested: Destination?,
             showWizard: Boolean,
         ): Destination = requested ?: if (showWizard) Destination.SETUP else Destination.CHAT
-
-        /** Which chat a plain launcher start opens, from the opening-screen choice. */
-        fun launchTargetFor(screen: AppSettings.LaunchScreen): MainActivity.LaunchTarget =
-            when (screen) {
-                AppSettings.LaunchScreen.PERSONAL_AGENT -> MainActivity.LaunchTarget.PERSONAL_AGENT
-                AppSettings.LaunchScreen.HOME -> MainActivity.LaunchTarget.HOME
-            }
 
         /** Accepts today's names and the old tab names still sent by shortcuts, notifications and the widget. */
         fun destinationOf(name: String): Destination? =

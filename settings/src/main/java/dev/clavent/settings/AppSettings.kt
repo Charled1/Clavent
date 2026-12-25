@@ -47,21 +47,6 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
         prefs.edit().putString("look", look.name).apply()
     }
 
-    enum class LaunchScreen { PERSONAL_AGENT, HOME }
-
-    private val _launchScreen =
-        MutableStateFlow(
-            runCatching {
-                LaunchScreen.valueOf(prefs.getString("launchScreen", LaunchScreen.PERSONAL_AGENT.name)!!)
-            }.getOrDefault(LaunchScreen.PERSONAL_AGENT),
-        )
-    val launchScreen: StateFlow<LaunchScreen> = _launchScreen
-
-    fun setLaunchScreen(screen: LaunchScreen) {
-        _launchScreen.value = screen
-        prefs.edit().putString("launchScreen", screen.name).apply()
-    }
-
     /** Read replies aloud when the question was spoken. */
     private val _speakReplies = MutableStateFlow(prefs.getBoolean("speakReplies", true))
     val speakReplies: StateFlow<Boolean> = _speakReplies

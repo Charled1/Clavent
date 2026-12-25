@@ -13,12 +13,9 @@
     <string name="look_contrast_says">Black and white, clear lines, heavier letters</string>
     <string name="look_sample_you">Will it rain tomorrow?</string>
     <string name="look_sample_reply">In the afternoon. Take your umbrella.</string>
-    <string name="look_launch">It opens on %1$s.</string>
     <string name="look_word_dark">dark</string>
     <string name="look_word_light">light</string>
     <string name="look_word_system">the same as the phone</string>
-    <string name="look_word_agent">the personal agent</string>
-    <string name="look_word_home">the home screen</string>
     <string name="abt_said">I\'m Clavent. This phone runs version %1$s of me.</string>
     <string name="abt_notes_detail">What changed in which version</string>
     <string name="abt_privacy_detail">What stays on the phone, what leaves and when</string>

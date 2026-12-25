@@ -27,7 +27,6 @@ import dev.clavent.goals.Who
 import dev.clavent.settings.AppSettings
 import dev.clavent.settings.GoalPrefs
 import dev.clavent.ui.ComposeRenderHarness
-import dev.clavent.ui.chat.AreasDrawer
 import dev.clavent.ui.settings.GoalSettingsRows
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
@@ -141,20 +140,6 @@ class PlanCardTest {
         assertEquals(listOf(holiday), draftsOf(goals, "s1"))
         assertTrue(draftsOf(goals, "s2").isEmpty())
         assertTrue(draftsOf(goals, null).isEmpty())
-    }
-
-    @Test
-    fun `the menu row follows its setting at once`() {
-        val set = GoalPrefs(FuturesSettingsTest.FakePrefs())
-        val page =
-            screen.render {
-                val on by set.menu.collectAsState()
-                AreasDrawer(false, {}, {}, goals = on) {}
-            }
-        val title = res.getString(R.string.goals_title)
-        assertTrue(title in screen.allTexts(page))
-        set.setMenu(false)
-        screen.assertTextGone(page, title)
     }
 
     @Test

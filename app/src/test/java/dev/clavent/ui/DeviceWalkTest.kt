@@ -96,7 +96,7 @@ class DeviceWalkTest {
         assertEquals(turkish.getString(R.string.apps_title), turkish.getString(SettingsPage.MINI_APPS.title))
         assertEquals("Verdiğin izinler", turkish.getString(SettingsPage.APPROVALS.title))
         assertTrue("Destination.MEMORY to R.string.nav_memory" in source("MainActivity.kt"))
-        assertTrue("DrawerLink(R.string.apps_title" in source("ui/chat/ThreadShell.kt"))
+        assertTrue("Tile(CpIcons.Grid, stringResource(R.string.apps_title)" in source("ui/chat/ChatDrawer.kt"))
     }
 
     @Test fun technicalWordsAreGone() {

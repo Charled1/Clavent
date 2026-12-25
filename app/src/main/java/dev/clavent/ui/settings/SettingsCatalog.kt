@@ -217,7 +217,7 @@ val SETTINGS_ITEMS: Map<SettingsPage, List<Int>> =
                 R.string.assistant_role_title, R.string.talk_archive,
             ),
         SettingsPage.APPEARANCE to
-            listOf(R.string.set_appearance, R.string.settings_launch_screen, R.string.screen_look_preview_label),
+            listOf(R.string.set_appearance, R.string.screen_look_preview_label),
         SettingsPage.NOTIFICATIONS to
             listOf(
                 R.string.notify_channels, R.string.notify_read_title, R.string.settings_sugg_notify, R.string.invest_alerts,

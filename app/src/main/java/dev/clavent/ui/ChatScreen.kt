@@ -160,23 +160,21 @@ fun ChatScreen(
     // A5: a legacy (removed-engine) session is archived — readable, but the screen has no send box.
     val screenState = dev.clavent.chat.chatScreenState(openRun.isLegacy)
     val ready = screenState.showComposer
-    var mapView by rememberSaveable(openRun) { mutableStateOf(false) }
-    val firstRequest = items.firstOrNull() as? ChatItem.User
-    val runningMap = mapView && busy && dev.clavent.ui.chat.isAtlasTurn(items)
+    var day by rememberSaveable(openRun) { mutableStateOf(false) }
     // Read on each recomposition (items change after every turn), so a new chat's id is seen once it exists.
     val openSession = openRun.sessionId
     val goalDoc by app.goals.goals.store.state.collectAsState()
     val plans = dev.clavent.goals.ui.draftsOf(goalDoc.goals, openSession)
-    val mainThread = dev.clavent.ui.chat.showsBackground(openSession, app.chat.mainSession, ready)
-    val attention = if (mainThread && !runningMap) dev.clavent.ui.chat.attentionCards(app) else emptyList()
+    val mainThread = ready && app.chat.isPersonal(openRun)
+    val attention = if (mainThread) dev.clavent.ui.chat.attentionCards(app) else emptyList()
     val activeJob by app.tasks.running.collectAsState()
-    val showJob = mainThread && !runningMap && activeJob != null
-    val showEmpty = (items.isEmpty() || runningMap) && ready
-    val showWelcome = showEmpty && !showJob && attention.isEmpty() && (!mainThread || runningMap)
+    val showJob = mainThread && activeJob != null
+    // The one home page (ADR-0122) is an ordinary chat nobody has written in yet; its first message makes it a chat.
+    val showWelcome = items.isEmpty() && ready && !mainThread
     val visit = rememberResumeCount()
     val visits = remember { app.getSharedPreferences("thread-visits", android.content.Context.MODE_PRIVATE) }
     val lastVisit = remember(visit) { visits.getLong("opened", 0L) }
-    val snapshot = if (mainThread && !runningMap) dev.clavent.ui.chat.rememberThreadDay(app) else null
+    val snapshot = if (mainThread) dev.clavent.ui.chat.rememberThreadDay(app) else null
     val home =
         snapshot?.copy(
             waiting = attention.filter { it.pending || (it.time >= snapshot.midnight && it.time > lastVisit) },
@@ -217,8 +215,7 @@ fun ChatScreen(
     }
     val lastUserKey = remember(derivations) { derivations.lastUserKey }
     LaunchedEffect(lastUserKey) { follow = true }
-    LaunchedEffect(groups.size, thinking, nearTop, runningMap, latest?.id, showJob, tail) {
-        if (runningMap) return@LaunchedEffect
+    LaunchedEffect(groups.size, thinking, nearTop, latest?.id, showJob, tail) {
         val target = scrollTarget(groups.size + (if (tail) 1 else 0) + (if (showJob) 1 else 0), thinking)
         if (nearTop && !follow) app.chat.loadOlder()
         if (follow && target >= 0) list.scrollToItem(target, Int.MAX_VALUE / 2)
@@ -227,8 +224,10 @@ fun ChatScreen(
 
     // Back closes the drawer before it leaves the app.
     androidx.activity.compose.BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
-    androidx.activity.compose.BackHandler(enabled = !mainThread && !drawer.isOpen) { app.chat.openMain() }
-    val goalsMenu by app.settings.goals.menu.collectAsState()
+    // Back leads home from every chat, from the day page to the universe, and from there out of the app.
+    androidx.activity.compose.BackHandler(enabled = (day || !showWelcome) && !drawer.isOpen) {
+        if (showWelcome) day = false else app.chat.newChat()
+    }
     val original = items.filterIsInstance<ChatItem.User>().lastOrNull { !it.queued }
     val change: (() -> Unit)? =
         if (original == null || !ready) {
@@ -238,31 +237,20 @@ fun ChatScreen(
         }
     ModalNavigationDrawer(drawerState = drawer, drawerContent = {
         ModalDrawerSheet(drawerContainerColor = Cp.colors.bgLayer1) {
-            dev.clavent.ui.chat.AreasDrawer(drawer.isOpen, { destination ->
-                scope.launch { drawer.close() }
-                if (destination == dev.clavent.ui.nav.Destination.CHAT) {
-                    app.chat.openMain()
-                } else {
-                    onNavigate(destination)
-                }
-            }, onHome = {
-                scope.launch { drawer.close() }
-                app.chat.newChat()
-            }, goals = goalsMenu, onNotebook = {
-                scope.launch { drawer.close() }
-                onOpenSettings(dev.clavent.ui.settings.SettingsPage.NOTEBOOK)
-            }) {
-                dev.clavent.ui.chat.ChatDrawerContent(
-                    app,
-                    open = drawer.isOpen,
-                    onNavigate = { d ->
-                        scope.launch { drawer.close() }
-                        onNavigate(d)
-                    },
-                    onClose = { scope.launch { drawer.close() } },
-                    onOpenTraces = { showTrace = true },
-                )
-            }
+            dev.clavent.ui.chat.ChatDrawerContent(
+                app,
+                open = drawer.isOpen,
+                onNavigate = { d ->
+                    scope.launch { drawer.close() }
+                    onNavigate(d)
+                },
+                onClose = { scope.launch { drawer.close() } },
+                onOpenTraces = { showTrace = true },
+                onNotebook = {
+                    scope.launch { drawer.close() }
+                    onOpenSettings(dev.clavent.ui.settings.SettingsPage.NOTEBOOK)
+                },
+            )
         }
     }) {
         Column(
@@ -282,108 +270,103 @@ fun ChatScreen(
             val currentRun by app.chat.current.collectAsState()
             // The open chat's name (the user's name for it, else its first question); "Yeni sohbet" only for a new one.
             val title = remember(currentRun, items.isEmpty(), drawer.isOpen) { app.chat.titleOf(currentRun) }
-            if (mainThread) {
-                val jobs = remember(items) { dev.clavent.chat.runningJobs(items).size }
-                val stop = dev.clavent.ui.chat.agentStop(busy, jobs, home?.active ?: 0)
-                dev.clavent.ui.chat.ThreadBar(
-                    home?.active ?: 0,
-                    calm,
-                    onNavigate,
-                    onHome = { app.chat.newChat() },
-                    onStop = dev.clavent.ui.chat.personalAgentStop(app, stop),
-                ) {
-                    scope.launch { drawer.open() }
+            val jobs = remember(items) { dev.clavent.chat.runningJobs(items).size }
+            val stop: (() -> Unit)? =
+                if (mainThread) {
+                    dev.clavent.ui.chat.personalAgentStop(app, dev.clavent.ui.chat.agentStop(busy, jobs, home?.active ?: 0))
+                } else if (busy) {
+                    dev.clavent.ui.chat.chatStop(app)
+                } else {
+                    null
                 }
-            } else {
-                CpTopBar(
+            val model by app.settings.dshModel.collectAsState()
+            CpTopBar(
+                when {
+                    showWelcome -> stringResource(if (day) R.string.thread_today else R.string.app_name)
+                    mainThread -> stringResource(R.string.thread_personal_agent)
+                    title.startsWith(dev.clavent.memory.DailyDigest.PROMPT_PREFIX) ->
+                        stringResource(R.string.history_system_chat)
+                    else -> title.ifBlank { stringResource(R.string.chat_new) }
+                },
+                subtitle =
                     when {
-                        showWelcome -> stringResource(R.string.app_name)
-                        title.startsWith(dev.clavent.memory.DailyDigest.PROMPT_PREFIX) ->
-                            stringResource(R.string.history_system_chat)
-                        else -> title.ifBlank { stringResource(R.string.chat_new) }
+                        showWelcome -> null
+                        mainThread -> home?.active?.takeIf { it > 0 }?.let { stringResource(R.string.thread_quiet_count, it) }
+                        busy -> stringResource(R.string.chat_task_running)
+                        else -> model
                     },
-                    subtitle =
-                        if (showWelcome) null else run {
-                            val model by app.settings.dshModel.collectAsState()
-                            // Stitch 01: the mode word moved into the pill beside the actions;
-                            // the subtitle keeps the app name and the model only.
-                            listOf(
-                                stringResource(R.string.app_name),
-                                model,
-                                // Stitch 22: while a task runs the subtitle ends with the running word
-                                // (the mode itself lives in the pill beside the actions, Stitch 01).
-                                if (busy) stringResource(R.string.chat_task_running) else "",
-                            ).filter { it.isNotBlank() }.joinToString(" · ")
-                        },
-                    leading = {
+                leading = {
+                    if (showWelcome) {
                         CpIconButton(
                             CpIcons.Menu,
                             stringResource(R.string.chat_menu),
                             { scope.launch { drawer.open() } },
                             tint = Cp.colors.labelPrimary,
                         )
-                    },
-                    actions = {
-                        ChatModePill(app)
-                        // E2: only a chat with a session can have handed anything off.
-                        val chatSession = currentRun.sessionId
-                        // Running chat controls.
-                        if (busy) {
-                            dev.clavent.ui.chat.TaskRunningHeaderStop(app)
-                        }
-                        var barMenu by remember { mutableStateOf(false) }
-                        Box {
-                            CpIconButton(
-                                CpIcons.MoreVertical,
-                                stringResource(R.string.chat_more),
-                                { barMenu = true },
-                                tint = Cp.colors.labelPrimary,
-                            )
-                            DropdownMenu(expanded = barMenu, onDismissRequest = { barMenu = false }) {
-                                if (!busy) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.chat_new)) },
-                                        onClick = {
-                                            barMenu = false
-                                            app.chat.newChat()
-                                        },
-                                    )
-                                }
+                    } else {
+                        CpIconButton(CpIcons.ArrowBack, stringResource(R.string.thread_home), { app.chat.newChat() }, tint = Cp.colors.labelPrimary)
+                    }
+                },
+                actions = {
+                    // The stop takes the pill's place while something runs: a narrow phone has no room for both.
+                    if (stop != null) dev.clavent.ui.chat.TaskRunningStopPill(stop) else ChatModePill(app)
+                    if (!showWelcome) {
+                        CpIconButton(CpIcons.Plus, stringResource(R.string.chat_new), { app.chat.newChat() }, tint = Cp.colors.labelPrimary)
+                    }
+                    // E2: only a chat with a session can have handed anything off.
+                    val chatSession = currentRun.sessionId
+                    var barMenu by remember { mutableStateOf(false) }
+                    Box {
+                        CpIconButton(
+                            CpIcons.MoreVertical,
+                            stringResource(R.string.chat_more),
+                            { barMenu = true },
+                            tint = Cp.colors.labelPrimary,
+                        )
+                        DropdownMenu(expanded = barMenu, onDismissRequest = { barMenu = false }) {
+                            if (!showWelcome) {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.jobs_background)) },
+                                    text = { Text(stringResource(R.string.history_title)) },
                                     onClick = {
                                         barMenu = false
-                                        onNavigate(dev.clavent.ui.nav.Destination.AUTOMATION)
+                                        scope.launch { drawer.open() }
                                     },
                                 )
-                                if (chatSession != null) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.chat_tasks_open)) },
-                                        onClick = {
-                                            barMenu = false
-                                            showChatTasks = true
-                                        },
-                                    )
-                                }
-                                DropdownMenuItem(text = { Text(stringResource(R.string.nav_traces)) }, onClick = {
-                                    barMenu = false
-                                    showTrace = true
-                                })
                             }
-                        }
-                        if (chatSession != null) {
-                            if (showChatTasks) {
-                                dev.clavent.ui.chat.ChatTasksSheet(
-                                    app,
-                                    chatSession,
-                                    onOpenAutomation = { onNavigate(dev.clavent.ui.nav.Destination.AUTOMATION) },
-                                    onDismiss = { showChatTasks = false },
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.jobs_background)) },
+                                onClick = {
+                                    barMenu = false
+                                    onNavigate(dev.clavent.ui.nav.Destination.AUTOMATION)
+                                },
+                            )
+                            if (chatSession != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.chat_tasks_open)) },
+                                    onClick = {
+                                        barMenu = false
+                                        showChatTasks = true
+                                    },
                                 )
                             }
+                            DropdownMenuItem(text = { Text(stringResource(R.string.nav_traces)) }, onClick = {
+                                barMenu = false
+                                showTrace = true
+                            })
                         }
-                    },
-                )
-            }
+                    }
+                    if (chatSession != null) {
+                        if (showChatTasks) {
+                            dev.clavent.ui.chat.ChatTasksSheet(
+                                app,
+                                chatSession,
+                                onOpenAutomation = { onNavigate(dev.clavent.ui.nav.Destination.AUTOMATION) },
+                                onDismiss = { showChatTasks = false },
+                            )
+                        }
+                    }
+                },
+            )
             // B + D (user 2026-11-29): the live background screen is a bar above the composer or a mini window over the chat.
             // User 2026-12-22: the window opens by itself, so the work is seen without a tap; its x leaves the bar.
             var livePip by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
@@ -405,7 +388,7 @@ fun ChatScreen(
             // The strip, the live preview and the conversation share what the composer leaves: the composer and its
             // cards are measured first, so a short screen with the keyboard open never pushes the field off screen.
             Column(Modifier.weight(1f).fillMaxWidth()) {
-                if (!mainThread) HorizontalDivider(thickness = Hairline, color = Cp.colors.border)
+                if (!showWelcome) HorizontalDivider(thickness = Hairline, color = Cp.colors.border)
 
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     val lastAssistantKey = remember(derivations) { derivations.lastAssistantKey }
@@ -418,7 +401,7 @@ fun ChatScreen(
                         contentPadding =
                             androidx.compose.foundation.layout.PaddingValues(
                                 horizontal = Space.page,
-                                vertical = if (items.isEmpty() || runningMap) 0.dp else Space.md,
+                                vertical = if (items.isEmpty()) 0.dp else Space.md,
                             ),
                     ) {
                         if (items.isEmpty() && screenState.readOnly) {
@@ -442,9 +425,9 @@ fun ChatScreen(
                                         dev.clavent.ui.chat.HomeState(
                                             userName,
                                             drafting,
-                                            if (runningMap) typedText(firstRequest?.text.orEmpty()) else draftText,
-                                            mapView,
-                                            onToggleMap = { mapView = !mapView },
+                                            draftText,
+                                            day,
+                                            onDay = { day = it },
                                         ),
                                         onFill = {
                                             editText = it

@@ -1,44 +1,53 @@
 package dev.clavent.ui.chat
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.futures.countOpenReal
 import dev.clavent.ui.home.HomeScreen
+import dev.clavent.ui.home.openArea
 import dev.clavent.ui.home.rememberHome
+import dev.clavent.ui.home.universeAreas
+import kotlinx.coroutines.delay
 import dev.clavent.ui.rememberResumeCount
-import dev.clavent.ui.theme.Cp
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.Alignment
 import dev.clavent.ui.theme.Space
 
 internal data class HomeState(
     val userName: String,
     val typing: Boolean,
     val draft: String,
-    val mapView: Boolean,
-    val onToggleMap: () -> Unit,
+    /** The day page stands in front of the universe. */
+    val day: Boolean,
+    val onDay: (Boolean) -> Unit,
 )
 
 @Composable
@@ -48,18 +57,48 @@ internal fun EmptyChat(
     onFill: (String) -> Unit,
     actions: HomeActions,
 ) {
-    val mapView = state.mapView
-    Column(Modifier.fillMaxSize()) {
-        if (mapView) {
-            TextButton(onClick = state.onToggleMap, Modifier.align(Alignment.End).padding(horizontal = Space.md)) {
-                Text(stringResource(R.string.atlas_show_grid), color = Cp.colors.accentText)
+    val context = LocalContext.current
+    var touches by remember { mutableIntStateOf(0) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(state.day, state.typing, touches, lifecycle) {
+        // The day page steps back when nobody touches it or writes; a screen reader is never moved away from what it reads.
+        if (!state.day || state.typing || readsAloud(context)) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(DAY_REST_MS)
+            state.onDay(false)
+        }
+    }
+    AnimatedContent(
+        state.day,
+        Modifier.fillMaxSize().pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    awaitPointerEvent(PointerEventPass.Initial)
+                    touches++
+                }
             }
-            AtlasView(app, state.draft, onFill)
+        },
+        // The day grows out of the face in the middle and goes back into it.
+        transitionSpec = {
+            val small = if (targetState) 0.86f else 1.08f
+            (fadeIn(tween(220, 60)) + scaleIn(tween(320), small)) togetherWith (fadeOut(tween(140)) + scaleOut(tween(220), 2f - small))
+        },
+        label = "home",
+    ) { day ->
+        if (day) {
+            Column(Modifier.fillMaxSize()) { Home(app, state, actions) }
         } else {
-            Home(app, state, actions)
+            val asks = attentionCards(app).any { it.pending }
+            val acts = UniverseActs({ state.onDay(true) }, { key -> openArea(context, key, actions.onNavigate) })
+            AtlasView(app, state.draft, universeAreas(), asks, acts, onFill)
         }
     }
 }
+
+internal const val DAY_REST_MS = 10_000L
+
+private fun readsAloud(context: android.content.Context) =
+    context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
 
 internal data class HomeActions(
     val onOpenAutomation: () -> Unit,
@@ -136,9 +175,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Home(
             .verticalScroll(rememberScrollState())
             .padding(bottom = Space.lg),
     ) {
-        AnimatedVisibility(!state.typing, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            if (home != null) HomeScreen(app, home, state.userName, actions.onNavigate, actions.onOpenAutomation, state.onToggleMap) { GridIdeas(app) }
-        }
+        if (home != null) HomeScreen(app, home, state.userName, actions.onNavigate, actions.onOpenAutomation, { state.onDay(false) }) { GridIdeas(app) }
     }
 }
 

@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -50,6 +51,7 @@ import dev.clavent.proactive.HabitDrafts
 import dev.clavent.tools.calendar.CalEvent
 import dev.clavent.ui.chat.DayFacts
 import dev.clavent.ui.chat.HomeCards
+import dev.clavent.ui.chat.UniverseArea
 import dev.clavent.ui.chat.attentionCards
 import dev.clavent.ui.chat.rememberCardOpener
 import dev.clavent.ui.chat.content
@@ -212,7 +214,7 @@ internal fun HomeScreen(
         HomePageActions(
             calendar = { openCalendar(context) },
             jobs = { onNavigate(Destination.AUTOMATION) },
-            area = { key -> AREAS.getValue(key).to?.let(onNavigate) ?: openCalendar(context) },
+            area = { key -> openArea(context, key, onNavigate) },
             edit = { editing = true },
             personal = { app.chat.openMain() },
             map = onMap,
@@ -283,24 +285,26 @@ private fun greeting(
 private class AreaPlace(
     val name: Int,
     val to: Destination?,
+    val icon: ImageVector,
+    val hue: AreaHue,
 )
 
 private val AREAS =
     mapOf(
-        "budget" to AreaPlace(R.string.nav_budget, Destination.BUDGET),
-        "futures" to AreaPlace(R.string.nav_futures, Destination.FUTURES),
-        "health" to AreaPlace(R.string.settings_health, Destination.HEALTH),
-        "sports" to AreaPlace(R.string.sports_title, Destination.SPORTS),
-        "goals" to AreaPlace(R.string.goals_title, Destination.GOALS),
-        "tasks" to AreaPlace(R.string.tile_tasks, Destination.AUTOMATION),
-        "lists" to AreaPlace(R.string.tile_lists, Destination.CHECKLISTS),
-        "memory" to AreaPlace(R.string.nav_memory, Destination.MEMORY),
-        "invest" to AreaPlace(R.string.home_card_invest, Destination.BUDGET),
-        "calendar" to AreaPlace(R.string.home_card_calendar, null),
-        "notifications" to AreaPlace(dev.clavent.proactive.R.string.proactive_title, Destination.PROACTIVE),
-        "apps" to AreaPlace(R.string.apps_title, Destination.APPS),
-        "miniapps" to AreaPlace(R.string.mini_apps, Destination.APPS),
-        "opportunity" to AreaPlace(R.string.opp_title, Destination.OPPORTUNITY),
+        "budget" to AreaPlace(R.string.nav_budget, Destination.BUDGET, CpIcons.Wallet, AreaHue.VIOLET),
+        "futures" to AreaPlace(R.string.nav_futures, Destination.FUTURES, CpIcons.Candles, AreaHue.GREEN),
+        "health" to AreaPlace(R.string.settings_health, Destination.HEALTH, CpIcons.Heart, AreaHue.PINK),
+        "sports" to AreaPlace(R.string.sports_title, Destination.SPORTS, CpIcons.Ball, AreaHue.AMBER),
+        "goals" to AreaPlace(R.string.goals_title, Destination.GOALS, CpIcons.ListChecks, AreaHue.GREEN),
+        "tasks" to AreaPlace(R.string.tile_tasks, Destination.AUTOMATION, CpIcons.Clock, AreaHue.BLUE),
+        "lists" to AreaPlace(R.string.tile_lists, Destination.CHECKLISTS, CpIcons.List, AreaHue.VIOLET),
+        "memory" to AreaPlace(R.string.nav_memory, Destination.MEMORY, CpIcons.Notebook, AreaHue.BLUE),
+        "invest" to AreaPlace(R.string.home_card_invest, Destination.BUDGET, CpIcons.Chart, AreaHue.BLUE),
+        "calendar" to AreaPlace(R.string.home_card_calendar, null, CpIcons.Calendar, AreaHue.AMBER),
+        "notifications" to AreaPlace(dev.clavent.proactive.R.string.proactive_title, Destination.PROACTIVE, CpIcons.Bell, AreaHue.PINK),
+        "apps" to AreaPlace(R.string.apps_title, Destination.APPS, CpIcons.Grid, AreaHue.VIOLET),
+        "miniapps" to AreaPlace(R.string.mini_apps, Destination.APPS, CpIcons.Layers, AreaHue.GREEN),
+        "opportunity" to AreaPlace(R.string.opp_title, Destination.OPPORTUNITY, CpIcons.Bulb, AreaHue.AMBER),
     )
 
 @Composable
@@ -343,6 +347,21 @@ private fun areas(
             },
         )
     }
+}
+
+internal fun openArea(
+    context: Context,
+    key: String,
+    navigate: (Destination) -> Unit,
+) = AREAS.getValue(key).to?.let(navigate) ?: openCalendar(context)
+
+/** The chosen areas that stand around the face: the same first ones the day page shows. */
+@Composable
+internal fun universeAreas(): List<UniverseArea> {
+    val context = LocalContext.current
+    val settings = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
+    val on = remember { HomeCards.decode(settings.getString(HomeCards.KEY, null)) }
+    return homeAreas(on).map { key -> AREAS.getValue(key).let { UniverseArea(key, stringResource(it.name), it.icon, it.hue) } }
 }
 
 private fun openCalendar(context: Context) {
