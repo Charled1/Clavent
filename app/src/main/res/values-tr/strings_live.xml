@@ -1,7 +1,6 @@
 <resources>
-    <string name="clavent_live">Clavent Live</string>
+    <string name="clavent_live">Sesli sohbet</string>
     <string name="live_begin">Başlamak için mikrofona dokun</string>
-    <string name="live_ready">Hazır</string>
     <string name="live_greeting">Birlikte ne yapalım?</string>
     <string name="live_vision_refused">Model görseli reddetti. Clavent ekran yazılarını telefonda OCR ile okuyacak. İsteğini yeniden deneyebilirsin.</string>
     <string name="live_channel">Canlı konuşma</string>
@@ -58,9 +57,6 @@
     <string name="live_card_finger">Bu işte sesle evet yetmez, parmak izin gerekir.</string>
     <string name="live_card_tap">Bu işte sesle evet yetmez, düğmeye dokunman gerekir.</string>
     <string name="live_say_tap">Bunu sesle onaylayamazsın. İzin vermek için şeritteki düğmeye dokun, vazgeçmek için hayır de.</string>
-    <string name="live_card_print">Parmak iziyle ver</string>
-    <string name="live_card_yes">İzin ver</string>
-    <string name="live_card_no">Verme</string>
     <string name="live_pip_small">Küçült</string>
     <string name="live_pip_big">Büyüt</string>
     <string name="live_summary_title">Konuşmanın özeti</string>

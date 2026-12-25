@@ -26,6 +26,7 @@ class ApprovalLookTest {
 
     @Test fun `no stands left of yes`() {
         val src = File("src/main/java/dev/clavent/ui/ApprovalSheet.kt").readText()
-        assertTrue(src.indexOf("R.string.ask_no)") in 0 until src.indexOf("R.string.ask_yes)"))
+        val row = src.substringAfter("fun AnswerPair(").substringAfter("Row(")
+        assertTrue(row.indexOf("no(") in 0 until row.indexOf("yes("))
     }
 }

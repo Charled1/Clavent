@@ -83,7 +83,6 @@
     <ID>CyclomaticComplexMethod:SuggestionCard.kt$@Composable fun DecisionCard( card: Card, canAccept: Boolean, onAccept: () -&gt; Unit, onReject: () -&gt; Unit, loosening: Boolean = false, )</ID>
     <ID>CyclomaticComplexMethod:TaskEditorPage.kt$@Composable internal fun TaskEditorPage( initial: AgentTask, title: Int, onDismiss: () -&gt; Unit, onSave: (AgentTask) -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:VoiceModeScreen.kt$@Composable fun VoiceModeScreen( app: ClaventApp, onClose: () -&gt; Unit, )</ID>
-    <ID>CyclomaticComplexMethod:VoiceNebula.kt$@Composable fun VoiceNebula( look: VoiceLook, level: Float, room: Float, modifier: Modifier = Modifier, )</ID>
     <ID>CyclomaticComplexMethod:clavent_forge.kt$@Suppress("UNUSED_PARAMETER") private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib)</ID>
     <ID>ForEachOnRange:MindTab.kt$1..10</ID>
     <ID>ForEachOnRange:TaskEditorPage.kt$1..7</ID>
@@ -406,7 +405,6 @@
     <ID>LongParameterList:SummaryTab.kt$( month: Month, pool: Pool, hidden: Boolean, categories: List&lt;CategoryRow&gt;, onOpen: (Entry) -&gt; Unit, onSeeAll: () -&gt; Unit, limits: Map&lt;String, Long&gt; = emptyMap(), onLimit: (String?) -&gt; Unit = {}, /** The goals card; current month only. */ goals: (@Composable () -&gt; Unit)? = null, )</ID>
     <ID>LongParameterList:TaskEngineTest.kt$TaskEngineTest$( script: (FakeProc) -&gt; Script, pid: Long = 4242, descendants: (Long) -&gt; List&lt;Long&gt; = { emptyList() }, alive: (Long) -&gt; Boolean = { false }, processSnapshot: () -&gt; Result&lt;Map&lt;Long, Long&gt;&gt; = { Result.success(emptyMap()) }, taskRoute: ((String) -&gt; DshRoute)? = null, onEvent: (String, JsonObject) -&gt; Unit = { _, _ -&gt; }, trace: TraceRecorder? = null, )</ID>
     <ID>LongParameterList:ToolRegistry.kt$ToolRegistry$( context: Context, approvals: Approvals, disabledGroups: () -&gt; Set&lt;String&gt; = { emptySet() }, extra: List&lt;PhoneTool&gt; = emptyList(), financeExempt: () -&gt; Set&lt;String&gt; = { emptySet() }, agent: AgentScreen? = null, decisions: dev.clavent.decision.DecisionHub? = null, navPaths: dev.clavent.navpaths.NavPaths? = null, /** App passwords (ADR-0042); null leaves `password_fill` out. */ secrets: dev.clavent.settings.ProviderSecrets? = null, /** Opens the lock screen for a live turn or task (ADR-0042); null keeps the locked-phone refusal. */ unlocker: (suspend () -&gt; Boolean)? = null, /** ADR-0053: lock-screen assistant sessions wait for the owner; null = no gate. */ ownerGate: (suspend (PhoneTool) -&gt; Boolean)? = null, audit: (String) -&gt; Unit = {}, /** Spec 2026-12-06: an approved screen action found the screen changed (the card area shows it). */ onScreenChanged: (dev.clavent.tools.screen.ScreenChange) -&gt; Unit = {}, /** Chat providers reused by media_generate_image (ADR-0056 P4); empty leaves that tool keyless. */ mediaProviders: () -&gt; List&lt;dev.clavent.tools.media.MediaProvider&gt; = { emptyList() }, /** Explicit user memories for semantic search (ADR-0056 B4); empty leaves that tool with nothing to search. */ memoryItems: () -&gt; List&lt;Pair&lt;String, String&gt;&gt; = { emptyList() }, /** Recent screen-memory entries for semantic screen search; empty leaves that tool with nothing to search. */ screenMemoryEntries: () -&gt; List&lt;dev.clavent.tools.media.ScreenSemanticEntry&gt; = { emptyList() }, )</ID>
-    <ID>LongParameterList:VoiceNebula.kt$VoiceNebula$( x: Float, y: Float, cx: Float, cy: Float, halfW: Float, halfH: Float, progress: Float, depth: Float, )</ID>
     <ID>LongParameterList:clavent_forge.kt$UniffiLib$(`bytes`: RustBuffer.ByValue,`x`: Int,`y`: Int,`width`: Int,`height`: Int,uniffi_out_err: UniffiRustCallStatus, )</ID>
     <ID>LoopWithTooManyJumpStatements:ChatDshRunTest.kt$Gen$while</ID>
     <ID>LoopWithTooManyJumpStatements:Markdown.kt$Markdown$while</ID>
@@ -887,28 +885,6 @@
     <ID>MagicNumber:VoiceModeScreen.kt$0.85f</ID>
     <ID>MagicNumber:VoiceModeScreen.kt$1100</ID>
     <ID>MagicNumber:VoiceModeScreen.kt$3</ID>
-    <ID>MagicNumber:VoiceNebula.kt$0.015f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$0.01f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$0.06f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$0.18f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$0.28f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$0.45f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$0.46f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$0.4f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$0.7f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$1.35f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$1.8f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$1200f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$1400f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$2.4f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$3</ID>
-    <ID>MagicNumber:VoiceNebula.kt$5</ID>
-    <ID>MagicNumber:VoiceNebula.kt$7</ID>
-    <ID>MagicNumber:VoiceNebula.kt$70f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$90f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$VoiceNebula$0.1f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$VoiceNebula$0.88f</ID>
-    <ID>MagicNumber:VoiceNebula.kt$VoiceNebula$6.2831855f</ID>
     <ID>MagicNumber:WalletCard.kt$1022</ID>
     <ID>MagicNumber:WalletCard.kt$2.4f</ID>
     <ID>MagicNumber:clavent_forge.kt$29</ID>
@@ -3302,8 +3278,6 @@
     <ID>MaxLineLength:VoiceModeSourceTest.kt$VoiceModeSourceTest$listOf("R.string.voice_type", "R.string.voice_mic", "R.string.voice_close", "R.string.voice_hush").forEach { assertTrue(it, screen.contains(it)) }</ID>
     <ID>MaxLineLength:VoiceModeSourceTest.kt$VoiceModeSourceTest$listOf("voice_listening", "voice_thinking", "voice_working", "voice_hushed", "voice_hush", "voice_type", "voice_mic", "voice_close", "voice_tap_to_talk", "atlas_orion_voice", "voice_approval_ask", "voice_approval_money", "voice_approval_locked", "voice_approval_unclear", "voice_approval_yes", "voice_approval_no", "voice_approval_hint")</ID>
     <ID>MaxLineLength:VoiceNarrationTest.kt$VoiceNarrationTest$assertEquals(listOf("WhatsApp açıldı, Ahmet sohbeti bulundu", "Mesaj gönderildi", "Ahmet yanıt verdi, iş bitti."), s.map { it.text })</ID>
-    <ID>MaxLineLength:VoiceNebula.kt$VoiceNebula$*</ID>
-    <ID>MaxLineLength:VoiceNebula.kt$drawCircle(color.copy(alpha = starsAlpha), s.size * 2.2.dp.toPx() * k, Offset(cx + s.x * r * breath, cy + s.y * r * breath))</ID>
     <ID>MaxLineLength:VolleyballTest.kt$VolleyballTest$)</ID>
     <ID>MaxLineLength:VolleyballTest.kt$VolleyballTest$assertEquals(StandingRow(1, TvfParse.teamId("ZİRAAT BANKKART"), "Ziraat Bankkart", 10, "26", "29:9", null), rows.first())</ID>
     <ID>MaxLineLength:VolleyballTest.kt$VolleyballTest$assertTrue(teams.any { it.id == TvfParse.teamId("GALATASARAY MADEŞ MOBİLYA") &amp;&amp; it.name == "Galatasaray Madeş Mobilya" })</ID>

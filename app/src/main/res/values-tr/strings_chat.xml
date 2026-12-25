@@ -10,13 +10,11 @@
     <string name="chat_queued_undo">Geri al</string>
     <string name="chat_new">Yeni sohbet</string>
     <string name="chat_attach_image">Resim</string>
-    <string name="chat_attach_file">Dosya</string>
     <string name="chat_voice">Ses</string>
     <string name="chat_thinking">Clavent çalışıyor…</string>
     <string name="chat_attach_failed">Eklenemedi: %1$s</string>
     <string name="chat_quick_sent">Clavent işe koyuldu — balondan takip et.</string>
     <string name="chat_context">Şu an buradasın: %1$s</string>
-    <string name="voice_partial">Dinliyorum: %1$s</string>
     <string name="voice_permission">Sesli mesaj için mikrofon izni gerekli.</string>
     <string name="voice_unavailable">Bu cihazda konuşma tanıma yok.</string>
     <string name="voice_network">Konuşma tanıma için internet bağlantısı gerekli.</string>
@@ -155,6 +153,7 @@
     <string name="msg_retry">Yeniden dene</string>
     <string name="msg_copied">Kopyalandı</string>
     <string name="chat_scroll_down">En sona git</string>
+    <string name="composer_hint">Yaz ya da konuş</string>
     <string name="chat_attached_picture">Eklediğin resim</string>
     <string name="chat_remove_attachment">%1$s ekini kaldır</string>
     <string name="code_label">kod</string>
@@ -192,9 +191,6 @@
     <string name="bubble_prompt_summarize">Bu ekranı oku ve birkaç kısa cümleyle özetle.</string>
     <string name="bubble_prompt_translate">Bu ekranı oku ve metnini Türkçeye çevir. Yalnızca çeviriyi, ekrandaki sırayla yaz.</string>
     <string name="bubble_look_what">Bu ne?</string>
-    <string name="bubble_look_hint">Bu ekranla ilgili sor…</string>
-    <string name="bubble_look_send_desc">Bu ekranı sor</string>
-    <string name="bubble_look_only_on_tap">Ekran yalnız sen dokununca okunur</string>
     <string name="screen_preview_title">Ne gönderilecek</string>
     <string name="screen_preview_meta">%1$s · %2$d gizleme</string>
     <string name="screen_preview_note">Modele yalnız bu gizlenmiş metin gidecek.</string>
@@ -307,7 +303,6 @@
     <string name="tile_lists">Listeler</string>
     <string name="tile_running">çalışıyor</string>
     <!-- UX bulguları 4/5: onay geri sayımı, süre dolma bildirimi ve bayat bildirim uyarısı. -->
-    <string name="approval_time_left">Kalan süre: %1$d sn</string>
     <string name="approval_expired_notice">Onay süresi doldu — işlem yapılmadı.</string>
     <string name="approval_expired_again">Tekrar iste</string>
     <string name="approval_expired_retry_prompt">Onay süresi dolduğu için yapılamayan işlemi şimdi tekrar iste: %1$s</string>
@@ -340,7 +335,7 @@
     <string name="approval_why_hardline">Değişmez sınırlar hiçbir modda gevşemez</string>
     <!-- Stitch 22: çalışan görev sohbet kabuğu (başlık alt yazısı, durdur hapı, adım kartı, besteci ipucu). -->
     <string name="chat_task_running">görev çalışıyor</string>
-    <string name="chat_hint_running">İş sürerken de yazabilirsin</string>
+    <string name="chat_hint_running">Eklemek istediğini yaz</string>
     <string name="task_step_details">Ayrıntı</string>
     <string name="reply_details">Ayrıntılar</string>
     <string name="reply_less">Ayrıntıları gizle</string>
@@ -385,7 +380,6 @@
     <string name="screen_changed_close">Kapat</string>
     <!-- ADR-0053 (B): asistan penceresi -->
     <string name="assist_listening">Dinliyorum…</string>
-    <string name="assist_thinking">Düşünüyorum</string>
     <string name="assist_context">Bu ekran: %1$s · %2$s</string>
     <string name="assist_context_app">Bu ekran: %1$s</string>
     <string name="assist_context_close">Bu ekranı kullanma</string>
@@ -394,15 +388,14 @@
     <string name="assist_owner_why">Telefon kilitli. Devam etmem için sahibinin onayı gerekiyor.</string>
     <string name="assist_owner_confirm">Parmak izinle onayla</string>
     <!-- Spec 2026-12-06: tam ekran sesli mod -->
-    <string name="voice_listening">dinliyorum</string>
-    <string name="voice_thinking">düşünüyorum</string>
-    <string name="voice_working">arka ekranda çalışıyorum</string>
-    <string name="voice_hushed">sustum · iş sürüyor</string>
-    <string name="voice_hush">dokun: sus</string>
-    <string name="voice_tap_to_talk">konuşmak için mikrofona dokun</string>
+    <string name="voice_listening">Dinliyorum…</string>
+    <string name="voice_thinking">Düşünüyorum</string>
+    <string name="voice_working">Arka ekranda çalışıyorum</string>
+    <string name="voice_hushed">Sustum, iş sürüyor</string>
+    <string name="voice_hush">Susturmak için dokun</string>
+    <string name="voice_tap_to_talk">Konuşmak için mikrofona dokun</string>
     <string name="voice_type">Yazıya geç</string>
     <string name="voice_mic">Konuş</string>
-    <string name="voice_close">Sesli modu kapat</string>
     <!-- Tur 4: sesle onay -->
     <string name="voice_approval_ask">Onaylıyorum ya da hayır de.</string>
     <string name="voice_approval_money">Bunun için parmak izin gerekiyor. Onaylamak için parmak izi düğmesini kullan, vazgeçmek için hayır de.</string>
@@ -410,12 +403,8 @@
     <string name="voice_approval_unclear">Anlayamadım. Onaylıyorum ya da hayır de.</string>
     <string name="voice_approval_yes">Tamam, devam ediyorum.</string>
     <string name="voice_approval_no">Peki, yapmıyorum.</string>
-    <string name="voice_approval_waiting">Onay bekleniyor</string>
     <string name="voice_mute_replies">Sesli yanıtları sustur</string>
     <string name="voice_unmute_replies">Sesli yanıtları aç</string>
-    <string name="voice_stt_local">Telefonun ses tanıma özelliği</string>
-    <string name="voice_stt_remote">Çevrimiçi ses tanıma</string>
-    <string name="voice_stt_label">%1$s · %2$s</string>
     <string name="learned_suggestion">Öğrendim: %1$s</string>
     <string name="learned_save">Kaydet</string>
     <string name="learned_ignore">Yoksay</string>

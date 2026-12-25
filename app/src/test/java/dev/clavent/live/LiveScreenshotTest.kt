@@ -7,8 +7,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.mcp.Effect
+import dev.clavent.policy.ApprovalCenter
 import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.settings.SettingsShots
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,7 +35,15 @@ class LiveScreenshotTest {
             voice = LiveVoice.SPEAKING, hands = LiveHandsState.WORKING, said = "Tamam, o da giriyor.",
             job = LiveJob("clavent", "Ayran ekliyor", 14_000),
         )
-    private val pay = LiveCardUi(1, "bank_transfer", "Siparişi vereyim mi?", "2 lahmacun, 1 ayran\nToplam 255 ₺, kapıda kart")
+    private val pay = card(1, "money_transfer", "Siparişi vereyim mi?", "2 lahmacun, 1 ayran\nToplam 255 ₺, kapıda kart")
+
+    private fun card(
+        id: Int,
+        tool: String,
+        title: String,
+        detail: String,
+        must: Boolean = false,
+    ) = ApprovalCenter.Pending(id, tool, title, detail, CompletableDeferred(), mustAsk = must)
 
     @Composable
     private fun All(content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(20.dp)) { content() }
@@ -41,7 +51,7 @@ class LiveScreenshotTest {
     @Composable
     private fun Dock(
         view: LiveView,
-        card: LiveCardUi? = null,
+        card: ApprovalCenter.Pending? = null,
         wide: Boolean = false,
     ) = LiveDockUi(view, card, wide, LiveDockActs())
 
@@ -67,8 +77,8 @@ class LiveScreenshotTest {
         SettingsShots.shots("live-between") {
             All {
                 Dock(working, pay)
-                Dock(working, LiveCardUi(3, "screen_tap", "Bu 3 fotoğrafı sileyim mi?", "Galeri, Silinenler'e gider", must = true))
-                Dock(working, LiveCardUi(2, "sms_send", "Elif'e bu mesajı göndereyim mi?", "Yemek yolda, 20 dakikaya sofrada."))
+                Dock(working, card(3, "screen_tap", "Bu 3 fotoğrafı sileyim mi?", "Galeri, Silinenler'e gider", must = true))
+                Dock(working, card(2, "sms_send", "Elif'e bu mesajı göndereyim mi?", "Yemek yolda, 20 dakikaya sofrada."))
                 Dock(live.copy(phase = LivePhase.PAUSED, paused = LivePause.CALL))
                 Dock(live.copy(phase = LivePhase.ENDED, summary = LiveSummary(LiveEnd.TIME, 600_000, null, emptyList())))
             }
@@ -94,8 +104,8 @@ class LiveScreenshotTest {
             val seen = mutableListOf<Any>()
             val acts = LiveDockActs(seen::add, { seen += "mute" }, { seen += "allow" }, { seen += "deny" })
             val a = harness.render { LiveDockUi(working, pay, false, acts) }
-            harness.click(a, a.getString(R.string.live_card_print))
-            harness.click(a, a.getString(R.string.live_card_no))
+            harness.click(a, a.getString(R.string.approval_fingerprint))
+            harness.click(a, a.getString(R.string.ask_give_up))
             val b = harness.render { LiveDockUi(working, null, false, acts) }
             harness.click(b, b.getString(R.string.live_stop))
             assertEquals(listOf("allow", "deny", LiveAct.STOP_WORK), seen)

@@ -59,7 +59,7 @@ class ScreenAssistantStitchScreenshotTest {
 
     @Composable
     private fun sheetFrame() {
-        BubbleLookStrip(onAsk = {}, onDo = {})
+        BubbleLookStrip(onAsk = {}, more = listOf(dev.clavent.R.string.card_act_summarize to {}, dev.clavent.R.string.card_act_translate to {}))
         ScreenSendPreviewCard(
             preview =
                 ScreenSendPreviewUi(

@@ -71,12 +71,6 @@ class BubbleLogicTest {
         assertFalse(holdFallback(VoiceError.UNKNOWN))
     }
 
-    @Test fun `card shows screen actions only over an idle app`() {
-        assertEquals(listOf(CardAction.SUMMARIZE, CardAction.TRANSLATE), cardActions("Chrome", false))
-        assertEquals(emptyList<CardAction>(), cardActions(null, false))
-        assertEquals(emptyList<CardAction>(), cardActions("Chrome", true))
-    }
-
     @Test fun `step counter shows the step under way, never past the total`() {
         assertEquals(2 to 5, stepCounter(StreamEvent.Steps(done = 1, total = 5)))
         assertEquals(1 to 3, stepCounter(StreamEvent.Steps(0, 3)))

@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import dev.clavent.assistant.VoiceOrbState
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -33,6 +32,8 @@ private val wings = Brush.linearGradient(listOf(pearl, iris, LivePalette.wingSha
 private val shell = Brush.linearGradient(listOf(pearl, iris, LivePalette.shellShade), Offset(-12f, -19f), Offset(8f, 18f))
 private val glass = Brush.linearGradient(listOf(LivePalette.visor, ink), Offset(-6f, -10f), Offset(1f, 6f))
 private val aura = Brush.radialGradient(listOf(iris.copy(alpha = 0.32f), iris.copy(alpha = 0f)), Offset.Zero, 50f)
+
+enum class VoiceOrbState { IDLE, LISTENING, THINKING, SPEAKING }
 
 /** A folded-wing companion. Its pose is driven by the actual voice session, never a second timer for state. */
 @Composable

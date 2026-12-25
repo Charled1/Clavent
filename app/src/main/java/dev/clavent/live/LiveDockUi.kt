@@ -13,16 +13,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,7 +37,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.policy.ApprovalCenter
+import dev.clavent.ui.AnswerButtons
+import dev.clavent.ui.ApprovalBody
 import dev.clavent.ui.ApprovalLook
+import dev.clavent.ui.approvalWords
 import dev.clavent.ui.chat.liveTouch
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
@@ -47,17 +49,11 @@ import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Space
 
-/** An approval card as the strip shows it. */
-data class LiveCardUi(val id: Int, val tool: String, val title: String, val detail: String, val must: Boolean = false) {
-    /** Money and the lock: only the fingerprint says yes. */
-    val finger get() = ApprovalLook.needsBiometric(ApprovalLook.kind(tool))
-}
-
 class LiveDockActs(
     val act: (LiveAct) -> Unit = {},
     val mute: () -> Unit = {},
-    val allow: (LiveCardUi) -> Unit = {},
-    val deny: (LiveCardUi) -> Unit = {},
+    val allow: (ApprovalCenter.Pending) -> Unit = {},
+    val deny: (ApprovalCenter.Pending) -> Unit = {},
     /** Where "now" is in the strip's own window. */
     val now: (Offset) -> Unit = {},
 )
@@ -66,7 +62,7 @@ class LiveDockActs(
 @Composable
 internal fun LiveDockUi(
     view: LiveView,
-    card: LiveCardUi?,
+    card: ApprovalCenter.Pending?,
     wide: Boolean,
     acts: LiveDockActs,
     modifier: Modifier = Modifier,
@@ -129,26 +125,24 @@ private fun Face(
 
 @Composable
 private fun CardFace(
-    card: LiveCardUi,
+    card: ApprovalCenter.Pending,
     acts: LiveDockActs,
 ) {
-    Column(Modifier.padding(top = Space.sm).semantics { liveRegion = LiveRegionMode.Assertive }) {
-        Text(card.title, style = MaterialTheme.typography.titleLarge, color = Cp.colors.labelPrimary)
-        Text(
-            card.detail,
-            Modifier.padding(top = Space.xs).heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
-            style = MaterialTheme.typography.bodyMedium, color = Cp.colors.labelSecondary,
-        )
-        if (card.finger || card.must) {
+    val words = remember(card.id) { approvalWords(card) }
+    val finger = ApprovalLook.needsBiometric(ApprovalLook.kind(card.tool))
+    Column(
+        Modifier.padding(top = Space.sm).semantics { liveRegion = LiveRegionMode.Assertive },
+        verticalArrangement = Arrangement.spacedBy(Space.md),
+    ) {
+        ApprovalBody(card, words)
+        if (finger || card.needsHand) {
             Text(
-                stringResource(if (card.finger) R.string.live_card_finger else R.string.live_card_tap), Modifier.padding(top = Space.sm),
-                style = MaterialTheme.typography.bodySmall, color = Cp.colors.warn,
+                stringResource(if (finger) R.string.live_card_finger else R.string.live_card_tap),
+                style = MaterialTheme.typography.bodySmall,
+                color = Cp.colors.warn,
             )
         }
-        Row(Modifier.padding(top = Space.md), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            CpButton(stringResource(if (card.finger) R.string.live_card_print else R.string.live_card_yes), { acts.allow(card) }, Modifier.weight(1f))
-            CpButton(stringResource(R.string.live_card_no), { acts.deny(card) }, primary = false)
-        }
+        AnswerButtons(finger, words.outgoing != null, true, { acts.deny(card) }) { acts.allow(card) }
     }
 }
 

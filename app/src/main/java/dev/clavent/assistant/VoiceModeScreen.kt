@@ -1,9 +1,6 @@
 package dev.clavent.assistant
 
 import android.content.Intent
-import androidx.activity.ComponentActivity
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,29 +21,27 @@ import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.chat.ChatItem
-import dev.clavent.engine.Capability
 import dev.clavent.live.LiveService
 import dev.clavent.policy.ApprovalCenter
-import dev.clavent.policy.ApprovalCountdown
-import dev.clavent.policy.GrantSpan
-import dev.clavent.tools.screen.ScreenChange
+import dev.clavent.quick.BubbleMood
+import dev.clavent.quick.lockedRows
+import dev.clavent.quick.quickMood
+import dev.clavent.quick.rememberSmallWork
 import dev.clavent.ui.ApprovalLook
-import dev.clavent.ui.approvalEffect
+import dev.clavent.ui.PendingApprovals
+import dev.clavent.ui.chat.jobClock
+import dev.clavent.ui.chat.jobDuration
 import dev.clavent.ui.chat.liveFrame
-import dev.clavent.ui.futures.ConfirmGate
-import dev.clavent.ui.grantScopeText
-import dev.clavent.ui.theme.ClaventPalette
+import dev.clavent.ui.theme.Cp
 import dev.clavent.voice.VoiceError
 import dev.clavent.voice.VoiceFlow
 import dev.clavent.voice.VoiceState
-import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Spec 2026-12-06, rounds 1-3 + Stitch 26: Clavent in the middle, what it heard on top, what it says
- * under that, the approval area, then mic · hang up · type · speaker. The behaviour is the old
- * full-screen voice mode; only the drawing moved to [VoiceConversationStitch].
+ * The spoken chat: hears, sends, reads the reply sentence by sentence and opens the microphone again (hands-free). What it
+ * looks like is [SpokenChat], the same chat as the written one.
  */
 @Composable
 fun VoiceModeScreen(
@@ -58,28 +52,23 @@ fun VoiceModeScreen(
     val context = LocalContext.current
     val voice = app.voice
     val vstate by voice.state.collectAsState()
-    val level by voice.level.collectAsState()
     val items by app.chat.items.collectAsState()
     val busy by app.chat.busy.collectAsState()
+    val current by app.chat.current.collectAsState()
     val narration by app.settings.narration.collectAsState()
     val showScreen by app.settings.voiceShowScreen.collectAsState()
     val pending by app.approvals.pending.collectAsState()
     val voiceApproval by app.settings.voiceApproval.collectAsState()
     val bargeIn by app.settings.bargeIn.collectAsState()
-    val capabilityPicks by app.settings.capabilityPicks.collectAsState()
     val occupied by app.agentScreen.occupied.collectAsState()
-    val noticeState by app.approvals.notice.collectAsState()
-    val actives by app.approvals.grantsStore.actives.collectAsState()
 
     var cardHandled by remember { mutableStateOf<Int?>(null) }
     var cardListening by remember { mutableStateOf(false) }
     var started by remember { mutableStateOf(false) }
     var inputError by remember { mutableStateOf<VoiceError?>(null) }
     var heard by remember { mutableStateOf("") }
-    var said by remember { mutableStateOf("") }
     var sinceKey by remember { mutableStateOf<String?>(null) }
     var waitingSince by remember { mutableStateOf<Int?>(null) }
-    var completedReply by remember { mutableStateOf<String?>(null) }
     var muted by remember { mutableStateOf(false) }
     var hushed by remember { mutableStateOf(false) }
     var closed by remember { mutableStateOf(false) }
@@ -134,8 +123,6 @@ fun VoiceModeScreen(
                     else -> {
                         heard = take.text
                         hushed = muted
-                        completedReply = null
-                        said = ""
                         chain++
                         talking = false
                         spoken.reset()
@@ -188,7 +175,6 @@ fun VoiceModeScreen(
             return
         }
         talking = true
-        said = next
         val mine = ++chain
         voice.speak(next, hold = true) { if (mine == chain) speakNext() }
     }
@@ -219,7 +205,6 @@ fun VoiceModeScreen(
             if (!hushed) queue.add(lines)
             if (over) {
                 sinceKey = null
-                completedReply = failure ?: reply
                 listenAfter = !hushed
             }
         }
@@ -319,7 +304,6 @@ fun VoiceModeScreen(
         queue.clear()
         listenAfter = false
         talking = true
-        said = text
         val mine = ++chain
         voice.speakLocal(text) {
             if (mine != chain) return@speakLocal
@@ -364,7 +348,6 @@ fun VoiceModeScreen(
         )
     }
     val card = pending.firstOrNull()
-    val scope = rememberCoroutineScope()
     LaunchedEffect(card?.id, started) {
         if (!started) return@LaunchedEffect
         val p = card ?: return@LaunchedEffect
@@ -403,54 +386,8 @@ fun VoiceModeScreen(
         }
     }
 
-    val look =
-        when {
-            vstate == VoiceState.LISTENING -> VoiceLook.LISTEN
-            vstate == VoiceState.SPEAKING -> VoiceLook.TALK
-            busy && occupied && showScreen -> VoiceLook.WORK
-            busy -> VoiceLook.THINK
-            else -> VoiceLook.IDLE
-        }
-    val room by animateFloatAsState(if (busy && occupied && showScreen) 1f else 0f, tween(1100), label = "room")
-    val statuses = sinceKey?.let { VoiceNarration.statuses(items, it, finished = false) }.orEmpty()
     val displayId by app.agentScreen.displayId.collectAsState()
     val liveFrameBitmap = if (started && busy && occupied && showScreen && displayId != null && !locked()) liveFrame(app, LIVE_WIDTH) else null
-
-    // Stitch 26 header facts: the STT source pill and the elapsed time, both from real state.
-    val startTime = remember(started) { android.os.SystemClock.elapsedRealtime() }
-    var elapsedMs by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(started) {
-        while (started) {
-            elapsedMs = android.os.SystemClock.elapsedRealtime() - startTime
-            delay(ELAPSED_TICK_MS)
-        }
-    }
-    val totalSeconds = elapsedMs / MILLIS_PER_SECOND
-    val elapsedLabel = String.format(
-        Locale.ROOT,
-        "%02d:%02d",
-        totalSeconds / SECONDS_PER_MINUTE,
-        totalSeconds % SECONDS_PER_MINUTE,
-    )
-    val sttPick = capabilityPicks.pick(Capability.SPEECH_TO_TEXT)
-    val sttName =
-        if (sttPick == null) {
-            stringResource(R.string.voice_stt_local)
-        } else {
-            app.dshProviders.catalog().definitions().firstOrNull { it.id == sttPick.provider }?.displayName
-                ?: stringResource(R.string.voice_stt_remote)
-        }
-    val languageName = Locale.getDefault().getDisplayLanguage().replaceFirstChar { it.uppercase(Locale.getDefault()) }
-    val sttLabel = stringResource(R.string.voice_stt_label, languageName, sttName)
-
-    // The approval card's countdown ticks like the chat sheet's did.
-    var approvalTick by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(card?.id) {
-        while (card != null) {
-            approvalTick = System.currentTimeMillis()
-            delay(APPROVAL_TICK_MS)
-        }
-    }
 
     val stateCaption =
         stringResource(
@@ -459,95 +396,29 @@ fun VoiceModeScreen(
                 inputError == VoiceError.NETWORK -> R.string.voice_network
                 inputError != null -> R.string.voice_unavailable
                 !started -> R.string.live_begin
+                card != null && vstate == VoiceState.IDLE -> R.string.say_waiting
                 hushed && busy -> R.string.voice_hushed
-                look == VoiceLook.LISTEN -> R.string.voice_listening
-                look == VoiceLook.WORK -> R.string.voice_working
-                look == VoiceLook.THINK -> R.string.voice_thinking
-                look == VoiceLook.TALK -> R.string.voice_hush
+                vstate == VoiceState.LISTENING -> R.string.voice_listening
+                vstate == VoiceState.SPEAKING -> R.string.voice_hush
+                busy && occupied && showScreen -> R.string.voice_working
+                busy -> R.string.voice_thinking
                 else -> R.string.voice_tap_to_talk
             },
         )
-    val listeningNow = vstate == VoiceState.LISTENING || cardListening || stopListening
-    val lastReply = remember(items, sinceKey, look, completedReply) {
-        if (look == VoiceLook.TALK) {
-            null
-        } else {
-            sinceKey?.let { VoiceNarration.reply(items, it) } ?: completedReply
-        }
-    }
+    val shown = if (locked()) lockedRows(items) else items
+    val work = rememberSmallWork(items, pending.isNotEmpty())
+    val clock = jobClock(busy)
 
-    var selectedGrantSpan by remember(card?.id) { mutableStateOf(card?.options?.firstOrNull() ?: GrantSpan.ONCE) }
-    var quietAfter by remember(card?.id) { mutableStateOf(false) }
-    var biometricChecking by remember(card?.id) { mutableStateOf(false) }
-    val approvalUi = card?.let { p ->
-        val kind = ApprovalLook.kind(p.tool)
-        val secondsLeft = (ApprovalCountdown.remainingMs(p.startedAt, approvalTick) / MILLIS_PER_SECOND).toInt()
-        VoiceApprovalUi(
-            title = p.title,
-            detail = p.detail,
-            effectText = approvalEffect(kind)?.let { stringResource(it) },
-            scopeLine = p.scope?.let { sc ->
-                val text = grantScopeText(sc)
-                if (text.isBlank()) null else stringResource(R.string.grant_scope_line, text)
-            },
-            options = p.options.ifEmpty { listOf(GrantSpan.ONCE) },
-            selectedSpan = selectedGrantSpan,
-            needsBiometric = ApprovalLook.needsBiometric(kind),
-            quietable = ApprovalLook.quietable(kind),
-            quietAfter = quietAfter,
-            timeLeftLabel = stringResource(R.string.approval_time_left, secondsLeft),
-            timeLeftFraction = ApprovalCountdown.remainingFraction(p.startedAt, approvalTick),
-            rejectLabel = stringResource(R.string.approve_deny),
-        )
-    }
-
-    // The screen-changed notice, as in PendingApprovals: only with no card waiting, gone after 20 s.
-    LaunchedEffect(noticeState?.id) {
-        val n = noticeState ?: return@LaunchedEffect
-        val left = ApprovalCenter.NOTICE_MS - (System.currentTimeMillis() - n.at)
-        if (left > 0) delay(left)
-        app.approvals.clearNotice(n.id)
-    }
-    val noticeUi = noticeState
-        ?.takeIf { card == null && ApprovalCenter.noticeVisible(it, System.currentTimeMillis()) }
-        ?.let { n ->
-            val c = n.change
-            val why =
-                when (c.why) {
-                    ScreenChange.Why.OTHER_APP ->
-                        (c.appLabel ?: c.pkg)?.let { stringResource(R.string.screen_changed_other_app, it) }
-                            ?: stringResource(R.string.screen_changed_other_app_unknown)
-                    ScreenChange.Why.GONE -> stringResource(R.string.screen_changed_gone)
-                    ScreenChange.Why.DIFFERENT -> stringResource(R.string.screen_changed_different)
-                }
-            VoiceNoticeUi(
-                title = stringResource(
-                    if (c.sending) R.string.screen_changed_title_send else R.string.screen_changed_title,
-                ),
-                body = why,
-                hint = stringResource(R.string.screen_changed_next),
-            )
-        }
-
-    // ADR-0064: an active scoped grant stays visible with one-tap revoke, as above the composer.
-    val activeGrant = if (card == null) actives.firstOrNull() else null
-    val grantChipUi = activeGrant?.let { rec ->
-        val left = rec.expiresAt?.let { ((it - System.currentTimeMillis()) / GRANT_MINUTE_MS).coerceAtLeast(0L) }
-        val span =
-            when {
-                rec.expiresAt == null -> stringResource(R.string.grants_never)
-                left != null && left < 1 -> stringResource(R.string.grants_remaining_min, 1)
-                left != null -> stringResource(R.string.grants_remaining_min, left.toInt())
-                else -> stringResource(R.string.grants_never)
-            }
-        val who = rec.targetLabel ?: rec.pkgLabel ?: rec.pkg
-        VoiceGrantChipUi(text = "$who · $span", revokeLabel = stringResource(R.string.grants_revoke))
+    fun stopJob() {
+        sinceKey = null
+        app.stopTurn()
+        listen()
     }
 
     Box(
         Modifier
             .fillMaxSize()
-            .background(ClaventPalette.space)
+            .background(Cp.colors.bgBase)
             .clickable(enabled = started && card == null, interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 // The microphone button starts a session. Once active, tap the surface to interrupt.
                 if (vstate == VoiceState.SPEAKING) {
@@ -558,49 +429,47 @@ fun VoiceModeScreen(
                 } else if (vstate != VoiceState.LISTENING) listen()
             },
     ) {
-        VoiceConversationStitch(
-            state = VoiceConversationUiState(
-                sttLabel = sttLabel,
-                elapsedLabel = if (started) elapsedLabel else stringResource(R.string.live_ready),
-                liveTranscript = if (started) heard else stringResource(R.string.live_greeting),
-                spokenText = said.takeIf { it.isNotBlank() && look == VoiceLook.TALK },
-                isListening = started && listeningNow,
-                stateCaption = stateCaption,
-                statusLines = statuses.map { VoiceStatusUi(it.text, it.result) },
-                orbLevel = level,
-                orbState = if (!started) VoiceOrbState.IDLE else when (look) {
-                    VoiceLook.LISTEN -> VoiceOrbState.LISTENING
-                    VoiceLook.TALK -> VoiceOrbState.SPEAKING
-                    VoiceLook.THINK, VoiceLook.WORK -> VoiceOrbState.THINKING
-                    VoiceLook.IDLE -> VoiceOrbState.IDLE
-                },
-                room = room,
-                liveFrame = liveFrameBitmap,
+        SpokenChat(
+            SpokenView(
+                items = shown,
+                busy = busy,
+                work = work,
+                mood = if (vstate == VoiceState.LISTENING) BubbleMood.LISTENING else quickMood(busy, work.head),
+                clock = if (busy && current.turnStartedAt > 0) jobDuration(current.turnStartedAt, clock) else null,
+                voice = vstate,
+                caption = stateCaption,
+                heard = heard,
+                aloud = !muted,
+                screen = liveFrameBitmap,
                 displayId = displayId,
-                lastReply = lastReply,
-                approval = if (started) approvalUi else null,
-                notice = if (started) noticeUi else null,
-                grantChip = if (started) grantChipUi else null,
-                micActive = started && listeningNow,
-                spokenRepliesOn = !muted,
             ),
-            actions = VoiceConversationActions(
-                onMicToggle = {
-                    if (!started) listen() else when (vstate) {
-                        VoiceState.LISTENING -> voice.finishListening()
-                        VoiceState.SPEAKING -> if (card == null) bargeInNow(byVoice = false)
-                        else -> if (card == null) listen()
+            voice.level,
+            SpokenActs(
+                onMic = {
+                    if (!started) {
+                        listen()
+                    } else {
+                        when (vstate) {
+                            VoiceState.LISTENING -> voice.finishListening()
+                            VoiceState.SPEAKING -> if (card == null) bargeInNow(byVoice = false)
+                            else -> if (card == null) listen()
+                        }
                     }
                 },
-                onHangUp = { onClose() },
+                onClose = onClose,
                 onKeyboard = {
-                    val intent = Intent(context, AssistSheetActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        .putExtra(AssistSheetActivity.EXTRA_OWNER, true)
-                    context.startActivity(intent)
+                    // The same chat, written: the app itself, or the small chat while the phone is locked.
+                    context.startActivity(
+                        if (locked()) {
+                            Intent(context, AssistSheetActivity::class.java).putExtra(AssistSheetActivity.EXTRA_OWNER, true)
+                        } else {
+                            Intent(context, dev.clavent.MainActivity::class.java)
+                                .putExtra(dev.clavent.MainActivity.EXTRA_TAB, dev.clavent.ui.nav.Destination.CHAT.name)
+                        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
                     onClose()
                 },
-                onSpeakerToggle = {
+                onAloud = {
                     muted = !muted
                     hushed = muted
                     if (muted && started) {
@@ -613,32 +482,7 @@ fun VoiceModeScreen(
                         voice.stopSpeaking()
                     }
                 },
-                onApprovalSpanChange = { span -> selectedGrantSpan = span },
-                onQuietChange = { quiet -> quietAfter = quiet },
-                onApprove = {
-                    val p = card ?: return@VoiceConversationActions
-                    val kind = ApprovalLook.kind(p.tool)
-                    if (ApprovalLook.needsBiometric(kind)) {
-                        // Money and lock: the fingerprint (or the phone PIN) is the yes, as in the chat sheet.
-                        val activity = context as? ComponentActivity
-                        if (activity == null) {
-                            say(context.getString(R.string.voice_approval_money))
-                        } else if (!biometricChecking) {
-                            biometricChecking = true
-                            scope.launch {
-                                val title = context.getString(R.string.approval_fingerprint_title)
-                                val ok = ConfirmGate.confirm(activity, title, p.title)
-                                biometricChecking = false
-                                if (ok) app.approvals.resolve(p.id, true, verified = true)
-                            }
-                        }
-                    } else {
-                        app.approvals.resolve(p.id, true, quietAfter, grantSpan = selectedGrantSpan)
-                    }
-                },
-                onReject = { card?.let { app.approvals.resolve(it.id, false) } },
-                onDismissNotice = { noticeState?.let { app.approvals.clearNotice(it.id) } },
-                onRevokeGrant = { activeGrant?.let { app.approvals.grantsStore.revoke(it.id) } },
+                onStop = ::stopJob,
                 onLive = {
                     // The talk goes on over other apps; this screen lets go of the microphone first.
                     chain++
@@ -665,7 +509,7 @@ fun VoiceModeScreen(
                     }
                 },
             ),
-        )
+        ) { PendingApprovals(app.approvals) }
     }
 }
 
@@ -673,8 +517,3 @@ private const val LIVE_WIDTH = 540
 private const val FALSE_CUT_MS = 2_500L
 private const val STOP_MIC_GAP_MS = 700L
 private const val STOP_MIC_MAX_FAILURES = 3
-private const val ELAPSED_TICK_MS = 1_000L
-private const val MILLIS_PER_SECOND = 1_000L
-private const val SECONDS_PER_MINUTE = 60L
-private const val APPROVAL_TICK_MS = 250L
-private const val GRANT_MINUTE_MS = 60_000L

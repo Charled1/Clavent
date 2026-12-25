@@ -87,20 +87,30 @@ internal fun ApprovalSheet(
     val sends = words.outgoing != null
     var next by remember(p.id) { mutableStateOf(NextTime()) }
     ApprovalPanel {
-        Text(
-            words.title ?: words.arg?.let { stringResource(words.ask, it) } ?: stringResource(words.ask),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-            color = Cp.colors.labelPrimary,
-        )
-        words.outgoing?.let { Outgoing(it) }
-        words.about?.let { About(it) }
-        ApprovalFacts(approvalFacts(p, words, sends), words.given)
-        words.raw?.let { Raw(it) }
-        TimeLeft(p, sends)
+        ApprovalBody(p, words)
         Answers(p, approvals, card, sends) { next }
         NextTimeSentence(nextTimes(card), next) { next = it }
     }
+}
+
+/** What is asked, in the same words wherever the question stands: the question, what goes out, the facts and the time left. */
+@Composable
+internal fun ApprovalBody(
+    p: ApprovalCenter.Pending,
+    words: ApprovalWords,
+) {
+    val sends = words.outgoing != null
+    Text(
+        words.title ?: words.arg?.let { stringResource(words.ask, it) } ?: stringResource(words.ask),
+        Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleLarge,
+        color = Cp.colors.labelPrimary,
+    )
+    words.outgoing?.let { Outgoing(it) }
+    words.about?.let { About(it) }
+    ApprovalFacts(approvalFacts(p, words, sends), words.given)
+    words.raw?.let { Raw(it) }
+    TimeLeft(p, sends)
 }
 
 /** The panel every approval stands on. */
@@ -242,45 +252,28 @@ private fun Answers(
     val chat = (ctx.applicationContext as? ClaventApp)?.chat
     val edit = LocalApprovalEdit.current
     Column {
-        AnswerPair(
-            no = { m ->
-                CpButton(
-                    stringResource(if (card.biometric) R.string.ask_give_up else if (sends) R.string.ask_no_send else R.string.ask_no),
-                    { approvals.resolve(p.id, false) },
-                    m.testTag("approval-no"),
-                    primary = false,
-                )
-            },
-        ) { m ->
+        AnswerButtons(
+            card.biometric,
+            sends,
+            enabled = !card.biometric || (activity != null && !checking),
+            onNo = { approvals.resolve(p.id, false) },
+        ) {
             if (card.biometric) {
                 // Money and lock: the fingerprint (the phone's own PIN as fallback) is the yes; no is always there.
-                CpButton(
-                    stringResource(R.string.approval_fingerprint),
-                    {
-                        val host = activity ?: return@CpButton
-                        if (checking) return@CpButton
-                        checking = true
-                        scope.launch {
-                            val ok = ConfirmGate.confirm(host, fingerprintTitle, p.title)
-                            checking = false
-                            if (ok) {
-                                tick.performHapticFeedback(HapticFeedbackType.LongPress)
-                                approvals.resolve(p.id, true, verified = true)
-                            }
-                        }
-                    },
-                    m.testTag("approval-yes"),
-                    enabled = activity != null && !checking,
-                )
-            } else {
-                CpButton(
-                    stringResource(if (sends) R.string.ask_yes_send else R.string.ask_yes),
-                    {
+                val host = activity ?: return@AnswerButtons
+                if (checking) return@AnswerButtons
+                checking = true
+                scope.launch {
+                    val ok = ConfirmGate.confirm(host, fingerprintTitle, p.title)
+                    checking = false
+                    if (ok) {
                         tick.performHapticFeedback(HapticFeedbackType.LongPress)
-                        next().let { approvals.resolve(p.id, true, it.quiet, grantSpan = it.span) }
-                    },
-                    m.testTag("approval-yes"),
-                )
+                        approvals.resolve(p.id, true, verified = true)
+                    }
+                }
+            } else {
+                tick.performHapticFeedback(HapticFeedbackType.LongPress)
+                next().let { approvals.resolve(p.id, true, it.quiet, grantSpan = it.span) }
             }
         }
         if (edit != null && p.session != null && p.session == chat?.currentSession()) {
@@ -292,6 +285,24 @@ private fun Answers(
             }
         }
     }
+}
+
+/** The two answers, named by what they do. */
+@Composable
+internal fun AnswerButtons(
+    finger: Boolean,
+    sends: Boolean,
+    enabled: Boolean,
+    onNo: () -> Unit,
+    onYes: () -> Unit,
+) = AnswerPair(
+    no = { m ->
+        val label = if (finger) R.string.ask_give_up else if (sends) R.string.ask_no_send else R.string.ask_no
+        CpButton(stringResource(label), onNo, m.testTag("approval-no"), primary = false)
+    },
+) { m ->
+    val label = if (finger) R.string.approval_fingerprint else if (sends) R.string.ask_yes_send else R.string.ask_yes
+    CpButton(stringResource(label), onYes, m.testTag("approval-yes"), enabled = enabled)
 }
 
 private const val YES_WEIGHT = 1.4f

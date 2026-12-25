@@ -11,5 +11,4 @@
     <string name="grant_scope_task">For this task</string>
     <string name="grant_scope_hour">For this app, 1 hour</string>
     <string name="grant_scope_always">Always for this person</string>
-    <string name="grant_scope_line">Scope: %1$s</string>
 </resources>

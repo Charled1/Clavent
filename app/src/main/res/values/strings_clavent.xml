@@ -4,7 +4,6 @@
     <string name="cl_exceeded">over today’s limit by %1$s TL</string>
     <string name="cl_speaking">Speaking</string>
     <string name="cl_thinking">Preparing your response</string>
-    <string name="cl_finish">Finish listening</string>
     <string name="cl_personal">Personal</string>
     <string name="cl_model">Model</string>
     <string name="cl_quota">Model usage limit reached. Choose another model to continue.</string>

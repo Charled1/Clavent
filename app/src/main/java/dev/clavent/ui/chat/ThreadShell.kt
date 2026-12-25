@@ -125,7 +125,7 @@ internal fun AreasDrawer(
     Column(Modifier.verticalScroll(rememberScrollState()).padding(Space.lg)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // ModalNavigationDrawer keeps its content composed even when it is off screen.
-            LiveCompanion(Modifier.size(56.dp), dev.clavent.assistant.VoiceOrbState.IDLE, animate = open)
+            LiveCompanion(Modifier.size(56.dp), VoiceOrbState.IDLE, animate = open)
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
         }
         DrawerLink(R.string.thread_home, CpIcons.Grid) { onHome() }

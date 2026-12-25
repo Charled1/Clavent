@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,102 +35,55 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.CpChip
 import dev.clavent.ui.theme.CpIcons
-import dev.clavent.ui.theme.Hairline
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
 
 /**
- * The "Bu ne?" strip from the bubble card (mockup 47): a "Bu ne?" chip that asks about the current
- * screen at once, a "Bunu yap…" chip that switches the text row to an instruction (A4/A5), and the
- * shield note that the screen is read only on tap. Sending hands the text to [onAsk] or [onDo]; the
- * host runs the privacy gate and the preview either way.
+ * What Clavent can do with the screen underneath, in one quiet row: ask what it is, have it summed up or translated, or
+ * "Bunu yap…", which alone opens a field for the instruction (A4/A5). The host runs the privacy gate and the preview.
  */
 @Composable
 fun BubbleLookStrip(
-    onAsk: (String?) -> Unit,
+    onAsk: () -> Unit,
     modifier: Modifier = Modifier,
     onDo: (String?) -> Unit = {},
+    more: List<Pair<Int, () -> Unit>> = emptyList(),
 ) {
-    val c = Cp.colors
     var text by remember { mutableStateOf("") }
     var doMode by remember { mutableStateOf(false) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        LookModeChips(
-            doMode = doMode,
-            onWhat = {
-                doMode = false
-                onAsk(null)
-            },
-            onDoSelect = { doMode = true },
-        )
-        LookTextRow(
-            text = text,
-            onTextChange = { text = it },
-            onSend = {
-                val typed = text.trim().ifEmpty { null }
-                if (doMode) onDo(typed) else onAsk(typed)
-            },
-            hint = stringResource(if (doMode) R.string.bubble_do_hint else R.string.bubble_look_hint),
-            sendDesc = stringResource(if (doMode) R.string.bubble_do_send_desc else R.string.bubble_look_send_desc),
-        )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Space.xs, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Space.md),
+            horizontalArrangement = Arrangement.spacedBy(Space.xs),
         ) {
-            Icon(CpIcons.Shield, null, Modifier.size(14.dp), tint = c.accentText)
-            Text(
-                stringResource(if (doMode) R.string.bubble_do_note else R.string.bubble_look_only_on_tap),
-                style = MaterialTheme.typography.bodySmall,
-                color = c.labelTertiary,
-                maxLines = 1,
-            )
+            CpChip(stringResource(R.string.bubble_look_what), onClick = onAsk)
+            CpChip(stringResource(R.string.bubble_do_what), onClick = { doMode = !doMode }, active = doMode)
+            more.forEach { (label, act) -> CpChip(stringResource(label), onClick = act) }
+        }
+        if (doMode) {
+            Column(Modifier.padding(horizontal = Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                LookTextRow(
+                    text = text,
+                    onTextChange = { text = it },
+                    onSend = { onDo(text.trim().ifEmpty { null }) },
+                    hint = stringResource(R.string.bubble_do_hint),
+                    sendDesc = stringResource(R.string.bubble_do_send_desc),
+                )
+                Text(
+                    stringResource(R.string.bubble_do_note),
+                    Modifier.padding(start = Space.md),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Cp.colors.labelTertiary,
+                )
+            }
         }
     }
 }
 
-/** The strip's two mode chips: "Bu ne?" asks at once; "Bunu yap…" only switches the text row's mode. */
-@Composable
-private fun LookModeChips(
-    doMode: Boolean,
-    onWhat: () -> Unit,
-    onDoSelect: () -> Unit,
-) {
-    val c = Cp.colors
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        val what = stringResource(R.string.bubble_look_what)
-        Box(
-            Modifier.heightIn(min = Space.touch).clip(CircleShape).background(c.bgModule)
-                .border(Hairline, c.borderStrong, CircleShape)
-                .clickable(role = Role.Button, onClickLabel = what, onClick = onWhat)
-                .padding(horizontal = Space.md, vertical = Space.sm),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(what, style = MaterialTheme.typography.labelLarge, color = c.labelPrimary, maxLines = 1)
-        }
-        val doThis = stringResource(R.string.bubble_do_what)
-        Box(
-            Modifier.heightIn(min = Space.touch).clip(CircleShape)
-                .background(if (doMode) c.accent else c.bgModule)
-                .let { if (doMode) it else it.border(Hairline, c.borderStrong, CircleShape) }
-                .clickable(role = Role.Button, onClickLabel = doThis, onClick = onDoSelect)
-                .padding(horizontal = Space.md, vertical = Space.sm),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                doThis,
-                style = MaterialTheme.typography.labelLarge,
-                color =
-                    if (doMode) c.onAccent else c.labelPrimary,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-/** The strip's optional short-text row: hinted field plus the round send button (mockup 47). */
+/** The instruction for "Bunu yap…": hinted field plus the round send button. */
 @Composable
 private fun LookTextRow(
     text: String,

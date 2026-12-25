@@ -9,26 +9,8 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -37,23 +19,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
-import dev.clavent.ui.theme.CpChip
 import kotlinx.coroutines.flow.first
 import dev.clavent.R
-import dev.clavent.chat.ChatItem
 import dev.clavent.ui.ChatComposer
-import dev.clavent.ui.ChatRow
 import dev.clavent.ui.PendingApprovals
-import dev.clavent.mcp.PauseGate
 import dev.clavent.ui.chat.jobClock
 import dev.clavent.ui.chat.jobDuration
-import dev.clavent.ui.chat.workNow
 
 /**
  * Small chat sheet over whatever app is open: from the bubble, the Quick Settings tile, "Claude'a sor" in the text
@@ -99,150 +74,93 @@ class QuickChatActivity : ComponentActivity() {
                     dev.clavent.mcp.AgentStatus.screenActive.first { it }
                     if (!isFinishing) finish()
                 }
-                Box(
-                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))
-                        .clickable(remember { MutableInteractionSource() }, null) { finish() },
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
-                    Surface(
-                        Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) {}
-                            .imePadding().navigationBarsPadding(),
-                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                        tonalElevation = 6.dp,
-                    ) {
-                        Column(
-                            Modifier.then(if (expanded) Modifier.fillMaxHeight(0.92f) else Modifier),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            val steps = remember(items) { turnTools(items) }
-                            val head = remember(steps, pending.isEmpty()) { workNow(steps, emptyList(), pending.isNotEmpty()).head }
-                            val clock = jobClock(busy)
-                            QuickHead(
-                                quickMood(busy, head),
-                                when {
-                                    busy && current.turnStartedAt > 0 -> jobDuration(current.turnStartedAt, clock)
-                                    else -> context?.let { stringResource(R.string.chat_context, it) }
-                                },
-                                expanded,
-                                QuickActions(
-                                    onSize = { expanded = !expanded },
-                                    onOpenApp = { openInApp() },
-                                    onHideBubble = {
+                val work = rememberSmallWork(items, pending.isNotEmpty())
+                val clock = jobClock(busy)
+                SmallChat(expanded, onClose = { finish() }) {
+                    QuickHead(
+                        quickMood(busy, work.head),
+                        when {
+                            busy && current.turnStartedAt > 0 -> jobDuration(current.turnStartedAt, clock)
+                            else -> context?.let { stringResource(R.string.chat_context, it) }
+                        },
+                        expanded,
+                        QuickActions(
+                            onSize = { expanded = !expanded },
+                            onClose = { finish() },
+                            onStop = if (busy) ({ app.stopTurn() }) else null,
+                            more =
+                                listOf(
+                                    R.string.quick_open_app to { openInApp() },
+                                    R.string.quick_hide_bubble to {
                                         app.bubble.hideByUser()
                                         if (!isFinishing) finish()
                                     },
-                                    onClose = { finish() },
-                                    onStop =
-                                        if (busy) {
-                                            { if (PauseGate.shared.paused.value) app.stopEverything() else app.chat.stop() }
-                                        } else {
-                                            null
-                                        },
                                 ),
-                            )
-                            // Only the conversation here: tool steps would push the reply out of this small sheet.
-                            val stopped = stringResource(R.string.chat_stopped)
-                            val visible = remember(items, expanded) { quickRows(items, stopped, if (expanded) MOST_LARGE else MOST_SMALL) }
-                            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-                            // To the very end, past a tall picture, and again when the keyboard or the "now" line changes the room.
-                            LaunchedEffect(visible.size, busy) { if (visible.isNotEmpty()) listState.scrollToItem(visible.size - (if (busy) 0 else 1), Int.MAX_VALUE / 2) }
-                            LazyColumn(
-                                // fill=false: the list shrinks when the keyboard takes space, so the composer stays above it.
-                                Modifier.fillMaxWidth().then(
-                                    if (expanded) Modifier.weight(1f) else Modifier.weight(1f, fill = false).heightIn(max = 320.dp),
-                                ).padding(horizontal = 12.dp),
-                                state = listState,
-                            ) {
-                                items(visible, key = { it.key }) { ChatRow(it) }
-                                // The reply being written says enough by itself.
-                                if (busy && visible.lastOrNull() !is ChatItem.Assistant) {
-                                    item(key = "now") { QuickNow(quickSentence(head, steps.isNotEmpty())) }
-                                }
-                            }
-                            var pendingPreview by remember { mutableStateOf(app.bubble.pendingScreenPreview()) }
-                            var pendingDo by remember { mutableStateOf(app.bubble.pendingScreenActionPreview()) }
-                            val lookPrompt = stringResource(R.string.bubble_prompt_look)
-                            pendingPreview?.let { preview ->
-                                dev.clavent.bubble.ScreenSendPreviewCard(
-                                    preview,
-                                    onSend = {
-                                        app.bubble.confirmPendingScreenLook()
-                                        pendingPreview = null
-                                        if (!isFinishing) finish()
-                                    },
-                                    onCancel = {
-                                        app.bubble.cancelPendingScreenLook()
-                                        pendingPreview = null
-                                    },
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                )
-                            }
-                            pendingDo?.let { preview ->
-                                dev.clavent.bubble.ScreenActionPreviewCard(
-                                    preview,
-                                    onSend = {
-                                        app.bubble.confirmPendingScreenAction()
-                                        pendingDo = null
-                                        if (!isFinishing) finish()
-                                    },
-                                    onCancel = {
-                                        app.bubble.cancelPendingScreenAction()
-                                        pendingDo = null
-                                    },
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                )
-                            }
-                            if (context != null && pendingPreview == null && pendingDo == null) {
-                                dev.clavent.bubble.BubbleLookStrip(
-                                    onAsk = { custom ->
-                                        onLookOutcome(
-                                            app.bubble.prepareScreenLook(context!!, lookPrompt, custom),
-                                            context!!,
-                                        ) { pendingPreview = it }
-                                    },
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                                    onDo = { instruction ->
-                                        onDoOutcome(
-                                            app.bubble.prepareScreenAction(context!!, instruction),
-                                            context!!,
-                                        ) { pendingDo = it }
-                                    },
-                                )
-                            }
-                            // The bubble's old long-press menu lives here now (spec 2026-11-27-orion-bubble-design §3).
-                            val quick = cardActions(context, busy)
-                            if (quick.isNotEmpty()) {
-                                Row(
-                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    quick.forEach { action ->
-                                        CpChip(stringResource(cardActionLabel(action)), onClick = {
-                                            val prompt = if (action == CardAction.SUMMARIZE) R.string.bubble_prompt_summarize else R.string.bubble_prompt_translate
-                                            onLookOutcome(app.bubble.prepareScreenLook(context!!, getString(prompt)), context!!) { pendingPreview = it }
-                                        })
-                                    }
-                                }
-                            }
-                            PendingApprovals(app.approvals)
-                            // The live background bar; a tap opens the full app, where the preview and its buttons are.
-                            dev.clavent.ui.chat.LiveRunBar(app, onPopOut = {
-                                startActivity(android.content.Intent(this@QuickChatActivity, dev.clavent.MainActivity::class.java))
+                        ),
+                    )
+                    SmallTalk(items, busy, expanded, work)
+                    var pendingPreview by remember { mutableStateOf(app.bubble.pendingScreenPreview()) }
+                    var pendingDo by remember { mutableStateOf(app.bubble.pendingScreenActionPreview()) }
+                    val lookPrompt = stringResource(R.string.bubble_prompt_look)
+                    pendingPreview?.let { preview ->
+                        dev.clavent.bubble.ScreenSendPreviewCard(
+                            preview,
+                            onSend = {
+                                app.bubble.confirmPendingScreenLook()
+                                pendingPreview = null
                                 if (!isFinishing) finish()
-                            })
-                            ChatComposer(
-                                app,
-                                enabled = dev.clavent.chat.chatScreenState(current.isLegacy).showComposer,
-                                busy = busy,
-                                initialText = initial, context = context, initialAttachments = shared, startWithVoice = voice,
-                                tools = { dev.clavent.ui.chat.MainComposerTools(app, it) },
-                                onSent = {
-                                    Toast.makeText(this@QuickChatActivity, R.string.chat_quick_sent, Toast.LENGTH_SHORT).show()
-                                    sent = true
-                                },
-                            )
-                        }
+                            },
+                            onCancel = {
+                                app.bubble.cancelPendingScreenLook()
+                                pendingPreview = null
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
                     }
+                    pendingDo?.let { preview ->
+                        dev.clavent.bubble.ScreenActionPreviewCard(
+                            preview,
+                            onSend = {
+                                app.bubble.confirmPendingScreenAction()
+                                pendingDo = null
+                                if (!isFinishing) finish()
+                            },
+                            onCancel = {
+                                app.bubble.cancelPendingScreenAction()
+                                pendingDo = null
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                    }
+                    if (context != null && !busy && pendingPreview == null && pendingDo == null) {
+                        fun look(prompt: String) = onLookOutcome(app.bubble.prepareScreenLook(context, prompt), context) { pendingPreview = it }
+                        dev.clavent.bubble.BubbleLookStrip(
+                            onAsk = { look(lookPrompt) },
+                            onDo = { onDoOutcome(app.bubble.prepareScreenAction(context, it), context) { plan -> pendingDo = plan } },
+                            more =
+                                listOf(
+                                    R.string.card_act_summarize to { look(getString(R.string.bubble_prompt_summarize)) },
+                                    R.string.card_act_translate to { look(getString(R.string.bubble_prompt_translate)) },
+                                ),
+                        )
+                    }
+                    PendingApprovals(app.approvals)
+                    // The live background bar; a tap opens the full app, where the preview and its buttons are.
+                    dev.clavent.ui.chat.LiveRunBar(app, onPopOut = {
+                        startActivity(android.content.Intent(this@QuickChatActivity, dev.clavent.MainActivity::class.java))
+                        if (!isFinishing) finish()
+                    })
+                    ChatComposer(
+                        app,
+                        enabled = dev.clavent.chat.chatScreenState(current.isLegacy).showComposer,
+                        busy = busy,
+                        initialText = initial, context = context, initialAttachments = shared, startWithVoice = voice,
+                        tools = { dev.clavent.ui.chat.MainComposerTools(app) },
+                        onSent = {
+                            Toast.makeText(this@QuickChatActivity, R.string.chat_quick_sent, Toast.LENGTH_SHORT).show()
+                            sent = true
+                        },
+                    )
                 }
             }
         }
@@ -319,12 +237,6 @@ class QuickChatActivity : ComponentActivity() {
         }
     }
 
-    private fun cardActionLabel(action: CardAction): Int =
-        when (action) {
-            CardAction.SUMMARIZE -> R.string.card_act_summarize
-            CardAction.TRANSLATE -> R.string.card_act_translate
-        }
-
     private fun sharedUris(intent: Intent): List<Uri> =
         when (intent.action) {
             Intent.ACTION_SEND ->
@@ -349,8 +261,6 @@ class QuickChatActivity : ComponentActivity() {
         }
 
     companion object {
-        private const val MOST_SMALL = 8
-        private const val MOST_LARGE = 60
         const val EXTRA_CONTEXT = "context"
         const val EXTRA_VOICE = "voice"
         const val EXTRA_PROMPT = "prompt"

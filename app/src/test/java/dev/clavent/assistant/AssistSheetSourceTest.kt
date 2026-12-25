@@ -18,19 +18,21 @@ class AssistSheetSourceTest {
     }
 
     @Test fun `listening, context row, chips, approvals, composer and full screen`() {
-        assertTrue(sheet.contains("R.drawable.ic_clavent"))
+        assertTrue(sheet.contains("SmallChat(expanded, onClose)"))
         assertTrue(sheet.contains("startWithVoice = true"))
         assertTrue(sheet.contains("R.string.assist_context"))
         assertTrue(sheet.contains("AssistChips.pick("))
         assertTrue(sheet.contains("PendingApprovals("))
         assertTrue(sheet.contains("ChatComposer("))
         assertTrue(sheet.contains("R.string.assist_full"))
-        assertTrue(sheet.contains("CircularProgressIndicator("))
+        assertTrue(sheet.contains("SmallTalk(shown, busy, expanded, work)"))
     }
 
     @Test fun `while thinking the chips go away and locked shows no context row`() {
         assertTrue(sheet.contains("if (!busy"))
         assertTrue(sheet.contains("!locked"))
+        assertTrue(sheet.contains("if (locked) lockedRows(items) else items"))
+        assertTrue(sheet.contains("tools = if (locked) null else"))
     }
 
     @Test fun `a call waiting for the owner shows the fingerprint button over the system keyguard`() {
@@ -61,7 +63,7 @@ class AssistSheetSourceTest {
     @Test fun `its words in both languages`() {
         val en = File("src/main/res/values/strings_chat.xml").readText()
         val tr = File("src/main/res/values-tr/strings_chat.xml").readText()
-        listOf("assist_listening", "assist_thinking", "assist_context", "assist_context_app", "assist_context_close", "assist_full", "assist_summarize", "assist_owner_why", "assist_owner_confirm")
+        listOf("assist_listening", "assist_context", "assist_context_app", "assist_context_close", "assist_full", "assist_summarize", "assist_owner_why", "assist_owner_confirm")
             .forEach { k ->
                 assertTrue("en $k", en.contains("name=\"$k\""))
                 assertTrue("tr $k", tr.contains("name=\"$k\""))
