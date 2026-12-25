@@ -363,9 +363,9 @@
     <string name="preview_outward">Phone job, a message out: asks before it goes</string>
     <string name="preview_job">Phone job: it will do this on the phone</string>
     <string name="preview_chat">Chat: answers without touching the phone</string>
-    <string name="drawer_apps_title">Apps</string>
-    <string name="drawer_apps_expand">Show apps</string>
-    <string name="drawer_apps_collapse">Hide apps</string>
+    <string name="drawer_apps_title">More</string>
+    <string name="drawer_apps_expand">Show more places</string>
+    <string name="drawer_apps_collapse">Hide the other places</string>
     <!-- Spec 2026-12-06: the screen changed after the user approved; nothing was done. -->
     <string name="screen_changed_title">⚠ The screen changed, nothing was tapped</string>
     <string name="screen_changed_title_send">⚠ The screen changed, nothing was typed or sent</string>

@@ -7,7 +7,6 @@
     <string name="atlas_ask">Ask →</string>
     <string name="atlas_node_description">%1$s: %2$s</string>
     <string name="universe_open_day">Open today</string>
-    <string name="drawer_agent_desc">Tells you about its background work here</string>
     <string name="history_day_pinned">Pinned</string>
     <string name="history_day_yesterday">Yesterday</string>
     <string name="history_day_week">This week</string>

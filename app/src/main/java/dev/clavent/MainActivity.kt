@@ -179,15 +179,11 @@ class MainActivity : ComponentActivity() {
                         contentColor = Cp.colors.labelPrimary,
                     ) {
                         // Each destination keeps its own saved state (draft, scroll position, open sections) while another is shown.
-                        val base = if (shown == Destination.AUTOMATION) Destination.CHAT else shown
-                        if (shown == Destination.AUTOMATION) {
-                            AutomationScreen(app, onBack = leave)
-                        }
                         val openPage = { page: SettingsPage ->
                             settingsNav.open(page, from = shown)
                             shown = Destination.SETTINGS
                         }
-                        Crossfade(base, animationSpec = Motion.fade(Motion.FAST), label = "destination") { d ->
+                        Crossfade(shown, animationSpec = Motion.fade(Motion.FAST), label = "destination") { d ->
                             states.SaveableStateProvider(d.name) {
                                 CompositionLocalProvider(LocalOpenSettingsPage provides openPage) {
                                     when (d) {
@@ -212,8 +208,11 @@ class MainActivity : ComponentActivity() {
                                                     shown = Destination.CHAT
                                                 },
                                             )
-                                        Destination.AUTOMATION -> Unit
-                                        Destination.CHECKLISTS -> ChecklistScreen(app, onBack = { shown = Destination.CHAT })
+                                        Destination.AUTOMATION -> AutomationScreen(app, onBack = leave)
+                                        Destination.CHECKLISTS ->
+                                            FullScreen(stringResource(R.string.nav_checklists), onBack = leave) {
+                                                ChecklistScreen(app, onBack = { shown = Destination.CHAT })
+                                            }
                                         Destination.BUDGET ->
                                             FullScreen(
                                                 title = stringResource(R.string.nav_budget),

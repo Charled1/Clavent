@@ -577,6 +577,7 @@ object StreamParser {
     fun summarize(input: JsonObject?): String {
         if (input == null || input.isEmpty()) return ""
         (input["steps"] as? JsonArray)?.let { return stepNames(it).let { n -> if (n.isEmpty()) "" else "steps: $n" } }
+        (input["todos"] as? JsonArray)?.let { list -> return list.filterIsInstance<JsonObject>().mapNotNull { it.str("content") }.joinToString(" › ").replace('\n', ' ').take(160) }
         val preferred =
             listOf(
                 "command",

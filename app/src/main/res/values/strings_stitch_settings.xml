@@ -39,6 +39,13 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.9.0|2026-12-26|new|A new side menu: your areas stand in their own colours on the orbit round Clavent, what you use less is one line, and your chats are always in sight</item>
+        <item>1.9.0|2026-12-26|new|Search and settings are at the bottom of the menu, where your thumb is</item>
+        <item>1.9.0|2026-12-26|new|Memory tells about you first; addresses, files and commands noted for work stand on their own</item>
+        <item>1.9.0|2026-12-26|fixed|A finished job shows how long it really took</item>
+        <item>1.9.0|2026-12-26|fixed|“What did it do?” calls a job from a chat by what you asked</item>
+        <item>1.9.0|2026-12-26|fixed|Lists have a title and a way back; Tasks is a page like the others</item>
+        <item>1.9.0|2026-12-26|fixed|In Sports, a game after midnight says which day it is on</item>
         <item>1.8.1|2026-12-26|security|MCP servers: when a server redirects to another address, your access key is no longer sent there</item>
         <item>1.8.1|2026-12-26|security|A zip or Excel file that looks tiny and then fills the memory can no longer close the app; it is refused</item>
         <item>1.8.0|2026-12-25|new|The inside of the app was tidied from end to end: it looks and works the same, and what comes next will come faster</item>

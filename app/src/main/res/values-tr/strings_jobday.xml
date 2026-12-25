@@ -3,6 +3,7 @@
     <string name="jd_next">Sıradaki işim %1$s: %2$s</string>
     <string name="jd_later">Sıradaki işim %1$s, %2$s: %3$s</string>
     <string name="jd_none">Bugün başka planlı işim yok.</string>
+    <string name="jd_stats_none">Bugün henüz iş yapmadım.</string>
     <string name="jd_stats">Bugün %1$d kez çalıştım.</string>
     <string name="jd_error">%1$s bitiremedim: %2$s</string>
     <string name="jd_absent">bugün yok</string>

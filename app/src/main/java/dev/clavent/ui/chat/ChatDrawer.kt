@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,17 +39,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.assistant.VoiceModeActivity
@@ -62,8 +57,8 @@ import dev.clavent.chat.ProjectStore
 import dev.clavent.chat.drawerRows
 import dev.clavent.chat.matchesQuery
 import dev.clavent.diag.DiagLog
-import dev.clavent.quick.ClaventMascotView
 import dev.clavent.ui.ago
+import dev.clavent.ui.home.AreaHue
 import dev.clavent.ui.label
 import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.theme.Cp
@@ -83,7 +78,7 @@ import java.time.ZoneId
 import dev.clavent.proactive.R as PR
 
 /**
- * The app's main navigation: new chat, the other destinations, then the chat list (running chats first, then saved
+ * The app's main navigation: the areas round the personal agent, the other destinations, then the chat list (running chats first, then saved
  * ones with relative time and a ⋯ menu). [open] reloads the list each time the drawer opens.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -136,23 +131,6 @@ fun ChatDrawerContent(
 
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = Space.md, vertical = Space.lg)) {
         if (!searching) {
-            Row(Modifier.fillMaxWidth().padding(start = Space.sm), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.history_title),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = Cp.colors.labelPrimary,
-                )
-                CpIconButton(CpIcons.Plus, stringResource(R.string.chat_new), {
-                    app.chat.newChat()
-                    onClose()
-                }, tint = Cp.colors.accentText)
-            }
-            AgentRow(attentionCards(app).count { it.pending }, app.chat.isPersonal(currentRun)) {
-                app.chat.openMain()
-                onClose()
-            }
-            // Design plan Faz 1: the app's own areas as tiles with a live value; a badge means something waits there.
             val proactiveCards by app.proactiveFeed.cards.collectAsState()
             val unseen = remember(proactiveCards) { proactiveCards.count { !it.seen } }
             val runningTask by app.tasks.running.collectAsState()
@@ -161,95 +139,71 @@ fun ChatDrawerContent(
             }
             val goalsMenu by app.settings.goals.menu.collectAsState()
             val browserCtx = LocalContext.current
-            val tiles =
+            val places =
                 listOfNotNull(
-                    Tile(
+                    DrawerPlace(
+                        CpIcons.Candles,
+                        stringResource(R.string.nav_futures),
+                        AreaHue.GREEN,
+                        facts.openPositions.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.day_positions, it, it) },
+                    ) {
+                        onNavigate(Destination.FUTURES)
+                    },
+                    DrawerPlace(CpIcons.Heart, stringResource(R.string.settings_health), AreaHue.PINK, facts.pressure) { onNavigate(Destination.HEALTH) },
+                    DrawerPlace(
                         CpIcons.Wallet,
                         stringResource(R.string.nav_budget),
+                        AreaHue.VIOLET,
                         listOfNotNull(facts.mainMoney?.let { stringResource(R.string.mm_widget, it) }, facts.budgetLeft).joinToString(" · ").ifEmpty { null },
-                        0,
                     ) { onNavigate(Destination.BUDGET) },
-                    Tile(
-                        CpIcons.ArrowUp,
-                        stringResource(R.string.nav_futures),
-                        facts.openPositions.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.day_positions, it, it) },
-                        0,
-                    ) { onNavigate(Destination.FUTURES) },
-                    Tile(CpIcons.Chart, stringResource(R.string.settings_health), facts.pressure, 0) { onNavigate(Destination.HEALTH) },
-                    Tile(CpIcons.Ball, stringResource(R.string.sports_title), null, 0) { onNavigate(Destination.SPORTS) },
-                    // Hedefler has its own tile; the user may keep it under Proaktif instead.
-                    if (goalsMenu) Tile(CpIcons.ListChecks, stringResource(R.string.goals_title), null, 0) { onNavigate(Destination.GOALS) } else null,
-                    Tile(CpIcons.Bulb, stringResource(R.string.opp_title), null, 0) { onNavigate(Destination.OPPORTUNITY) },
-                    Tile(CpIcons.Grid, stringResource(R.string.apps_title), null, 0) { onNavigate(Destination.APPS) },
-                    Tile(CpIcons.Mic, stringResource(R.string.clavent_live), null, 0) {
-                        onClose()
-                        browserCtx.startActivity(VoiceModeActivity.live(browserCtx))
-                    },
-                    Tile(
+                    DrawerPlace(
                         CpIcons.Clock,
                         stringResource(R.string.tile_tasks),
+                        AreaHue.BLUE,
                         if (runningTask != null) {
                             stringResource(R.string.tile_running)
                         } else {
                             facts.tasks.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.day_task_count, it, it) }
                         },
-                        if (runningTask != null) 1 else 0,
                     ) { onNavigate(Destination.AUTOMATION) },
-                    Tile(CpIcons.Bell, stringResource(PR.string.proactive_title), null, unseen) { onNavigate(Destination.PROACTIVE) },
-                    Tile(CpIcons.Notebook, stringResource(R.string.nav_memory), null, 0) { onNavigate(Destination.MEMORY) },
-                    Tile(CpIcons.Check, stringResource(R.string.tile_lists), null, 0) { onNavigate(Destination.CHECKLISTS) },
-                    // The in-app browser (M-2): sign in here and the agent can use those sites too.
-                    Tile(CpIcons.Globe, stringResource(R.string.nav_browser), null, 0) {
-                        onClose()
-                        browserCtx.startActivity(BrowserActivity.intent(browserCtx, null))
-                    },
-                    Tile(CpIcons.Chart, stringResource(R.string.nav_traces), null, 0) {
+                    DrawerPlace(CpIcons.Ball, stringResource(R.string.sports_title), AreaHue.AMBER) { onNavigate(Destination.SPORTS) },
+                    // Hedefler has its own place; the user may keep it under Proaktif instead.
+                    if (goalsMenu) DrawerPlace(CpIcons.ListChecks, stringResource(R.string.goals_title), AreaHue.GREEN) { onNavigate(Destination.GOALS) } else null,
+                )
+            val more =
+                listOfNotNull(
+                    DrawerPlace(CpIcons.Bell, stringResource(PR.string.proactive_title), AreaHue.PINK, badge = unseen) { onNavigate(Destination.PROACTIVE) },
+                    DrawerPlace(CpIcons.Database, stringResource(R.string.nav_memory), AreaHue.BLUE) { onNavigate(Destination.MEMORY) },
+                    DrawerPlace(CpIcons.List, stringResource(R.string.tile_lists), AreaHue.VIOLET) { onNavigate(Destination.CHECKLISTS) },
+                    DrawerPlace(CpIcons.Notebook, stringResource(R.string.page_notes), AreaHue.AMBER, onClick = onNotebook),
+                    DrawerPlace(CpIcons.Chart, stringResource(R.string.nav_traces), AreaHue.GREEN) {
                         onClose()
                         onOpenTraces()
                     },
+                    DrawerPlace(CpIcons.Mic, stringResource(R.string.clavent_live), AreaHue.PINK) {
+                        onClose()
+                        browserCtx.startActivity(VoiceModeActivity.live(browserCtx))
+                    },
+                    DrawerPlace(CpIcons.Layers, stringResource(R.string.apps_title), AreaHue.GREEN) { onNavigate(Destination.APPS) },
+                    DrawerPlace(CpIcons.Bulb, stringResource(R.string.opp_title), AreaHue.AMBER) { onNavigate(Destination.OPPORTUNITY) },
+                    // The in-app browser (M-2): sign in here and the agent can use those sites too.
+                    DrawerPlace(CpIcons.Globe, stringResource(R.string.nav_browser), AreaHue.BLUE) {
+                        onClose()
+                        browserCtx.startActivity(BrowserActivity.intent(browserCtx, null))
+                    },
+                    // Once there is a project they stand above the chats, with their own way to a new one.
+                    if (projects.isEmpty()) DrawerPlace(CpIcons.Plus, stringResource(R.string.projects_new), AreaHue.VIOLET) { newProject = true } else null,
                 )
-            // User 2026-12-06: the tiles took the space the chats need. They fold behind one header (folded by default);
-            // the choice is kept, and a waiting badge still shows on the folded header.
-            val uiPrefs = remember { app.getSharedPreferences("settings", Context.MODE_PRIVATE) }
-            var appsOpen by remember { mutableStateOf(uiPrefs.getBoolean("drawer_apps_open", false)) }
-            val waiting = tiles.sumOf { it.badge }
-            val toggleLabel = stringResource(if (appsOpen) R.string.drawer_apps_collapse else R.string.drawer_apps_expand)
-            Row(
-                Modifier.fillMaxWidth().clip(Radius.md).clickable(role = Role.Button, onClickLabel = toggleLabel) {
-                    appsOpen = !appsOpen
-                    uiPrefs.edit().putBoolean("drawer_apps_open", appsOpen).apply()
-                }.padding(start = Space.sm, top = Space.md, bottom = Space.sm, end = Space.sm),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.sm),
-            ) {
-                Text(
-                    stringResource(R.string.drawer_apps_title),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Cp.colors.labelTertiary,
-                )
-                if (!appsOpen && waiting > 0) {
-                    Text(
-                        waiting.toString(),
-                        Modifier.clip(Radius.sm).background(Cp.colors.accent).padding(horizontal = Space.xs),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Cp.colors.onAccent,
-                    )
-                }
-                Icon(
-                    CpIcons.ChevronDown,
-                    toggleLabel,
-                    Modifier.size(18.dp).rotate(if (appsOpen) 180f else 0f),
-                    tint = Cp.colors.labelTertiary,
-                )
+            DrawerOrbit(places, attentionCards(app).count { it.pending }, app.chat.isPersonal(currentRun)) {
+                app.chat.openMain()
+                onClose()
             }
-            if (appsOpen) {
-                tiles.chunked(4).forEach { row ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = Space.xxs)) {
-                        row.forEach { t -> DrawerTile(t, Modifier.weight(1f)) }
-                        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
+            // User 2026-12-06: the tiles took the space the chats need. What is used less stays folded; the choice is kept.
+            val uiPrefs = remember { app.getSharedPreferences("settings", Context.MODE_PRIVATE) }
+            var moreOpen by remember { mutableStateOf(uiPrefs.getBoolean("drawer_more_open", false)) }
+            DrawerMore(more, moreOpen) {
+                moreOpen = it
+                uiPrefs.edit().putBoolean("drawer_more_open", it).apply()
             }
 
             // Report §4.8: a corrupt projects.json is preserved and (when possible) restored — say so once.
@@ -270,22 +224,26 @@ fun ChatDrawerContent(
                 }
             }
 
-            ProjectSection(
-                projects,
-                projectCounts,
-                projectFilter,
-                onPick = { slug -> projectFilter = if (projectFilter == slug) null else slug },
-                onNew = { newProject = true },
-                onRemove = { removeProject = it },
-                onChatHere = { slug ->
-                    app.chat.newChat()
-                    app.chat.setProject(slug)
-                    onClose()
-                },
-            )
+            if (projects.isNotEmpty()) {
+                ProjectSection(
+                    projects,
+                    projectCounts,
+                    projectFilter,
+                    onPick = { slug -> projectFilter = if (projectFilter == slug) null else slug },
+                    onNew = { newProject = true },
+                    onRemove = { removeProject = it },
+                    onChatHere = { slug ->
+                        app.chat.newChat()
+                        app.chat.setProject(slug)
+                        onClose()
+                    },
+                )
+            }
+            ChatsHead {
+                app.chat.newChat()
+                onClose()
+            }
         }
-
-        CpSearchField(query, { query = it }, stringResource(R.string.history_search), Modifier.padding(top = Space.md, bottom = Space.sm).onFocusChanged { inSearch = it.hasFocus })
 
         if (background.isNotEmpty() && !searching) {
             Text(
@@ -495,7 +453,11 @@ fun ChatDrawerContent(
             }
         }
 
-        if (!searching) DrawerFooter({ onNavigate(Destination.AUTOMATION) }, onNotebook, { onNavigate(Destination.SETTINGS) })
+        // At the bottom, where the thumb is: what was found stands above it.
+        Row(Modifier.fillMaxWidth().padding(top = Space.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            CpSearchField(query, { query = it }, stringResource(R.string.history_search), Modifier.weight(1f).onFocusChanged { inSearch = it.hasFocus })
+            if (!searching) CpIconButton(CpIcons.Sliders, stringResource(R.string.tab_settings), { onNavigate(Destination.SETTINGS) }, tint = Cp.colors.labelPrimary)
+        }
 
         renaming?.let { e ->
             val title = stringResource(R.string.history_rename)
@@ -557,80 +519,6 @@ fun ChatDrawerContent(
     }
 }
 
-internal class Tile(val icon: ImageVector, val label: String, val value: String?, val badge: Int, val onClick: () -> Unit)
-
-/** One area of the app: icon (with a count badge when something waits), name, and its live value under it. */
-@Composable
-internal fun DrawerTile(
-    t: Tile,
-    modifier: Modifier,
-) {
-    Column(
-        modifier.clip(Radius.lg).clickable(role = Role.Button, onClickLabel = t.label, onClick = t.onClick)
-            .padding(vertical = Space.sm, horizontal = Space.xxs),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Space.xs),
-    ) {
-        Box {
-            Box(Modifier.size(44.dp).clip(Radius.md).background(Cp.colors.bgModule), contentAlignment = Alignment.Center) {
-                Icon(t.icon, null, Modifier.size(20.dp), tint = Cp.colors.labelPrimary)
-            }
-            if (t.badge > 0) {
-                Text(
-                    t.badge.toString(),
-                    Modifier.align(Alignment.TopEnd).clip(Radius.sm).background(Cp.colors.accent).padding(horizontal = Space.xs),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Cp.colors.onAccent,
-                )
-            }
-        }
-        Text(t.label, style = MaterialTheme.typography.labelMedium, color = Cp.colors.labelPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
-            t.value ?: " ",
-            style = MaterialTheme.typography.labelSmall,
-            color = Cp.colors.labelTertiary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/** The personal agent stands above the chats; the number is what waits for an answer there. */
-@Composable
-internal fun AgentRow(
-    waiting: Int,
-    open: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = Space.sm).clip(Radius.lg)
-            .background(if (open) Cp.colors.accentSoft else Cp.colors.bgModule)
-            .clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp).padding(horizontal = Space.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.md),
-    ) {
-        AndroidView({ ClaventMascotView(it) }, Modifier.size(44.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.thread_personal_agent), style = MaterialTheme.typography.titleSmall, color = Cp.colors.labelPrimary)
-            Text(
-                stringResource(R.string.drawer_agent_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = Cp.colors.labelSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (waiting > 0) {
-            Text(
-                waiting.toString(),
-                Modifier.clip(Radius.sm).background(Cp.colors.accent).padding(horizontal = Space.sm, vertical = Space.xxs),
-                style = MaterialTheme.typography.labelMedium,
-                color = Cp.colors.onAccent,
-            )
-        }
-    }
-}
-
 /** Under which heading a chat stands. */
 internal enum class ChatDay(val label: Int) {
     PINNED(R.string.history_day_pinned),
@@ -678,32 +566,6 @@ private fun DayHead(day: ChatDay) {
         style = MaterialTheme.typography.labelLarge,
         color = Cp.colors.accentText,
     )
-}
-
-/** What is not a chat stays within reach under the list. */
-@Composable
-internal fun DrawerFooter(
-    jobs: () -> Unit,
-    notes: () -> Unit,
-    settings: () -> Unit,
-) {
-    HorizontalDivider(color = Cp.colors.border)
-    Row(Modifier.fillMaxWidth()) {
-        listOf(
-            Triple(CpIcons.Clock, R.string.jobs_background, jobs),
-            Triple(CpIcons.Notebook, R.string.page_notes, notes),
-            Triple(CpIcons.Sliders, R.string.tab_settings, settings),
-        ).forEach { (icon, label, go) ->
-            Column(
-                Modifier.weight(1f).clip(Radius.md).clickable(role = Role.Button, onClick = go).heightIn(min = 56.dp).padding(vertical = Space.sm),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Space.xs),
-            ) {
-                Icon(icon, null, Modifier.size(20.dp), tint = Cp.colors.labelSecondary)
-                Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = Cp.colors.labelPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
 }
 
 /** Runs one drawer-open stage off the main thread and logs its duration (counts and milliseconds only). */

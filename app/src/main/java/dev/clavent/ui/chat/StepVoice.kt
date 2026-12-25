@@ -88,7 +88,7 @@ internal object StepVoice {
             "sports" -> Voice(R.string.say_sports_now, R.string.say_sports_did)
             "memory", "dsh", "archive", "saved", "skill" ->
                 if (name.endsWith("_save")) Voice(R.string.say_remember_now, R.string.say_remember_did) else Voice(R.string.say_memory_now, R.string.say_memory_did)
-            "task", "connector" -> Voice(R.string.say_jobs_now, R.string.say_jobs_did)
+            "task", "connector" -> if (name == "task_done") Voice(R.string.say_done_now, R.string.say_done_did) else Voice(R.string.say_jobs_now, R.string.say_jobs_did)
             "miniapp" -> Voice(R.string.say_miniapp_now, R.string.say_miniapp_did)
             "own" ->
                 if (name.endsWith("_propose")) Voice(R.string.say_own_write_now, R.string.say_own_write_did) else Voice(R.string.say_own_now, R.string.say_own_did)

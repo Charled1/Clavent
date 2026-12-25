@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -49,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -129,6 +131,8 @@ import dev.clavent.ui.theme.Hairline
 import dev.clavent.ui.theme.Motion
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.ThinkingDots
+import dev.clavent.ui.theme.page
+import dev.clavent.ui.theme.pageGround
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -251,7 +255,7 @@ fun ChatScreen(
             { appendText = typedText(original.text) }
         }
     ModalNavigationDrawer(drawerState = drawer, drawerContent = {
-        ModalDrawerSheet(drawerContainerColor = Cp.colors.bgLayer1) {
+        ModalDrawerSheet(Modifier.clip(DrawerDefaults.shape).page(), drawerContainerColor = pageGround) {
             ChatDrawerContent(
                 app,
                 open = drawer.isOpen,
@@ -703,7 +707,7 @@ fun ChatScreen(
                     if (mainThread) {
                         val fade =
                             Brush.verticalGradient(
-                                listOf(Color.Transparent, dev.clavent.ui.theme.pageGround),
+                                listOf(Color.Transparent, pageGround),
                             )
                         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(16.dp).background(fade))
                     }

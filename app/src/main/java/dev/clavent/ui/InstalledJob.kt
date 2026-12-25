@@ -5,15 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,23 +39,18 @@ import java.text.DateFormat
 import java.time.LocalDateTime
 import java.util.Date
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun BackgroundSheet(
+internal fun JobsPage(
     onBack: () -> Unit,
     onNew: () -> Unit,
     onBatch: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    ModalBottomSheet(
-        containerColor = Cp.colors.bgBase,
-        onDismissRequest = onBack,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
+    Column(Modifier.fillMaxSize()) {
         CpTopBar(
             stringResource(R.string.jd_title),
             leading = {
-                CpIconButton(CpIcons.Close, stringResource(R.string.back), onBack, tint = Cp.colors.labelPrimary)
+                CpIconButton(CpIcons.ArrowBack, stringResource(R.string.back), onBack, tint = Cp.colors.labelPrimary)
             },
             actions = { NewJobMenu(onNew, onBatch) },
         )

@@ -61,7 +61,7 @@ internal fun DayTab(
     when (val s = board) {
         UiState.Loading, UiState.Empty -> loadingBlock()
         is UiState.Error -> errorState(stringResource(R.string.sports_load_failed), { tick++ }, stringResource(R.string.sports_retry))
-        is UiState.Content -> DayContent(hub, s.value, sport, day == hub.today(), wanted.takeIf { all }, { tick++ }, onOpen)
+        is UiState.Content -> DayContent(hub, s.value, sport, day == hub.today(), wanted.takeIf { all }, { tick++ }, onOpen, day)
     }
     MoneyGo(stringResource(if (all) R.string.sports_only_followed else R.string.sports_more_leagues), Modifier.padding(top = Space.md)) { all = !all }
 }
@@ -76,6 +76,7 @@ internal fun DayContent(
     byLeague: List<League>?,
     onRetry: () -> Unit,
     onOpen: (Game) -> Unit,
+    day: LocalDate? = null,
 ) {
     val games = board.games.filter { sport == null || it.sport == sport }
     if (boardState(board, games) is UiState.Error) {
@@ -87,7 +88,7 @@ internal fun DayContent(
     if (byLeague != null) {
         byLeague.forEach { l ->
             val list = games.filter { it.leagueId == l.id }
-            if (list.isNotEmpty()) MoneySection(l.name) { GameLines(hub, list, league = false, onOpen = onOpen) }
+            if (list.isNotEmpty()) MoneySection(l.name) { GameLines(hub, list, league = false, day = day, onOpen = onOpen) }
         }
         return
     }
@@ -95,7 +96,7 @@ internal fun DayContent(
     val (live, rest) = games.partition { it.state == GameState.LIVE }
     live.forEach { LiveGame(hub, it, onOpen) }
     SportsView.sections(rest, hub::isFavorite).forEach { (section, list) ->
-        MoneySection(stringResource(sectionTitle(section))) { GameLines(hub, list, onOpen = onOpen) }
+        MoneySection(stringResource(sectionTitle(section))) { GameLines(hub, list, day = day, onOpen = onOpen) }
     }
 }
 

@@ -3,6 +3,7 @@
     <string name="jd_next">My next task is at %1$s: %2$s</string>
     <string name="jd_later">My next task is on %1$s at %2$s: %3$s</string>
     <string name="jd_none">I have nothing else scheduled today.</string>
+    <string name="jd_stats_none">I have not run any tasks today.</string>
     <string name="jd_stats">I ran tasks %1$d times today.</string>
     <string name="jd_error">At %1$s I couldn’t finish %2$s</string>
     <string name="jd_absent">not today</string>

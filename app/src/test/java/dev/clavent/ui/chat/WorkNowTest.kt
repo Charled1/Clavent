@@ -93,6 +93,8 @@ class WorkNowTest {
     }
 
     @Test fun `a place on the screen is not a name, and an address is only its site`() {
+        assertEquals(Voice(R.string.say_done_now, R.string.say_done_did), StepVoice.of("task_done", ""))
+        assertEquals(Voice(R.string.say_jobs_now, R.string.say_jobs_did), StepVoice.of("task_create", ""))
         assertEquals(Voice(R.string.say_tap_now, R.string.say_tap_did), StepVoice.of("screen_tap", "x: 540"))
         assertEquals("example.com", StepVoice.of("web_fetch", "url: https://www.example.com/a?q=secret").arg)
         assertEquals("example.org", StepVoice.of("web_fetch", "example.org").arg)

@@ -334,7 +334,14 @@ private fun ChecklistEditor(
         } else {
             if (restored != null) MoneyNote(stringResource(R.string.checklist_draft_restored))
             FormField(stringResource(R.string.checklist_name), title, { title = it.take(ChecklistStore.MAX_TITLE) })
-            FormField(stringResource(R.string.checklist_content), content, { content = it.take(ChecklistStore.MAX_CONTENT) }, lines = 8, most = Int.MAX_VALUE)
+            FormField(
+                stringResource(R.string.checklist_content),
+                content,
+                { content = it.take(ChecklistStore.MAX_CONTENT) },
+                stringResource(R.string.checklist_content_hint),
+                lines = 8,
+                most = Int.MAX_VALUE,
+            )
         }
         FormDone(stringResource(R.string.save), enabled = valid) { onSave(title.trim(), content.trim(), baseUpdatedAt) }
     }
