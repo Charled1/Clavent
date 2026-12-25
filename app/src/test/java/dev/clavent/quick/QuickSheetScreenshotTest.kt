@@ -1,0 +1,78 @@
+package dev.clavent.quick
+
+import android.animation.ValueAnimator
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import dev.clavent.chat.ChatItem
+import dev.clavent.ui.ChatRow
+import dev.clavent.ui.ScreenshotTestApplication
+import dev.clavent.ui.chat.userPicture
+import dev.clavent.ui.chat.workNow
+import dev.clavent.ui.settings.SettingsShots
+import dev.clavent.ui.theme.Space
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.util.ReflectionHelpers
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h844dp-xhdpi")
+class QuickSheetScreenshotTest {
+    private val folder = File(RuntimeEnvironment.getApplication().filesDir, "home/uploads")
+    private val none = QuickActions({}, {}, {}, {}, null)
+
+    @Before fun picture() {
+        // The face stands still, or the picture would wait for its endless loop.
+        ReflectionHelpers.callStaticMethod<Unit>(ValueAnimator::class.java, "setDurationScale", ReflectionHelpers.ClassParameter.from(Float::class.java, 0f))
+        folder.mkdirs()
+        val b = Bitmap.createBitmap(1600, 1200, Bitmap.Config.ARGB_8888)
+        val sky = Paint().apply { shader = LinearGradient(0f, 0f, 0f, 1200f, 0xff3f8f6b.toInt(), 0xfff3c24d.toInt(), Shader.TileMode.CLAMP) }
+        Canvas(b).drawRect(0f, 0f, 1600f, 1200f, sky)
+        File(folder, "foto.jpg").outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+    }
+
+    @Test fun `a picture is read by its plain name only`() {
+        assertNotNull(userPicture("foto.jpg", folder))
+        assertNull(userPicture("../uploads/foto.jpg", folder))
+        assertNull(userPicture("yok.jpg", folder))
+        assertNull(userPicture("fatura.pdf", folder))
+    }
+
+    @Test fun working() =
+        SettingsShots.shots("quick-sheet-working") {
+            val head = workNow(listOf(ChatItem.Tool("t", "web_search", "")), emptyList(), false).head
+            Column {
+                QuickHead(quickMood(true, head), "0:51", false, none.copy(onStop = {}))
+                Column(Modifier.padding(horizontal = Space.md)) {
+                    ChatRow(ChatItem.Notice("n", "Durduruldu."))
+                    ChatRow(ChatItem.User("u", "Bu dolabın kumaşını nereden bulurum?\n\n[Ek: /data/user/0/dev.clavent/files/home/uploads/foto.jpg]", listOf("foto.jpg")))
+                    QuickNow(quickSentence(head, true))
+                }
+            }
+        }
+
+    @Test fun resting() =
+        SettingsShots.shots("quick-sheet-resting") {
+            Column {
+                QuickHead(BubbleMood.IDLE, "Chrome üzerinden", true, none)
+                Column(Modifier.padding(horizontal = Space.md)) {
+                    ChatRow(ChatItem.User("u", "\n\n[Ek: /x/uploads/fatura.pdf]", listOf("fatura.pdf")))
+                    ChatRow(ChatItem.Assistant("a", "Faturanın son ödeme günü 28 Aralık."))
+                }
+            }
+        }
+}

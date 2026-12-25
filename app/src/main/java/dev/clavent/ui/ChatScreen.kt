@@ -1176,13 +1176,17 @@ fun ChatRow(
                         .padding(horizontal = Space.md, vertical = Space.md),
                 ) {
                     val labels = untrustedLabels()
-                    Text(
-                        remember(item.text, labels) {
-                            displayText(item.text, labels)
-                        },
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Cp.colors.labelPrimary,
-                    )
+                    val said = remember(item.text, labels) { displayText(item.text, labels) }
+                    val files = remember(item) { dev.clavent.ui.chat.messageFiles(item.attachments, item.text) }
+                    dev.clavent.ui.chat.UserFiles(files)
+                    if (said.isNotBlank()) {
+                        Text(
+                            said,
+                            Modifier.padding(top = if (files.isEmpty()) 0.dp else Space.sm),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Cp.colors.labelPrimary,
+                        )
+                    }
                     // Tasarım 5 · düzenleme: the branch was opened with this edit; a tap shows what it replaced.
                     item.editedFrom?.let { old ->
                         var showOld by remember(item.key) { mutableStateOf(false) }
@@ -1250,12 +1254,6 @@ fun ChatRow(
                                     onBranchRetry(id, typed)
                                 },
                             )
-                        }
-                    }
-                    item.attachments.forEach {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                            Icon(CpIcons.Attach, null, Modifier.size(14.dp), tint = Cp.colors.labelSecondary)
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary)
                         }
                     }
                     if (waiting) {
@@ -2094,9 +2092,10 @@ fun ChatComposer(
                                 )
                             } else {
                                 // Stitch 22: stop moved to the header pill; the composer keeps its
-                                // send circle while the task runs (a draft turns it into the steer send).
+                                // send circle while the task runs (a draft turns it into the steer send). Nothing to send
+                                // yet, so it looks like it: a bright circle that does nothing read as broken.
                                 Box(
-                                    Modifier.size(48.dp).clip(CircleShape).background(Cp.colors.accent)
+                                    Modifier.size(48.dp).clip(CircleShape).background(Cp.colors.bgModule)
                                         .clickable(
                                             enabled = false,
                                             role = Role.Button,
@@ -2108,7 +2107,7 @@ fun ChatComposer(
                                         CpIcons.ArrowUp,
                                         stringResource(R.string.chat_send),
                                         Modifier.size(26.dp),
-                                        tint = Cp.colors.onBrand,
+                                        tint = Cp.colors.labelTertiary,
                                     )
                                 }
                             }

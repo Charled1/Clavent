@@ -72,7 +72,7 @@ fun pushToTalkMessage(
 /** No microphone permission or no recogniser: open the card in voice mode, where permission can be asked. */
 fun holdFallback(error: VoiceError): Boolean = error == VoiceError.PERMISSION || error == VoiceError.UNAVAILABLE
 
-enum class CardAction { SUMMARIZE, TRANSLATE, OPEN_APP, HIDE }
+enum class CardAction { SUMMARIZE, TRANSLATE }
 
 /** Screen actions only make sense over another app while Clavent is free (today's menu rule). */
 fun cardActions(
@@ -80,9 +80,9 @@ fun cardActions(
     busy: Boolean,
 ): List<CardAction> =
     if (appLabel != null && !busy) {
-        listOf(CardAction.SUMMARIZE, CardAction.TRANSLATE, CardAction.OPEN_APP, CardAction.HIDE)
+        listOf(CardAction.SUMMARIZE, CardAction.TRANSLATE)
     } else {
-        listOf(CardAction.OPEN_APP, CardAction.HIDE)
+        emptyList()
     }
 
 // stepCounter lives in :overlay (WorkingLine.kt, G2/A1); same package, no import needed.
