@@ -19,6 +19,7 @@ class TraceDialogTest {
 
     @Test fun `token count is a plural resource`() {
         assertFalse(trace, "} token\"" in trace)
+        assertFalse("raw step names", "step.kind" in trace)
         assertTrue(trace, "R.plurals.tokens" in trace)
     }
 }

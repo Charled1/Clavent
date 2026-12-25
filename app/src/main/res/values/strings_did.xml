@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trace_small">A small background job</string>
+    <string name="did_today_none">I have not done anything yet today</string>
+    <plurals name="did_today"><item quantity="one">I did %1$d job today.</item><item quantity="other">I did %1$d jobs today.</item></plurals>
+    <plurals name="did_half"><item quantity="one">%1$d was left unfinished</item><item quantity="other">%1$d were left unfinished</item></plurals>
+    <string name="did_all_done">All of it is finished.</string>
+    <string name="did_worked">I worked for %1$s in all.</string>
+    <string name="did_show_all">Show all</string>
+    <string name="did_running">Working on it now</string>
+    <string name="did_failed">Left unfinished</string>
+    <string name="did_stopped">Stopped</string>
+    <plurals name="did_times"><item quantity="one">%1$d time</item><item quantity="other">%1$d times</item></plurals>
+    <plurals name="did_times_half"><item quantity="one">%1$d time, %2$d left unfinished</item><item quantity="other">%1$d times, %2$d left unfinished</item></plurals>
+    <string name="did_step_times">%1$s, %2$d times</string>
+    <string name="did_step_failed">%1$s, but it failed</string>
+    <string name="did_no_steps">I answered without using a tool.</string>
+    <string name="did_ribbon">Hours worked today</string>
+    <string name="did_open">Show the steps</string>
+    <string name="did_close">Hide the steps</string>
+</resources>

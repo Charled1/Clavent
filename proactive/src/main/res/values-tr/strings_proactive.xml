@@ -86,11 +86,10 @@
     <!-- Stitch 34: bu kart neden çıktı (yalnız kartın kendisinin taşıdığı bilgiler). -->
     <string name="proactive_why_action">Neden?</string>
     <string name="proactive_why_title">Bu kart neden çıktı?</string>
-    <string name="proactive_why_local_detector">Cihazda çalışan yerel bir bulucu fark etti</string>
-    <string name="proactive_why_scheduled_task">Zamanlanmış bir görevin sonucu</string>
-    <string name="proactive_why_notified">Bildirim olarak da gösterildi</string>
-    <string name="proactive_why_feed_only">Yalnız bu akışta gösterildi</string>
-    <string name="proactive_why_created">Çıktığı saat: %1$s</string>
+    <string name="proactive_why_local_detector">Bunu telefonda kendim fark ettim.</string>
+    <string name="proactive_why_scheduled_task">Bunu zamanı gelen bir görev getirdi.</string>
+    <string name="proactive_why_notified">Bildirim olarak da gösterdim.</string>
+    <string name="proactive_why_feed_only">Bildirim göndermedim, yalnız burada durdu.</string>
     <string name="night_card_title">Gece hazırladıklarım · %1$s, şarjdayken</string>
     <string name="night_all_good">Öz-teşhis: her şey yolunda (motor, phone-mcp ve Shizuku ayakta)</string>
     <string name="night_engine_down">Öz-teşhis: motor çalışmıyordu</string>

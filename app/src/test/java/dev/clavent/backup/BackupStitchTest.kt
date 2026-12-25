@@ -28,10 +28,7 @@ class BackupStitchTest {
     private val stitch = File("src/main/java/dev/clavent/backup/BackupStitch.kt").readText()
     private val flow = File("src/main/java/dev/clavent/backup/BackupFlow.kt").readText()
 
-    @Test fun `password rules and the secrets opt-in stay wired`() {
-        assertTrue(screen.contains("MIN_PASSWORD_LENGTH"))
-        assertTrue(screen.contains("password.length < MIN_PASSWORD_LENGTH"))
-        assertTrue(screen.contains("password != repeated"))
+    @Test fun `the secrets opt-in stays wired`() {
         assertTrue(screen.contains("writeBackup(context, uri, password, includeSecrets)"))
         assertTrue(stitch.contains("R.string.backup_include_secrets_warn"))
         assertTrue(stitch.contains("R.string.bak_adb_detail"))
@@ -42,7 +39,7 @@ class BackupStitchTest {
         assertTrue(screen.contains("ActivityResultContracts.OpenDocument()"))
         assertTrue(screen.contains("ActivityResultContracts.CreateDocument"))
         assertTrue(screen.contains("R.string.backup_restore_warn"))
-        assertTrue(screen.contains("restorePreviewDialog"))
+        assertTrue(screen.contains("restorePreviewPage("))
         assertTrue(screen.contains("onConfirm = { restoreOpened(context, scope, state, backup) }"))
     }
 

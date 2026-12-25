@@ -8,11 +8,11 @@ import org.junit.Test
  * toggled on/off (at most 12), the order never changes.
  */
 class HomeCardsTest {
-    @Test fun theDefaultIsTheNineChosenAreasPlusTheApps() {
+    @Test fun theDefaultIsTheNineChosenAreasPlusTheMiniApps() {
         assertEquals(
             listOf(
                 "budget", "futures", "health", "sports", "goals", "tasks", "lists", "memory", "invest",
-                "apps", "miniapps",
+                "miniapps",
             ),
             HomeCards.visible(HomeCards.decode(null)),
         )
@@ -31,6 +31,7 @@ class HomeCardsTest {
 
     @Test fun aChoiceSavedWithTheOldTodayPageGetsHedeflerInItsPlace() {
         assertEquals(listOf("budget", "goals"), HomeCards.visible(HomeCards.decode("budget,today")))
+        assertEquals("the two app pages are one", listOf("miniapps"), HomeCards.visible(HomeCards.decode("apps,miniapps")))
         assertEquals("a choice without it is left alone", listOf("budget"), HomeCards.visible(HomeCards.decode("budget")))
     }
 

@@ -134,7 +134,7 @@ class PageShotsTest {
         pages(
             "chat" to { ChatScreen(it, onNavigate = {}) },
             "home" to { app -> Column(Modifier.verticalScroll(rememberScrollState())) { rememberHome(app)?.let { HomeScreen(app, it, "Deniz", {}, {}, {}) {} } } },
-            "apps" to { AppsScreen(it, onBack = {}, onNavigate = {}, onNewMiniApp = {}, onAsk = {}) },
+            "apps" to { AppsScreen(onBack = {}, onAsk = {}) },
             "tasks" to { AutomationScreen(it, onBack = {}) },
             "memory" to { MemoryScreen(it) },
             "lists" to { ChecklistScreen(it, onBack = {}) },

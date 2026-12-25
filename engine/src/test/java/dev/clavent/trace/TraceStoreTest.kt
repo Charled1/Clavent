@@ -67,7 +67,6 @@ class TraceStoreTest {
         val done = store.finish(run.id, stopped = true)!!
         assertTrue(done.stopped)
         assertTrue(store.list().single().stopped)
-        assertEquals(dev.clavent.engine.R.string.trace_stopped, traceStatus(done))
     }
 
     @Test fun runsLeftOpenByAnEarlierProcessAreClosedAtTheirLastWrite() {
@@ -84,14 +83,6 @@ class TraceStoreTest {
         assertTrue("ends at its last write, not now", closed.endedAt!! in (last - 2_000)..(last + 2_000))
         assertEquals(closed.endedAt, reopened.list().single().endedAt)
         assertEquals(1, closed.steps.size)
-    }
-
-    @Test fun statusLabels() {
-        val base = TraceRun("r-1", "dsh", "t", 0)
-        assertEquals(dev.clavent.engine.R.string.trace_running, traceStatus(base))
-        assertEquals(dev.clavent.engine.R.string.trace_done, traceStatus(base.copy(endedAt = 1)))
-        assertEquals(dev.clavent.engine.R.string.trace_failed, traceStatus(base.copy(endedAt = 1, isError = true)))
-        assertEquals(dev.clavent.engine.R.string.trace_stopped, traceStatus(base.copy(endedAt = 1, stopped = true)))
     }
 
     /** G1/D9: concurrent steps must not lose each other in the recorder's live copy. */
@@ -141,11 +132,5 @@ class TraceStoreTest {
         val live = recorder.runs.value.single { it.id == runId }
         assertEquals(listOf("kept"), live.steps.map { it.detail })
         assertTrue(live.endedAt != null)
-    }
-
-    @Test fun theStoppedLabelExistsInBothLanguages() {
-        listOf("values", "values-tr").forEach {
-            assertTrue(it, File("src/main/res/$it/strings_engine.xml").readText().contains("name=\"trace_stopped\""))
-        }
     }
 }

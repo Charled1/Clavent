@@ -31,6 +31,8 @@ import dev.clavent.invest.db.PriceRow
 import dev.clavent.invest.db.TradeRow
 import dev.clavent.invest.label
 import dev.clavent.ui.theme.CpChip
+import dev.clavent.ui.theme.SayAsk
+import dev.clavent.ui.theme.SayDialog
 import dev.clavent.ui.theme.Space
 import java.math.BigDecimal
 import java.math.MathContext
@@ -163,21 +165,22 @@ private fun assetPickDialog(
 
 @Composable
 private fun TargetDialog(cls: ClassView, dismiss: () -> Unit, save: (Int?) -> Unit) {
-    var text by rememberSaveable(cls.cls) { mutableStateOf(cls.target?.toString().orEmpty()) }
-    val percent = text.toIntOrNull()?.takeIf { it in 0..100 }
-    AlertDialog(
-        onDismissRequest = dismiss,
-        title = { Text(stringResource(R.string.iv_edit, cls.cls.label(LocalContext.current))) },
-        text = {
-            androidx.compose.foundation.layout.Column {
-                OutlinedTextField(text, { text = it }, singleLine = true, isError = text.isNotBlank() && percent == null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                if (cls.target != null) TextButton({ save(null) }) { Text(stringResource(R.string.iv_clear)) }
-            }
-        },
-        confirmButton = { TextButton({ percent?.let(save) }, enabled = percent != null) { Text(stringResource(R.string.iv_save)) } },
-        dismissButton = { TextButton(dismiss) { Text(stringResource(android.R.string.cancel)) } },
-    )
+    fun percent(text: String) = text.trim().toIntOrNull()?.takeIf { it in 0..100 }
+    val title = stringResource(R.string.iv_edit, cls.cls.label(LocalContext.current))
+    val ask =
+        SayAsk(
+            title,
+            stringResource(R.string.number_range, 0, 100),
+            stringResource(R.string.iv_save),
+            cls.target?.toString().orEmpty(),
+            note = if (cls.target != null) stringResource(R.string.iv_clear) else null,
+            keyboard = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+    // An emptied box takes the target away.
+    SayDialog(ask, dismiss, ready = { percent(it) != null || (it.isBlank() && cls.target != null) }) {
+        save(percent(it))
+        null
+    }
 }
 
 data class InvestmentPoint(val day: LocalDate, val cost: BigDecimal, val value: BigDecimal)

@@ -174,10 +174,9 @@
     <string name="role_test_fail_network">✗ Sağlayıcıya ulaşılamadı</string>
     <string name="role_test_fail_http">✗ Sağlayıcı hatası</string>
     <string name="role_test_fail_invalid">✗ Geçersiz yanıt</string>
-    <string name="role_vision_not_marked">Bu model görsel girdi desteği olmadığını bildiriyor.</string>
-    <string name="role_vision_unknown">Görsel desteği bilinmiyor. Bu modeli yine de deneyebilirsiniz.</string>
+    <string name="role_vision_not_marked">Bu model resim göremiyor.</string>
+    <string name="role_vision_unknown">Resim görüp görmediğini bilmiyorum. Denersen öğrenirim.</string>
     <!-- ROADMAP 3b-3: yetenek sağlayıcıları — telefonun yerleşik yolları varsayılan ve yedek kalır. -->
-    <string name="capability_title">Yetenekler</string>
     <string name="capability_stt_title">Konuşmayı yazıya</string>
     <string name="capability_stt_desc">Ses kayıtlarınızı bu sağlayıcı yazıya döker.</string>
     <string name="capability_tts_title">Sesli okuma</string>
@@ -221,7 +220,6 @@
     <string name="checklist_save_reply">Yanıtı listeye kaydet</string>
     <string name="checklist_save_new">Yeni olarak kaydet</string>
     <string name="checklist_copy">Kopyala</string>
-    <string name="checklist_version">Sürüm %1$d · %2$s</string>
 
     <string name="msg_save_checklist">Listeye kaydet</string>
     <string name="checklist_corrupt">Liste verisi okunamadı. Hiçbir şeyin üzerine yazılmadı.</string>
@@ -236,8 +234,6 @@
 
     <string name="trace_open">Çalışma izini gör</string>
     <string name="nav_traces">Ne yaptı?</string>
-    <string name="trace_empty">Henüz çalışma izi yok.</string>
-    <string name="trace_started">Başlangıç %1$s</string>
 
     <string name="settings_usage">Kullanım</string>
     <!-- Clavent ayarlar ana sayfası (Mika birleştirme §5.3) -->
@@ -525,22 +521,15 @@
     <string name="agent_limit_subagent_parallel">Aynı anda çalışan yardımcılar</string>
     <string name="agent_limit_subagent_parallel_desc">Aynı anda kaç yardımcı çalışabilir?</string>
     <string name="agent_limits_reset">Varsayılana dön</string>
-    <string name="model_services_subtitle">Clavent hangi modelle düşünür</string>
     <string name="model_services_change">Değiştir</string>
     <string name="model_services_security_text">API anahtarları yalnızca bu cihazda, şifreli saklanır; yedeklere ve loglara girmez.</string>
     <string name="model_services_key_not_required">Anahtar gerekmez</string>
     <string name="model_services_done">Bitti</string>
     <string name="capability_unassigned">atanmadı</string>
-    <string name="model_picker_title">Model seç</string>
-    <string name="model_picker_search_hint">Model ara…</string>
-    <string name="model_picker_all">Tümü</string>
-    <string name="model_picker_recent_section">Son kullanılanlar</string>
-    <string name="model_picker_role_line">Rol: %1$s</string>
-    <string name="model_picker_main_role">Ana (sohbet ve görevler)</string>
-    <string name="model_picker_apply">Uygula</string>
+    <string name="model_picker_search_hint">Model ya da servis ara</string>
     <string name="model_picker_no_match">Eşleşen model yok</string>
     <string name="model_tag_free">ücretsiz</string>
-    <string name="model_tag_vision">görme</string>
+    <string name="model_tag_vision">resim görür</string>
     <string name="provider_detail_key_section">Anahtar</string>
     <string name="provider_detail_refresh_models">Modelleri yenile</string>
     <string name="provider_detail_show_all">Tümünü gör</string>
@@ -566,7 +555,6 @@
     <string name="entry_tile_title">Hızlı Ayarlar kutucuğu</string>
     <string name="entry_text_title">Metin ve paylaşım menüsü</string>
     <string name="security_phone_tools">Telefon araçları</string>
-    <string name="capability_compare">Modelleri karşılaştır</string>
     <string name="checklist_use_confirm">Yazı alanına ekle</string>
     <string name="checklist_progress">%1$d/%2$d tamam</string>
     <string name="checklist_save_over">“%1$s” listesinin yerine kaydet</string>
@@ -770,4 +758,6 @@
         <item quantity="one">%d alet kullanıyorum</item>
         <item quantity="other">%d alet kullanıyorum</item>
     </plurals>
+    <string name="nav_stands">%1$s. %2$s. Son kullanım: %3$s.</string>
+    <string name="vault_password_where">Bu uygulamanın sorduğu parola. Telefonda kalır; buraya yazılan bir daha gösterilmez.</string>
 </resources>

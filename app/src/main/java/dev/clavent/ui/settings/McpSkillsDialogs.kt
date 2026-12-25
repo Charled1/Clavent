@@ -1,10 +1,7 @@
 package dev.clavent.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -13,11 +10,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.KeyboardType
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.budget.ui.MoneyText
+import dev.clavent.ui.FormDone
+import dev.clavent.ui.FormField
+import dev.clavent.ui.FormPage
 import dev.clavent.ui.nav.Destination
-import dev.clavent.ui.theme.Cp
 
 /** The install request Clavent receives for a new skill (moved verbatim from the old /skill-yukle dialog). */
 internal fun skillInstallPrompt(
@@ -33,7 +33,7 @@ internal fun skillInstallPrompt(
 
 /** A source address goes to Clavent, which reads and installs the skill; the app then shows the chat. */
 @Composable
-internal fun SkillAddDialog(
+internal fun SkillAddPage(
     app: ClaventApp,
     onNavigate: (Destination) -> Unit,
     onClose: () -> Unit,
@@ -41,35 +41,21 @@ internal fun SkillAddDialog(
     var source by remember { mutableStateOf("") }
     val target = app.chat.skillInstallPath()
     val engineLabel = stringResource(dev.clavent.settings.R.string.engine_dsh)
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.skill_add)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    source,
-                    { source = it },
-                    label = { Text(stringResource(R.string.skill_source)) },
-                    singleLine = true,
-                )
-                Text(stringResource(R.string.skill_hint), style = MaterialTheme.typography.bodySmall)
-                Text(
-                    stringResource(R.string.skill_target, engineLabel, target.orEmpty()),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Cp.colors.labelSecondary,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = source.isNotBlank() && target != null && !app.chat.anyBusy.value, onClick = {
-                app.chat.send(skillInstallPrompt(source, engineLabel, target!!))
-                app.chat.reload()
-                onClose()
-                onNavigate(Destination.CHAT)
-            }) { Text(stringResource(R.string.skill_install)) }
-        },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
+    FormPage(stringResource(R.string.skill_add), onClose) {
+        MoneyText(stringResource(R.string.skill_hint))
+        FormField(
+            stringResource(R.string.skill_source),
+            source,
+            { source = it },
+            keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+        )
+        FormDone(stringResource(R.string.skill_install), enabled = source.isNotBlank() && target != null && !app.chat.anyBusy.value) {
+            app.chat.send(skillInstallPrompt(source, engineLabel, target!!))
+            app.chat.reload()
+            onClose()
+            onNavigate(Destination.CHAT)
+        }
+    }
 }
 
 @Composable

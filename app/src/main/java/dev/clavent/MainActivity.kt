@@ -175,14 +175,10 @@ class MainActivity : ComponentActivity() {
                                         Destination.SETUP -> dev.clavent.ui.setup.SetupScreen(app, onExit = exitSetup)
                                         Destination.APPS ->
                                             dev.clavent.ui.home.AppsScreen(
-                                                app,
                                                 onBack = leave,
-                                                onNavigate = { shown = it },
-                                                onNewMiniApp = {
-                                                    app.chat.newChat()
-                                                    shown = Destination.CHAT
-                                                },
+                                                // A chat of its own, so that the job does not mix into the one that is open.
                                                 onAsk = {
+                                                    app.chat.newChat()
                                                     app.chat.send(it)
                                                     shown = Destination.CHAT
                                                 },

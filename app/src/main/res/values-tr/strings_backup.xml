@@ -19,14 +19,13 @@
     <string name="backup_preview_created">Oluşturulma: %1$s</string>
     <string name="backup_preview_version">Uygulama sürümü: %1$s</string>
     <string name="backup_preview_databases">Veritabanları: %1$s</string>
-    <string name="backup_preview_contents">%1$d ayar dosyası · %2$d dosya</string>
+    <string name="backup_preview_contents">%1$d ayar dosyası, %2$d dosya</string>
     <string name="backup_restore_warn">Şu anki kayıtların, ayarların ve aynı yerdeki dosyaların üzerine yazarım. Bitince uygulama yeniden başlar.</string>
     <string name="backup_wrong_password">Parola yanlış ya da dosya bozuk.</string>
     <string name="backup_corrupt">Bu yedek dosyası bozuk veya eksik.</string>
     <string name="backup_newer_schema">Bu yedek daha yeni bir uygulama sürümüyle alınmış. Önce uygulamayı güncelle.</string>
     <string name="backup_unsupported">Bu dosya bir Clavent yedeği değil.</string>
     <string name="backup_failed">Bir şey ters gitti. Hiçbir şey değiştirilmedi.</string>
-    <string name="backup_cancel">Vazgeç</string>
     <string name="backup_subtitle">Verilerin şifreli tek dosyada</string>
     <string name="backup_create_now">Şimdi yedek al</string>
     <string name="backup_pick_file">Yedek dosyası seç</string>
@@ -34,4 +33,5 @@
     <string name="backup_section_excluded">Yedekte olmayanlar</string>
     <string name="backup_contents_settings">Ayar dosyaları</string>
     <string name="backup_contents_settings_detail">Tercihler, kurallar ve yüklediğin sesler</string>
+    <string name="backup_preview_title">İçinde ne var</string>
 </resources>

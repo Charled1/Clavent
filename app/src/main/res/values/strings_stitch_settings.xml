@@ -39,6 +39,14 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.7.0|2026-12-25|new|“What did it do”, mini apps, tasks and sports are redrawn: each page opens by saying how things stand in one sentence</item>
+        <item>1.7.0|2026-12-25|new|One page to choose the model: “Who writes the answers?” What each model can do is written in plain sentences on its own page</item>
+        <item>1.7.0|2026-12-25|new|A game has its own page; the league changes with a tap on its word in the sentence</item>
+        <item>1.7.0|2026-12-25|new|The futures wallet and “why did this card come up” are told in plain sentences</item>
+        <item>1.7.0|2026-12-25|new|Forms are whole pages instead of small windows: server, skill, list, memory, password, backup and Binance key</item>
+        <item>1.7.0|2026-12-25|fixed|The keyboard no longer covers the search box and the results while you look for a chat in the menu</item>
+        <item>1.7.0|2026-12-25|fixed|The times in a task\'s limits can be picked again</item>
+        <item>1.7.0|2026-12-25|fixed|A running market scan no longer holds up what the home page and the menu show</item>
         <item>1.6.1|2026-12-25|fixed|A scheduled task sees only the tools it may use and has them ready from the start; no time goes into attempts that would be refused</item>
         <item>1.6.1|2026-12-25|fixed|A task that read a file or page another way and finished is no longer marked as failed for “could not be confirmed”</item>
         <item>1.6.1|2026-12-25|fixed|My exam no longer waits ten minutes between two jobs</item>

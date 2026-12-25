@@ -1,19 +1,8 @@
 package dev.clavent.ui.settings
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,8 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
@@ -39,13 +26,19 @@ import dev.clavent.sports.NotifyLevel
 import dev.clavent.sports.Region
 import dev.clavent.sports.Sport
 import dev.clavent.sports.SportsHub
+import dev.clavent.sports.SportsPrefs
 import dev.clavent.sports.Team
 import dev.clavent.sports.ui.alertsHint
 import dev.clavent.sports.ui.notifyName
 import dev.clavent.sports.ui.sportName
+import dev.clavent.ui.FormBody
+import dev.clavent.ui.FormWindow
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.CpButton
+import dev.clavent.ui.theme.SayField
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.WordChoices
+import dev.clavent.ui.theme.loadingBlock
 import dev.clavent.ui.theme.searchAnchor
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -81,7 +74,7 @@ fun SportsPage(hub: SportsHub) {
         if (prefs.personal) FeedSettings(hub, version)
         MappedSourcesSection(hub, mappedRefresh) { mappedRefresh++ }
     }
-    picking?.let { s -> TeamPicker(hub, s) { picking = null } }
+    picking?.let { s -> FormWindow({ picking = null }) { TeamPage(hub, s) { picking = null } } }
 }
 
 @Composable
@@ -150,40 +143,39 @@ private fun FeedSettings(
         }
         if (prefs.canUndoFeed()) MoneyGo(stringResource(R.string.sports_feed_undo), Modifier) { prefs.undoFeed() }
     }
-    editing?.let { league -> FeedDialog(hub, league) { editing = null } }
+    editing?.let { league -> FormWindow({ editing = null }) { FeedPage(hub, league) { editing = null } } }
 }
 
+/** Where one league's games are read from. */
 @Composable
-private fun FeedDialog(hub: SportsHub, league: League, close: () -> Unit) {
+private fun FeedPage(
+    hub: SportsHub,
+    league: League,
+    close: () -> Unit,
+) = FormBody(league.name, close) {
     val prefs = hub.prefs
-    val providers = buildList {
-        if (league.sport != Sport.VOLLEYBALL) add("espn" to R.string.sports_feed_espn)
-        if (hub.vaultAvailable(league)) add("vault" to R.string.sports_feed_vault)
-        add("off" to R.string.sports_feed_off)
-    }
+    val providers =
+        buildList {
+            if (league.sport != Sport.VOLLEYBALL) add("espn" to R.string.sports_feed_espn)
+            if (hub.vaultAvailable(league)) add("vault" to R.string.sports_feed_vault)
+            add("off" to R.string.sports_feed_off)
+        }
     var chosen by remember { mutableStateOf(prefs.feed(league)) }
     var code by remember { mutableStateOf(prefs.espnCode(league) ?: league.id) }
-    var pace by remember { mutableStateOf(prefs.refreshMinutes().toString()) }
-    val valid = chosen != "espn" || dev.clavent.sports.SportsPrefs.validCode(code)
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text(league.name) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                WordChoices(providers.map { stringResource(it.second) }, providers.indexOfFirst { it.first == chosen }) { chosen = providers[it].first }
-                if (chosen == "espn") {
-                    OutlinedTextField(code, { code = it }, label = { Text(stringResource(R.string.sports_feed_code)) }, singleLine = true, isError = !valid)
-                }
-                OutlinedTextField(pace, { pace = it }, label = { Text(stringResource(R.string.sports_feed_minutes)) }, singleLine = true)
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { if (prefs.setFeed(league, chosen, code, pace.toInt())) close() },
-                enabled = valid && (pace.toIntOrNull() ?: 0) in 1..30 && providers.any { it.first == chosen },
-            ) { Text(stringResource(R.string.sports_feed_save)) }
-        },
-        dismissButton = { TextButton(close) { Text(stringResource(R.string.dialog_close)) } },
+    var pace by remember { mutableIntStateOf(prefs.refreshMinutes()) }
+    val valid = chosen != "espn" || SportsPrefs.validCode(code)
+    MoneyHeadline(stringResource(R.string.sports_feed_ask))
+    WordChoices(providers.map { stringResource(it.second) }, providers.indexOfFirst { it.first == chosen }) { chosen = providers[it].first }
+    if (chosen == "espn") {
+        MoneyNote(stringResource(R.string.sports_feed_code))
+        SayField(code, { code = it }, stringResource(R.string.sports_feed_code), Modifier.padding(top = Space.xs), most = 1)
+    }
+    PlainSlider(stringResource(R.string.sports_feed_minutes), pace, 1..30, last = true) { pace = it }
+    CpButton(
+        stringResource(R.string.sports_feed_save),
+        { if (prefs.setFeed(league, chosen, code, pace)) close() },
+        Modifier.padding(top = Space.xl),
+        enabled = valid && providers.any { it.first == chosen },
     )
 }
 
@@ -262,11 +254,11 @@ private fun SportNotes(
 
 /** "Your team": searches the teams of the sport's leagues by name (Turkish letters ignored). */
 @Composable
-private fun TeamPicker(
+private fun TeamPage(
     hub: SportsHub,
     sport: Sport,
     onDone: () -> Unit,
-) {
+) = FormBody(stringResource(R.string.settings_sports_team), onDone) {
     var query by remember { mutableStateOf("") }
     val found by produceState<List<Team>?>(emptyList(), query) {
         if (query.isBlank()) {
@@ -277,29 +269,17 @@ private fun TeamPicker(
         value = null
         value = withContext(Dispatchers.IO) { hub.searchTeams(query) }.filter { Leagues.byId(it.leagueId)?.sport == sport }.distinctBy { it.id }
     }
-    AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text(stringResource(R.string.settings_sports_team)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.settings_sports_team_search)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
-                    val list = found
-                    if (list != null && list.isEmpty() && query.isNotBlank()) {
-                        Text(stringResource(R.string.settings_sports_team_nothing), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary)
-                    }
-                    list.orEmpty().forEach { t ->
-                        Text(
-                            t.name + " · " + Leagues.byId(t.leagueId)?.name.orEmpty(),
-                            Modifier.fillMaxWidth().heightIn(min = Space.touch).clickable(role = Role.Button) {
-                                hub.prefs.followTeam(sport, FavTeam(t.id, t.name, t.leagueId), true)
-                                onDone()
-                            }.padding(vertical = Space.md),
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onDone) { Text(stringResource(R.string.dialog_close)) } },
-    )
+    SayField(query, { query = it }, stringResource(R.string.settings_sports_team_search), most = 1)
+    val list = found
+    if (list == null) {
+        loadingBlock()
+        return@FormBody
+    }
+    if (list.isEmpty() && query.isNotBlank()) MoneyText(stringResource(R.string.settings_sports_team_nothing), Modifier.padding(top = Space.lg))
+    list.forEach { t ->
+        MoneyLine(t.name, Leagues.byId(t.leagueId)?.name, last = t == list.last(), onClick = {
+            hub.prefs.followTeam(sport, FavTeam(t.id, t.name, t.leagueId), true)
+            onDone()
+        })
+    }
 }

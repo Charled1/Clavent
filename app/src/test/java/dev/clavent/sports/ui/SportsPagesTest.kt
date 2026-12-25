@@ -67,43 +67,46 @@ class SportsPagesTest {
         ),
     )
 
-    private fun shot(name: String, light: Boolean, width: Int, page: @Composable () -> Unit) {
+    @Composable
+    private fun tabs(tab: Int) = SportTabs(listOf("Bugün", "Puan durumu", "Takımlarım"), tab) {}
+
+    private fun shot(name: String, light: Boolean, width: Int, gap: Int = 0, page: @Composable () -> Unit) {
         captureRoboImage(File("src/test/screenshots/sports-$name.png")) {
             ClaventTheme(if (light) AppSettings.Theme.LIGHT else AppSettings.Theme.DARK) {
                 Column(
                     Modifier.width(width.dp).page().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(gap.dp),
                 ) { page() }
             }
         }
     }
 
     @Test fun todayDark() = shot("today-dark", false, 392) {
-        segmentedTabs(0) {}
+        tabs(0)
         val today = LocalDate.of(2026, 12, 19)
         DayStrip(today, today) {}
         val later = game.copy(
             id = "g2", start = 1_797_706_800_000L, state = GameState.PRE, clock = "", events = emptyList(),
             home = Side("c", "Ada", "AD", null), away = Side("d", "Sahil", "SH", null),
         )
-        followContent(hub, Board(listOf(game, later), emptyList()), null, {}, {})
+        DayContent(hub, Board(listOf(game, later), emptyList()), null, true, null, {}, {})
     }
 
-    @Test fun flowLight() = shot("flow-light", true, 392) {
-        MatchBody(game, hub.leagueName(game.leagueId), game.clock, summary, 0) {}
+    @Test fun flowLight() = shot("flow-light", true, 392, gap = 12) {
+        MatchBody(game, game.clock, summary, 0) {}
     }
 
     @Test fun standingsLight() = shot("standings-light", true, 392) {
-        segmentedTabs(1) {}
+        tabs(1)
         val names = listOf("Boğazhisar", "Kuzey Yıldızı", "Ada", "Sahil", "Çamlıtepe", "Yıldırım")
         val table = Standings("tur.1", names.mapIndexed { index, name ->
             StandingRow(index + 1, if (index == 1) "a" else "t$index", name, 12, (27 - 2 * index).toString(), "+${12 - index}", null)
         })
-        tableContent(hub, league, table)
+        TableContent(hub, league, table) {}
     }
 
     @Test fun teamsDark() = shot("teams-dark", false, 392) {
-        segmentedTabs(2) {}
+        tabs(2)
         val results = (0..4).map {
             game.copy(
                 id = "m$it", state = GameState.POST, clock = "FT", start = 1_797_681_600_000L - (5 - it) * 604_800_000L,
@@ -113,12 +116,16 @@ class SportsPagesTest {
         TeamResults(hub, team, league, Board(results, emptyList())) {}
     }
 
-    @Test fun squadDark() = shot("squad-dark", false, 392) {
-        MatchBody(game, hub.leagueName(game.leagueId), game.clock, summary, 1) {}
+    @Test fun squadDark() = shot("squad-dark", false, 392, gap = 12) {
+        MatchBody(game, game.clock, summary, 1) {}
     }
 
     @Test @Config(fontScale = 1.3f)
-    fun compareSmall() = shot("compare-small", true, 320) {
-        MatchBody(game, hub.leagueName(game.leagueId), game.clock, summary, 2) {}
+    fun compareSmall() = shot("compare-small", true, 320, gap = 12) {
+        MatchBody(game, game.clock, summary, 2) {}
     }
+
+    @Test fun rulesDark() = shot("rules-dark", false, 392) { RulesPage(league, LeagueRules(3, 1, 0, 2, null), {}) {} }
+
+    @Test fun noSourceLight() = shot("no-source-light", true, 392) { NoSource {} }
 }

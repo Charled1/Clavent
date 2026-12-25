@@ -174,10 +174,9 @@
     <string name="role_test_fail_network">✗ Could not reach the provider</string>
     <string name="role_test_fail_http">✗ Provider error</string>
     <string name="role_test_fail_invalid">✗ Invalid response</string>
-    <string name="role_vision_not_marked">This model reports no image input support.</string>
-    <string name="role_vision_unknown">Image support is unknown. You can still try this model.</string>
+    <string name="role_vision_not_marked">This model can’t see pictures.</string>
+    <string name="role_vision_unknown">I don’t know if it sees pictures. Try it and I will.</string>
     <!-- ROADMAP 3b-3: capability providers — the phone's built-in paths stay the default and the fallback. -->
-    <string name="capability_title">Capabilities</string>
     <string name="capability_stt_title">Speech to text</string>
     <string name="capability_stt_desc">Your voice recordings are transcribed by this provider.</string>
     <string name="capability_tts_title">Read aloud</string>
@@ -221,7 +220,6 @@
     <string name="checklist_save_reply">Save reply to checklist</string>
     <string name="checklist_save_new">Save as new</string>
     <string name="checklist_copy">Copy</string>
-    <string name="checklist_version">Version %1$d · %2$s</string>
 
     <string name="msg_save_checklist">Save to checklist</string>
     <string name="checklist_corrupt">Checklist data could not be read. Nothing was overwritten.</string>
@@ -236,8 +234,6 @@
 
     <string name="trace_open">View run trace</string>
     <string name="nav_traces">What it did</string>
-    <string name="trace_empty">No run traces yet.</string>
-    <string name="trace_started">Started %1$s</string>
 
     <string name="settings_usage">Usage</string>
     <!-- Clavent settings home (Mika merge spec §5.3) -->
@@ -525,22 +521,15 @@
     <string name="agent_limit_subagent_parallel">Concurrent helpers</string>
     <string name="agent_limit_subagent_parallel_desc">How many helpers can run at once?</string>
     <string name="agent_limits_reset">Reset to defaults</string>
-    <string name="model_services_subtitle">Which model Clavent thinks with</string>
     <string name="model_services_change">Change</string>
     <string name="model_services_security_text">API keys stay encrypted on this phone only; they never enter backups or logs.</string>
     <string name="model_services_key_not_required">No key needed</string>
     <string name="model_services_done">Done</string>
     <string name="capability_unassigned">not assigned</string>
-    <string name="model_picker_title">Pick a model</string>
-    <string name="model_picker_search_hint">Search models…</string>
-    <string name="model_picker_all">All</string>
-    <string name="model_picker_recent_section">Recently used</string>
-    <string name="model_picker_role_line">Role: %1$s</string>
-    <string name="model_picker_main_role">Main (chat and tasks)</string>
-    <string name="model_picker_apply">Apply</string>
+    <string name="model_picker_search_hint">Search a model or service</string>
     <string name="model_picker_no_match">No matching models</string>
     <string name="model_tag_free">free</string>
-    <string name="model_tag_vision">vision</string>
+    <string name="model_tag_vision">sees pictures</string>
     <string name="provider_detail_key_section">Key</string>
     <string name="provider_detail_refresh_models">Refresh models</string>
     <string name="provider_detail_show_all">Show all</string>
@@ -566,7 +555,6 @@
     <string name="entry_tile_title">Quick Settings tile</string>
     <string name="entry_text_title">Text and share menus</string>
     <string name="security_phone_tools">Phone tools</string>
-    <string name="capability_compare">Compare models</string>
     <string name="checklist_use_confirm">Add to composer</string>
     <string name="checklist_progress">%1$d/%2$d done</string>
     <string name="checklist_save_over">Save over “%1$s”</string>
@@ -770,4 +758,6 @@
         <item quantity="one">%d tool in use</item>
         <item quantity="other">%d tools in use</item>
     </plurals>
+    <string name="nav_stands">%1$s. %2$s. Last used %3$s.</string>
+    <string name="vault_password_where">The password this app asks for. It stays on this phone, and what is written here is never shown again.</string>
 </resources>

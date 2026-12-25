@@ -46,13 +46,9 @@
         <item quantity="one">%1$s L · %2$d bardak</item>
         <item quantity="other">%1$s L · %2$d bardak</item>
     </plurals>
-    <plurals name="apps_network_hosts">
-        <item quantity="one">ağ: %1$d alan (%2$s)</item>
-        <item quantity="other">ağ: %1$d alan (%2$s)</item>
-    </plurals>
-    <plurals name="apps_tools_count">
-        <item quantity="one">%d araç</item>
-        <item quantity="other">%d araç</item>
+    <plurals name="apps_head">
+        <item quantity="one">%1$d mini uygulaman var. Dokun, açılsın.</item>
+        <item quantity="other">%1$d mini uygulaman var. Dokun, açılsın.</item>
     </plurals>
     <plurals name="apps_memory_records">
         <item quantity="one">%d kayıt</item>
@@ -102,22 +98,6 @@
         <item quantity="one">%d istek</item>
         <item quantity="other">%d istek</item>
     </plurals>
-    <plurals name="profile_scan_models">
-        <item quantity="one">%d model tarandı</item>
-        <item quantity="other">%d model tarandı</item>
-    </plurals>
-    <plurals name="profile_scan_providers">
-        <item quantity="one">%d sağlayıcı</item>
-        <item quantity="other">%d sağlayıcı</item>
-    </plurals>
-    <plurals name="profile_unsupported">
-        <item quantity="one">%1$s desteklemeyen %2$d model</item>
-        <item quantity="other">%1$s desteklemeyen %2$d model</item>
-    </plurals>
-    <plurals name="profile_tokens">
-        <item quantity="one">%1$d token</item>
-        <item quantity="other">%1$d token</item>
-    </plurals>
     <plurals name="profile_failed">
         <item quantity="one">%1$d sağlayıcı taranamadı</item>
         <item quantity="other">%1$d sağlayıcı taranamadı</item>
@@ -140,5 +120,25 @@
     <plurals name="health_week_rhythm_day">
         <item quantity="one">%1$d günde bir, %2$s başlar, %3$s ve %4$s</item>
         <item quantity="other">%1$d günde bir, %2$s başlar, %3$s ve %4$s</item>
+    </plurals>
+    <plurals name="jd_each_hours">
+        <item quantity="one">Her saat</item>
+        <item quantity="other">%d saatte bir</item>
+    </plurals>
+    <plurals name="jd_each_minutes">
+        <item quantity="one">%d dakikada bir</item>
+        <item quantity="other">%d dakikada bir</item>
+    </plurals>
+    <plurals name="batch_go">
+        <item quantity="one">%d işi sıraya al</item>
+        <item quantity="other">%d işi sıraya al</item>
+    </plurals>
+    <plurals name="sports_live_now">
+        <item quantity="one">%d maç oynanıyor.</item>
+        <item quantity="other">%d maç oynanıyor.</item>
+    </plurals>
+    <plurals name="sports_games_day">
+        <item quantity="one">%d maç var.</item>
+        <item quantity="other">%d maç var.</item>
     </plurals>
 </resources>

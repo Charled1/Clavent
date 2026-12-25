@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="trace_running">running</string>
-    <string name="trace_done">done</string>
-    <string name="trace_failed">failed</string>
-    <string name="trace_stopped">stopped</string>
     <string name="chat_need_key">This model needs an API key and none is saved. Add it in Settings › Model, then try again.</string>
     <string name="chat_need_sign_in">You are not signed in to DeepSeek. Sign in under Settings › Model or add an API key, then try again.</string>
     <string name="ready_offline">No internet connection: the model can\'t be reached right now. The engine is fine; try again once you\'re back online.</string>

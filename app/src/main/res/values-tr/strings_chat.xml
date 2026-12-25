@@ -72,7 +72,6 @@
     <string name="mcp_name">Ad</string>
     <string name="skill_source">GitHub deposu veya URL (sahip/depo)</string>
     <string name="skill_hint">Depoyu indirir, önce okur, sonra beceri klasörüme kurarım. Komutlar onay ayarına göre çalışır.</string>
-    <string name="skill_target">%1$s · %2$s</string>
     <string name="skill_install">Kur</string>
     <string name="dialog_close">Kapat</string>
 

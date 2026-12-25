@@ -2,6 +2,7 @@ package dev.clavent.ui
 
 import dev.clavent.automation.*
 import java.time.*
+import java.util.Locale
 
 internal data class JobMark(val time: LocalTime, val state: TaskRunState?)
 internal data class JobRowDay(val task: AgentTask, val marks: List<JobMark>)
@@ -23,7 +24,7 @@ internal fun jobDay(
     zone: ZoneId = ZoneId.systemDefault(),
 ): JobDay {
     fun local(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toLocalDateTime()
-    val all = reminderSections(tasks).flatMap { it.tasks }
+    val all = tasks.filterNot { it.id.startsWith(FILL_ID) }.sortedWith(compareBy({ it.name.lowercase(Locale.ROOT) }, { it.id }))
     val active = all.filter { it.enabled && (agentEnabled || !TaskOrigin.isAgent(it)) }
     val today = runs.filter {
         it.state != TaskRunState.QUEUED && it.state != TaskRunState.CANCELLED &&
@@ -45,5 +46,5 @@ internal fun jobDay(
     }.sortedBy { it.marks.firstOrNull()?.time ?: LocalTime.MAX }
     return JobDay(now, rows, all.filterNot { it.enabled || TaskOrigin.isAgent(it) }, all.filter(TaskOrigin::isAgent), today,
         Schedule.nextWake(active, now, zone)?.let { it.task to local(it.atMillis) },
-        all.filter { it.lastRunAt > 0 && reminderLastText(it) != null && it.lastOk == true && !AgentTask.conditionUnmet(it.lastResult.orEmpty()) }.sortedByDescending { it.lastRunAt }.take(2))
+        all.filter { it.lastRunAt > 0 && jobLastText(it) != null && it.lastOk == true && !AgentTask.conditionUnmet(it.lastResult.orEmpty()) }.sortedByDescending { it.lastRunAt }.take(2))
 }

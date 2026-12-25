@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import dev.clavent.ClaventApp
@@ -59,12 +60,13 @@ internal fun DiagGo(
     text: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    color: Color = Cp.colors.accentText,
     onClick: () -> Unit,
 ) {
     Text(
         text,
         modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = Space.touch).wrapContentHeight(),
         style = MaterialTheme.typography.labelLarge,
-        color = if (enabled) Cp.colors.accentText else Cp.colors.labelTertiary,
+        color = if (enabled) color else Cp.colors.labelTertiary,
     )
 }

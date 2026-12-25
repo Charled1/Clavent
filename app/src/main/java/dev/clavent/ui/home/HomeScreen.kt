@@ -302,8 +302,7 @@ private val AREAS =
         "invest" to AreaPlace(R.string.home_card_invest, Destination.BUDGET, CpIcons.Chart, AreaHue.BLUE),
         "calendar" to AreaPlace(R.string.home_card_calendar, null, CpIcons.Calendar, AreaHue.AMBER),
         "notifications" to AreaPlace(dev.clavent.proactive.R.string.proactive_title, Destination.PROACTIVE, CpIcons.Bell, AreaHue.PINK),
-        "apps" to AreaPlace(R.string.apps_title, Destination.APPS, CpIcons.Grid, AreaHue.VIOLET),
-        "miniapps" to AreaPlace(R.string.mini_apps, Destination.APPS, CpIcons.Layers, AreaHue.GREEN),
+        "miniapps" to AreaPlace(R.string.apps_title, Destination.APPS, CpIcons.Layers, AreaHue.GREEN),
         "opportunity" to AreaPlace(R.string.opp_title, Destination.OPPORTUNITY, CpIcons.Bulb, AreaHue.AMBER),
     )
 

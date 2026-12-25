@@ -982,10 +982,10 @@ open class ClaventApp : Application() {
                     },
                 log = { DiagLog.log("task-engine", it) },
                 route = dshRoute,
-                onEvent = { session, event ->
-                    chat.recordDshEvent(session, event)
+                onEvent = { session, event -> chat.recordDshEvent(session, event) },
+                onStream = { session, events ->
                     if (!session.startsWith("auto_oneshot-")) {
-                        dev.clavent.chat.DshEventMapper.map(session, event).forEach {
+                        events.forEach {
                             jobSteps.accept(session, it)
                             goals.engine(session, it)
                             opportunity.engine(session, it)
@@ -994,6 +994,7 @@ open class ClaventApp : Application() {
                     }
                 },
                 trace = traces,
+                nameOf = ::taskName,
                 windowScope = scope,
             )
         taskEngineForStop = taskEngine.also {
@@ -1943,6 +1944,16 @@ open class ClaventApp : Application() {
             settings.dshModel.value,
             settings.dshEffort.value.ifBlank { null },
         )
+
+    /** What the user calls the task [id]; the app's own small jobs share one name. */
+    fun taskName(id: String): String =
+        when {
+            id == "futures-scan" -> getString(R.string.futures_scan_title)
+            id.startsWith(dev.clavent.exam.EXAM) -> getString(R.string.exam_run_name)
+            else ->
+                tasks.runHistory.value.firstOrNull { (it.request.chainId ?: it.request.id) == id }?.request?.name
+                    ?: tasks.tasks.value.firstOrNull { it.id == id }?.name
+        }?.takeIf(String::isNotBlank) ?: getString(R.string.trace_small)
 
     /** The Hafif (light) route, falling back to Ana; the small internal one-shot jobs run on it. */
     fun light(): dev.clavent.engine.DshRoute =

@@ -64,7 +64,7 @@ internal class HomeFacts(
         val open = positions.countOpenReal()
         if (open == 0) return res.getString(R.string.day_futures_none)
         val pnl = futuresPnlLine(positions, locale, { res.getString(R.string.apps_futures_up, it) }, { res.getString(R.string.apps_futures_down, it) })
-        return pnl?.first?.takeIf { !hidden } ?: res.getQuantityString(R.plurals.day_positions, open, open)
+        return pnl?.takeIf { !hidden } ?: res.getQuantityString(R.plurals.day_positions, open, open)
     }
 
     fun health(r: AreaReads): String? {

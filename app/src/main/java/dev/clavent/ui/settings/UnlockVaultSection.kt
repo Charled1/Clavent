@@ -1,21 +1,11 @@
 package dev.clavent.ui.settings
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,9 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyGo
@@ -45,7 +32,10 @@ import dev.clavent.tools.screen.VAULT_FIELD_PREFIX
 import dev.clavent.tools.screen.VAULT_PREFIX
 import dev.clavent.tools.screen.forgetVaultFields
 import dev.clavent.tools.screen.vaultFieldPackage
+import dev.clavent.ui.AppPickPage
+import dev.clavent.ui.FormPage
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.SayField
 import dev.clavent.ui.theme.Space
 import dev.clavent.unlock.UNLOCK_PIN
 import java.text.DateFormat
@@ -127,21 +117,8 @@ private fun SecretField(
     onSave: (String) -> Unit,
 ) {
     var value by remember { mutableStateOf("") }
-    Row(
-        Modifier.padding(top = Space.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.lg),
-    ) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = { value = it },
-            label = { Text(label) },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-            modifier = Modifier.weight(1f),
-        )
-        DiagGo(save, enabled = value.isNotBlank()) {
+    SayField(value, { value = it }, label, Modifier.padding(top = Space.md), most = 1, secret = true) {
+        DiagGo(save, Modifier.padding(horizontal = Space.md), enabled = value.isNotBlank()) {
             onSave(value)
             value = ""
         }
@@ -194,61 +171,20 @@ fun AppPasswordsSection(app: ClaventApp) {
     }
     if (picking) {
         val own = context.packageName
-        // Off the main thread: listing apps reads every label.
-        val candidates by androidx.compose.runtime.produceState(emptyList<InstalledApps.App>(), exempt) {
-            value =
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    apps.launchable().filter { it.packageName != own && !Hardline.isVaultBlocked(it.packageName, it.label, exempt) }
-                }
-        }
-        AppPicker(candidates, onDismiss = { picking = false }) { pkg ->
+        AppPickPage({ picking = false }, allowed = { it.packageName != own && !Hardline.isVaultBlocked(it.packageName, it.label, exempt) }) { pkg ->
             picking = false
             editing = pkg
         }
     }
     editing?.let { pkg ->
-        AlertDialog(
-            onDismissRequest = { editing = null },
-            title = { Text(stringResource(R.string.vault_password_label, apps.label(pkg) ?: pkg)) },
-            text = {
-                SecretField(stringResource(R.string.vault_password_label, apps.label(pkg) ?: pkg), stringResource(R.string.vault_save)) {
-                    // Re-checked at save time: the picker list could be stale.
-                    if (!Hardline.isVaultBlocked(pkg, apps.label(pkg), exempt)) app.secrets.put(VAULT_PREFIX + pkg, it)
-                    version++
-                    editing = null
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { editing = null }) { Text(stringResource(R.string.vault_cancel)) } },
-        )
-    }
-}
-
-@Composable
-private fun AppPicker(
-    apps: List<InstalledApps.App>,
-    onDismiss: () -> Unit,
-    onPick: (String) -> Unit,
-) {
-    var query by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.vault_pick_title)) },
-        text = {
-            Column {
-                OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.vault_search)) }, singleLine = true)
-                val shown = apps.filter { query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true) }
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(shown, key = { it.packageName }) { a ->
-                        Text(
-                            a.label,
-                            Modifier.fillMaxWidth().heightIn(min = Space.touch).clickable { onPick(a.packageName) }.padding(vertical = 12.dp),
-                        )
-                    }
-                }
+        FormPage(apps.label(pkg) ?: pkg, { editing = null }) {
+            MoneyText(stringResource(R.string.vault_password_where))
+            SecretField(stringResource(R.string.vault_password_label, apps.label(pkg) ?: pkg), stringResource(R.string.vault_save)) {
+                // Re-checked at save time: the picker list could be stale.
+                if (!Hardline.isVaultBlocked(pkg, apps.label(pkg), exempt)) app.secrets.put(VAULT_PREFIX + pkg, it)
+                version++
+                editing = null
             }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.vault_cancel)) } },
-    )
+        }
+    }
 }

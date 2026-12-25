@@ -34,7 +34,6 @@ class ProactiveStringsTest {
             "proactive_relative_just_now", "proactive_relative_minutes", "proactive_relative_hours",
             "proactive_why_action", "proactive_why_title", "proactive_why_local_detector",
             "proactive_why_scheduled_task", "proactive_why_notified", "proactive_why_feed_only",
-            "proactive_why_created",
         ).forEach { assertTrue(it, it in en) }
     }
 }

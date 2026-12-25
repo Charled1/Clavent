@@ -1,17 +1,9 @@
 package dev.clavent.ui.memory
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,15 +12,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.clavent.R
+import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.memory.MemoryKind
 import dev.clavent.memory.MemoryRejection
 import dev.clavent.memory.MemorySaveResult
 import dev.clavent.memory.UserMemory
 import dev.clavent.memory.UserMemoryStore
 import dev.clavent.memory.ridesAlong
-import dev.clavent.ui.theme.Cp
-import dev.clavent.ui.theme.CpButton
+import dev.clavent.ui.FormDone
+import dev.clavent.ui.FormPage
+import dev.clavent.ui.FormTrouble
 import dev.clavent.ui.theme.CpFilterChip
+import dev.clavent.ui.theme.SayField
 import dev.clavent.ui.theme.Space
 
 /** The store's own editor; the caller keeps the source. */
@@ -43,61 +38,40 @@ internal fun MemoryEditor(
     var text by remember(initial.id) { mutableStateOf(initial.text) }
     var always by remember(initial.id) { mutableStateOf(ridesAlong(initial)) }
     var error by remember(initial.id) { mutableStateOf<MemoryRejection?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.explicit_edit)) },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Space.md),
-            ) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    MemoryKind.entries.forEach { option ->
-                        CpFilterChip(
-                            selected = kind == option,
-                            onClick = { kind = option },
-                            label = stringResource(kindLabel(option)),
-                        )
-                    }
-                    CpFilterChip(
-                        selected = always,
-                        onClick = { always = !always },
-                        label = stringResource(R.string.learning_always),
-                        multi = true,
-                    )
-                }
-                OutlinedTextField(
-                    text,
-                    { value ->
-                        text = value.take(UserMemoryStore.MAX_TEXT_CHARS)
-                        error = null
-                    },
-                    Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.explicit_text)) },
-                    minLines = 4,
-                    supportingText = {
-                        Text(stringResource(R.string.explicit_chars, text.length, UserMemoryStore.MAX_TEXT_CHARS))
-                    },
+    FormPage(stringResource(R.string.explicit_edit), onDismiss) {
+        FlowRow(Modifier.padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            MemoryKind.entries.forEach { option ->
+                CpFilterChip(
+                    selected = kind == option,
+                    onClick = { kind = option },
+                    label = stringResource(kindLabel(option)),
                 )
-                error?.let {
-                    Text(
-                        stringResource(rejectionLabel(it)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Cp.colors.error,
-                    )
-                }
             }
-        },
-        confirmButton = {
-            CpButton(stringResource(R.string.dialog_save), {
-                val result = onSave(kind, text, always)
-                if (result is MemorySaveResult.Rejected) error = result.reason
-            }, enabled = text.isNotBlank())
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) }
-        },
-    )
+            CpFilterChip(
+                selected = always,
+                onClick = { always = !always },
+                label = stringResource(R.string.learning_always),
+                multi = true,
+            )
+        }
+        SayField(
+            text,
+            { value ->
+                text = value.take(UserMemoryStore.MAX_TEXT_CHARS)
+                error = null
+            },
+            stringResource(R.string.explicit_text),
+            Modifier.padding(top = Space.md),
+            lines = 4,
+            most = 12,
+        )
+        MoneyNote(stringResource(R.string.explicit_chars, text.length, UserMemoryStore.MAX_TEXT_CHARS), Modifier.padding(top = Space.sm))
+        error?.let { FormTrouble(stringResource(rejectionLabel(it))) }
+        FormDone(stringResource(R.string.dialog_save), enabled = text.isNotBlank()) {
+            val result = onSave(kind, text, always)
+            if (result is MemorySaveResult.Rejected) error = result.reason
+        }
+    }
 }
 
 internal fun rejectionLabel(reason: MemoryRejection): Int =

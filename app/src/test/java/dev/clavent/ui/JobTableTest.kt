@@ -56,15 +56,14 @@ class JobTableTest {
     @Composable private fun table(empty: Boolean = false) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             JobTable(if (empty) jobDay(emptyList(), emptyList(), now) else jobDay(jobs, history, now), null) {
-                ReminderCardActions({ opened = it.id }, {}, {}, {})
+                JobActions({ opened = it.id }, {}, {}, {})
             }
         }
     }
 
     @Composable private fun detail(empty: Boolean = false) {
         TaskEditorContent(if (empty) task.copy(lastRunAt = 0, lastResult = null) else task, R.string.auto_edit,
-            if (empty) emptyList() else (0..13).map { run(task, task.lastRunAt - it * 86400000L, it == 9).let { if (it.result == null) it else it.copy(result = "İnternet yoktu.") } },
-            {}, {}, {}, {})
+            {}, {}, if (empty) emptyList() else (0..13).map { run(task, task.lastRunAt - it * 86400000L, it == 9).let { if (it.result == null) it else it.copy(result = "İnternet yoktu.") } }, {}, {})
     }
 
     @Test fun dark() = shot("jobs-dark") { table() }
@@ -76,6 +75,60 @@ class JobTableTest {
     @Test @Config(fontScale = 1.5f) fun sentenceLarge() = shot("job-large", tall = 1200) { detail() }
     @Test fun sentenceEmpty() = shot("job-empty") { detail(true) }
 
+    @Test fun notice() = shot("job-notice") {
+        val job = AgentTask("n", "Acil mesaj", "bildirim metnini bana sesli oku.", Trigger("notification", packageName = "WhatsApp", contains = "acil"),
+            condition = "gönderen rehberdeyse", allowedTools = listOf("screen_read"))
+        TaskEditorContent(job, R.string.auto_edit, {}, {})
+    }
+
+    @Test fun mine() = shot("job-agent", tall = 1100) {
+        val job = task.copy(origin = TaskOrigin.AGENT, lastResult = null, trigger = Trigger("interval", minutes = 120),
+            budget = WakeBudget(maxRunsPerDay = 6, maxAlarmsPerDay = 3, minGapMinutes = 30, batteryFloor = 25, quietFrom = "22:00", quietTo = "08:00"))
+        TaskEditorContent(job, R.string.auto_edit, {}, {})
+    }
+
+    @Test fun batch() = shot("job-batch") { BatchForm({}, {}) }
+    @Test fun steps() = shot("job-steps") {
+        StepsForm(TaskTemplate("s", "", listOf(TaskStep("", "Yarınki toplantılarımı bul"), TaskStep("", ""))), {}, {})
+    }
+
+    /** The clocks of the limits were set on a holder nobody looked at, so tapping them did nothing. */
+    @Test fun everyClockOpens() {
+        val job = task.copy(origin = TaskOrigin.AGENT, budget = WakeBudget(quietFrom = "22:00", quietTo = "08:00"))
+        val page = screen.render { TaskEditorContent(job, R.string.auto_edit, {}, {}) }
+        for (word in listOf("07:30", "22:00", "08:00")) {
+            screen.clickWord(page, word)
+            screen.assertTextShown(page, "Vazgeç")
+            screen.click(page, "Vazgeç", onTop = true)
+            screen.assertTextGone(page, "Vazgeç")
+        }
+    }
+
+    @Test fun limitsAreOnlySaidOfTheAgentsOwnJobs() {
+        val page = screen.render { detail() }
+        screen.assertTextGone(page, "Kendime koyduğum sınırlar")
+    }
+
+    @Test fun aBatchIsNamedByItsRequestAndShowsTheFirstLine() {
+        var made: BatchDraft? = null
+        val page = screen.render { BatchForm({}, { made = it }) }
+        screen.type(page, "Her satır için ne yapayım?", "{item} fiyatını bul")
+        screen.type(page, "Listen, her satıra bir tane", "süt\n\nekmek")
+        screen.assertTextShown(page, "süt fiyatını bul")
+        screen.click(page, "2 işi sıraya al")
+        assertEquals("Fiyatını bul", made?.name)
+        assertEquals(listOf("süt", "ekmek"), made?.items())
+    }
+
+    @Test fun blanksAreFilledInTheRequestItself() {
+        var ran: AgentTask? = null
+        val page = screen.render { FillForm(task.copy(prompt = "{şehir} havasını söyle"), {}, { ran = it }) }
+        screen.type(page, "şehir", "İzmir")
+        screen.assertTextShown(page, "İzmir havasını söyle")
+        screen.click(page, "Çalıştır")
+        assertEquals("İzmir havasını söyle", ran?.prompt)
+    }
+
     @Test fun rowOpensJob() {
         val page = screen.render { table() }
         screen.click(page, task.name)
@@ -84,21 +137,21 @@ class JobTableTest {
 
     @Test fun onlyOnePickerOpens() {
         val page = screen.render { detail() }
-        screen.click(page, "07:30")
-        screen.assertTextShown(page, "Saat kaçta?")
-        screen.click(page, "Her gün")
-        screen.assertTextGone(page, "Saat kaçta?")
+        screen.clickWord(page, "bildirimle")
+        screen.assertTextShown(page, "Akışta")
+        screen.clickWord(page, "Her gün")
+        screen.assertTextGone(page, "Akışta")
         screen.click(page, "Hafta içi")
-        screen.assertTextShown(page, "Hafta içi")
+        screen.assertTextShown(page, "Hafta içi saat 07:30 olunca takvimime ve havaya bak, sonucu bildirimle göster.")
     }
 
     @Test fun deliveryChangesOnlyOnSave() {
         var saved: AgentTask? = null
         val page = screen.render {
-            TaskEditorContent(task, R.string.auto_edit, emptyList(), {}, { saved = it })
+            TaskEditorContent(task, R.string.auto_edit, {}, { saved = it })
         }
-        screen.click(page, "bildirimle")
-        screen.click(page, "akışta")
+        screen.clickWord(page, "bildirimle")
+        screen.click(page, "Akışta")
         assertNull(saved)
         screen.click(page, "Kaydet")
         assertEquals(task.copy(deliver = AgentTask.DELIVER_FEED), saved)

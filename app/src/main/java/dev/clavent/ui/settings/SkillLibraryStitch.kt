@@ -7,13 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,19 +18,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import dev.clavent.R
-import dev.clavent.budget.ui.MoneyGo
+import dev.clavent.budget.ui.MoneyNote
+import dev.clavent.budget.ui.MoneyText
 import dev.clavent.chat.SkillLibraryItem
 import dev.clavent.chat.SkillLibraryState
 import dev.clavent.chat.SkillSource
 import dev.clavent.chat.SkillToolUse
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.untrusted
+import dev.clavent.ui.FormDone
+import dev.clavent.ui.FormPage
 import dev.clavent.ui.theme.Cp
-import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.toolName
@@ -78,80 +74,39 @@ internal data class SkillPreviewActions(
 )
 
 /**
- * The preview shown before any skill is enabled, whatever its source: every tool it names (card-required
- * ones in warning colour, unregistered ones in error colour and blocking Enable), then the instructions
- * themselves inside an `<untrusted>` wrapper. Nothing here runs anything.
+ * What a skill is before it is turned on, whatever its source: every tool it names (card-required ones in
+ * warning colour, unregistered ones blocking it), then the instructions themselves inside an `<untrusted>`
+ * wrapper. Nothing here runs anything.
  */
+@Composable
+internal fun SkillAbout(
+    item: SkillLibraryItem,
+    busy: Boolean,
+) {
+    MoneyText(item.description)
+    MoneyNote("${skillOrigin(item)}, ${stringResource(stateLabelRes(item.state)).lowercase()}")
+    item.hash?.let { MoneyNote(stringResource(R.string.skill_draft_hash, it)) }
+    Spacer(Modifier.height(Space.lg))
+    SkillToolsSection(item)
+    Spacer(Modifier.height(Space.lg))
+    SkillInstructionsBox(item)
+    if (busy) MoneyNote(stringResource(R.string.mcp_skills_busy), Modifier.padding(top = Space.sm))
+}
+
+/** What the skill is, and the one thing that can be done about it. */
 @Composable
 internal fun SkillPreviewContent(
     item: SkillLibraryItem,
     busy: Boolean,
     actions: SkillPreviewActions,
 ) {
-    Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(horizontal = Space.lg, vertical = Space.md),
-        verticalArrangement = Arrangement.spacedBy(Space.md),
-    ) {
-        Text(item.description, style = MaterialTheme.typography.bodyMedium, color = Cp.colors.labelPrimary)
-        Text(
-            "${skillOrigin(item)}, ${stringResource(stateLabelRes(item.state)).lowercase()}",
-            style = MaterialTheme.typography.bodySmall,
-            color = Cp.colors.labelSecondary,
-        )
-        item.hash?.let { hash ->
-            Text(
-                stringResource(R.string.skill_draft_hash, hash),
-                style = MaterialTheme.typography.labelSmall,
-                color = Cp.colors.labelSecondary,
-                fontFamily = FontFamily.Monospace,
-            )
-        }
-        SkillToolsSection(item)
-        SkillInstructionsBox(item)
-        if (busy) {
-            Text(
-                stringResource(R.string.mcp_skills_busy),
-                style = MaterialTheme.typography.bodySmall,
-                color = Cp.colors.labelSecondary,
-            )
-        }
-        SkillPreviewButtons(item, busy, actions)
-    }
-}
-
-@Composable
-private fun SkillPreviewButtons(
-    item: SkillLibraryItem,
-    busy: Boolean,
-    actions: SkillPreviewActions,
-) {
+    SkillAbout(item, busy)
     if (item.state == SkillLibraryState.ENABLED) {
-        CpButton(
-            stringResource(R.string.skill_library_disable),
-            onClick = actions.onDisable,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !busy,
-        )
+        FormDone(stringResource(R.string.skill_library_disable), enabled = !busy, onClick = actions.onDisable)
     } else {
-        CpButton(
-            stringResource(R.string.skill_library_enable),
-            onClick = actions.onEnable,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !busy && item.canEnable,
-        )
+        FormDone(stringResource(R.string.skill_library_enable), enabled = !busy && item.canEnable, onClick = actions.onEnable)
     }
-    Row {
-        MoneyGo(stringResource(R.string.dialog_cancel), Modifier, Cp.colors.labelSecondary, actions.onDismiss)
-        actions.onDelete?.let { onDelete ->
-            Spacer(Modifier.weight(1f))
-            if (busy) {
-                DiagGo(stringResource(R.string.remove), enabled = false, onClick = onDelete)
-            } else {
-                MoneyGo(stringResource(R.string.remove), Modifier, Cp.colors.error, onDelete)
-            }
-        }
-    }
+    actions.onDelete?.let { DiagGo(stringResource(R.string.remove), enabled = !busy, color = Cp.colors.error, onClick = it) }
 }
 
 /** What the skill may use: known tools plainly, those that also ask in autonomous mode in warning colour, unknown ones as errors. */
@@ -216,37 +171,21 @@ internal fun SkillInstructionsBox(item: SkillLibraryItem) {
     }
 }
 
-/** A skill's own text, as code that scrolls inside its place. */
+/** A skill's own text, as code, in full: it is read before it is allowed. */
 @Composable
-internal fun SkillCode(text: String) {
-    Column(
-        Modifier.fillMaxWidth().clip(Radius.md).background(Cp.colors.codeBlock).heightIn(max = 240.dp)
-            .verticalScroll(rememberScrollState()).padding(Space.md),
-    ) {
-        Text(text, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = Cp.colors.labelPrimary)
-    }
-}
+internal fun SkillCode(text: String) =
+    Text(
+        text,
+        Modifier.fillMaxWidth().clip(Radius.md).background(Cp.colors.codeBlock).padding(Space.md),
+        style = MaterialTheme.typography.bodySmall,
+        fontFamily = FontFamily.Monospace,
+        color = Cp.colors.labelPrimary,
+    )
 
-/** The preview as a dialog over the settings page; the actions live inside [SkillPreviewContent]. */
+/** A skill's page over the settings; what can be done with it is inside [SkillPreviewContent]. */
 @Composable
-internal fun SkillPreviewDialog(
+internal fun SkillPreviewPage(
     item: SkillLibraryItem,
     busy: Boolean,
     actions: SkillPreviewActions,
-) {
-    Dialog(onDismissRequest = actions.onDismiss) {
-        Surface(shape = Radius.xl, color = Cp.colors.bgLayer1, contentColor = Cp.colors.labelPrimary) {
-            Column {
-                Text(
-                    item.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Cp.colors.labelPrimary,
-                    modifier = Modifier.padding(horizontal = Space.lg, vertical = Space.md),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                SkillPreviewContent(item, busy, actions)
-            }
-        }
-    }
-}
+) = FormPage(item.name, actions.onDismiss) { SkillPreviewContent(item, busy, actions) }

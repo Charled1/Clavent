@@ -60,7 +60,7 @@ internal fun DayStrip(today: LocalDate, selected: LocalDate, pick: (LocalDate) -
     val locale = LocalConfiguration.current.locales[0]
     val formatter = DateTimeFormatter.ofPattern("d MMMM EEEE", locale)
     val base = if (selected in today.minusDays(3)..today.plusDays(3)) today else selected
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth().padding(top = Space.sm), horizontalArrangement = Arrangement.SpaceBetween) {
         for (offset in -3L..3L) {
             val day = base.plusDays(offset)
             val on = day == selected
@@ -82,7 +82,7 @@ internal fun DayStrip(today: LocalDate, selected: LocalDate, pick: (LocalDate) -
             }
         }
     }
-    Text(formatter.format(selected), color = c.labelPrimary, style = MaterialTheme.typography.headlineSmall)
+    Text(formatter.format(selected), Modifier.padding(top = Space.md), color = c.labelTertiary, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
@@ -139,10 +139,9 @@ private fun Club(side: Side, modifier: Modifier, home: Boolean) {
 }
 
 @Composable
-internal fun MatchBody(g: Game, leagueName: String, clock: String, summary: MatchSummary?, tab: Int, pick: (Int) -> Unit) {
+internal fun MatchBody(g: Game, clock: String, summary: MatchSummary?, tab: Int, pick: (Int) -> Unit) {
     val c = Cp.colors
-    val title = listOfNotNull(leagueName, clock.takeIf { it.isNotBlank() }).joinToString(" · ")
-    Text(title, Modifier.fillMaxWidth(), color = if (g.state == GameState.LIVE) c.error else c.labelSecondary, textAlign = TextAlign.Center)
+    Text(clock, Modifier.fillMaxWidth(), color = if (g.state == GameState.LIVE) c.error else c.labelSecondary, textAlign = TextAlign.Center)
     MatchScore(g)
     if (g.periods.isNotEmpty()) {
         Text(g.periods.joinToString("   ") { "${it.first}–${it.second}" }, Modifier.fillMaxWidth(), color = c.labelSecondary, textAlign = TextAlign.Center)
@@ -171,8 +170,8 @@ private fun Timeline(g: Game, summary: MatchSummary?) {
             Box(Modifier.size(12.dp).clip(if (card) Radius.sm else CircleShape).background(if (card) c.error else c.accent))
             Column(Modifier.weight(1f)) {
                 val kind = stringResource(if (card) R.string.sports_red_card else R.string.sports_goal)
-                Text(listOfNotNull(kind, event.player).joinToString(" · "), color = c.labelPrimary, style = MaterialTheme.typography.titleSmall)
-                team?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.labelSecondary) }
+                Text(event.player ?: kind, color = c.labelPrimary, style = MaterialTheme.typography.bodyLarge)
+                Text(listOfNotNull(kind.takeIf { event.player != null }, team).joinToString(", "), style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)
             }
         }
     }
@@ -260,3 +259,6 @@ private fun Comparison(lines: List<StatLine>) {
         }
     }
 }
+
+/** The circle text for a side: the source abbreviation, else the team's first letter. */
+internal fun sideAbbr(side: Side): String = side.abbr.ifBlank { side.name.firstOrNull()?.uppercase().orEmpty() }

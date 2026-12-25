@@ -9,10 +9,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +18,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.ui.theme.SayAsk
+import dev.clavent.ui.theme.SayDialog
 
 private const val NAME_MAX = 40
 
@@ -71,21 +69,11 @@ internal fun NameDialog(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
-    var draft by remember { mutableStateOf(name) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_user_name)) },
-        text = {
-            OutlinedTextField(
-                draft,
-                { draft = it.take(NAME_MAX) },
-                singleLine = true,
-                placeholder = { Text(stringResource(R.string.settings_user_name_hint)) },
-            )
-        },
-        confirmButton = { TextButton(onClick = { onSave(draft) }) { Text(stringResource(R.string.dialog_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
+    val ask = SayAsk(stringResource(R.string.settings_user_name), stringResource(R.string.settings_user_name_hint), stringResource(R.string.dialog_save), name, most = NAME_MAX)
+    SayDialog(ask, onDismiss, ready = { true }) {
+        onSave(it)
+        null
+    }
 }
 
 /** A switch that asks Android for the permission when turned on and opens the app's settings (to revoke) when turned off. */

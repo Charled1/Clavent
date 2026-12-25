@@ -16,11 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -52,6 +49,8 @@ import dev.clavent.ui.settings.PlainLine
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Radius
+import dev.clavent.ui.theme.SayAsk
+import dev.clavent.ui.theme.SayDialog
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
 import dev.clavent.ui.theme.searchAnchor
@@ -152,44 +151,25 @@ internal fun CoffeeCodeDialog(
     onGiven: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var code by rememberSaveable { mutableStateOf("") }
-    var wrong by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.coffee_code_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                Text(stringResource(R.string.coffee_code_where))
-                OutlinedTextField(
-                    code,
-                    {
-                        code = it.take(CODE_MAX)
-                        wrong = false
-                    },
-                    Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.coffee_code_label)) },
-                    supportingText = if (wrong) ({ Text(stringResource(R.string.coffee_code_wrong)) }) else null,
-                    isError = wrong,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (Coffee.accepts(code)) {
-                        onDismiss()
-                        onGiven()
-                    } else {
-                        wrong = true
-                    }
-                },
-                enabled = code.isNotBlank(),
-            ) { Text(stringResource(R.string.coffee_code_ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
+    val wrong = stringResource(R.string.coffee_code_wrong)
+    val ask =
+        SayAsk(
+            stringResource(R.string.coffee_code_title),
+            stringResource(R.string.coffee_code_label),
+            stringResource(R.string.coffee_code_ok),
+            note = stringResource(R.string.coffee_code_where),
+            most = CODE_MAX,
+            keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
+        )
+    SayDialog(ask, onDismiss) { code ->
+        if (Coffee.accepts(code)) {
+            onDismiss()
+            onGiven()
+            null
+        } else {
+            wrong
+        }
+    }
 }
 
 /** A cup with the two eyes of Clavent's face; full and steaming once somebody has bought one. */

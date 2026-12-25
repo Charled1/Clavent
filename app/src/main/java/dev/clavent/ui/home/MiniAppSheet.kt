@@ -57,7 +57,6 @@ internal fun MiniAppSheet(
         val title = stringResource(R.string.mini_request, name)
         Text(title, style = MaterialTheme.typography.titleMedium, color = c.labelPrimary)
         MiniAppAction(request, risk)
-        Text(stringResource(R.string.mini_hint), style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)
         val verify = ApprovalLook.needsBiometric(ApprovalLook.kind(request.tool))
         CpButton(
             stringResource(if (verify) R.string.approval_fingerprint else R.string.mini_once),
@@ -111,17 +110,11 @@ private fun MiniAppAction(
                     Risk.SENSITIVE -> R.string.mini_sensitive
                     else -> null
                 }
-            val label = request.title.removePrefix("Clavent: ")
-            val action =
-                if (level == null) {
-                    request.title
-                } else {
-                    stringResource(R.string.mini_action, label, request.tool, stringResource(level))
-                }
-            Text(action, style = MaterialTheme.typography.bodyMedium, color = c.labelPrimary)
+            Text(request.title.removePrefix("Clavent: "), style = MaterialTheme.typography.bodyLarge, color = c.labelPrimary)
             if (request.detail.isNotBlank()) {
                 Text(request.detail, style = MaterialTheme.typography.bodySmall, color = c.labelSecondary)
             }
+            if (level != null) Text(stringResource(level), style = MaterialTheme.typography.bodySmall, color = c.labelSecondary)
         }
     }
 }

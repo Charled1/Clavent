@@ -1,14 +1,10 @@
 package dev.clavent.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,12 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.KeyboardType
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyHeadline
+import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.budget.ui.MoneyText
 import dev.clavent.chat.Skill
 import dev.clavent.chat.SkillDrafts
@@ -36,8 +31,13 @@ import dev.clavent.chat.SkillLibraryState
 import dev.clavent.keepalive.TokenStore
 import dev.clavent.mcp.RemoteMcpKind
 import dev.clavent.mcp.RemoteMcpServer
+import dev.clavent.ui.FormDone
+import dev.clavent.ui.FormField
+import dev.clavent.ui.FormPage
+import dev.clavent.ui.FormTrouble
 import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.Space
 
 /** The host part of a server URL for its subtitle ("https://10.0.0.119:8790/mcp" → "10.0.0.119:8790"). */
 fun serverHostLabel(url: String): String {
@@ -143,7 +143,7 @@ fun McpSkillsPage(
         }
     }
     preview?.let { d ->
-        DraftDialog(
+        DraftPage(
             d,
             busy = busy,
             item = library.firstOrNull { it.name == d.name && it.state == SkillLibraryState.DRAFT },
@@ -169,7 +169,7 @@ fun McpSkillsPage(
         )
     }
     viewing?.let { item ->
-        SkillPreviewDialog(
+        SkillPreviewPage(
             item = item,
             busy = busy,
             actions =
@@ -196,12 +196,12 @@ fun McpSkillsPage(
         )
     }
     if (adding || editing != null) {
-        ServerDialog(app, editing, onDone = { ok -> if (ok != null) check(ok) }) {
+        ServerPage(app, editing, onDone = { ok -> if (ok != null) check(ok) }) {
             adding = false
             editing = null
         }
     }
-    if (addingSkill) SkillAddDialog(app, onNavigate) { addingSkill = false }
+    if (addingSkill) SkillAddPage(app, onNavigate) { addingSkill = false }
     deleting?.let { (name, action) ->
         ConfirmDelete(name, onConfirm = { check(action()) }) { deleting = null }
     }
@@ -299,7 +299,7 @@ private fun DraftsBlock(
 
 /** Add or edit a server. The key field is always empty; a saved key is only mentioned, never shown. */
 @Composable
-private fun ServerDialog(
+private fun ServerPage(
     app: ClaventApp,
     editing: RemoteMcpServer?,
     onDone: (Boolean?) -> Unit,
@@ -309,42 +309,24 @@ private fun ServerDialog(
     var url by remember { mutableStateOf(editing?.url ?: "https://") }
     var key by remember { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(editing?.name ?: stringResource(R.string.mcp_server_add)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.mcp_name)) }, singleLine = true, enabled = editing == null)
-                OutlinedTextField(url, { url = it.trim() }, label = { Text(stringResource(R.string.mcp_url)) }, singleLine = true)
-                OutlinedTextField(
-                    key,
-                    { key = it.trim() },
-                    label = { Text(stringResource(R.string.mcp_key)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                )
-                if (editing != null && app.mcpSkills.hasKey(editing.id)) {
-                    Text(stringResource(R.string.mcp_key_saved), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary)
-                }
-                if (invalid) Text(stringResource(R.string.mcp_invalid), style = MaterialTheme.typography.bodySmall, color = Cp.colors.warn)
+    FormPage(editing?.name ?: stringResource(R.string.mcp_server_add), onClose) {
+        if (editing == null) FormField(stringResource(R.string.mcp_name), name, { name = it })
+        FormField(stringResource(R.string.mcp_url), url, { url = it.trim() }, keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false))
+        FormField(stringResource(R.string.mcp_key), key, { key = it.trim() }, secret = true)
+        if (editing != null && app.mcpSkills.hasKey(editing.id)) MoneyNote(stringResource(R.string.mcp_key_saved), Modifier.padding(top = Space.sm))
+        if (invalid) FormTrouble(stringResource(R.string.mcp_invalid))
+        FormDone(stringResource(R.string.save), enabled = name.isNotBlank() && url.startsWith("http")) {
+            if (app.mcpSkills.saveServer(name, url, key) == null) {
+                invalid = true
+            } else {
+                onDone(true)
+                onClose()
             }
-        },
-        confirmButton = {
-            TextButton(enabled = name.isNotBlank() && url.startsWith("http"), onClick = {
-                val saved = app.mcpSkills.saveServer(name, url, key)
-                if (saved == null) {
-                    invalid = true
-                } else {
-                    onDone(true)
-                    onClose()
-                }
-            }) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
+        }
+    }
 }
 
-/** The draft dialog's callbacks, bundled so the dialog stays under the parameter limit. */
+/** What can be done with a draft, bundled so the page stays under the parameter limit. */
 internal data class SkillDraftActions(
     val onActivate: () -> Unit,
     val onDelete: () -> Unit,
@@ -353,50 +335,26 @@ internal data class SkillDraftActions(
 
 /** E9: what the draft says, its fingerprint, and the full body before the user activates it. */
 @Composable
-internal fun DraftDialog(
+internal fun DraftPage(
     draft: SkillDrafts.Draft,
     busy: Boolean,
     item: SkillLibraryItem? = null,
     actions: SkillDraftActions,
-) {
-    AlertDialog(
-        onDismissRequest = actions.onClose,
-        title = { Text(draft.name) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(draft.description, style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(R.string.skill_draft_hash, draft.hash), style = MaterialTheme.typography.labelSmall, color = Cp.colors.labelSecondary)
-                item?.let { SkillToolsSection(it) }
-                if (item != null) {
-                    SkillInstructionsBox(item)
-                } else {
-                    Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
-                        Text(draft.body, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-                    }
-                }
-                if (busy) {
-                    Text(
-                        stringResource(R.string.mcp_skills_busy),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Cp.colors.labelSecondary,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = !busy && item?.canEnable != false, onClick = {
-                actions.onActivate()
-                actions.onClose()
-            }) { Text(stringResource(R.string.skill_draft_activate)) }
-        },
-        dismissButton = {
-            Row {
-                TextButton(enabled = !busy, onClick = {
-                    actions.onDelete()
-                    actions.onClose()
-                }) { Text(stringResource(R.string.remove)) }
-                TextButton(onClick = actions.onClose) { Text(stringResource(R.string.dialog_cancel)) }
-            }
-        },
-    )
+) = FormPage(draft.name, actions.onClose) {
+    if (item != null) {
+        SkillAbout(item, busy)
+    } else {
+        MoneyText(draft.description)
+        MoneyNote(stringResource(R.string.skill_draft_hash, draft.hash))
+        SkillCode(draft.body)
+        if (busy) MoneyNote(stringResource(R.string.mcp_skills_busy), Modifier.padding(top = Space.sm))
+    }
+    FormDone(stringResource(R.string.skill_draft_activate), enabled = !busy && item?.canEnable != false) {
+        actions.onActivate()
+        actions.onClose()
+    }
+    DiagGo(stringResource(R.string.remove), enabled = !busy, color = Cp.colors.error) {
+        actions.onDelete()
+        actions.onClose()
+    }
 }

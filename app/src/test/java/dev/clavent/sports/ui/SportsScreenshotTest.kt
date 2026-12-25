@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 2.0 Spor (Stitch 16, ADR-0060): pills, segmented tabs and the live hero over a fake game, dark theme.
+ * 2.0 Spor (Stitch 16, ADR-0060): the sport choice and the live card over a fake game, dark theme.
  * Re-record with: ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true
  */
 @RunWith(RobolectricTestRunner::class)
@@ -55,9 +55,8 @@ class SportsScreenshotTest {
         captureRoboImage(java.io.File("src/test/screenshots/sports-live.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Column(Modifier.page().width(411.dp)) {
-                    sportPills(listOf(Sport.FOOTBALL, Sport.BASKETBALL, Sport.VOLLEYBALL), Sport.FOOTBALL, {})
-                    segmentedTabs(0, {})
-                    liveHeroCard(liveGame, "67'", watched = false, {}, {})
+                    SportPick(listOf(Sport.FOOTBALL, Sport.BASKETBALL, Sport.VOLLEYBALL), Sport.FOOTBALL) {}
+                    LiveCard(liveGame, "Süper Lig", "67'", watched = false, {}) {}
                 }
             }
         }

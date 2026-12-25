@@ -192,6 +192,9 @@ data class DayFacts(
     val mainMoney: String? = null,
 ) {
     companion object {
+        /** A running scan holds the account; the other areas do not wait for it. */
+        private const val CONTEXT_WAIT_MS = 800L
+
         /** Blocking reads (budget file, Futures store): call off the main thread. A part that fails to read is left out. */
         fun read(app: ClaventApp): DayFacts =
             DayFacts(
@@ -200,7 +203,7 @@ data class DayFacts(
                 // REAL only, like futures_account: virtual/waiting positions are not "open" money.
                 openPositions =
                     runCatching {
-                        val context = kotlinx.coroutines.runBlocking { app.futures.client.contextId() }
+                        val context = kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeout(CONTEXT_WAIT_MS) { app.futures.client.contextId() } }
                         app.futures.store.positions().filter { it.contextId == context }.countOpenReal()
                     }.getOrDefault(0),
                 tasks = runCatching { app.tasks.tasks.value.count { it.enabled } }.getOrDefault(0),

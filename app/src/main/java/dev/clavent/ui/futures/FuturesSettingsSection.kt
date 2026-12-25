@@ -1,11 +1,9 @@
 package dev.clavent.ui.futures
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,20 +36,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyText
 import dev.clavent.futures.AccountState
-import dev.clavent.futures.Position
-import dev.clavent.futures.WalletRead
-import dev.clavent.ui.settings.PlainDoor
-import dev.clavent.ui.settings.PlainFold
-import dev.clavent.ui.settings.PlainLine
-import dev.clavent.ui.settings.PlainSwitch
-import dev.clavent.ui.settings.SettingsPart
-import dev.clavent.futures.BinanceFutures
 import dev.clavent.futures.Card
 import dev.clavent.futures.FuturesCaps
 import dev.clavent.futures.FuturesEnv
@@ -61,32 +49,36 @@ import dev.clavent.futures.FuturesSettings
 import dev.clavent.futures.FuturesStore
 import dev.clavent.futures.JournalEvent
 import dev.clavent.futures.JournalLine
+import dev.clavent.futures.KeyCheck
 import dev.clavent.futures.KeyStatus
 import dev.clavent.futures.Kind
-import dev.clavent.futures.SecretShape
-import dev.clavent.futures.SettingsChangeMeta
-import dev.clavent.futures.TradingDay
-import dev.clavent.futures.secretShape
-import dev.clavent.futures.KeyCheck
+import dev.clavent.futures.Position
 import dev.clavent.futures.RuleChange
 import dev.clavent.futures.RuleKey
 import dev.clavent.futures.RuleSet
+import dev.clavent.futures.SettingsChangeMeta
+import dev.clavent.futures.TradingDay
+import dev.clavent.futures.WalletRead
+import dev.clavent.ui.settings.PlainDoor
+import dev.clavent.ui.settings.PlainFold
+import dev.clavent.ui.settings.PlainLine
+import dev.clavent.ui.settings.PlainSwitch
+import dev.clavent.ui.settings.SettingsPart
 import dev.clavent.ui.theme.CardNote
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpFilterChip
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Group
-import dev.clavent.ui.theme.GroupCard
 import dev.clavent.ui.theme.GroupRow
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.RowText
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.Tag
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 /**
  * Vadeli ayarı, the one place of these settings: the futures screen and Settings both show it. [part] is the part that
@@ -245,12 +237,9 @@ private fun KeysPart(
     val started = read.dayStarted
     val cash = rememberCash()
     Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-        GroupCard { KeyEditor(FuturesEnv.REAL, settings, app.futures.client, onChanged) }
-        GroupCard {
-            KeyEditor(FuturesEnv.DEMO, settings, app.futures.client, onChanged)
-            CardNote(stringResource(R.string.futures_demo_desc))
-        }
         Column {
+            KeyDoor(FuturesEnv.REAL, settings, app.futures.client, onChanged)
+            KeyDoor(FuturesEnv.DEMO, settings, app.futures.client, onChanged)
             PlainDoor(
                 stringResource(R.string.vd_wallet),
                 (wallet as? WalletRead.Ok)?.let { cash.usd(it.account.marginBalance) } ?: stringResource(R.string.vd_wallet_paper, cash.usd(paper.balance)),
@@ -279,7 +268,7 @@ private fun KeysPart(
             )
         }
     }
-    if (walletOpen) WalletCard(app, paper, refresh, useTestnet, wallet) { walletOpen = false }
+    if (walletOpen) WalletSheet(app, paper, refresh, useTestnet, wallet) { walletOpen = false }
 }
 
 /** Benim kurallarım: what the agent changed and may be taken back, what waits for an answer; the whole list on demand. */
@@ -1173,18 +1162,6 @@ private fun NumericSetting(
     }
 }
 
-@Composable
-private fun RowActions(
-    save: () -> Unit,
-    verify: () -> Unit,
-    busy: Boolean,
-) {
-    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        CpButton(stringResource(R.string.futures_save_key), onClick = save, enabled = !busy)
-        CpButton(stringResource(R.string.futures_verify_key), onClick = verify, enabled = !busy, primary = false)
-    }
-}
-
 private const val HISTORY_ROW_LIMIT = 20
 internal const val REAL_URL = "https://fapi.binance.com"
 internal const val DEMO_URL = "https://demo-fapi.binance.com"
@@ -1198,152 +1175,6 @@ internal fun apiManagementUrl(env: FuturesEnv): String =
 
 /** "Open on Binance" shows when the user has something to fix there. */
 internal fun needsBinancePage(status: KeyStatus): Boolean = status.check != KeyCheck.Ok || status.ipRestricted
-
-/** One environment's key: saved state, fields, Check, and the Binance page when a permission or the IP list needs fixing. */
-@Composable
-private fun KeyEditor(
-    env: FuturesEnv,
-    settings: FuturesSettings,
-    client: BinanceFutures,
-    onChanged: () -> Unit,
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var open by remember { mutableStateOf(false) }
-    var apiKey by remember { mutableStateOf("") }
-    var secret by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf<KeyStatus?>(null) }
-    var message by remember { mutableStateOf<Int?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var saved by remember { mutableStateOf(settings.hasCredentials(env)) }
-    var askDelete by remember { mutableStateOf(false) }
-    GroupRow(
-        stringResource(if (env == FuturesEnv.REAL) R.string.futures_keys else R.string.futures_demo_keys),
-        summary =
-            message?.let { stringResource(it) }
-                ?: stringResource(if (saved) R.string.futures_key_status_saved else R.string.futures_key_status_none),
-        onClick = { open = !open },
-    ) { Chevron(open) }
-    if (!open) return
-    if (askDelete) {
-        AlertDialog(
-            onDismissRequest = { askDelete = false },
-            text = { Text(stringResource(R.string.futures_key_delete_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    askDelete = false
-                    scope.launch {
-                        withContext(Dispatchers.IO) { settings.clearKey(env) }
-                        saved = false
-                        status = null
-                        message = R.string.futures_key_deleted
-                        onChanged()
-                    }
-                }) { Text(stringResource(R.string.futures_key_delete)) }
-            },
-            dismissButton = { TextButton(onClick = { askDelete = false }) { Text(stringResource(R.string.futures_cancel)) } },
-        )
-    }
-    Column(Modifier.padding(horizontal = Space.lg, vertical = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        if (saved) {
-            Text(stringResource(R.string.futures_key_replace_hint), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary)
-        }
-        OutlinedTextField(
-            apiKey,
-            { apiKey = it },
-            Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text(stringResource(R.string.futures_api_key)) },
-            placeholder = { Text(stringResource(R.string.futures_api_key_hint)) },
-            visualTransformation = PasswordVisualTransformation(),
-        )
-        OutlinedTextField(
-            secret,
-            { secret = it },
-            Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text(stringResource(R.string.futures_secret)) },
-            placeholder = { Text(stringResource(R.string.futures_secret_hint)) },
-            visualTransformation = PasswordVisualTransformation(),
-        )
-        RowActions(
-            save = {
-                scope.launch {
-                    val shape = secretShape(secret)
-                    val ok = withContext(Dispatchers.IO) { runCatching { settings.setKey(env, apiKey, secret) }.isSuccess }
-                    if (ok) {
-                        apiKey = ""
-                        secret = ""
-                        saved = true
-                        status = null
-                        onChanged()
-                        // Saved either way; a secret that is not HMAC fails every request with -1022, so say so now.
-                        message =
-                            when (shape) {
-                                SecretShape.HMAC -> null
-                                SecretShape.PRIVATE_KEY -> R.string.futures_secret_pem
-                                SecretShape.OTHER -> R.string.futures_secret_not_hmac
-                            }
-                    } else {
-                        message = R.string.futures_key_invalid
-                    }
-                }
-            },
-            verify = {
-                val creds = settings.credentials(env)
-                if (creds == null) {
-                    status = null
-                    message = R.string.futures_key_status_none
-                    return@RowActions
-                }
-                busy = true
-                scope.launch {
-                    val result =
-                        withContext(Dispatchers.IO) {
-                            runCatching { client.keyStatus(if (env == FuturesEnv.REAL) REAL_URL else DEMO_URL, creds) }
-                                .getOrNull()
-                        }
-                    status = result
-                    message = result?.let(::keyCheckText) ?: R.string.futures_key_check_failed
-                    busy = false
-                }
-            },
-            busy = busy,
-        )
-        KeyResultLine(message, ok = message == R.string.futures_key_ok || message == R.string.futures_key_deleted)
-        if (saved) {
-            TextButton(onClick = { askDelete = true }, enabled = !busy) {
-                Text(stringResource(R.string.futures_key_delete), color = Cp.colors.error)
-            }
-        }
-        status?.takeIf { it.ipRestricted }?.let {
-            Text(stringResource(R.string.futures_key_ip_locked), style = MaterialTheme.typography.bodySmall, color = Cp.colors.warn)
-        }
-        status?.takeIf(::needsBinancePage)?.let {
-            TextButton(
-                onClick = {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(apiManagementUrl(env))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
-                },
-            ) { Text(stringResource(R.string.futures_open_binance)) }
-            Text(stringResource(R.string.futures_open_binance_hint), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary)
-        }
-    }
-}
-
-
-/** The check's result right under Save / Check, where the user is looking (it showed only on the collapsed row). */
-@Composable
-private fun KeyResultLine(
-    message: Int?,
-    ok: Boolean,
-) {
-    message ?: return
-    Text(stringResource(message), style = MaterialTheme.typography.bodyMedium, color = if (ok) Cp.colors.labelPrimary else Cp.colors.error)
-}
 
 /** Why the Demo to Real switch stopped at device confirmation (codes from BiometricPrompt or [ConfirmGate]). */
 internal fun confirmFailureText(code: Int): Int =

@@ -20,8 +20,6 @@ class SettingsNav {
     private data class Entry(
         val page: SettingsPage,
         val providerId: String? = null,
-        val capabilities: Boolean = false,
-        val profile: dev.clavent.engine.DshRoute? = null,
         val part: SettingsPart? = null,
         val scroll: ScrollState = ScrollState(0),
     )
@@ -48,18 +46,9 @@ class SettingsNav {
     /** Something stands open over the first page. */
     val deep: Boolean get() = pages.size > 1
 
-    val capabilities: Boolean get() = pages.lastOrNull()?.capabilities == true
-    val profile: dev.clavent.engine.DshRoute? get() = pages.lastOrNull()?.profile
-
     /** Opens one of the parts behind the rows of the current page; back leads to the page. */
     fun openPart(part: SettingsPart) {
         if (current == part.page && this.part != part) pages.add(Entry(part.page, part = part))
-    }
-
-    fun openCapabilities(route: dev.clavent.engine.DshRoute? = null) {
-        if (current == SettingsPage.MODELS) {
-            pages.add(Entry(SettingsPage.MODELS, capabilities = true, profile = route))
-        }
     }
 
     fun openProvider(id: String) {
@@ -93,7 +82,7 @@ class SettingsNav {
         }
         when {
             current != page -> pages.add(Entry(page))
-            providerId != null || capabilities || this.part != null -> back()
+            providerId != null || this.part != null -> back()
         }
         if (part != null) openPart(part)
         this.focus = focus

@@ -179,6 +179,7 @@ class TaskEngineTest {
         taskRoute: ((String) -> DshRoute)? = null,
         onEvent: (String, JsonObject) -> Unit = { _, _ -> },
         trace: TraceRecorder? = null,
+        onStream: (String, List<dev.clavent.chat.StreamEvent>) -> Unit = { _, _ -> },
     ): TaskEngine =
         TaskEngine(
             launcher = { _ ->
@@ -219,6 +220,8 @@ class TaskEngineTest {
             taskRoute = taskRoute,
             onEvent = onEvent,
             trace = trace,
+            onStream = onStream,
+            nameOf = { "Adı $it" },
             windowScope = scope,
         )
 
@@ -305,11 +308,15 @@ class TaskEngineTest {
                         endTurn(sid)
                     }.also { lastScript = it }
                 }
-                val r = withTimeout(10_000) { engine(withUsage, trace = traces).run("t-trace", "do it", emptySet(), 5_000) }
+                val spent = CopyOnWriteArrayList<Long>()
+                val count = { _: String, events: List<dev.clavent.chat.StreamEvent> -> events.filterIsInstance<dev.clavent.chat.StreamEvent.Done>().forEach { spent += it.tokens } }
+                val r = withTimeout(10_000) { engine(withUsage, trace = traces, onStream = count).run("t-trace", "do it", emptySet(), 5_000) }
                 assertTrue(r.ok)
                 val trace = traces.runs.value.single()
                 assertTrue(trace.endedAt != null)
                 assertEquals(1010L, trace.tokens)
+                assertEquals("counted once, for the record and for whoever pays", listOf(1010L), spent)
+                assertEquals("Adı t-trace", trace.title)
                 assertEquals("dsh", trace.engine)
                 assertTrue(trace.steps.any { it.kind == "engine" })
             } finally {
