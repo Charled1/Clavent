@@ -4,6 +4,8 @@
 
 *Gerçek uygulama ekranları, örnek veriler; telefon kaydı değildir.*
 
+![Dört ekran: Clavent'in ortada olduğu ana ekran, mesaj gitmeden önce çıkan kart, maaşa kadar harcanabilecek para ve vadelide en kötü günün bedeli](docs/media/screens-tr.png)
+
 Clavent, tek kullanıcı için kişisel, cihaz üzerinde çalışan bir Android ajanıdır. Bir uygulama mağazasından yayımlanmaz; uygulamaya yan yüklenir. Ajan motorunu telefonun kendisinde çalıştırır: sohbet ve görevler gömülü bir motor sürecinde koşar, telefon yetenekleri ise aynı uygulamadaki politika motorunun koruduğu yerel bir MCP sunucusu (`phone-mcp`) üzerinden motora açılır.
 
 Yetki telefondadır. Her telefon aracı çağrısı aynı politika denetimlerinden geçer, hassas eylemler telefonda sorulur ve ekrandan, bildirimlerden, webden ya da mesajlardan okunan içerik modele güvenilmez veri olarak verilir — asla talimat olarak değil.
@@ -12,6 +14,7 @@ Yetki telefondadır. Her telefon aracı çağrısı aynı politika denetimlerind
 
 ## Özellikler
 
+- **Tek ev** — Clavent ortada, alanları ve uygulamaların çevresinde durur; yüzüne dokununca günün açılır. Aynı küçük sohbet balondan, güç tuşundan ve kilit ekranından gelir; beş görünüşten biri seçilir.
 - **Gömülü ajan motoru** — varsayılan sohbet/görev motoru cihaz üzerinde, ayrı bir süreçte çalışır (Node/libnode; ilk sohbet için proot gerekmez). Model sağlayıcıları Ayarlar'dan yapılandırılır; sağlayıcı/model keşfi ve bağlantı testi vardır.
 - **Telefon araçları (`phone-mcp`)** — ekran okuma ve etkileşim, bildirimler, uygulamalar, dosyalar, sistem kontrolleri, kişiler/takvim, kamera çekimi ve daha fazlası; risk seviyeleri olan ve etkisi doğrulanan MCP araçları olarak sunulur.
 - **Ekran zekâsı** — erişilebilirlik ağacı okuma, cihaz içi OCR, ajanın ekranı devralmadan çalışabildiği arka plan (sanal) ekranı ve ekran hâlâ uyuyorsa oynatılan kayıtlı navigasyon yolları.

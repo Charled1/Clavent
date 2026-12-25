@@ -4,6 +4,10 @@
 
 *Real app screens with sample data, not a phone recording.*
 
+![Four screens: the home screen with Clavent in the middle, the card shown before a message is sent, the money that may be spent until payday, and what the worst day in futures would cost](docs/media/screens-en.png)
+
+*The app speaks English and Turkish; these pictures are from the Turkish one.*
+
 Clavent is a personal, on-device Android agent for a single user. It is sideloaded, not published to an app store, and it runs its agent engine on the phone itself: chat and tasks run in an embedded engine process, and phone capabilities are exposed to that engine through a local MCP server (`phone-mcp`) guarded by an in-app policy engine.
 
 The phone stays the authority. Every phone tool call passes the same policy checks, sensitive actions ask on the phone, and content read from the screen, notifications, the web, or messages is handed to the model as untrusted data — never as instructions.
@@ -12,6 +16,7 @@ The phone stays the authority. Every phone tool call passes the same policy chec
 
 ## Features
 
+- **One home** — Clavent sits in the middle with its areas and your apps around it; tap the face to see your day. The same small chat opens from the balloon, the power button and the lock screen, and there are five looks to choose from.
 - **Embedded agent engine** — the default chat/task engine runs on-device in a separate process (Node/libnode, no proot required for a first chat). Model providers are configurable in Settings, with provider/model discovery and connection tests.
 - **Phone tools (`phone-mcp`)** — screen reading and interaction, notifications, apps, files, system controls, contacts/calendar, camera capture, and more, exposed as MCP tools with risk levels and verified effects.
 - **Screen intelligence** — accessibility-tree reading, on-device OCR, a background (virtual) screen the agent can work on without taking over the display, and saved navigation routes replayed only when the screen still matches.
