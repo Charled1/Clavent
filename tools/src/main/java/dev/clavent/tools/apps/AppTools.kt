@@ -75,7 +75,7 @@ fun appTools(
                 "their screen and you work there; otherwise it opens on the background screen. " +
                 "Returns the screen afterwards when the accessibility service is on.\nPolicy: may ask; needs unlock.",
             {
-                string("name", "App label, e.g. WhatsApp")
+                string("name", "App label or what it is, e.g. WhatsApp, calculator")
                 string("package", "Package name, e.g. com.whatsapp")
                 string("uri", "Link or deep link to open (https:, tel:, geo:, mailto:, app schemes)")
             },
@@ -85,6 +85,8 @@ fun appTools(
                 val pkg = args.str("package")
                 val name = args.str("name")
                 val target = pkg ?: name?.let { apps.find(it)?.packageName }
+                // Said before anything opens: it is the name that is unknown, not an argument that is missing.
+                if (uri == null && target == null && name != null) return ToolResult(apps.notFound(name), Effect.FAILED)
                 // Claude Phone itself never goes to the background screen: it has no focus there and Android reports an ANR.
                 if (agent != null && (uri != null || target != context.packageName)) {
                     val ok =
@@ -122,10 +124,9 @@ fun appTools(
                         pkg != null ->
                             context.packageManager.getLaunchIntentForPackage(pkg)
                                 ?: return ToolResult("$pkg is not installed or has no launcher screen. Use app_list.", Effect.FAILED)
-                        name != null -> {
-                            val app = apps.find(name) ?: return ToolResult("No app named \"$name\". Use app_list.", Effect.FAILED)
-                            context.packageManager.getLaunchIntentForPackage(app.packageName)!!
-                        }
+                        target != null ->
+                            context.packageManager.getLaunchIntentForPackage(target)
+                                ?: return ToolResult(apps.notFound(name.orEmpty()), Effect.FAILED)
                         else -> throw ToolArgumentException("Give name, package or uri")
                     }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 val service = PhoneAccessibilityService.instance

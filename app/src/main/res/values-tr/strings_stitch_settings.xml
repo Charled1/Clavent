@@ -39,6 +39,11 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.6.0|2026-12-25|new|Binance anahtarı reddedince bildirim gördüğü adresi yazıyor, tek dokunuşla kopyalıyor</item>
+        <item>1.6.0|2026-12-25|new|Teşhis, düşünme süremin nereye gittiğini söylüyor: modele kaç kez sorduğum, her birinin süresi, önbellekten gelen pay</item>
+        <item>1.6.0|2026-12-25|fixed|Uygulama, ne işe yaradığıyla da bulunuyor: üreticisi ne ad verirse versin “hesap makinesi” açılıyor; bilinmeyen adda benzerlerini hemen söylüyor</item>
+        <item>1.6.0|2026-12-25|fixed|Ana sayfa hareket ederken işlemciyi üçte bir daha az yoruyor; bir süre dokunmazsan dinleniyor ve neredeyse hiç yormuyor</item>
+        <item>1.6.0|2026-12-25|fixed|Baktığım uygulamanın adı ana sayfada artık çevresindekileri en az kapatacağı yerde duruyor</item>
         <item>1.5.0|2026-12-25|new|Ana sayfa artık Clavent’in evreni: ortada yüzü, çevresinde alanların, dışarıda uygulamaların; her birinin kendi logosu, ışığı ve emojisi var</item>
         <item>1.5.0|2026-12-25|new|Yüze dokununca Bugün açılıyor; on saniye dokunulmazsa evrene dönüyor</item>
         <item>1.5.0|2026-12-25|new|Uygulama ana sayfayla açılıyor, her sohbetten geri tuşu oraya götürüyor</item>

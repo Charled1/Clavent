@@ -130,6 +130,18 @@ class AgentPerformanceTest {
         assertEquals(1_000L, report.medianTokens)
     }
 
+    @Test fun `thinking is told apart into turns, the time of one and what it writes`() {
+        val work =
+            listOf(
+                done(ms = 40_000).copy(steps = 4, tokens = 10_400, outTokens = 400, cachedTokens = 9_000),
+                done(ms = 80_000).copy(steps = 6, tokens = 10_600, outTokens = 600, cachedTokens = 7_000),
+                done(ms = 9_000),
+            )
+        assertEquals(ModelTurns(perWork = 4, ms = 6_000, written = 100, cachedPercent = 80), AgentReport.of(work, from).turns)
+        assertNull(AgentReport.of(listOf(done()), from).turns)
+        assertTrue("the engine's own lines say it", read(fixture).first().steps > 0)
+    }
+
     @Test fun `reasons are counted most frequent first and nothing is invented without work`() {
         val failures = listOf("loop", "cut", "loop").map { done(WorkOutcome.FAILED, why = it) }
         assertEquals(listOf("loop" to 2, "cut" to 1), AgentReport.of(failures, from).reasons)

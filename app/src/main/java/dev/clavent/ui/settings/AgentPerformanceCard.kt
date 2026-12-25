@@ -25,6 +25,7 @@ import dev.clavent.budget.ui.MoneySection
 import dev.clavent.budget.ui.MoneyText
 import dev.clavent.mcp.AgentReport
 import dev.clavent.mcp.AgentTrend
+import dev.clavent.mcp.ModelTurns
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +61,7 @@ internal fun AgentPerformanceBlock(report: AgentReport) {
                 stringResource(R.string.agent_perf_trouble) to troubleText(report),
                 report.wastedPerHundred?.let { stringResource(R.string.agent_perf_wasted) to stringResource(R.string.agent_perf_wasted_value, it) },
                 stringResource(R.string.agent_perf_time) to timeText(report),
+                report.turns?.let { stringResource(R.string.agent_perf_turns) to turnsText(it) },
                 report.reasons.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.agent_perf_reasons) to reasonsText(it) },
             )
         lines.forEachIndexed { i, (title, text) -> MoneyLine(title, text, last = i == lines.lastIndex) }
@@ -119,6 +121,14 @@ private fun timeText(report: AgentReport): String {
     val split = with(report.time) { stringResource(R.string.agent_perf_time_split, think, tools, user, app) }
     return stringResource(R.string.agent_perf_time_value, typical) + "\n" + split
 }
+
+@Composable
+private fun turnsText(turns: ModelTurns): String =
+    listOfNotNull(
+        pluralStringResource(R.plurals.agent_perf_turns_value, turns.perWork, turns.perWork, durationText(turns.ms)),
+        turns.written.takeIf { it > 0 }?.let { stringResource(R.string.agent_perf_turns_written, it.toInt()) },
+        turns.cachedPercent?.let { stringResource(R.string.agent_perf_turns_cached, it) },
+    ).joinToString("\n")
 
 @Composable
 internal fun durationText(ms: Long): String {

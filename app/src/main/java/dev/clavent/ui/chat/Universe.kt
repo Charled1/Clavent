@@ -29,13 +29,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.RadialGradientShader
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,9 +50,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -59,9 +66,11 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpColors
 import dev.clavent.ui.theme.LivePalette
 import dev.clavent.ui.theme.Space
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** An app in the universe: its logo, the light it gives off, and what it would be asked. */
@@ -95,6 +104,8 @@ internal class UniverseUi(
     val asks: Boolean,
     /** No motion: the system's animations are off. */
     val still: Boolean,
+    /** Nobody has touched the page for a while: the picture stays as it is until somebody does. */
+    val rests: Boolean = false,
 )
 
 internal class UniverseActs(
@@ -131,6 +142,9 @@ internal object UniverseMotion {
     const val FLY_MS = 620f
     const val HOP_MS = 460f
     const val BIRTH_MS = 1500L
+
+    /** The pause before the next frame: about 60 a second while a light flies, about 15 while things only drift, less than a pixel a step. */
+    fun pause(busy: Boolean): Long = if (busy) 8L else 58L
     private const val STAGGER_MS = 42f
     private const val GROW_MS = 640f
     private const val BACK = 1.4f
@@ -182,6 +196,7 @@ private class UniverseClock(val still: Boolean) {
     var born = -1L
     var litAt = -1L
     var lit = -1
+
     val stars = HashMap<Int, Star>()
 
     fun sinceBirth() = if (still) UniverseMotion.BIRTH_MS else now - born
@@ -220,6 +235,10 @@ private class UniverseClock(val still: Boolean) {
         now = at
     }
 
+    /** Something runs that a slow frame rate would show. */
+    fun busy(at: Long): Boolean =
+        born < 0 || at - born < UniverseMotion.BIRTH_MS || at - litAt < UniverseMotion.FLY_MS + UniverseMotion.HOP_MS
+
     /** Where app [i] is drawn: its place, a slow drift, and on the way out of the middle while it is born. */
     fun at(
         i: Int,
@@ -245,7 +264,6 @@ private val RING = 92.dp
 private val FACE = 108.dp
 private val AREA = 40.dp
 private val APP_BOX = 60.dp
-private const val FRAME_MS = 33L
 
 /** The logos of the apps used most are the largest. */
 private fun logo(rank: Int) =
@@ -278,25 +296,36 @@ internal fun Universe(
                 // The first apps stand nearest: the layout already hands its places out from the middle.
                 shown.indices.associate { shown[it] to Offset(points[it].x, points[it].y) }
             }
+        val over =
+            remember(targets, places, ui.apps) {
+                val rooms = places.flatMap { UniverseLayout.areaBlocks(UniverseLayout.Point(middle.x + it.x, middle.y + it.y)) }
+                targets.mapValues { (i, at) ->
+                    val others = targets.filterKeys { it != i }.values.map { UniverseLayout.appBlock(UniverseLayout.Point(it.x, it.y)) }
+                    UniverseLayout.nameOver(UniverseLayout.Point(at.x, at.y), ui.apps[i].name.length, others + rooms, width, height)
+                }
+            }
         val clock = remember(ui.still) { UniverseClock(ui.still) }
-        Beat(clock, targets, middle, ui.lit)
+        Beat(clock, targets, middle, ui.lit, ui.rests)
         val c = Cp.colors
         val dust = remember { UniverseLayout.dust() }
-        val lights = ui.apps.map { it.light ?: c.accent }
+        val soft = remember { softDisc() }
+        val lights = remember(ui.apps, c) { ui.apps.map { Glow(soft, it.light ?: c.accent) } }
+        val accent = remember(c) { Glow(soft, c.accent) }
+        val mint = remember { Glow(soft, LivePalette.mint) }
         Box(
             Modifier.matchParentSize().drawBehind {
                 clock.now
-                sky(clock, c, dust)
+                sky(clock, c, dust, accent, mint)
                 if (ring) orbit(clock, c, middle * density)
-                aura(clock, c, middle * density)
+                aura(clock, c, middle * density, accent)
                 shown.forEachIndexed { rank, i -> glow(clock, clock.at(i, rank, middle) * density, lights[i], clock.stars[i]?.heat ?: 0f, c.isDark) }
                 val rank = shown.indexOf(ui.lit)
-                if (rank >= 0) thrown(clock, middle * density, clock.at(ui.lit, rank, middle) * density, lights[ui.lit])
+                if (rank >= 0) thrown(clock, middle * density, clock.at(ui.lit, rank, middle) * density, lights[ui.lit].colour)
             },
         )
         shown.forEachIndexed { rank, i ->
             key(ui.apps[i].id) {
-                App(ui.apps[i], rank, i == ui.lit, clock, { clock.stars[i]?.heat ?: 0f }, { clock.at(i, rank, middle) }, width, ui.typing) { acts.app(i) }
+                App(ui.apps[i], rank, i == ui.lit, clock, { clock.stars[i]?.heat ?: 0f }, { clock.at(i, rank, middle) }, over[i] == true, width, ui.typing) { acts.app(i) }
             }
         }
         if (ring) {
@@ -309,13 +338,14 @@ internal fun Universe(
     }
 }
 
-/** Runs the clock while the page is in front; calm stretches are drawn at 30 frames. */
+/** Runs the clock while the page is in front; calm stretches are drawn slower and a resting page not at all. */
 @Composable
 private fun Beat(
     clock: UniverseClock,
     targets: Map<Int, Offset>,
     middle: Offset,
     lit: Int,
+    rests: Boolean,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // A still picture stands complete at once; it waits for no frame.
@@ -327,15 +357,13 @@ private fun Beat(
         }
         return
     }
-    LaunchedEffect(clock, targets, lit, lifecycle) {
+    LaunchedEffect(clock, targets, lit, rests, lifecycle) {
         clock.turnTo(lit)
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                withFrameNanos { ns ->
-                    val at = ns / 1_000_000
-                    val busy = clock.born < 0 || clock.sinceBirth() < UniverseMotion.BIRTH_MS || at - clock.litAt < UniverseMotion.FLY_MS + UniverseMotion.HOP_MS
-                    if (busy || at - clock.now >= FRAME_MS) clock.step(at, targets, middle)
-                }
+            while (!rests || clock.busy(clock.now)) {
+                withFrameNanos { ns -> clock.step(ns / 1_000_000, targets, middle) }
+                // Waiting here and not in the frame: a frame that only looks at the clock still wakes the whole page.
+                delay(UniverseMotion.pause(clock.busy(clock.now)))
             }
         }
     }
@@ -349,6 +377,8 @@ private fun App(
     clock: UniverseClock,
     heat: () -> Float,
     at: () -> Offset,
+    /** Its name stands over it, where it covers less, and the emoji under it. */
+    over: Boolean,
     width: Float,
     typing: Boolean,
     onClick: () -> Unit,
@@ -384,8 +414,8 @@ private fun App(
         if (lit) {
             Text(
                 app.name,
-                Modifier.align(Alignment.BottomCenter).offset(y = 15.dp).wrapContentSize(unbounded = true)
-                    .graphicsLayer {
+                Modifier.align(if (over) Alignment.TopCenter else Alignment.BottomCenter).offset(y = if (over) (-15).dp else 15.dp)
+                    .wrapContentSize(unbounded = true).graphicsLayer {
                         clock.now
                         alpha = heat()
                         // A long name beside the edge moves in rather than being cut.
@@ -401,7 +431,7 @@ private fun App(
             )
             Text(
                 app.emoji,
-                Modifier.align(Alignment.TopEnd).offset(6.dp, (-8).dp).clearAndSetSemantics {}.graphicsLayer {
+                Modifier.align(if (over) Alignment.BottomEnd else Alignment.TopEnd).offset(6.dp, if (over) 8.dp else (-8).dp).clearAndSetSemantics {}.graphicsLayer {
                     clock.now
                     val up = heat()
                     val swing = if (clock.still) 0f else sin(clock.now / 260.0).toFloat()
@@ -460,6 +490,12 @@ private fun Face(
 ) {
     val c = Cp.colors
     val open = stringResource(R.string.universe_open_day)
+    val context = LocalContext.current
+    // Drawn in the picture's own frame: as a view of its own it asked for a second frame each time.
+    val face = remember(context) { ClaventMascotView(context) }
+    val far = look?.getDistance() ?: 0f
+    face.mood = ui.mood
+    face.lookAt(if (far > 0f) look!!.x / far else 0f, if (far > 0f) look!!.y / far else 0f)
     Box(
         modifier.zIndex(2f).size(FACE).graphicsLayer {
             clock.now
@@ -467,13 +503,12 @@ private fun Face(
         }.clip(CircleShape).clickable(onClickLabel = open, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        AndroidView(
-            { ClaventMascotView(it).apply { importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO } },
-            Modifier.matchParentSize(),
-            update = {
-                it.mood = ui.mood
-                val far = look?.getDistance() ?: 0f
-                it.lookAt(if (far > 0f) look!!.x / far else 0f, if (far > 0f) look!!.y / far else 0f)
+        Box(
+            Modifier.matchParentSize().drawBehind {
+                clock.now
+                // Read here, so that a new mood is drawn even while the page rests.
+                ui.mood
+                drawIntoCanvas { face.paint(it.nativeCanvas, size.minDimension.roundToInt(), clock.still) }
             },
         )
     }
@@ -490,11 +525,42 @@ private fun Face(
     }
 }
 
+/** A light of one colour: one soft white disc, tinted. A gradient of its own for every light and frame cost most of the page. */
+private class Glow(
+    val disc: ImageBitmap,
+    val colour: Color,
+) {
+    val tint = ColorFilter.tint(colour)
+}
+
+private const val DISC_PX = 128
+
+private fun softDisc(): ImageBitmap {
+    val image = ImageBitmap(DISC_PX, DISC_PX)
+    val r = DISC_PX / 2f
+    val middle = Offset(r, r)
+    Canvas(image).drawCircle(middle, r, Paint().apply { shader = RadialGradientShader(middle, r, listOf(Color.White, Color.Transparent)) })
+    return image
+}
+
+private fun DrawScope.light(
+    glow: Glow,
+    at: Offset,
+    r: Float,
+    alpha: Float,
+) {
+    val side = (2 * r).roundToInt()
+    // Moved by the canvas, not by whole pixels: a slow drift must not tremble.
+    translate(at.x - r, at.y - r) { drawImage(glow.disc, dstSize = IntSize(side, side), alpha = alpha, colorFilter = glow.tint) }
+}
+
 /** Two slow clouds of light and the dust between the stars. The clouds end before the picture does, so it has no edge. */
 private fun DrawScope.sky(
     clock: UniverseClock,
     c: CpColors,
     dust: List<UniverseLayout.Dust>,
+    accent: Glow,
+    mint: Glow,
 ) {
     val t = if (clock.still) 0.0 else clock.now / 1000.0
     val reach = minOf(size.width * 0.62f, size.height * 0.34f)
@@ -502,13 +568,11 @@ private fun DrawScope.sky(
     fun cloud(
         x: Double,
         y: Double,
-        colour: Color,
-    ) {
-        val at = Offset((size.width * x).toFloat(), (size.height * y).toFloat())
-        drawCircle(Brush.radialGradient(listOf(colour, Color.Transparent), at, reach), reach, at)
-    }
-    cloud(0.24 + 0.05 * sin(t / 9), 0.36 + 0.02 * cos(t / 7), c.accent.copy(alpha = if (c.isDark) 0.22f else 0.14f))
-    cloud(0.78 + 0.05 * cos(t / 11), 0.64 + 0.02 * sin(t / 8), LivePalette.mint.copy(alpha = if (c.isDark) 0.10f else 0.16f))
+        glow: Glow,
+        alpha: Float,
+    ) = light(glow, Offset((size.width * x).toFloat(), (size.height * y).toFloat()), reach, alpha)
+    cloud(0.24 + 0.05 * sin(t / 9), 0.36 + 0.02 * cos(t / 7), accent, if (c.isDark) 0.22f else 0.14f)
+    cloud(0.78 + 0.05 * cos(t / 11), 0.64 + 0.02 * sin(t / 8), mint, if (c.isDark) 0.10f else 0.16f)
     dust.forEach {
         val shine = if (clock.still) 0.4f else 0.25f + 0.45f * (0.5f + 0.5f * sin(t * 1.1 + it.phase).toFloat())
         drawCircle(c.labelTertiary, it.r * density, Offset(it.x * size.width, it.y * size.height), alpha = shine)
@@ -536,24 +600,25 @@ private fun DrawScope.aura(
     clock: UniverseClock,
     c: CpColors,
     middle: Offset,
+    accent: Glow,
 ) {
     val breath = if (clock.still) 0f else sin(clock.now / 1500.0).toFloat()
     val r = (74f + 5f * breath).dp.toPx()
-    drawCircle(Brush.radialGradient(listOf(c.accent.copy(alpha = if (c.isDark) 0.5f else 0.3f), Color.Transparent), middle, r), r, middle)
+    light(accent, middle, r, if (c.isDark) 0.5f else 0.3f)
 }
 
 /** The light a logo gives off, stronger on the app Clavent looks at. */
 private fun DrawScope.glow(
     clock: UniverseClock,
     at: Offset,
-    colour: Color,
+    light: Glow,
     heat: Float,
     dark: Boolean,
 ) {
     val r = (40f + 14f * heat).dp.toPx()
     val born = (clock.sinceBirth() / UniverseMotion.BIRTH_MS.toFloat()).coerceIn(0f, 1f)
     val alpha = ((if (dark) 0.30f else 0.20f) + 0.30f * heat) * born
-    drawCircle(Brush.radialGradient(listOf(colour.copy(alpha = alpha), Color.Transparent), at, r), r, at)
+    light(light, at, r, alpha)
 }
 
 /** The light on its way from the face to the app, the thread it leaves, and the ring where it lands. */

@@ -412,6 +412,9 @@ What should I do?</string>
     <string name="futures_key_alert_title">Binance key rejected</string>
     <string name="futures_key_alert_network">Your network changed; if the key is locked to an IP, the new IP is not allowed. Update the IP list on Binance.</string>
     <string name="futures_key_alert_invalid">Binance rejected the key: the key or its permission is invalid.</string>
+    <string name="futures_key_alert_ip">Binance saw this address: %1$s. If the key is locked to an IP list, add it there on Binance.</string>
+    <string name="futures_key_alert_copy">Copy IP</string>
+    <string name="futures_key_alert_copied">%1$s copied</string>
     <string name="futures_last_updated_offline">Last updated %1$s · offline</string>
     <string name="futures_offline">Offline · showing stored data</string>
     <string name="futures_status_real">Real: today %1$s/%2$d trades</string>

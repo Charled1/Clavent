@@ -5,6 +5,7 @@ import dev.clavent.mcp.AgentWork
 import dev.clavent.mcp.WorkOutcome
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What `doctor` tells the agent about its own work (ADR-0084). */
@@ -38,6 +39,14 @@ class AgentWorkSummaryTest {
                 """"last_7_days_vs_4_weeks_before":"too little work to compare"}""",
             agentWorkJson(report).toString(),
         )
+    }
+
+    @Test fun `it also hears where its thinking time goes`() {
+        val job = work("a-1", WorkOutcome.OK).copy(thinkMs = 30_000, steps = 5, tokens = 2_000, outTokens = 1_000, cachedTokens = 900)
+        val said = agentWorkJson(AgentReport.of(listOf(job), now)).toString()
+        val turns =
+            """"median_model_turns":5,"seconds_per_model_turn":6,"tokens_written_per_model_turn":200,"input_from_cache_percent":90"""
+        assertTrue(said, said.contains(turns))
     }
 
     @Test fun `nothing is said before there is work`() {

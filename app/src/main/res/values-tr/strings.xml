@@ -412,6 +412,9 @@ Ne yapmalıyım?</string>
     <string name="futures_key_alert_title">Binance anahtarı reddedildi</string>
     <string name="futures_key_alert_network">Ağın değişti; anahtar IP\'ye kilitliyse yeni IP izinli değil. Binance\'te IP listesini güncelle.</string>
     <string name="futures_key_alert_invalid">Binance anahtarı reddetti: anahtar ya da izni geçersiz.</string>
+    <string name="futures_key_alert_ip">Binance bağlantını şu adresten gördü: %1$s. Anahtar IP listesine kilitliyse bu adresi Binance\'teki listeye ekle.</string>
+    <string name="futures_key_alert_copy">IP\'yi kopyala</string>
+    <string name="futures_key_alert_copied">%1$s kopyalandı</string>
     <string name="futures_last_updated_offline">Son güncelleme %1$s · çevrimdışı</string>
     <string name="futures_offline">Çevrimdışı · kayıtlı veriler gösteriliyor</string>
     <string name="futures_status_real">Gerçek: bugün %1$s/%2$d işlem</string>
