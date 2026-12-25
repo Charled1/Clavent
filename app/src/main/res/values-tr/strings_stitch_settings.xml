@@ -39,6 +39,13 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.9.0|2026-12-26|new|Yeni sol menü: alanların Clavent’in çevresindeki yayda, kendi rengiyle duruyor; az kullandıkların tek satırda, sohbetlerin hep göz önünde</item>
+        <item>1.9.0|2026-12-26|new|Arama ve ayarlar menünün en altında, başparmağının yetiştiği yerde</item>
+        <item>1.9.0|2026-12-26|new|Hafıza önce seni anlatıyor; iş için not aldığı adres, dosya ve komutlar ayrı duruyor</item>
+        <item>1.9.0|2026-12-26|fixed|Biten iş gerçekte ne kadar sürdüğünü gösteriyor</item>
+        <item>1.9.0|2026-12-26|fixed|“Ne yaptı?”, sohbette istediğin işi senin sözünle anıyor</item>
+        <item>1.9.0|2026-12-26|fixed|Listeler’in başlığı ve geri oku var; Görevler de öteki sayfalar gibi</item>
+        <item>1.9.0|2026-12-26|fixed|Spor’da gece yarısından sonraki maç hangi günde olduğunu söylüyor</item>
         <item>1.8.1|2026-12-26|security|MCP sunucuları: sunucu başka bir adrese yönlendirirse erişim anahtarın artık oraya gönderilmiyor</item>
         <item>1.8.1|2026-12-26|security|Küçücük görünüp belleği dolduran bir zip ya da Excel dosyası artık uygulamayı kapatamıyor, dosya reddediliyor</item>
         <item>1.8.0|2026-12-25|new|Uygulamanın içi baştan sona düzenlendi: görünüş ve kullanım aynı, sonraki yenilikler daha hızlı gelecek</item>

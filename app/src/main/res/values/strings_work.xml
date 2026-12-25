@@ -54,6 +54,8 @@
     <string name="say_device_did">Changed a phone setting</string>
     <string name="say_state_now">Checking the phone</string>
     <string name="say_state_did">Checked the phone</string>
+    <string name="say_done_now">Finishing the job</string>
+    <string name="say_done_did">Finished the job</string>
     <string name="say_plan_now">Writing my plan</string>
     <string name="say_plan_did">Wrote my plan</string>
     <string name="say_helper_now">Working with my helpers</string>

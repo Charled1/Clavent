@@ -22,6 +22,7 @@ object OpenScreens {
             "apps" to "APPS",
             "automations" to "AUTOMATION",
             "automation" to "AUTOMATION",
+            "tasks" to "AUTOMATION",
             "checklists" to "CHECKLISTS",
             "budget" to "BUDGET",
             "memory" to "MEMORY",

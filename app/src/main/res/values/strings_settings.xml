@@ -212,6 +212,7 @@
     <string name="checklist_new">New checklist</string>
     <string name="checklist_name">Title</string>
     <string name="checklist_content">Content</string>
+    <string name="checklist_content_hint">One item on each line</string>
     <string name="checklist_history">Changes and history</string>
     <string name="checklist_use_next">Use in chat</string>
     <string name="checklist_instruction">What should Clavent do with this list?</string>

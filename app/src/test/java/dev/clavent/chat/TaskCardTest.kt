@@ -7,10 +7,19 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** I/8: the task card, its end-of-turn summary and the work tray. */
 class TaskCardTest {
+    /** Seen on the phone 2026-12-26: a list written at the end of a 34-second job said the job took five. */
+    @Test fun theClockIsThatOfTheTurnAndTheListIsReadable() {
+        assertTrue("taskSinceAt.value = turnStartedAt" in File("src/main/java/dev/clavent/chat/ChatRunEvents.kt").readText())
+        val list = Json.parseToJsonElement("""{"todos":[{"content":"Aç","status":"completed"},{"content":"Hesapla","status":"pending"}]}""").jsonObject
+        assertEquals("Aç › Hesapla", StreamParser.summarize(list))
+    }
+
     private fun needsCheck(vararg items: ChatItem) = turnEvidence(items.toList()).needsCheck
 
     @Test fun uncertainWriteOverridesCompletedStepsOnlyWithinItsTurn() {

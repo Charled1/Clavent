@@ -30,7 +30,7 @@ class OneHomeTest {
     }
 
     @Test fun `the goals tile follows its setting`() {
-        assertTrue("if (goalsMenu) Tile(CpIcons.ListChecks" in src("ui/chat/ChatDrawer.kt"))
+        assertTrue("if (goalsMenu) DrawerPlace(CpIcons.ListChecks" in src("ui/chat/ChatDrawer.kt"))
     }
 
     @Test fun `chats stand under their day once`() {

@@ -97,7 +97,7 @@ class ChatRun internal constructor(
     /** The tool calls of this chat's last turn; a streamed word changes nothing here. */
     val work = itemList.map(::turnTools).distinctUntilChanged().map(::turnWork)
 
-    /** I/8: when this turn's todo list first appeared (0 = none yet), for the task card's clock and summary. */
+    /** I/8: when the turn that keeps a todo list started (0 = no list yet), for the task card's clock and summary. */
     internal val taskSinceAt = MutableStateFlow(0L)
     val taskSince: StateFlow<Long> = taskSinceAt
 
@@ -200,12 +200,13 @@ class ChatRun internal constructor(
         val midTask = DecisionRules.midTask(itemList.value)
         // Gece tasarımı A: sent during a dsh run, it waits for the turn's next step ("Sırada") until the engine takes it.
         add(ChatItem.User(userKey, text, attachments, queued = dsh?.busy == true))
-        turnTrace.open(text.ifBlank { context.getString(R.string.trace_untitled) })
+        turnTrace.open(displayPrompt(text).ifBlank { context.getString(R.string.trace_untitled) })
         stepState.value = null // G1/D1: this send owns busy until its own completion path finishes it.
         val myTurn = turnGate.begin()
         parkedTurn.clear()
         _busy.value = true
-        turnStartedAt = System.currentTimeMillis()
+        // A message into a running turn does not start its clock anew.
+        if (dsh?.busy != true) turnStartedAt = System.currentTimeMillis()
         hadActivity = false
         speakNext = speak
         val message = if (speak) "$text\n\n(Sesli soruldu: yanıtı kısa ve sesli okunabilir yaz.)" else text
@@ -621,7 +622,7 @@ class ChatRun internal constructor(
 
                 override fun startResumedTurn() {
                     val text = itemList.value.filterIsInstance<ChatItem.User>().lastOrNull()?.text.orEmpty()
-                    turnTrace.open(text.ifBlank { context.getString(R.string.trace_untitled) })
+                    turnTrace.open(displayPrompt(text).ifBlank { context.getString(R.string.trace_untitled) })
                     chat.chatTurns.begin(turnOwner())
                     subagentWatcher.watch()
                 }

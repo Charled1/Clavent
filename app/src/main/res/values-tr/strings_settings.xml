@@ -212,6 +212,7 @@
     <string name="checklist_new">Yeni liste</string>
     <string name="checklist_name">Başlık</string>
     <string name="checklist_content">İçerik</string>
+    <string name="checklist_content_hint">Her satıra bir madde</string>
     <string name="checklist_history">Değişiklikler ve geçmiş</string>
     <string name="checklist_use_next">Sohbette kullan</string>
     <string name="checklist_instruction">Clavent bu listeyle ne yapsın?</string>

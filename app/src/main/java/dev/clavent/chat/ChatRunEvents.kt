@@ -49,7 +49,8 @@ internal fun ChatRun.onStreamEvent(
         is StreamEvent.UserDelivered -> itemList.update { markDelivered(it, e.id) }
         is StreamEvent.Steps -> {
             stepState.value = e.takeIf { it.total > 0 }
-            if (e.total > 0 && taskSinceAt.value == 0L) taskSinceAt.value = System.currentTimeMillis()
+            // The list often comes late in the work; the clock is that of the whole turn.
+            if (e.total > 0 && taskSinceAt.value == 0L) taskSinceAt.value = turnStartedAt.takeIf { it > 0 } ?: System.currentTimeMillis()
         }
         is StreamEvent.Delta -> streamDelta(e.text)
         is StreamEvent.Text -> {

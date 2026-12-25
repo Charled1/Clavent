@@ -143,6 +143,7 @@ internal fun MemoryPageView(
             }
             Column(Modifier.padding(top = Space.xl)) {
                 Fading(ui, you, acts)
+                WorkNotes(ui, you, open, onOpen, acts)
                 Routes(ui, acts)
                 LessonLines(ui, acts)
                 MoneyLine(
@@ -206,6 +207,21 @@ private fun Fading(
             MoneyLine(asSentence(m.text, ui.clock.locale), action = stringResource(R.string.learning_forget), onAction = { acts.note.forget(m) }, last = true)
         }
         if (gone.size > 1) MoneyGo(stringResource(R.string.about_forget_these), Modifier, color = Cp.colors.error) { acts.forgetThese(gone) }
+    }
+}
+
+@Composable
+private fun WorkNotes(
+    ui: MemoryUi,
+    you: AboutYou,
+    open: String?,
+    onOpen: (String?) -> Unit,
+    acts: MemoryActs,
+) {
+    val n = you.work.size
+    if (n == 0) return
+    OpensHere(pluralStringResource(R.plurals.about_work, n, n), stringResource(R.string.about_work_desc), "memory-work") {
+        AboutYouText(you.work, you.fading, ui.clock, open, onOpen, acts.note)
     }
 }
 

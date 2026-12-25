@@ -6,16 +6,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** Design plan Faz 1 (user 2026-11-29): the drawer is app tiles. */
+/** User 2026-12-26: the drawer is half of the home page: the areas on their orbit, then the chats. */
 class HomeLayoutTest {
     private val drawer = File("src/main/java/dev/clavent/ui/chat/ChatDrawer.kt").readText()
     private val chat = sourceText("src/main/java/dev/clavent/ui/ChatScreen.kt")
 
-    @Test fun `drawer opens with app tiles and keeps settings at the bottom`() {
-        assertTrue("DrawerTile(" in drawer)
+    @Test fun `drawer opens with the areas and keeps settings at the bottom`() {
+        assertTrue("DrawerOrbit(" in drawer)
         assertTrue("onOpenTraces" in drawer)
-        assertTrue(drawer.indexOf("DrawerFooter(") > drawer.indexOf("LazyColumn("))
-        assertFalse("rows replaced by tiles", "DestinationRow(CpIcons.Wallet" in drawer)
+        assertTrue(drawer.indexOf("CpSearchField(") > drawer.indexOf("LazyColumn("))
+        assertTrue(drawer.indexOf("Destination.SETTINGS") > drawer.indexOf("CpSearchField("))
     }
 
     @Test fun `trace page moves from the chat bar into the drawer`() {

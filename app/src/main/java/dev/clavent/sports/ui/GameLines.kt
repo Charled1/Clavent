@@ -52,12 +52,15 @@ internal fun GameLines(
     games: List<Game>,
     league: Boolean = true,
     dated: Boolean = false,
+    /** The day the page shows: a game after midnight says which day it is on. */
+    day: LocalDate? = null,
     onOpen: (Game) -> Unit,
 ) {
     val version by hub.prefs.version.collectAsState()
     val followed = remember(version) { hub.favorites().map { it.id }.toSet() }
     games.forEachIndexed { i, g ->
-        val mark = if (dated) listOfNotNull(dayOf(hub, g), hourOf(hub, g.start).takeIf { g.state == GameState.PRE }).joinToString("\n") else clockOf(hub, g)
+        val other = day != null && g.state == GameState.PRE && dateOf(hub, g) != day
+        val mark = if (dated || other) listOfNotNull(dayOf(hub, g), hourOf(hub, g.start).takeIf { g.state == GameState.PRE }).joinToString("\n") else clockOf(hub, g)
         GameLine(g, mark, if (league) hub.leagueById(g.leagueId)?.name else null, followed) { onOpen(g) }
         if (i < games.lastIndex) HorizontalDivider(color = Cp.colors.border)
     }

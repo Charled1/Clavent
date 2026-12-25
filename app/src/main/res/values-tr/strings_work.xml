@@ -54,6 +54,8 @@
     <string name="say_device_did">Telefonun ayarını değiştirdim</string>
     <string name="say_state_now">Telefonun durumuna bakıyorum</string>
     <string name="say_state_did">Telefonun durumuna baktım</string>
+    <string name="say_done_now">İşi bitiriyorum</string>
+    <string name="say_done_did">İşi bitirdim</string>
     <string name="say_plan_now">Planımı yazıyorum</string>
     <string name="say_plan_did">Planımı yazdım</string>
     <string name="say_helper_now">Yardımcılarımla çalışıyorum</string>

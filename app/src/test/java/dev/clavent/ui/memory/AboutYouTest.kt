@@ -4,6 +4,8 @@ import dev.clavent.memory.LearningMemoryAuto
 import dev.clavent.memory.MemoryKind
 import dev.clavent.memory.UserMemory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 
@@ -36,6 +38,14 @@ class AboutYouTest {
                 now,
             )
         assertEquals(setOf("ended", "old"), you.fading)
+    }
+
+    @Test fun `what the work needs stands apart from the user`() {
+        assertTrue(isWorkNote("Fiyat serisi POST https://example.com/api/funds ile çekilir; gövde {fonKodu, dil}"))
+        assertTrue(isWorkNote("Hazır betik /sdcard/Download/bot/seri.mjs"))
+        assertTrue(isWorkNote("task_done erken işaretlendi, todo_write kullanılmadı: {}"))
+        assertFalse(isWorkNote("Sitesi https://example.com"))
+        assertFalse(isWorkNote("Kira ayın 5'inde; 14.500 TL"))
     }
 
     @Test fun `a record reads as one sentence`() {

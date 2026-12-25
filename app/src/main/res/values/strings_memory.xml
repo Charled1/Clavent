@@ -47,6 +47,11 @@
     <string name="about_title">This is how I know you.</string>
     <string name="about_none">I don\'t know you yet.</string>
     <string name="about_none_desc">I learn as we talk. You can also tell me right away in the box below.</string>
+    <plurals name="about_work">
+        <item quantity="one">%d note about my work</item>
+        <item quantity="other">%d notes about my work</item>
+    </plurals>
+    <string name="about_work_desc">Addresses, files and commands I need for jobs</string>
     <string name="about_facts">What I know</string>
     <string name="about_wishes">How you like it</string>
     <string name="about_from_chat">I learned this in chat on %1$s.</string>

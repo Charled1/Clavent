@@ -47,6 +47,11 @@
     <string name="about_title">Seni böyle tanıyorum.</string>
     <string name="about_none">Seni henüz tanımıyorum.</string>
     <string name="about_none_desc">Konuştukça öğrenirim. İstersen en alta yazıp hemen söyleyebilirsin.</string>
+    <plurals name="about_work">
+        <item quantity="one">%d iş notum var</item>
+        <item quantity="other">%d iş notum var</item>
+    </plurals>
+    <string name="about_work_desc">İş yaparken bana gereken adresler, dosyalar ve komutlar</string>
     <string name="about_facts">Bildiklerim</string>
     <string name="about_wishes">Nasıl istersin</string>
     <string name="about_from_chat">Bunu %1$s günü sohbetten öğrendim.</string>

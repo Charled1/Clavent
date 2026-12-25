@@ -7,13 +7,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.R
 import dev.clavent.quick.BubbleMood
@@ -31,6 +34,8 @@ import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import dev.clavent.ui.theme.panelFill
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -133,16 +138,55 @@ class UniverseScreenshotTest {
         }
     }
 
-    @Test fun drawerEnds() =
-        captureRoboImage(File("src/test/screenshots/drawer-ends.png")) {
-            ClaventTheme(AppSettings.Theme.DARK) {
-                Column(Modifier.fillMaxWidth().page().padding(Space.page)) {
-                    AgentRow(0, open = false) {}
-                    AgentRow(2, open = true) {}
-                    DrawerFooter({}, {}, {})
-                }
+    private fun drawer(
+        name: String,
+        theme: AppSettings.Theme = AppSettings.Theme.DARK,
+        open: Boolean = false,
+    ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
+        ClaventTheme(theme) {
+            Column(Modifier.width(360.dp).height(760.dp).page().padding(horizontal = Space.md, vertical = Space.lg)) {
+                DrawerOrbit(
+                    listOf(
+                        DrawerPlace(CpIcons.Candles, "Vadeli", AreaHue.GREEN, "2 pozisyon") {},
+                        DrawerPlace(CpIcons.Heart, "Sağlık", AreaHue.PINK, "118/76") {},
+                        DrawerPlace(CpIcons.Wallet, "Bütçe", AreaHue.VIOLET, "Ana para 12.400 ₺") {},
+                        DrawerPlace(CpIcons.Clock, "Görevler", AreaHue.BLUE, "çalışıyor") {},
+                        DrawerPlace(CpIcons.Ball, "Spor", AreaHue.AMBER) {},
+                        DrawerPlace(CpIcons.ListChecks, "Hedefler", AreaHue.GREEN) {},
+                    ),
+                    waiting = 2,
+                    open = open,
+                ) {}
+                DrawerMore(
+                    listOf(
+                        DrawerPlace(CpIcons.Bell, "Proaktif", AreaHue.PINK, badge = 3) {},
+                        DrawerPlace(CpIcons.Database, "Hafıza", AreaHue.BLUE) {},
+                        DrawerPlace(CpIcons.List, "Listeler", AreaHue.VIOLET) {},
+                        DrawerPlace(CpIcons.Notebook, "Defterim", AreaHue.AMBER) {},
+                        DrawerPlace(CpIcons.Chart, "Ne yaptı?", AreaHue.GREEN) {},
+                        DrawerPlace(CpIcons.Mic, "Sesli sohbet", AreaHue.PINK) {},
+                        DrawerPlace(CpIcons.Layers, "Mini uygulamalar", AreaHue.GREEN) {},
+                    ),
+                    open,
+                ) {}
+                ChatsHead {}
             }
         }
+    }
+
+    @Test fun drawerFolded() = drawer("drawer-orbit")
+
+    @Test fun drawerInGlass() = inLook(AppSettings.Look.GLASS) { drawer("drawer-orbit-glass", open = true) }
+
+    @Test fun drawerInLight() = drawer("drawer-orbit-light", AppSettings.Theme.LIGHT)
+
+    @Test fun theOrbitIsWidestInTheMiddle() {
+        val xs = (0 until 6).map { orbitX(it, 6) }
+        assertEquals(xs, xs.reversed())
+        assertTrue(xs[2] > xs[1] && xs[1] > xs[0] && xs[0] > 40f)
+        // One area may be switched off; five still stand on it.
+        assertEquals(96f, orbitX(2, 5), 0.01f)
+    }
 
     @Test fun questionWaits() = shot("universe-waiting", lit = 9, mood = BubbleMood.WAITING, asks = true)
 

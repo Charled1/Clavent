@@ -17,6 +17,7 @@ class DeepLinkTest {
                 "today" to Destination.TODAY,
                 "apps" to Destination.APPS,
                 "automations" to Destination.AUTOMATION,
+                "tasks" to Destination.AUTOMATION,
                 "checklists" to Destination.CHECKLISTS,
                 "budget" to Destination.BUDGET,
                 "memory" to Destination.MEMORY,

@@ -84,7 +84,7 @@ internal const val FILL_ID = "fill-"
 /** How many of this task's latest runs the editor's timeline shows (stitch 23, "Son çalışmalar"). */
 internal const val EDITOR_RECENT_RUNS = 14
 
-/** The job sheet shares the existing editors, run actions and scheduler (ADR-0011). */
+/** The job page shares the existing editors, run actions and scheduler (ADR-0011). */
 @Composable
 fun AutomationScreen(
     app: ClaventApp,
@@ -122,7 +122,7 @@ fun AutomationScreen(
         }
     }
 
-    BackgroundSheet(
+    JobsPage(
         onBack = onBack,
         onNew = { editing = AgentTask(name = "", prompt = "", trigger = Trigger("daily", time = "08:00")) },
         onBatch = { batching = true },

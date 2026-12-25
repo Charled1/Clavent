@@ -363,9 +363,9 @@
     <string name="preview_outward">İş, dışarıya mesaj: göndermeden önce soracak</string>
     <string name="preview_job">İş: telefonda yapacak</string>
     <string name="preview_chat">Sohbet: telefona dokunmadan cevaplar</string>
-    <string name="drawer_apps_title">Uygulamalar</string>
-    <string name="drawer_apps_expand">Uygulamaları göster</string>
-    <string name="drawer_apps_collapse">Uygulamaları gizle</string>
+    <string name="drawer_apps_title">Diğerleri</string>
+    <string name="drawer_apps_expand">Diğerlerini göster</string>
+    <string name="drawer_apps_collapse">Diğerlerini gizle</string>
     <!-- Spec 2026-12-06: onaydan sonra ekran değişti; hiçbir şey yapılmadı. -->
     <string name="screen_changed_title">⚠ Ekran değişti, hiçbir şeye dokunulmadı</string>
     <string name="screen_changed_title_send">⚠ Ekran değişti, hiçbir şey yazılmadı ya da gönderilmedi</string>

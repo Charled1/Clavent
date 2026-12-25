@@ -51,7 +51,7 @@ internal fun JobTable(
             else -> stringResource(R.string.jd_none)
         },
     )
-    MoneyText(stringResource(R.string.jd_stats, day.today.size))
+    MoneyText(if (day.today.isEmpty()) stringResource(R.string.jd_stats_none) else stringResource(R.string.jd_stats, day.today.size))
     day.today.firstOrNull { it.state == TaskRunState.FAILED }?.let {
         val time = Instant.ofEpochMilli(it.startedAt ?: it.createdAt).atZone(ZoneId.systemDefault()).toLocalTime()
         MoneyNote(stringResource(R.string.jd_error, at(time), it.result?.takeIf(String::isNotBlank)?.lineSequence()?.first() ?: it.request.name))

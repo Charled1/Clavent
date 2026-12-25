@@ -24,7 +24,7 @@ class DrawerSearchTest {
     @Test fun onlyTheSearchStaysWhileAChatIsLookedFor() {
         val app = RuntimeEnvironment.getApplication() as ClaventApp
         val page = screen.render { ClaventTheme(AppSettings.Theme.DARK) { ChatDrawerContent(app, true, {}, {}) } }
-        val areas = page.getString(R.string.drawer_apps_title)
+        val areas = page.getString(R.string.nav_futures)
         val search = page.getString(R.string.history_search)
         screen.assertTextShown(page, areas)
         screen.type(page, search, "kulaklık")
