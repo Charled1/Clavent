@@ -44,6 +44,8 @@
         <item>1.5.0|2026-12-25|new|Uygulama ana sayfayla açılıyor, her sohbetten geri tuşu oraya götürüyor</item>
         <item>1.5.0|2026-12-25|new|Kişisel ajan menünün en üstünde duran tek bir sohbet; sıradan bir sohbet artık ona dönüşmüyor</item>
         <item>1.5.0|2026-12-25|new|Bütün sohbetlerde yeni sohbet düğmesi olan aynı üst çubuk var, menüde sohbetler güne göre sıralı</item>
+        <item>1.5.0|2026-12-25|fixed|Ekrandaki bir adım artık baloncuğun ya da durum çubuğunun durmasını beklemiyor</item>
+        <item>1.5.0|2026-12-25|fixed|Teşhis günlüğü yeniden doluyor, okunması da artık beş saniye sürmüyor</item>
         <item>1.4.0|2026-12-25|new|Beş stil: Clavent, Cam, Sade, Defter ve Kontrast. Ayarlar’daki Görünüm sayfasından seçiliyor</item>
         <item>1.4.0|2026-12-25|new|Stil bütün uygulamada renkleri, köşeleri ve harfleri değiştiriyor; açık ve koyu temada çalışıyor</item>
         <item>1.3.0|2026-12-25|new|Baloncuk, paylaşma, güç tuşu ve “Hey Clavent” artık aynı küçük sohbeti açıyor</item>

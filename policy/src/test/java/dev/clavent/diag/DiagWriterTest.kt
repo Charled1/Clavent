@@ -88,4 +88,16 @@ class DiagWriterTest {
             writer.stop()
         }
     }
+
+    /** The writer once left after 50 ms without a line: the log stayed empty and every read waited five seconds. */
+    @Test fun aLineAfterAPauseIsWrittenToo() {
+        val file = java.io.File.createTempFile("diag", ".log")
+        val writer = DiagWriter(file)
+        writer.enqueue("first")
+        Thread.sleep(300)
+        writer.enqueue("second")
+        writer.flush(1_000)
+        assertEquals("first\nsecond\n", file.readText())
+        writer.stop()
+    }
 }

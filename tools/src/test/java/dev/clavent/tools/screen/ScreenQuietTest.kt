@@ -18,4 +18,20 @@ class ScreenQuietTest {
         assertEquals(50, wait(now = 3_950, last = 3_940))
         assertEquals(0, wait(now = 4_000, last = 3_999))
     }
+
+    @Test fun onlyTheAppBeingWorkedOnKeepsTheWaitRunning() {
+        fun counts(
+            pkg: String?,
+            window: Boolean = false,
+            news: Boolean = false,
+            ownInFront: Boolean = false,
+        ) = ScreenQuiet.counts(ScreenQuiet.Event(pkg, window, news), "dev.clavent", ownInFront)
+        assertEquals(true, counts("com.example"))
+        assertEquals(false, counts("com.android.systemui"))
+        assertEquals(false, counts("dev.clavent"))
+        assertEquals(true, counts("dev.clavent", ownInFront = true))
+        assertEquals("the shade opens", true, counts("com.android.systemui", window = true))
+        assertEquals(true, counts(null, window = true))
+        assertEquals("a notification arrives", false, counts("com.example", news = true))
+    }
 }

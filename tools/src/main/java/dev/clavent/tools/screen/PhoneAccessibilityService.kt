@@ -29,7 +29,8 @@ import kotlin.coroutines.resume
 
 /** Eyes and hands on the phone screen. Everything here runs only while the user has enabled the service. */
 class PhoneAccessibilityService : AccessibilityService() {
-    @Volatile private var lastEventAt = 0L
+    /** When something last moved, by display: the user's own screen does not hold up work on the background screen. */
+    private val lastEventAt = java.util.concurrent.ConcurrentHashMap<Int, Long>()
 
     @Volatile var foregroundPackage: String? = null
         private set
@@ -111,7 +112,7 @@ class PhoneAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        lastEventAt = SystemClock.elapsedRealtime()
+        noteMovement(event)
         // Only the user's own screen defines "the app you are in" (the bubble's context).
         val onMain = Build.VERSION.SDK_INT < 30 || event.displayId == Display.DEFAULT_DISPLAY
         if (onMain && event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
@@ -121,6 +122,18 @@ class PhoneAccessibilityService : AccessibilityService() {
         if (onMain) onUserScreenEvent() else LiveTouches.change(event.displayId)
         // Re-lock after Clavent's unlock (ADR-0042): a tap, scroll or typing on the user's screen counts as them using it.
         if (onMain && event.eventType in USER_INPUT_EVENTS) onUserInput()
+    }
+
+    private fun noteMovement(event: AccessibilityEvent) {
+        val type = event.eventType
+        val seen =
+            ScreenQuiet.Event(
+                event.packageName?.toString(),
+                window = type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED,
+                news = type == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED || type == AccessibilityEvent.TYPE_ANNOUNCEMENT,
+            )
+        if (!ScreenQuiet.counts(seen, packageName, foregroundPackage == packageName)) return
+        lastEventAt[if (Build.VERSION.SDK_INT < 30) Display.DEFAULT_DISPLAY else event.displayId] = SystemClock.elapsedRealtime()
     }
 
     override fun onInterrupt() = Unit
@@ -259,7 +272,7 @@ class PhoneAccessibilityService : AccessibilityService() {
         val start = SystemClock.elapsedRealtime()
         delay(minOf(150, quietMs))
         while (true) {
-            val left = ScreenQuiet.wait(SystemClock.elapsedRealtime(), start, lastEventAt, quietMs, maxMs)
+            val left = ScreenQuiet.wait(SystemClock.elapsedRealtime(), start, lastEventAt[display] ?: 0L, quietMs, maxMs)
             if (left == 0L) return
             delay(left)
         }

@@ -193,15 +193,14 @@ class DiagWriter(
         }
     }
 
+    /** Waits for lines as long as the process lives; only [stop] ends it. */
     private fun loop() {
-        var command = pollCommand()
-        while (command != null && command !is Command.Stop) {
+        while (true) {
+            val command = runCatching { queue.take() }.getOrNull() ?: continue
+            if (command is Command.Stop) return
             process(command)
-            command = pollCommand()
         }
     }
-
-    private fun pollCommand(): Command? = runCatching { queue.poll(POLL_MS, TimeUnit.MILLISECONDS) }.getOrNull()
 
     private fun process(command: Command) {
         when (command) {
@@ -231,7 +230,6 @@ class DiagWriter(
         const val DEFAULT_CAPACITY = 512
         const val DEFAULT_MAX_BYTES = 512 * 1024
         const val DEFAULT_FLUSH_MS = 5_000L
-        private const val POLL_MS = 50L
         private const val FLUSH_POLL_MS = 2L
         private const val CLEAR_SPINS = 20
         private const val CLEAR_SPIN_MS = 5L
