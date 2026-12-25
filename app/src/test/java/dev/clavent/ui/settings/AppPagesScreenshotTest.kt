@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 class AppPagesScreenshotTest {
     @Test fun appearance() =
         SettingsShots.shots("settings-appearance") {
-            LookView(LookUi(AppSettings.Theme.DARK, AppSettings.LaunchScreen.HOME, preview = true, backupAt = 0L), LookActs())
+            LookView(LookUi(AppSettings.Theme.DARK, preview = true, backupAt = 0L), LookActs())
         }
 
     @Test fun theme() =

@@ -13,12 +13,9 @@
     <string name="look_contrast_says">Siyah beyaz, belirgin çizgiler, kalın yazı</string>
     <string name="look_sample_you">Yarın yağmur var mı?</string>
     <string name="look_sample_reply">Öğleden sonra var. Şemsiyeni al.</string>
-    <string name="look_launch">Açılınca %1$s geliyor.</string>
     <string name="look_word_dark">koyu</string>
     <string name="look_word_light">açık</string>
     <string name="look_word_system">telefonla aynı</string>
-    <string name="look_word_agent">kişisel ajan</string>
-    <string name="look_word_home">ana ekran</string>
     <string name="abt_said">Ben Clavent. Bu telefonda %1$s sürümüm kurulu.</string>
     <string name="abt_notes_detail">Hangi sürümde ne değişti</string>
     <string name="abt_privacy_detail">Telefonda ne kalıyor, ne zaman ne çıkıyor</string>

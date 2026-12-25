@@ -27,7 +27,7 @@ class AtlasLoadNodesTest {
     }
 
     @Test fun `loaded nodes pass through unchanged`() {
-        val node = AtlasNode(AppAtlas.App("com.example", "Example"), null)
+        val node = AtlasNode(AppAtlas.App("com.example", "Example"), "✨", null)
         assertEquals(listOf(node), loadNodesOrEmpty { listOf(node) })
     }
 

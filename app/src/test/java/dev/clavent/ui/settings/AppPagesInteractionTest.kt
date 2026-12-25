@@ -30,17 +30,12 @@ class AppPagesInteractionTest {
 
     @Test fun aThemeIsPickedFromItsPicture() =
         with { harness ->
-            var launch: AppSettings.LaunchScreen? = null
             assertEquals(3, APPEARANCE_THEME_ORDER.map(::lookThemeWord).toSet().size)
-            assertEquals(AppSettings.LaunchScreen.entries.toSet(), LAUNCH_SCREENS.toSet())
             val activity =
                 harness.render {
                     ThemeChoiceRow(AppSettings.Theme.DARK) {}
-                    LaunchWays(AppSettings.LaunchScreen.HOME) { launch = it }
                 }
             harness.assertTextShown(activity, activity.getString(R.string.theme_light))
-            harness.click(activity, "Kişisel ajan")
-            assertEquals(AppSettings.LaunchScreen.PERSONAL_AGENT, launch)
         }
 
     @Test fun coffeePageOpensTheLinkAndAsksForTheCode() =

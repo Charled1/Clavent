@@ -72,6 +72,7 @@ fun ChatDrawerContent(
     onNavigate: (Destination) -> Unit,
     onClose: () -> Unit,
     onOpenTraces: () -> Unit = {},
+    onNotebook: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val listingState by app.chat.history.listingState.collectAsState()
@@ -84,7 +85,9 @@ fun ChatDrawerContent(
     var newProject by remember { mutableStateOf(false) }
     var removeProject by remember { mutableStateOf<dev.clavent.chat.ProjectStore.Project?>(null) }
 
-    val entries = listingState?.first ?: emptyList()
+    // The personal agent has its own place on top of the list.
+    val main = app.chat.mainSession
+    val entries = listingState?.first.orEmpty().filter { it.id != main }
     val loaded = listingState != null
 
     fun refresh() =
@@ -105,16 +108,22 @@ fun ChatDrawerContent(
     val zone = remember { ZoneId.systemDefault() }
 
     Column(Modifier.fillMaxSize().padding(horizontal = Space.md, vertical = Space.lg)) {
-        Text(
-            stringResource(R.string.app_name),
-            Modifier.padding(horizontal = Space.sm, vertical = Space.sm),
-            style = MaterialTheme.typography.headlineSmall,
-            color = Cp.colors.labelPrimary,
-        )
-        CpButton(stringResource(R.string.chat_new), {
-            app.chat.newChat()
+        Row(Modifier.fillMaxWidth().padding(start = Space.sm), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.history_title),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineSmall,
+                color = Cp.colors.labelPrimary,
+            )
+            CpIconButton(CpIcons.Plus, stringResource(R.string.chat_new), {
+                app.chat.newChat()
+                onClose()
+            }, tint = Cp.colors.accentText)
+        }
+        AgentRow(attentionCards(app).count { it.pending }, app.chat.isPersonal(currentRun)) {
+            app.chat.openMain()
             onClose()
-        }, Modifier.fillMaxWidth().padding(vertical = Space.sm))
+        }
         // Design plan Faz 1: the app's own areas as tiles with a live value; a badge means something waits there.
         val proactiveCards by app.proactiveFeed.cards.collectAsState()
         val unseen = remember(proactiveCards) { proactiveCards.count { !it.seen } }
@@ -122,9 +131,10 @@ fun ChatDrawerContent(
         val facts by androidx.compose.runtime.produceState(DayFacts(), open) {
             if (open) value = withContext(Dispatchers.IO) { DayFacts.read(app) }
         }
+        val goalsMenu by app.settings.goals.menu.collectAsState()
         val browserCtx = androidx.compose.ui.platform.LocalContext.current
         val tiles =
-            listOf(
+            listOfNotNull(
                 Tile(
                     CpIcons.Wallet,
                     stringResource(R.string.nav_budget),
@@ -139,6 +149,14 @@ fun ChatDrawerContent(
                 ) { onNavigate(Destination.FUTURES) },
                 Tile(CpIcons.Chart, stringResource(R.string.settings_health), facts.pressure, 0) { onNavigate(Destination.HEALTH) },
                 Tile(CpIcons.Ball, stringResource(R.string.sports_title), null, 0) { onNavigate(Destination.SPORTS) },
+                // Hedefler has its own tile; the user may keep it under Proaktif instead.
+                if (goalsMenu) Tile(CpIcons.ListChecks, stringResource(R.string.goals_title), null, 0) { onNavigate(Destination.GOALS) } else null,
+                Tile(CpIcons.Bulb, stringResource(R.string.opp_title), null, 0) { onNavigate(Destination.OPPORTUNITY) },
+                Tile(CpIcons.Grid, stringResource(R.string.apps_title), null, 0) { onNavigate(Destination.APPS) },
+                Tile(CpIcons.Mic, stringResource(R.string.clavent_live), null, 0) {
+                    onClose()
+                    browserCtx.startActivity(dev.clavent.assistant.VoiceModeActivity.live(browserCtx))
+                },
                 Tile(
                     CpIcons.Clock,
                     stringResource(R.string.tile_tasks),
@@ -238,14 +256,8 @@ fun ChatDrawerContent(
             },
         )
 
-        Text(
-            stringResource(R.string.history_title),
-            Modifier.padding(start = Space.sm, top = Space.lg, bottom = Space.sm),
-            style = MaterialTheme.typography.labelLarge,
-            color = Cp.colors.labelTertiary,
-        )
         var query by rememberSaveable { mutableStateOf("") }
-        CpSearchField(query, { query = it }, stringResource(R.string.history_search), Modifier.padding(bottom = Space.sm))
+        CpSearchField(query, { query = it }, stringResource(R.string.history_search), Modifier.padding(top = Space.md, bottom = Space.sm))
 
         if (background.isNotEmpty()) {
             Text(
@@ -316,105 +328,109 @@ fun ChatDrawerContent(
         var menuFor by remember { mutableStateOf<String?>(null) }
         var renaming by remember { mutableStateOf<ChatHistory.Entry?>(null) }
         var deleting by remember { mutableStateOf<ChatHistory.Entry?>(null) }
+        val headed = remember(rows, now) { dayHeads(rows, now, zone) }
         LazyColumn(Modifier.weight(1f)) {
             items(
                 rows,
                 key = { r -> if (r is dev.clavent.chat.DrawerRow.Group) "group:${r.key}" else (r as dev.clavent.chat.DrawerRow.Chat).entry.id },
             ) { row ->
-                if (row is dev.clavent.chat.DrawerRow.Group) {
-                    val toggle = stringResource(if (row.expanded) R.string.history_group_close else R.string.history_group_open)
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(Radius.md)
-                            .combinedClickable(onClickLabel = toggle, onClick = {
-                                openGroups = if (row.expanded) openGroups - row.key else openGroups + row.key
-                            })
-                            .padding(horizontal = Space.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                    ) {
-                        Icon(if (row.expanded) CpIcons.ChevronDown else CpIcons.ChevronRight, null, Modifier.size(16.dp), tint = Cp.colors.labelTertiary)
-                        Text(
-                            row.title,
-                            Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Cp.colors.labelPrimary,
-                        )
-                        Text(
-                            row.count.toString(),
-                            Modifier.clip(Radius.sm).background(Cp.colors.bgModule).padding(horizontal = Space.sm, vertical = Space.xxs),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Cp.colors.labelSecondary,
-                        )
-                        Text(ago(row.modified, now, zone).label(), style = MaterialTheme.typography.labelSmall, color = Cp.colors.labelTertiary)
-                    }
-                    return@items
-                }
-                row as dev.clavent.chat.DrawerRow.Chat
-                val e = row.entry
-                Box(Modifier.padding(start = if (row.inGroup) Space.lg else 0.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                            .clip(Radius.md)
-                            .background(if (e.id == current) Cp.colors.bgModule else Color.Transparent)
-                            .combinedClickable(
-                                onClick = {
-                                    app.chat.open(e.id)
-                                    onClose()
-                                },
-                                onLongClick = { menuFor = e.id },
-                                onLongClickLabel = stringResource(R.string.history_actions),
+                Column {
+                    headed[row]?.let { DayHead(it) }
+                    if (row is dev.clavent.chat.DrawerRow.Group) {
+                        val toggle = stringResource(if (row.expanded) R.string.history_group_close else R.string.history_group_open)
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(Radius.md)
+                                .combinedClickable(onClickLabel = toggle, onClick = {
+                                    openGroups = if (row.expanded) openGroups - row.key else openGroups + row.key
+                                })
+                                .padding(horizontal = Space.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                        ) {
+                            Icon(if (row.expanded) CpIcons.ChevronDown else CpIcons.ChevronRight, null, Modifier.size(16.dp), tint = Cp.colors.labelTertiary)
+                            Text(
+                                row.title,
+                                Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Cp.colors.labelPrimary,
                             )
-                            .padding(start = Space.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                    ) {
-                        if (e.id in busyIds) StateDot(Cp.colors.info)
-                        if (e.pinned) Icon(CpIcons.Pin, null, Modifier.size(14.dp), tint = Cp.colors.accent)
-                        Text(
-                            if (e.system) stringResource(R.string.history_system_chat) else e.title,
-                            Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (e.system) Cp.colors.labelSecondary else Cp.colors.labelPrimary,
-                        )
-                        Text(
-                            ago(e.modified, now, zone).label(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Cp.colors.labelTertiary,
-                        )
-                        CpIconButton(
-                            CpIcons.MoreVertical,
-                            stringResource(R.string.history_actions),
-                            { menuFor = e.id },
-                            tint = Cp.colors.labelTertiary,
-                        )
-                    }
-                    DropdownMenu(expanded = menuFor == e.id, onDismissRequest = { menuFor = null }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.history_rename)) }, onClick = {
-                            menuFor = null
-                            renaming = e
-                        })
-                        DropdownMenuItem(
-                            text = { Text(stringResource(if (e.pinned) R.string.history_unpin else R.string.history_pin)) },
-                            onClick = {
-                                menuFor = null
-                                scope.launch {
-                                    withContext(Dispatchers.IO) { app.chat.history.setPinned(e.id, !e.pinned) }
-                                    refresh()
-                                }
-                            },
-                        )
-                        DropdownMenuItem(text = { Text(stringResource(R.string.history_delete), color = Cp.colors.error) }, onClick = {
-                            menuFor = null
-                            deleting = e
-                        })
+                            Text(
+                                row.count.toString(),
+                                Modifier.clip(Radius.sm).background(Cp.colors.bgModule).padding(horizontal = Space.sm, vertical = Space.xxs),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Cp.colors.labelSecondary,
+                            )
+                            Text(ago(row.modified, now, zone).label(), style = MaterialTheme.typography.labelSmall, color = Cp.colors.labelTertiary)
+                        }
+                    } else {
+                        row as dev.clavent.chat.DrawerRow.Chat
+                        val e = row.entry
+                        Box(Modifier.padding(start = if (row.inGroup) Space.lg else 0.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                    .clip(Radius.md)
+                                    .background(if (e.id == current) Cp.colors.bgModule else Color.Transparent)
+                                    .combinedClickable(
+                                        onClick = {
+                                            app.chat.open(e.id)
+                                            onClose()
+                                        },
+                                        onLongClick = { menuFor = e.id },
+                                        onLongClickLabel = stringResource(R.string.history_actions),
+                                    )
+                                    .padding(start = Space.sm),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                            ) {
+                                if (e.id in busyIds) StateDot(Cp.colors.info)
+                                if (e.pinned) Icon(CpIcons.Pin, null, Modifier.size(14.dp), tint = Cp.colors.accent)
+                                Text(
+                                    if (e.system) stringResource(R.string.history_system_chat) else e.title,
+                                    Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (e.system) Cp.colors.labelSecondary else Cp.colors.labelPrimary,
+                                )
+                                Text(
+                                    ago(e.modified, now, zone).label(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Cp.colors.labelTertiary,
+                                )
+                                CpIconButton(
+                                    CpIcons.MoreVertical,
+                                    stringResource(R.string.history_actions),
+                                    { menuFor = e.id },
+                                    tint = Cp.colors.labelTertiary,
+                                )
+                            }
+                            DropdownMenu(expanded = menuFor == e.id, onDismissRequest = { menuFor = null }) {
+                                DropdownMenuItem(text = { Text(stringResource(R.string.history_rename)) }, onClick = {
+                                    menuFor = null
+                                    renaming = e
+                                })
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(if (e.pinned) R.string.history_unpin else R.string.history_pin)) },
+                                    onClick = {
+                                        menuFor = null
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { app.chat.history.setPinned(e.id, !e.pinned) }
+                                            refresh()
+                                        }
+                                    },
+                                )
+                                DropdownMenuItem(text = { Text(stringResource(R.string.history_delete), color = Cp.colors.error) }, onClick = {
+                                    menuFor = null
+                                    deleting = e
+                                })
+                            }
+                        }
                     }
                 }
             }
-            // Tasarım 5 · Ayarlar: chats idle for 30 days sit here; opening one takes it out of the archive.
+            // Chats idle for 30 days sit here; opening one takes it out of the archive.
             if (archived.isNotEmpty()) {
                 item(key = "archive", contentType = "archive") {
                     Column(Modifier.fillMaxWidth().padding(top = Space.md)) {
@@ -451,7 +467,7 @@ fun ChatDrawerContent(
             }
         }
 
-        DrawerFooter(onClick = { onNavigate(Destination.SETTINGS) })
+        DrawerFooter({ onNavigate(Destination.AUTOMATION) }, onNotebook, { onNavigate(Destination.SETTINGS) })
 
         renaming?.let { e ->
             var name by remember(e.id) { mutableStateOf(e.title) }
@@ -558,18 +574,114 @@ internal fun DrawerTile(
     }
 }
 
-/** Settings stays at the bottom of the drawer, under the chat list. */
+/** The personal agent stands above the chats; the number is what waits for an answer there. */
 @Composable
-private fun DrawerFooter(onClick: () -> Unit) {
-    androidx.compose.material3.HorizontalDivider(color = Cp.colors.border)
+internal fun AgentRow(
+    waiting: Int,
+    open: Boolean,
+    onClick: () -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(Radius.md).clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Space.sm),
+        Modifier.fillMaxWidth().padding(top = Space.sm).clip(Radius.lg)
+            .background(if (open) Cp.colors.accentSoft else Cp.colors.bgModule)
+            .clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp).padding(horizontal = Space.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        Icon(CpIcons.Sliders, null, Modifier.size(22.dp), tint = Cp.colors.labelSecondary)
-        Text(stringResource(R.string.tab_settings), style = MaterialTheme.typography.bodyLarge, color = Cp.colors.labelPrimary)
+        androidx.compose.ui.viewinterop.AndroidView({ dev.clavent.quick.ClaventMascotView(it) }, Modifier.size(44.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.thread_personal_agent), style = MaterialTheme.typography.titleSmall, color = Cp.colors.labelPrimary)
+            Text(
+                stringResource(R.string.drawer_agent_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = Cp.colors.labelSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (waiting > 0) {
+            Text(
+                waiting.toString(),
+                Modifier.clip(Radius.sm).background(Cp.colors.accent).padding(horizontal = Space.sm, vertical = Space.xxs),
+                style = MaterialTheme.typography.labelMedium,
+                color = Cp.colors.onAccent,
+            )
+        }
+    }
+}
+
+/** Under which heading a chat stands. */
+internal enum class ChatDay(val label: Int) {
+    PINNED(R.string.history_day_pinned),
+    TODAY(R.string.thread_today),
+    YESTERDAY(R.string.history_day_yesterday),
+    WEEK(R.string.history_day_week),
+    OLDER(R.string.history_day_older),
+}
+
+/** The rows that begin a new heading. */
+internal fun dayHeads(
+    rows: List<dev.clavent.chat.DrawerRow>,
+    now: Long,
+    zone: ZoneId,
+): Map<dev.clavent.chat.DrawerRow, ChatDay> {
+    fun day(at: Long) = java.time.Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
+    val today = day(now)
+    var last: ChatDay? = null
+    return buildMap {
+        rows.forEach { row ->
+            val chat = row as? dev.clavent.chat.DrawerRow.Chat
+            if (chat?.inGroup == true) return@forEach
+            val then = day(chat?.entry?.modified ?: (row as dev.clavent.chat.DrawerRow.Group).modified)
+            val head =
+                when {
+                    chat?.entry?.pinned == true -> ChatDay.PINNED
+                    !then.isBefore(today) -> ChatDay.TODAY
+                    then == today.minusDays(1) -> ChatDay.YESTERDAY
+                    then.isAfter(today.minusDays(DAYS_IN_WEEK)) -> ChatDay.WEEK
+                    else -> ChatDay.OLDER
+                }
+            if (head != last) put(row, head)
+            last = head
+        }
+    }
+}
+
+private const val DAYS_IN_WEEK = 7L
+
+@Composable
+private fun DayHead(day: ChatDay) {
+    Text(
+        stringResource(day.label),
+        Modifier.padding(start = Space.sm, top = Space.md, bottom = Space.xs),
+        style = MaterialTheme.typography.labelLarge,
+        color = Cp.colors.accentText,
+    )
+}
+
+/** What is not a chat stays within reach under the list. */
+@Composable
+internal fun DrawerFooter(
+    jobs: () -> Unit,
+    notes: () -> Unit,
+    settings: () -> Unit,
+) {
+    androidx.compose.material3.HorizontalDivider(color = Cp.colors.border)
+    Row(Modifier.fillMaxWidth()) {
+        listOf(
+            Triple(CpIcons.Clock, R.string.jobs_background, jobs),
+            Triple(CpIcons.Notebook, R.string.page_notes, notes),
+            Triple(CpIcons.Sliders, R.string.tab_settings, settings),
+        ).forEach { (icon, label, go) ->
+            Column(
+                Modifier.weight(1f).clip(Radius.md).clickable(role = Role.Button, onClick = go).heightIn(min = 56.dp).padding(vertical = Space.sm),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Space.xs),
+            ) {
+                Icon(icon, null, Modifier.size(20.dp), tint = Cp.colors.labelSecondary)
+                Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = Cp.colors.labelPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 

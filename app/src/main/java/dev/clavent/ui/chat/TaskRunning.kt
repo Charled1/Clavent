@@ -90,9 +90,9 @@ internal fun personalAgentStop(
 
 /** The header stop, with the composer's old stop rule: a paused run stops everything, else the chat turn. */
 @Composable
-internal fun TaskRunningHeaderStop(app: ClaventApp) {
+internal fun chatStop(app: ClaventApp): () -> Unit {
     val paused by dev.clavent.mcp.PauseGate.shared.paused.collectAsState()
-    TaskRunningStopPill { if (paused) app.stopEverything() else app.chat.stop() }
+    return { if (paused) app.stopEverything() else app.chat.stop() }
 }
 
 /**

@@ -1,5 +1,6 @@
 package dev.clavent.ui.chat
 
+import android.content.pm.ApplicationInfo
 import java.util.Locale
 
 /**
@@ -8,7 +9,7 @@ import java.util.Locale
  * retried on ASCII-folded text so "fotograf" still finds "Fotoğraflar". Production aliases are the
  * app's own label, its first word and the prototype intent aliases.
  */
-object MikrokosmosMatch {
+object AtlasMatch {
     // Ordered by the design's fallback ranking. Only installed apps participate.
     private val categories =
         listOf(
@@ -46,6 +47,31 @@ object MikrokosmosMatch {
 
     fun fallbackRank(label: String): Int =
         byLabel[fold(label).removePrefix("google ")] ?: Int.MAX_VALUE
+
+    // One for each line of [categories].
+    private val emojis =
+        listOf(
+            "💬", "📷", "📅", "📝", "🎵", "🗺️", "✉️", "📁", "⏰", "📸", "⛅", "🧮",
+            "👋", "🌐", "🎬", "🎙️", "📞", "❤️", "🔤", "🎧", "🏠", "🎮", "⚙️", "🚇",
+        )
+
+    /** What kind of app it is: by its name, else by the [kind] it tells Android. */
+    fun emoji(
+        label: String,
+        kind: Int,
+    ): String =
+        emojis.getOrNull(fallbackRank(label))
+            ?: when (kind) {
+                ApplicationInfo.CATEGORY_GAME -> "🎮"
+                ApplicationInfo.CATEGORY_AUDIO -> "🎵"
+                ApplicationInfo.CATEGORY_VIDEO -> "🎬"
+                ApplicationInfo.CATEGORY_IMAGE -> "🎨"
+                ApplicationInfo.CATEGORY_SOCIAL -> "💬"
+                ApplicationInfo.CATEGORY_NEWS -> "📰"
+                ApplicationInfo.CATEGORY_MAPS -> "🗺️"
+                ApplicationInfo.CATEGORY_PRODUCTIVITY -> "📌"
+                else -> "✨"
+            }
 
     private const val MIN_PREFIX_WORD = 3
     private val WORDS = Regex("[^\\p{L}\\p{N}]+")

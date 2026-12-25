@@ -5,12 +5,11 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Mikrokosmos deterministic placement (COMPOSE-SPEC §1, ported from mikrokosmos.html):
- * mulberry32-seeded golden-angle (phyllotaxis) start, then 260 Gauss-Seidel relaxation rounds
- * (pairwise push at 32%, outer-ellipse clamp, core-ellipse push-out). Pure Kotlin, dp units,
- * no runtime randomness: the same size and count always produce the same map.
+ * Where the apps stand around Clavent: a seeded golden-angle start, then relaxation until no two are closer than the
+ * minimum and none stands in the middle, which belongs to the face and the areas. Pure and in dp: the same size and
+ * count always give the same picture.
  */
-object MikrokosmosLayout {
+object UniverseLayout {
     data class Point(val x: Float, val y: Float)
 
     data class Dust(val x: Float, val y: Float, val r: Float, val phase: Float)
@@ -18,11 +17,9 @@ object MikrokosmosLayout {
     data class Result(
         val points: List<Point>,
         val norms: List<Float>,
-        val orbDiameters: List<Float>,
         val minPairDp: Float,
         val widthDp: Float,
         val heightDp: Float,
-        val count: Int,
     )
 
     private data class Frame(
@@ -50,6 +47,13 @@ object MikrokosmosLayout {
     private const val MIN_RY_DP = 90.0
     private const val CORE_MAX_RX_DP = 104.0
     private const val CORE_MAX_RY_DP = 94.0
+    private const val RING_CORE_DP = 142.0
+    private const val AREA_ROOM_DP = 58.0
+    private const val AREA_NAME_DP = 8.0
+    private const val RING_RX_FRACTION = 0.92
+    private const val RING_RY_FRACTION = 0.66
+    private const val RING_START = 128.0
+    private const val RING_SPAN = 284.0
     private const val CORE_RX_FRACTION = 0.74
     private const val CORE_RY_FRACTION = 0.50
     private const val MIN_PAIR_LARGE_DP = 54.0
@@ -61,20 +65,6 @@ object MikrokosmosLayout {
     private const val PUSH_FRACTION = 0.32
     private const val EPSILON = 0.01
     private const val CORE_EPSILON = 0.0001
-    private const val ORB_LARGE_BASE_DP = 40.0
-    private const val ORB_LARGE_SPAN_DP = 6.0
-    private const val ORB_SMALL_BASE_DP = 44.0
-    private const val ORB_SMALL_SPAN_DP = 4.0
-    private const val CHORD_EVERY = 3
-    private const val CHORD_STEP = 4
-    private const val LABEL_OFFSET_DP = 30.0
-    private const val LABEL_HALF_WIDTH_PER_CHAR = 5.3
-    private const val LABEL_PILL_PADDING_DP = 16.0
-    private const val LABEL_BOUND_PAD_DP = 4.0
-    private const val LABEL_EDGE_PAD_DP = 9.0
-    private const val LABEL_CORE_WEIGHT = 0.85
-    private const val LABEL_WORD_WEIGHT = 0.8
-    private const val WORD_CENTRE_DY_DP = 56.0
     private const val DUST_COUNT = 32
     private const val DUST_JITTER = 0.96
     private const val DUST_ORIGIN = 0.02
@@ -88,10 +78,9 @@ object MikrokosmosLayout {
     private const val SHIFT_C = 14
     private const val UINT32_MASK = 0xFFFFFFFFL
     private const val TWO_POW_32 = 4294967296.0
-    private const val NEGATIVE_BIG = -1e18
     private const val HALF = 0.5
 
-    /** mulberry32 (mikrokosmos.html): the only randomness the layout ever uses. */
+    /** mulberry32: the only randomness the layout ever uses. */
     class Mulberry32(seed: Int) {
         private var state: Int = seed
 
@@ -109,19 +98,22 @@ object MikrokosmosLayout {
         widthDp: Float,
         heightDp: Float,
         count: Int,
+        /** The areas around the face, as offsets from the middle: the middle is wider and each keeps room for its name. */
+        areas: List<Point> = emptyList(),
     ): Result {
         val w = maxOf(widthDp.toDouble(), MIN_WIDTH_DP)
         val h = maxOf(heightDp.toDouble(), MIN_HEIGHT_DP)
         val maxRX = maxOf(MIN_RX_DP, w / 2 - EDGE_MARGIN_DP)
         val maxRY = maxOf(MIN_RY_DP, h / 2 - EDGE_MARGIN_DP)
+        val ring = areas.isNotEmpty()
         val frame =
             Frame(
                 cx = w / 2,
                 cy = h / 2,
                 maxRX = maxRX,
                 maxRY = maxRY,
-                coreRX = minOf(CORE_MAX_RX_DP, maxRX * CORE_RX_FRACTION),
-                coreRY = minOf(CORE_MAX_RY_DP, maxRY * CORE_RY_FRACTION),
+                coreRX = if (ring) minOf(RING_CORE_DP, maxRX * RING_RX_FRACTION) else minOf(CORE_MAX_RX_DP, maxRX * CORE_RX_FRACTION),
+                coreRY = if (ring) minOf(RING_CORE_DP, maxRY * RING_RY_FRACTION) else minOf(CORE_MAX_RY_DP, maxRY * CORE_RY_FRACTION),
             )
         val minPair = if (count > LARGE_COUNT) MIN_PAIR_LARGE_DP else MIN_PAIR_SMALL_DP
         val rng = Mulberry32(SEED_BASE + count * SEED_PER_APP)
@@ -132,20 +124,36 @@ object MikrokosmosLayout {
             val t = radial * (RADIAL_JITTER_LO + rng.next() * RADIAL_JITTER_SPAN)
             pts.add(doubleArrayOf(frame.cx + cos(ang) * t * frame.maxRX, frame.cy + sin(ang) * t * frame.maxRY))
         }
-        relax(pts, frame, minPair)
-        return finish(pts, frame, w, h, count)
+        relax(pts, frame, minPair, areas.map { doubleArrayOf(frame.cx + it.x, frame.cy + it.y + AREA_NAME_DP) })
+        return finish(pts, frame, w, h)
     }
 
     private fun relax(
         pts: MutableList<DoubleArray>,
         frame: Frame,
         minPair: Double,
+        areas: List<DoubleArray>,
     ) {
         for (iter in 0 until ITERATIONS) {
-            val maxViol = pushAllPairs(pts, minPair)
+            var maxViol = pushAllPairs(pts, minPair)
+            for (p in pts) for (a in areas) maxViol = maxOf(maxViol, pushOff(p, a))
             for (p in pts) clampPoint(p, frame)
             if (iter > EARLY_ITERATION && maxViol < EARLY_VIOLATION_DP) break
         }
+    }
+
+    /** Moves [p] out of the room of the area at [a]; returns how far it stood inside. */
+    private fun pushOff(
+        p: DoubleArray,
+        a: DoubleArray,
+    ): Double {
+        val dx = p[0] - a[0]
+        val dy = p[1] - a[1]
+        val d = maxOf(sqrt(dx * dx + dy * dy), EPSILON)
+        if (d >= AREA_ROOM_DP) return 0.0
+        p[0] += dx / d * (AREA_ROOM_DP - d)
+        p[1] += dy / d * (AREA_ROOM_DP - d)
+        return AREA_ROOM_DP - d
     }
 
     private fun pushAllPairs(
@@ -214,7 +222,6 @@ object MikrokosmosLayout {
         f: Frame,
         w: Double,
         h: Double,
-        count: Int,
     ): Result {
         val points = pts.map { Point(it[0].toFloat(), it[1].toFloat()) }
         val norms =
@@ -222,15 +229,6 @@ object MikrokosmosLayout {
                 val nx = (p[0] - f.cx) / f.maxRX
                 val ny = (p[1] - f.cy) / f.maxRY
                 sqrt(nx * nx + ny * ny).toFloat()
-            }
-        val large = count > LARGE_COUNT
-        val orbs =
-            norms.map { n ->
-                if (large) {
-                    (ORB_LARGE_BASE_DP + n * ORB_LARGE_SPAN_DP).toFloat()
-                } else {
-                    (ORB_SMALL_BASE_DP + n * ORB_SMALL_SPAN_DP).toFloat()
-                }
             }
         var minFound = Double.MAX_VALUE
         for (i in pts.indices) {
@@ -241,79 +239,18 @@ object MikrokosmosLayout {
                 if (d < minFound) minFound = d
             }
         }
-        return Result(points, norms, orbs, minFound.toFloat(), w.toFloat(), h.toFloat(), count)
+        return Result(points, norms, minFound.toFloat(), w.toFloat(), h.toFloat())
     }
 
-    /** Core spokes (-1 = the core), the spiral i -> i+1, and an i -> i+4 chord every third node. */
-    fun edges(count: Int): List<Pair<Int, Int>> {
-        val out = mutableListOf<Pair<Int, Int>>()
-        for (i in 0 until count) {
-            out.add(-1 to i)
-            out.add(i to (i + 1) % count)
-            if (count > 0 && i % CHORD_EVERY == 0) out.add(i to (i + CHORD_STEP) % count)
-        }
-        return out
-    }
-
-    fun neighbours(
-        index: Int,
+    /** The areas on their ring of [radius], as offsets from the middle; the bottom stays free for the word under the face. */
+    fun ring(
         count: Int,
-    ): List<Int> {
-        if (count <= 0) return emptyList()
-        val cand =
-            listOf(
-                Math.floorMod(index - 1, count),
-                (index + 1) % count,
-                (index + CHORD_STEP) % count,
-                Math.floorMod(index - CHORD_STEP, count),
-            )
-        val out = mutableListOf<Int>()
-        for (c in cand) if (c != index && c !in out) out.add(c)
-        return out
-    }
-
-    /**
-     * Label placement (COMPOSE-SPEC §1.7): below (+30dp) or above (-30dp) the node, whichever
-     * candidate sits farthest from neighbour centres, the core centre (x0.85), the wordmark
-     * centre (x0.8) and the map edges. Ties keep the below candidate.
-     */
-    fun labelAbove(
-        index: Int,
-        result: Result,
-        label: String,
-    ): Boolean {
-        if (index !in result.points.indices) return false
-        val cx = result.widthDp / 2.0
-        val cy = result.heightDp / 2.0
-        val halfW = (label.length * LABEL_HALF_WIDTH_PER_CHAR + LABEL_PILL_PADDING_DP) / 2
-        var bestAbove = false
-        var bestScore = NEGATIVE_BIG
-        for (above in listOf(false, true)) {
-            val ly = result.points[index].y + if (above) -LABEL_OFFSET_DP else LABEL_OFFSET_DP
-            val qx = result.points[index].x.toDouble()
-            var score = Double.MAX_VALUE
-            result.points.forEachIndexed { j, p ->
-                if (j != index) {
-                    val dx = p.x - qx
-                    val dy = p.y - ly
-                    score = minOf(score, sqrt(dx * dx + dy * dy))
-                }
-            }
-            val coreDx = cx - qx
-            val coreDy = cy - ly
-            score = minOf(score, sqrt(coreDx * coreDx + coreDy * coreDy) * LABEL_CORE_WEIGHT)
-            val wordDy = cy + WORD_CENTRE_DY_DP - ly
-            score = minOf(score, sqrt(coreDx * coreDx + wordDy * wordDy) * LABEL_WORD_WEIGHT)
-            val boundX = minOf(qx - halfW - LABEL_BOUND_PAD_DP, result.widthDp - (qx + halfW) - LABEL_BOUND_PAD_DP)
-            score = minOf(score, boundX)
-            score = minOf(score, minOf(ly - LABEL_EDGE_PAD_DP, result.heightDp - ly - LABEL_EDGE_PAD_DP))
-            if (score > bestScore) {
-                bestScore = score
-                bestAbove = above
-            }
+        radius: Float,
+    ): List<Point> =
+        List(count) { i ->
+            val angle = Math.toRadians(if (count == 1) -90.0 else RING_START + RING_SPAN * i / (count - 1))
+            Point((cos(angle) * radius).toFloat(), (sin(angle) * radius).toFloat())
         }
-        return bestAbove
-    }
 
     /** The 32 fixed dust motes (seed 99), positions as fractions of the map size. */
     fun dust(): List<Dust> {

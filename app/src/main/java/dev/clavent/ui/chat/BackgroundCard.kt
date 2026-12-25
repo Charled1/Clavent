@@ -64,12 +64,6 @@ internal fun toolCards(
         BackgroundCard("tool:${tool.id}:${tool.writtenAt}", tool.writtenAt, title(tool.name), tool.about, attention = true, pending = true, ownTool = tool.id)
     }
 
-internal fun showsBackground(
-    current: String?,
-    main: String?,
-    writable: Boolean,
-): Boolean = writable && current == main
-
 internal fun backgroundCards(
     runs: List<QueuedTaskRun>,
     feed: List<ProactiveCard>,

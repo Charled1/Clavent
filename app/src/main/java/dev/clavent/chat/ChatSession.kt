@@ -129,21 +129,18 @@ class ChatSession(
 
     private val _current =
         MutableStateFlow(
-            ChatRun(prefs.getString("main-thread", prefs.getString("session", null))).also { r ->
+            ChatRun(prefs.getString("session", null)).also { r ->
                 _runs.value = listOf(r)
                 r.sessionId?.let { id -> scope.launch { r.loadTranscript(id) } }
             },
         )
     val current: StateFlow<ChatRun> = _current
 
-    /** A transcript opened from history never inherits personal background cards. */
-    var mainSession: String? =
-        prefs.getString("main-thread", null) ?: current.value.takeUnless { it.isLegacy }?.sessionId
+    /** The personal agent's chat. Only a chat begun as the personal agent becomes it; an ordinary chat never does. */
+    var mainSession: String? = prefs.getString("main-thread", null)
         private set
 
-    init {
-        mainSession?.let { prefs.edit().putString("main-thread", it).apply() }
-    }
+    fun isPersonal(run: ChatRun): Boolean = run.personal || (run.sessionId != null && run.sessionId == mainSession)
 
     private var lastExpiredSeen = -1
     private var lastStaleSeen = -1
@@ -326,9 +323,18 @@ class ChatSession(
     fun warmUp() = _current.value.prewarm()
 
     fun openMain(prewarm: Boolean = true) {
-        if (current.value.isLegacy || currentSession() != mainSession) {
-            mainSession?.let { open(it) } ?: newChat(prewarm)
+        if (isPersonal(current.value)) return
+        _runs.value.firstOrNull(::isPersonal)?.let {
+            switchTo(it)
+            return
         }
+        mainSession?.let {
+            open(it)
+            return
+        }
+        val run = ChatRun(null, personal = true)
+        switchTo(run)
+        if (prewarm) run.prewarm()
     }
 
     private val threadTimes = context.getSharedPreferences("thread-times", Context.MODE_PRIVATE)
@@ -503,7 +509,12 @@ class ChatSession(
     }
 
     /** One chat: its own dsh session, items and session id. */
-    inner class ChatRun(initialSession: String?, knownDsh: Boolean = false) {
+    inner class ChatRun(
+        initialSession: String?,
+        knownDsh: Boolean = false,
+        /** Begun as the personal agent, before it has a session. */
+        internal val personal: Boolean = false,
+    ) {
         @Volatile var sessionId: String? = initialSession
             private set
 
@@ -523,7 +534,6 @@ class ChatSession(
          * and a send is refused with the legacy notice. A branch child ([knownDsh]) is a dsh session even
          * before its first event lands in the log.
          */
-        private val startedFresh = initialSession == null
         private val legacy = initialSession != null && !knownDsh && !dshHistory.has(initialSession)
 
         /** This chat runs on the embedded dsh engine. */
@@ -621,7 +631,7 @@ class ChatSession(
 
         /** The session id became known: a choice made before it is written now. */
         private fun sessionKnown(id: String) {
-            if (mainSession == null && current.value === this && startedFresh) {
+            if (mainSession == null && personal) {
                 mainSession = id
                 prefs.edit().putString("main-thread", id).apply()
             }

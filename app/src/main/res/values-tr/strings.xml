@@ -786,18 +786,11 @@ Ne yapmalıyım?</string>
     </plurals>
     <string name="thread_listening">Dinliyorum…</string>
     <string name="thread_talk">Konuşmak için dokun</string>
-    <string name="thread_brand">Clavent</string>
     <string name="thread_personal_agent">Kişisel ajan</string>
     <string name="thread_home">Ana ekran</string>
-    <string name="settings_launch_screen">Açılış ekranı</string>
-    <string name="thread_areas">Alanlar</string>
-    <string name="thread_count">Arka planda · %1$d</string>
     <string name="thread_quiet_count">%1$d iş arka planda</string>
-    <string name="thread_budget">Bütçe</string>
     <string name="thread_health">Sağlık</string>
     <string name="thread_sports">Spor</string>
-    <string name="thread_history">Geçmiş sohbetler</string>
-    <string name="thread_settings">Ayarlar</string>
     <string name="thread_date">Bugün · %1$s</string>
     <string name="thread_greet">Günaydın</string>
     <string name="thread_brief">Bugünün özeti</string>

@@ -7,14 +7,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BackgroundCardsTest {
-    @Test fun archivedAndUnrelatedSessionsNeverShowBackgroundCards() {
-        assertEquals(false, showsBackground("archived", "home", false))
-        assertEquals(false, showsBackground("history", "home", true))
-        assertEquals(true, showsBackground("home", "home", true))
-        assertEquals(true, showsBackground(null, null, true))
-        assertEquals(false, showsBackground(null, "home", true))
-    }
-
     @Test fun splitOnceByOutcomeAndBriefBoundary() {
         val routine =
             QueuedTaskRun(
