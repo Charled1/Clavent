@@ -17,6 +17,9 @@ sürümü yalnız geliştirme bilgisayarı çıkarabiliyordu. Kullanıcı PR'den
 5. **İmza anahtarı** `release` ortamının gizli değerlerindedir; ortamı yalnız `main` açabilir. Kullanılan hazır adımlar commit
    kimliğiyle sabittir. Yayından önce sertifika ve paket adı denetlenir.
 
+6. **Biçim denetimi** (ktlint, detekt) PR'de ayrı bir iş olarak görünür ama birleştirmeyi engellemez: 2026-12-25'te temel listelerde
+   olmayan binlerce eski bulgu vardı. Liste yeniden dondurulunca ya da temizlenince zorunlu olur.
+
 ## Riskler
 GitHub hesabını ele geçiren kişi imzalı sürüm çıkarabilir. Hesapta iki adımlı doğrulama açık olmalıdır.
 Anahtarın asıl kopyası bilgisayardadır; GitHub'daki kopya geri okunamaz, yedek sayılmaz.
