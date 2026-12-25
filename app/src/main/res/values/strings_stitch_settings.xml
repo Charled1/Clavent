@@ -39,6 +39,11 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.6.0|2026-12-25|new|When Binance refuses the key, the notice names the address it saw and copies it with one tap</item>
+        <item>1.6.0|2026-12-25|new|Diagnostics says where my thinking time goes: how often I ask the model, how long each takes and how much comes from the cache</item>
+        <item>1.6.0|2026-12-25|fixed|An app is found by what it is for: “calculator” opens it whatever its maker calls it, and an unknown name brings the similar ones at once</item>
+        <item>1.6.0|2026-12-25|fixed|The home page needs a third less of the processor while it moves; left alone for a while it rests and needs almost none</item>
+        <item>1.6.0|2026-12-25|fixed|The name of the app I look at stands where it covers the least of what is around it</item>
         <item>1.5.0|2026-12-25|new|The home page is Clavent’s universe: its face in the middle, your areas around it, your apps further out, each with its own logo, light and emoji</item>
         <item>1.5.0|2026-12-25|new|Tap the face and Today opens; after ten seconds without a touch the universe comes back</item>
         <item>1.5.0|2026-12-25|new|The app opens on the home page, and Back leads there from every chat</item>

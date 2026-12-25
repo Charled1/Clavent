@@ -1,9 +1,11 @@
 package dev.clavent.tools.apps
 
+import android.content.Intent
 import android.os.BadParcelableException
 import android.os.DeadObjectException
 import dev.clavent.ui.ScreenshotTestApplication
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +35,22 @@ class InstalledAppsLaunchableTest {
         cache: InstalledApps.Cache = InstalledApps.Cache(),
         fetch: () -> List<InstalledApps.App>,
     ) = InstalledApps(context, fetch, retryDelayMs = 0, cache = cache)
+
+    @Test fun `an app is found by what it is for, however its maker spells it`() {
+        val calculator = InstalledApps.App("Hesaplayıcı", "com.maker.calculator")
+        val music = InstalledApps.App("Müzik", "com.maker.music")
+        val found =
+            InstalledApps(context, { listOf(calculator, music) }, 0, InstalledApps.Cache()) { intent ->
+                if (Intent.CATEGORY_APP_CALCULATOR in intent.categories.orEmpty()) listOf("android", calculator.packageName) else emptyList()
+            }
+        assertEquals(calculator, found.find("Hesap Makinesi"))
+        assertEquals(calculator, found.find("calculator"))
+        assertEquals(music, found.find("muzik"))
+        assertNull(found.find("Hesap Defteri"))
+        assertNull("nothing on this phone does it", found.find("takvim"))
+        assertEquals("No app named \"Hesap Defteri\". Similar: Hesaplayıcı (com.maker.calculator).", found.notFound("Hesap Defteri"))
+        assertEquals("No app named \"Zzz\". Use app_list.", found.notFound("Zzz"))
+    }
 
     @Test fun `launchable retries once after a binder failure and returns the recovered list`() {
         var attempts = 0

@@ -350,13 +350,13 @@ class FuturesNotifier(
         )
     }
 
-    /** Binance rejected the active key; posted once per rejection streak (see [KeyHealth]). */
+    /** Binance rejected the active key; posted once per rejection streak and address (see [KeyHealth]). */
     fun keyRejected(alert: KeyAlert) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.futures_channel), NotificationManager.IMPORTANCE_DEFAULT),
         )
-        val text = context.getString(if (alert.networkChanged) R.string.futures_key_alert_network else R.string.futures_key_alert_invalid)
+        val text = alert.noticeText(context)
         val open =
             PendingIntent.getActivity(
                 context,
@@ -366,8 +366,7 @@ class FuturesNotifier(
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-        manager.notify(
-            KEY_ALERT_ID,
+        val notice =
             NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_clavent)
                 .setContentTitle(context.getString(R.string.futures_key_alert_title))
@@ -375,8 +374,18 @@ class FuturesNotifier(
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setContentIntent(open)
                 .setAutoCancel(true)
-                .build(),
-        )
+                .setOnlyAlertOnce(true)
+        alert.ip?.let { ip ->
+            val copy =
+                PendingIntent.getBroadcast(
+                    context,
+                    KEY_ALERT_ID,
+                    Intent(context, CopyIpReceiver::class.java).putExtra(CopyIpReceiver.EXTRA_IP, ip),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            notice.addAction(0, context.getString(R.string.futures_key_alert_copy), copy)
+        }
+        manager.notify(KEY_ALERT_ID, notice.build())
     }
 
     private companion object {

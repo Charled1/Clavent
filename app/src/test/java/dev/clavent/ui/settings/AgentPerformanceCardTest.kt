@@ -45,7 +45,7 @@ class AgentPerformanceCardTest {
         AgentWork(
             id = "$model-$outcome-$it-$why-$age", at = now - age * day, task = false, provider = "acme", model = model,
             outcome = outcome, why = why, ms = 38_000L + it * 1_000, thinkMs = 24_000, toolMs = 9_000, userMs = 3_000,
-            calls = 6, failed = failed, tokens = 21_000,
+            calls = 6, failed = failed, tokens = 21_000, steps = 5, outTokens = 900, cachedTokens = 17_000,
         )
     }
 

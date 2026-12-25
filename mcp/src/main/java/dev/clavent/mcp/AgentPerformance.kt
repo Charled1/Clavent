@@ -46,6 +46,11 @@ data class AgentWork(
     val failed: Int = 0,
     val repeated: Int = 0,
     val tokens: Long? = null,
+    /** Requests to the model; 0 when unknown. */
+    val steps: Int = 0,
+    /** Of [tokens]: what the model wrote, and what it read from its cache. */
+    val outTokens: Long = 0,
+    val cachedTokens: Long = 0,
 )
 
 /**
@@ -81,6 +86,7 @@ class AgentPerformanceStore(
         val calls: Int = 0,
         val failed: Int = 0,
         val repeated: Int = 0,
+        val steps: Int = 0,
         val resumed: Boolean = false,
         val tokens: Tokens? = null,
     ) {
@@ -123,6 +129,9 @@ class AgentPerformanceStore(
             failed = line.failed,
             repeated = line.repeated,
             tokens = line.tokens?.let { it.input + it.cached + it.out },
+            steps = line.steps,
+            outTokens = line.tokens?.out ?: 0,
+            cachedTokens = line.tokens?.cached ?: 0,
         )
 
     private fun cutOff(line: Line) =
@@ -147,6 +156,15 @@ data class TimeSplit(
     val tools: Int,
     val user: Int,
     val app: Int,
+)
+
+/** Where the thinking time goes: [perWork] requests to the model in a typical job, each taking [ms] and writing [written] tokens. */
+data class ModelTurns(
+    val perWork: Int,
+    val ms: Long,
+    val written: Long,
+    /** Of what the model read, the part that came from its cache. */
+    val cachedPercent: Int?,
 )
 
 data class ModelRow(
@@ -188,6 +206,8 @@ data class AgentReport(
     val recovered: Int,
     val medianMs: Long?,
     val time: TimeSplit,
+    /** Null while no work says how often it asked the model. */
+    val turns: ModelTurns?,
     val medianTokens: Long?,
     /** Calls that failed or asked again for what was known, of 100. */
     val wastedPerHundred: Int?,
@@ -230,6 +250,7 @@ data class AgentReport(
                 recovered = judged.count { it.failed > 0 && it.outcome == WorkOutcome.OK },
                 medianMs = median(timed.mapNotNull { it.ms }),
                 time = split(timed),
+                turns = turns(timed.filter { it.steps > 0 }),
                 medianTokens = median(judged.mapNotNull { it.tokens }),
                 wastedPerHundred = percent(judged.sumOf { it.failed + it.repeated }, calls),
                 models = byModel(judged).map { (route, of) -> row(route, of) }.sortedByDescending { it.total },
@@ -259,6 +280,18 @@ data class AgentReport(
         ): Int? = if (whole <= 0) null else (part * HUNDRED / whole).roundToInt()
 
         private fun median(values: List<Long>): Long? = values.sorted().getOrNull((values.size - 1) / 2)
+
+        private fun turns(work: List<AgentWork>): ModelTurns? {
+            val steps = work.sumOf { it.steps }
+            if (steps == 0) return null
+            val read = work.sumOf { (it.tokens ?: 0) - it.outTokens }
+            return ModelTurns(
+                perWork = median(work.map { it.steps.toLong() })?.toInt() ?: 0,
+                ms = work.sumOf { it.thinkMs } / steps,
+                written = work.sumOf { it.outTokens } / steps,
+                cachedPercent = if (read <= 0) null else (work.sumOf { it.cachedTokens } * HUNDRED / read).roundToInt(),
+            )
+        }
 
         private fun split(timed: List<AgentWork>): TimeSplit {
             val all = timed.sumOf { it.ms ?: 0 }.coerceAtLeast(1)

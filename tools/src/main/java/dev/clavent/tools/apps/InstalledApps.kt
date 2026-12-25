@@ -18,6 +18,8 @@ class InstalledApps(
     private val fetchLaunchable: () -> List<App> = { queryLaunchable(context.packageManager) },
     private val retryDelayMs: Long = RETRY_DELAY_MS,
     private val cache: Cache = sharedCache,
+    /** The packages that answer an intent, the one the phone would open first. */
+    private val answering: (Intent) -> List<String> = { queryAnswering(context.packageManager, it) },
 ) {
     data class App(val label: String, val packageName: String)
 
@@ -72,19 +74,46 @@ class InstalledApps(
         return runCatching { pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString() }.getOrNull()
     }
 
-    /** Exact label, then prefix, then substring (case-insensitive). */
+    /** Exact label, then prefix, then substring (case and Turkish letters aside), then what the app is for ([AppKinds]). */
     fun find(name: String): App? {
         val apps = launchable()
+        val wanted = AppKinds.fold(name)
+        if (wanted.isEmpty()) return null
         return apps.firstOrNull { it.label.equals(name, true) || it.packageName.equals(name, true) }
-            ?: apps.firstOrNull { it.label.startsWith(name, true) }
-            ?: apps.firstOrNull { it.label.contains(name, true) }
+            ?: apps.firstOrNull { AppKinds.fold(it.label) == wanted }
+            ?: apps.firstOrNull { AppKinds.fold(it.label).startsWith(wanted) }
+            ?: apps.firstOrNull { AppKinds.fold(it.label).contains(wanted) }
+            ?: AppKinds.intentFor(name)?.let { intent ->
+                runCatching { answering(intent) }.getOrDefault(emptyList()).firstNotNullOfOrNull { pkg -> apps.firstOrNull { it.packageName == pkg } }
+            }
+    }
+
+    /** Said when [find] found nothing: the names that begin alike, so that the next try needs no list first. */
+    fun notFound(name: String): String {
+        val starts = AppKinds.fold(name).split(' ').filter { it.length >= ALIKE }.map { it.take(ALIKE) }
+        val alike =
+            launchable()
+                .filter { app -> AppKinds.fold(app.label).split(' ').any { word -> starts.any(word::startsWith) } }
+                .take(MOST_ALIKE)
+        val hint = if (alike.isEmpty()) "Use app_list." else "Similar: " + alike.joinToString { "${it.label} (${it.packageName})" } + "."
+        return "No app named \"$name\". $hint"
     }
 
     companion object {
         private const val TAG = "apps"
         private const val RETRY_DELAY_MS = 250L
         private const val MAX_ATTEMPTS = 2
+        private const val ALIKE = 4
+        private const val MOST_ALIKE = 5
         private val sharedCache = Cache()
+
+        private fun queryAnswering(
+            pm: PackageManager,
+            intent: Intent,
+        ): List<String> =
+            (listOfNotNull(pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)) + pm.queryIntentActivities(intent, 0))
+                .mapNotNull { it.activityInfo?.packageName }
+                .distinct()
 
         private fun queryLaunchable(pm: PackageManager): List<App> {
             val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)

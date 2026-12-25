@@ -105,6 +105,16 @@ class ClaventMascotView(context: Context) : View(context) {
         }
     }
 
+    /** Draws the face as a part of somebody else's picture, [side] pixels wide; they say when the next frame is due. */
+    fun paint(
+        canvas: Canvas,
+        side: Int,
+        still: Boolean,
+    ) {
+        if (width != side || height != side) layout(0, 0, side, side)
+        draw(canvas, if (still) null else SystemClock.uptimeMillis() - changed)
+    }
+
     /** The face [ms] after the state began; null: the still picture. */
     internal fun draw(
         canvas: Canvas,
