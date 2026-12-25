@@ -1,5 +1,7 @@
 package dev.clavent.policy
 
+import java.util.Locale
+
 /**
  * Rules fixed in code (ADR-0002). Nothing in proot, config or a prompt can relax these.
  * The keyword lists are heuristics; extend them here, never at runtime.
@@ -37,6 +39,9 @@ object Hardline {
     /** Shell commands (as the shell user via Shizuku) that never run, approval or not. */
     private val PROGRAM_BLOCKED = setOf("reboot", "shutdown", "recovery", "fastboot", "wipe", "mkfs", "locksettings", "dd")
     private val PACKAGE_BLOCKED = setOf("uninstall", "clear", "disable", "disable-user", "suspend")
+
+    /** Beginnings of the secure settings that hold the lock screen and the accessibility services. */
+    private val GUARDED_SETTINGS = listOf("enabled_accessibility", "lockscreen", "accessibility_enabled")
 
     /** Bare roots `rm` never touches; deleting a specific user file under /sdcard stays possible (it asks anyway). */
     private val ROOT_WORDS = listOf("sdcard", "storage", "data", "system", "vendor", "proc", "sys")
@@ -127,11 +132,16 @@ object Hardline {
                 "timeout" -> index = skipTimeout(words, index + 1) ?: return null
                 "xargs" -> index = skipXargs(words, index + 1) ?: return null
                 "sh", "bash", "su" -> {
-                    val cIndex = (index + 1 until words.size).firstOrNull { words[it] == "-c" } ?: break
-                    if (cIndex + 1 >= words.size) return null
+                    val line = words.subList(index, words.size)
+                    val su = programName(words, index) == "su"
+                    val behindSu = if (su) ShellText.suCommand(line) else null
+                    // A bare `-c` counts anywhere on the line; combined options (`-ec`) only where options stand.
+                    val inner = setOfNotNull(if (su) null else ShellText.shellCommand(line), ShellText.afterBareC(line))
+                    if (behindSu == null && inner.isEmpty()) break
                     blockedAssignment(words.subList(0, index))?.let { return it }
+                    behindSu?.let { blockedWords(it, depth + 1) }?.let { return it }
                     // The inner command arrives as one quoted word; re-tokenize and check it too.
-                    return blockedShellInner(words.subList(cIndex + 1, words.size).joinToString(" "), depth + 1)
+                    return inner.firstNotNullOfOrNull { blockedShellInner(it, depth + 1) }
                 }
                 else -> break
             }
@@ -199,21 +209,33 @@ object Hardline {
                     }
                 if (op in PACKAGE_BLOCKED) return "matches hardline rule: package $op"
             }
-            "settings" -> {
-                val key = effective.getOrNull(3)
-                if (effective.getOrNull(1) == "put" && effective.getOrNull(2) == "secure" && key != null &&
-                    (key.startsWith("enabled_accessibility") || key.startsWith("lockscreen") || key == "accessibility_enabled")
-                ) {
-                    return "matches hardline rule: settings put secure accessibility/lock"
-                }
-            }
             "am" -> if (effective.any { it == "MASTER_CLEAR" }) return "matches hardline rule: factory reset"
             "svc" ->
                 if (effective.getOrNull(1) == "power" && effective.getOrNull(2) in listOf("shutdown", "reboot")) {
                     return "matches hardline rule: svc power"
                 }
         }
-        return null
+        return blockedSetting(program, effective)
+    }
+
+    /**
+     * `settings put secure` on the lock screen or accessibility keys, also as `cmd settings`. Android takes
+     * `--user N` at any place and reads the verb and the table in any case, so neither may move or hide the key.
+     */
+    private fun blockedSetting(
+        program: String,
+        effective: List<String>,
+    ): String? {
+        val args =
+            when {
+                program == "settings" -> effective.drop(1)
+                program == "cmd" && effective.getOrNull(1) == "settings" -> effective.drop(2)
+                else -> emptyList()
+            }
+        val plain = args.filterIndexed { i, word -> word != "--user" && args.getOrNull(i - 1) != "--user" }
+        val putsSecure = plain.take(2).map { it.lowercase(Locale.ROOT) } == listOf("put", "secure")
+        val guarded = plain.getOrNull(2)?.let { key -> GUARDED_SETTINGS.any { key.startsWith(it) } } ?: false
+        return "matches hardline rule: settings put secure accessibility/lock".takeIf { putsSecure && guarded }
     }
 
     /**
