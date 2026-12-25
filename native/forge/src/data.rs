@@ -10,6 +10,7 @@ use std::io::Cursor;
 use serde_json::{json, Value};
 use zip::ZipArchive;
 
+use crate::archive::{read_within, MAX_UNPACKED};
 use crate::image_ops::ForgeError;
 
 const MAX_ROWS: usize = 100_000;
@@ -27,7 +28,7 @@ pub fn summarize_data(
     match format {
         "csv" => summarize_table(&parse_delimited(bytes, b','), "csv"),
         "tsv" => summarize_table(&parse_delimited(bytes, b'\t'), "tsv"),
-        "xlsx" => summarize_table(&parse_xlsx(bytes)?, "xlsx"),
+        "xlsx" => summarize_table(&parse_xlsx(bytes, MAX_UNPACKED)?, "xlsx"),
         "jsonl" => summarize_jsonl(bytes),
         other => Err(invalid(format!(
             "unknown data format '{other}' (csv, tsv, xlsx, jsonl)"
@@ -207,22 +208,24 @@ fn trim_number(n: f64) -> serde_json::Number {
 
 // ----------------------------------------------------------------------- xlsx
 
-fn parse_xlsx(bytes: &[u8]) -> Result<Vec<Vec<String>>, ForgeError> {
+fn parse_xlsx(
+    bytes: &[u8],
+    mut left: usize,
+) -> Result<Vec<Vec<String>>, ForgeError> {
     let mut archive =
         ZipArchive::new(Cursor::new(bytes)).map_err(|e| invalid(format!("not an xlsx file: {e}")))?;
     let shared: Vec<String> = match archive.by_name("xl/sharedStrings.xml") {
-        Ok(mut file) => {
-            let mut xml = String::new();
-            std::io::Read::read_to_string(&mut file, &mut xml)
+        Ok(file) => {
+            let xml = String::from_utf8(read_within(file, &mut left)?)
                 .map_err(|e| invalid(format!("cannot read shared strings: {e}")))?;
             parse_shared_strings(&xml)
         }
         Err(_) => Vec::new(),
     };
-    let workbook_rels = read_zip_part(&mut archive, "xl/_rels/workbook.xml.rels")
+    let workbook_rels = read_zip_part(&mut archive, "xl/_rels/workbook.xml.rels", &mut left)
         .unwrap_or_default();
     let rels = parse_relationships(&workbook_rels);
-    let workbook = read_zip_part(&mut archive, "xl/workbook.xml").unwrap_or_default();
+    let workbook = read_zip_part(&mut archive, "xl/workbook.xml", &mut left).unwrap_or_default();
     let first_target = rels
         .iter()
         .find(|(_, kind, _)| kind.ends_with("/worksheet"))
@@ -238,7 +241,7 @@ fn parse_xlsx(bytes: &[u8]) -> Result<Vec<Vec<String>>, ForgeError> {
     // Sheets are addressed by the workbook's first <sheet> r:id when possible.
     let sheet_path = first_sheet_path(&workbook, &rels).or(first_target)
         .ok_or_else(|| invalid("xlsx workbook has no sheets".to_string()))?;
-    let sheet_xml = read_zip_part(&mut archive, &sheet_path)
+    let sheet_xml = read_zip_part(&mut archive, &sheet_path, &mut left)
         .ok_or_else(|| invalid(format!("xlsx sheet part {sheet_path} is missing")))?;
     Ok(parse_sheet(&sheet_xml, &shared))
 }
@@ -246,11 +249,10 @@ fn parse_xlsx(bytes: &[u8]) -> Result<Vec<Vec<String>>, ForgeError> {
 fn read_zip_part(
     archive: &mut ZipArchive<Cursor<&[u8]>>,
     name: &str,
+    left: &mut usize,
 ) -> Option<String> {
-    let mut file = archive.by_name(name).ok()?;
-    let mut xml = String::new();
-    std::io::Read::read_to_string(&mut file, &mut xml).ok()?;
-    Some(xml)
+    let file = archive.by_name(name).ok()?;
+    String::from_utf8(read_within(file, left).ok()?).ok()
 }
 
 fn first_sheet_path(

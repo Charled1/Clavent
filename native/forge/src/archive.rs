@@ -10,6 +10,27 @@ use zip::{ZipArchive, ZipWriter};
 
 use crate::image_ops::ForgeError;
 
+/// The most an archive may unpack to in memory. A few KB of zip can claim gigabytes, and running out of
+/// memory here ends the whole app.
+pub(crate) const MAX_UNPACKED: usize = 128 * 1024 * 1024;
+
+/// Reads one packed entry, taking its size off `left`; a file that unpacks past it is refused.
+pub(crate) fn read_within(
+    entry: impl Read,
+    left: &mut usize,
+) -> Result<Vec<u8>, ForgeError> {
+    let mut data = Vec::new();
+    entry
+        .take(*left as u64 + 1)
+        .read_to_end(&mut data)
+        .map_err(|e| ForgeError::Encode(format!("zip entry read failed: {e}")))?;
+    if data.len() > *left {
+        return Err(invalid("the archive unpacks to more than this phone can hold in memory".to_string()));
+    }
+    *left -= data.len();
+    Ok(data)
+}
+
 #[derive(Debug)]
 pub struct ArchiveEntryData {
     pub name: String,
@@ -59,7 +80,7 @@ pub fn archive_extract(
     format: &str,
 ) -> Result<Vec<ArchiveEntryData>, ForgeError> {
     match format {
-        "zip" => extract_zip(bytes),
+        "zip" => extract_zip(bytes, MAX_UNPACKED),
         "tar" => extract_tar(bytes),
         other => Err(invalid(format!("unknown archive format '{other}' (zip, tar)"))),
     }
@@ -86,12 +107,15 @@ fn create_zip(entries: &[(String, Vec<u8>)]) -> Result<Vec<u8>, ForgeError> {
     Ok(cursor.into_inner())
 }
 
-fn extract_zip(bytes: &[u8]) -> Result<Vec<ArchiveEntryData>, ForgeError> {
+fn extract_zip(
+    bytes: &[u8],
+    mut left: usize,
+) -> Result<Vec<ArchiveEntryData>, ForgeError> {
     let mut archive =
         ZipArchive::new(Cursor::new(bytes)).map_err(|e| invalid(format!("not a zip file: {e}")))?;
     let mut out = Vec::new();
     for i in 0..archive.len() {
-        let mut file = archive
+        let file = archive
             .by_index(i)
             .map_err(|e| ForgeError::Encode(format!("zip entry read failed: {e}")))?;
         let name = file.name().to_string();
@@ -99,9 +123,7 @@ fn extract_zip(bytes: &[u8]) -> Result<Vec<ArchiveEntryData>, ForgeError> {
             continue;
         }
         validate_entry_name(&name)?;
-        let mut data = Vec::new();
-        file.read_to_end(&mut data)
-            .map_err(|e| ForgeError::Encode(format!("zip entry {name} read failed: {e}")))?;
+        let data = read_within(file, &mut left)?;
         out.push(ArchiveEntryData { name, data });
     }
     Ok(out)
@@ -200,6 +222,15 @@ mod tests {
             ("a.txt".to_string(), b"hello".to_vec()),
             ("sub/b.bin".to_string(), vec![0u8, 1, 2, 255]),
         ]
+    }
+
+    #[test]
+    fn a_zip_that_unpacks_past_the_limit_is_refused() {
+        let zeros = vec![("a".to_string(), vec![0u8; 60_000]), ("b".to_string(), vec![0u8; 60_000])];
+        let zip = archive_create(&zeros, "zip").expect("zip");
+        assert!(zip.len() < 2_000, "the packed file is small");
+        assert!(extract_zip(&zip, 120_000).is_ok());
+        assert!(extract_zip(&zip, 119_999).is_err(), "both entries count together");
     }
 
     #[test]

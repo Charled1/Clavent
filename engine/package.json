@@ -8,8 +8,13 @@
     "pnpm": "11.28.9"
   },
   "overrides": {
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
+    "@modelcontextprotocol/core": "2.6.0",
+    "fflate": "0.8.4"
   },
   "//overrides": "dsh pins zod 4.6.6 exactly in 104 packages; without this npm hoists a newer zod and nests ~50 copies of 4.6.6 (~250 MiB). 4.6.6 satisfies every other range in the tree.",
+  "//overrides-security": "Repaired versions of packages dsh pins (npm audit, 2026-12-26): the MCP client re-sent custom headers after a cross-origin redirect; MCP server and fflate had known holes too. tar stays at 7.5: 8 breaks the skill unpacker, which only reads files into memory and refuses links and unsafe paths. Drop a line once dsh itself asks for that version or newer.",
   "//pnpm": "pnpm 11 (same major as the dsh desktop carrier) runs dsh's plugin manager on the phone: node_modules/pnpm/bin/pnpm.mjs on the node launcher (libdshnode.so). Pinned exactly; the lockfile carries its sha512. build-engine.sh prunes node-gyp, the reflink binaries and Windows helpers."
 }

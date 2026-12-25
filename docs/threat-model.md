@@ -114,3 +114,13 @@ Her yeni araç eklendiğinde bu tablo gözden geçirilir.
 | Kesilen işin yinelenmesi | Bağlantı koparken gönderilen mesaj yeniden bağlanınca bir daha gönderilir | Süren iş telefonda biter, sonucu saklanıp verilir; aynı çağrı kimliği bir kez koşar; kesilen iş BELİRSİZ kaydına girer, aynısı önce sorulur |
 | Ücretin büyümesi | Açık unutulan konuşma saatlerce ücret yazar | Süre ve ücret sınırı, 90 sn sessizlikte kapanma, arama ve kilitte bağlantının kesilmesi, "hepsini durdur" |
 | Ekran içeriğinin ses servisine gitmesi | Araç sonucu özel mesaj taşır | Resim verilmez, metin kısaltılır ve `<untrusted>` içinde kalır; önerilen yolda servise yalnız işin sonucu gider |
+
+## 2.0 taraması (2026-12-26)
+- **Dışarıya açık bileşenler:** üç ekran (ana, küçük sohbet, metin kaydetme) dışında hepsi bir sistem izniyle korunur. Küçük sohbet,
+  başka uygulamanın gönderdiği hazır isteği ve bağlamı saymaz (tek kullanımlık giriş anahtarı); kaydetme ekranı düğmeye basılmadan yazmaz.
+- **Motor paketleri (`npm audit`):** MCP istemcisi başka siteye yönlendirilince özel başlıkları oraya da gönderiyordu; istemci, sunucu ve
+  `fflate` onarılmış sürümde (`engine/package.json` → `overrides`, `package-holes.test.mjs`). `tar` 7.5'te kalır: 8 beceri açıcısını
+  bozuyor; açıcı dosyaları yalnız belleğe okur, bağlantıları ve güvensiz yolları reddeder.
+- **Rust kitaplıkları (OSV):** `zip`, `lopdf`, `zstd-safe` uyarıları kullanmadığımız işlevlerde (diske açma, PDF okuma, zstd). Kendi
+  açıcımızda boyut sınırı yoktu: arşiv ve xlsx en çok 128 MB'a açılır (`read_within`).
+- **Android kitaplıkları (OSV):** sürümü elle sabitlenenlerde bilinen açık yok; dolaylı gelenler taranmadı.
