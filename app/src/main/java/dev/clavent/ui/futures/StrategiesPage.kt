@@ -48,6 +48,7 @@ import dev.clavent.ui.theme.PageNote
 import dev.clavent.ui.theme.RowIcon
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.ThinkingDots
+import dev.clavent.ui.theme.page
 
 internal class StrategyActions(
     val onBack: () -> Unit,
@@ -66,7 +67,7 @@ internal fun StrategiesPage(
     actions: StrategyActions,
 ) {
     val working = workshop is StrategyWorkshop.State.Working
-    Column(Modifier.fillMaxSize().background(Cp.colors.bgBase)) {
+    Column(Modifier.fillMaxSize().page()) {
         CpTopBar(
             stringResource(R.string.strategies_title),
             leading = { CpIconButton(CpIcons.ArrowBack, stringResource(R.string.back), actions.onBack, tint = Cp.colors.labelPrimary) },

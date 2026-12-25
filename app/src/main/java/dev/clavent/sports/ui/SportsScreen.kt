@@ -91,6 +91,9 @@ import dev.clavent.ui.theme.emptyState
 import dev.clavent.ui.theme.errorState
 import dev.clavent.ui.theme.hairline
 import dev.clavent.ui.theme.loadingBlock
+import dev.clavent.ui.theme.page
+import dev.clavent.ui.theme.panelFill
+import dev.clavent.ui.theme.panelLine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -129,7 +132,7 @@ fun SportsScreen(
             !hub.prefs.personal && !hub.liveFootballKeyPresent() && visible.none { sport -> hub.mappings().any { it.sport == sport.key } }
         }
 
-    Column(Modifier.fillMaxSize().background(Cp.colors.bgBase)) {
+    Column(Modifier.fillMaxSize().page()) {
         CpTopBar(
             stringResource(R.string.sports_title),
             leading = { CpIconButton(CpIcons.ArrowBack, stringResource(R.string.back), onBack, tint = Cp.colors.labelPrimary) },
@@ -872,7 +875,7 @@ internal fun liveHeroCard(
         Modifier
             .fillMaxWidth()
             .clip(Radius.lg)
-            .background(c.bgLayer1)
+            .panelFill().panelLine(Radius.lg)
             .clickable(role = Role.Button, onClickLabel = vs, onClick = onOpen)
             .padding(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.sm),
@@ -1063,7 +1066,7 @@ private fun favTeamChip(
         Modifier
             .heightIn(min = Space.touch)
             .clip(CircleShape)
-            .background(Cp.colors.bgLayer1)
+            .panelFill()
             .hairline(CircleShape, Cp.colors.border)
             .padding(horizontal = Space.md, vertical = Space.xs),
         verticalAlignment = Alignment.CenterVertically,

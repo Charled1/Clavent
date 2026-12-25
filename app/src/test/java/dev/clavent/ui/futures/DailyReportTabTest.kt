@@ -1,7 +1,6 @@
 package dev.clavent.ui.futures
 
 import android.app.Application
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -30,6 +29,7 @@ import dev.clavent.futures.Weakening
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -144,7 +144,7 @@ class DailyReportTabTest {
         theme: AppSettings.Theme,
         page: DailyReportPage,
     ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
-        ClaventTheme(theme) { Box(Modifier.fillMaxSize().background(Cp.colors.bgBase)) { DailyReportTab(page) {} } }
+        ClaventTheme(theme) { Box(Modifier.fillMaxSize().page()) { DailyReportTab(page) {} } }
     }
 
     @Test fun `every text exists in both languages with the same values`() {

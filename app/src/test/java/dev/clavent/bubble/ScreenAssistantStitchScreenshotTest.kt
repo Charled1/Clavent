@@ -19,6 +19,8 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Hairline
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
+import dev.clavent.ui.theme.pageGround
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,8 +45,8 @@ class ScreenAssistantStitchScreenshotTest {
         content: @Composable () -> Unit,
     ) {
         ClaventTheme(theme) {
-            Surface(color = Cp.colors.bgBase, contentColor = Cp.colors.labelPrimary) {
-                Box(Modifier.width(390.dp).background(Cp.colors.bgBase).padding(Space.page)) {
+            Surface(Modifier.page(), color = pageGround, contentColor = Cp.colors.labelPrimary) {
+                Box(Modifier.width(390.dp).page().padding(Space.page)) {
                     Column(
                         Modifier.clip(Radius.panel).background(Cp.colors.bgLayer1)
                             .border(Hairline, Cp.colors.borderStrong, Radius.panel).padding(Space.lg),

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,8 +57,10 @@ import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.SentenceWord
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.panelLine
 import dev.clavent.ui.theme.WordChoices
 import dev.clavent.ui.theme.WordSentence
+import dev.clavent.ui.theme.panelFill
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -117,8 +118,8 @@ internal fun ApprovalBody(
 @Composable
 internal fun ApprovalPanel(content: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = Space.sm, vertical = Space.xs).clip(RoundedCornerShape(28.dp))
-            .background(Cp.colors.bgLayer1).padding(horizontal = Space.page, vertical = Space.lg),
+        Modifier.fillMaxWidth().padding(horizontal = Space.sm, vertical = Space.xs).clip(Radius.panel)
+            .panelFill().panelLine(Radius.panel).padding(horizontal = Space.page, vertical = Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) { content() }
 }
@@ -126,7 +127,7 @@ internal fun ApprovalPanel(content: @Composable () -> Unit) {
 /** The message as the other side will read it. */
 @Composable
 private fun Outgoing(text: String) {
-    val shape = RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)
+    val shape = Radius.bubbleUser
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
         Text(
             text,

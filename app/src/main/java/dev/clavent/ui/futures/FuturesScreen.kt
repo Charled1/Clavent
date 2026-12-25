@@ -81,6 +81,7 @@ import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.pageGround
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -512,7 +513,7 @@ internal fun Tabs(
         leading = { CpIconButton(CpIcons.ArrowBack, stringResource(R.string.back), onBack, tint = Cp.colors.labelPrimary) },
         actions = { CpIconButton(CpIcons.Sliders, stringResource(R.string.vd_own), onOwn, tint = Cp.colors.labelPrimary) },
     )
-    SecondaryScrollableTabRow(selectedTabIndex = tab, containerColor = Cp.colors.bgBase, edgePadding = 0.dp) {
+    SecondaryScrollableTabRow(selectedTabIndex = tab, containerColor = pageGround, edgePadding = 0.dp) {
         listOf(R.string.vd_tab_today, R.string.vd_tab_lab, R.string.vd_tab_learned, R.string.vd_tab_report).forEachIndexed { i, name ->
             Tab(tab == i, { onTab(i) }, text = { Text(stringResource(name), maxLines = 1) })
         }

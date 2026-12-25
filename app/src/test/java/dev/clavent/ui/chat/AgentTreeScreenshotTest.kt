@@ -2,6 +2,7 @@ package dev.clavent.ui.chat
 
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.chat.JobInfo
 import dev.clavent.chat.SubagentRow
@@ -11,6 +12,8 @@ import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
+import dev.clavent.ui.theme.pageGround
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -58,7 +61,7 @@ class AgentTreeScreenshotTest {
         theme: AppSettings.Theme = AppSettings.Theme.DARK,
         content: @Composable () -> Unit,
     ) = captureRoboImage(File("src/test/screenshots/helpers-$name.png")) {
-        ClaventTheme(theme) { Surface(color = Cp.colors.bgBase, contentColor = Cp.colors.labelPrimary) { content() } }
+        ClaventTheme(theme) { Surface(Modifier.page(), color = pageGround, contentColor = Cp.colors.labelPrimary) { content() } }
     }
 
     @Test fun dark() = shoot("dark") { AgentTreeContent(working, now, limits = AgentLimits()) }

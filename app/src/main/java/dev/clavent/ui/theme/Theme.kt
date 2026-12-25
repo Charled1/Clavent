@@ -1,7 +1,6 @@
 package dev.clavent.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -132,15 +131,19 @@ val DarkCp =
         warnSoft = Color(0xFF3A2A12), onWarnSoft = Color(0xFFF5B860),
     )
 
+/** The corners of the look in use ([Looks]). */
 object Radius {
-    val sm = RoundedCornerShape(8.dp)
-    val md = RoundedCornerShape(12.dp)
-    val lg = RoundedCornerShape(16.dp)
-    val xl = RoundedCornerShape(20.dp)
-    val panel = RoundedCornerShape(28.dp)
+    val sm get() = Looks.style.corners.sm
+    val md get() = Looks.style.corners.md
+    val lg get() = Looks.style.corners.lg
+    val xl get() = Looks.style.corners.xl
+    val panel get() = Looks.style.corners.panel
+
+    /** A sheet that rises from the bottom. */
+    val sheet get() = Looks.style.corners.sheet
 
     /** The user's chat bubble: a sharp top-end corner points at the sender. */
-    val bubbleUser = RoundedCornerShape(16.dp, 4.dp, 16.dp, 16.dp)
+    val bubbleUser get() = Looks.style.corners.bubble
 }
 
 /** Text or icon colour for an arbitrary opaque [fill]: whichever of near-black and white gives at least 4.5:1. */
@@ -148,8 +151,8 @@ fun readableOn(fill: Color): Color = if (fill.luminance() > READABLE_SPLIT) Dark
 
 private const val READABLE_SPLIT = 0.18f
 
-/** Dsh's 0.5 px hairline becomes 0.5 dp. */
-val Hairline = 0.5.dp
+/** A thin line, as thin as the look draws it. */
+val Hairline get() = Looks.style.line
 
 val LocalCp = staticCompositionLocalOf { LightCp }
 
@@ -197,7 +200,7 @@ internal val CpTypography =
     )
 
 /** extraSmall shapes text fields, menus and snackbars: 12 dp, so a field matches the cards around it. */
-private val CpShapes =
+private fun shapesOf() =
     Shapes(extraSmall = Radius.md, small = Radius.sm, medium = Radius.md, large = Radius.lg, extraLarge = Radius.panel)
 
 /**
@@ -240,9 +243,10 @@ fun ClaventTheme(
             AppSettings.Theme.LIGHT -> false
             AppSettings.Theme.SYSTEM -> isSystemInDarkTheme()
         }
-    val colors = if (dark) DarkCp else LightCp
+    val look = Looks.style
+    val colors = look.colors(dark)
     CompositionLocalProvider(LocalCp provides colors) {
-        MaterialTheme(colorScheme = schemeOf(colors), typography = CpTypography, shapes = CpShapes) {
+        MaterialTheme(colorScheme = schemeOf(colors), typography = look.type, shapes = shapesOf()) {
             // Text outside a Surface (overlays, bare dialogs) must not fall back to black on the night page.
             CompositionLocalProvider(LocalContentColor provides colors.labelPrimary, content = content)
         }

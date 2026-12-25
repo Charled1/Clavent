@@ -48,6 +48,7 @@ import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.GroupCard
 import dev.clavent.ui.theme.PageNote
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import java.util.Locale
 
 /** One strategy: the verdict and what it rests on, its three stages, what it does, its live trades and its story. */
@@ -59,7 +60,7 @@ internal fun StrategyDetailPage(
 ) {
     var asking by remember { mutableStateOf(false) }
     val strategy = line.strategy
-    Column(Modifier.fillMaxSize().background(Cp.colors.bgBase)) {
+    Column(Modifier.fillMaxSize().page()) {
         CpTopBar(
             strategy.name,
             leading = { CpIconButton(CpIcons.ArrowBack, stringResource(R.string.back), onBack, tint = Cp.colors.labelPrimary) },

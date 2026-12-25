@@ -1,7 +1,6 @@
 package dev.clavent.goals.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +57,8 @@ import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.rubOut
+import dev.clavent.ui.theme.rubOutLayer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -295,7 +296,7 @@ private fun GoalMap(
     val c = Cp.colors
     val span = Span.of(ui.open, ui.readings, ui.today)
     Column(
-        Modifier.fillMaxWidth().padding(top = Space.sm).drawBehind {
+        Modifier.fillMaxWidth().padding(top = Space.sm).rubOutLayer().drawBehind {
             val x = size.width * span.at(span.today)
             drawLine(c.labelPrimary, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx())
         },
@@ -334,7 +335,7 @@ private fun GoalMap(
 /** Words that stand on the today line hide it behind them. */
 @Composable
 private fun Behind(content: @Composable () -> Unit) {
-    Box(Modifier.widthIn(max = 220.dp).background(Cp.colors.bgBase).padding(end = Space.xs)) { content() }
+    Box(Modifier.widthIn(max = 220.dp).rubOut().padding(end = Space.xs)) { content() }
 }
 
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")

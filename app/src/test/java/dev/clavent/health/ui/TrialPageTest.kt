@@ -2,7 +2,6 @@ package dev.clavent.health.ui
 
 import android.app.Notification
 import android.content.Context
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -33,6 +32,7 @@ import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -61,7 +61,7 @@ class TrialPageTest {
         tracked: Boolean = true,
     ) = captureRoboImage(java.io.File("src/test/screenshots/$name.png")) {
         ClaventTheme(if (dark) AppSettings.Theme.DARK else AppSettings.Theme.LIGHT) {
-            Column(Modifier.background(Cp.colors.bgBase).width(411.dp).padding(horizontal = Space.page, vertical = Space.sm)) {
+            Column(Modifier.page().width(411.dp).padding(horizontal = Space.page, vertical = Space.sm)) {
                 TrialRow(s) {}
                 TrialBody(s, null, { tracked }, TrialActions())
             }

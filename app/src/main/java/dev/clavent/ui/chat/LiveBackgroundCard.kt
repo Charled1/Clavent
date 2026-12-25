@@ -59,6 +59,7 @@ import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.StateDot
 import dev.clavent.ui.theme.hairline
+import dev.clavent.ui.theme.panelFill
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -172,7 +173,7 @@ fun LiveRunBar(
     val pip = stringResource(R.string.bg_live_pip)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs)
-            .clip(Radius.md).background(Cp.colors.bgLayer1).hairline(Radius.md, Cp.colors.border)
+            .clip(Radius.md).panelFill().hairline(Radius.md, Cp.colors.border)
             .clickable(onClickLabel = pip, onClick = onPopOut)
             .padding(Space.xs),
         verticalAlignment = Alignment.CenterVertically,

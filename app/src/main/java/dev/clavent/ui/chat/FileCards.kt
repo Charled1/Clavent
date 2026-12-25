@@ -47,6 +47,7 @@ import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
+import dev.clavent.ui.theme.panelFill
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -92,7 +93,7 @@ internal fun FileDocumentCard(
         Modifier
             .fillMaxWidth()
             .clip(Radius.xl)
-            .background(c.bgLayer1)
+            .panelFill()
             .hairline(Radius.xl, c.border)
             .clickable(enabled = tappable, role = Role.Button) { openToolFile(context, file, mime) }
             .padding(Space.lg),
@@ -315,7 +316,7 @@ internal fun FileVideoCard(
         Modifier
             .fillMaxWidth()
             .clip(Radius.xl)
-            .background(c.bgLayer1)
+            .panelFill()
             .hairline(Radius.xl, c.border),
     ) {
         Box(

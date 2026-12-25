@@ -22,6 +22,8 @@ import dev.clavent.budget.ui.*
 import dev.clavent.ui.theme.*
 import dev.clavent.automation.*
 import dev.clavent.ui.home.hourAt
+import dev.clavent.ui.theme.rubOut
+import dev.clavent.ui.theme.rubOutLayer
 import java.time.*
 import java.time.format.DateTimeFormatter
 
@@ -60,7 +62,7 @@ internal fun JobTable(day: JobDay, running: String?, actions: (AgentTask) -> Rem
                         style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)
                     reminderSkipReasonRes(task.lastSkipReason)?.let { Text(stringResource(it), color = c.warn) }
                 }
-                Box(Modifier.weight(.58f).fillMaxHeight(), contentAlignment = Alignment.CenterEnd) {
+                Box(Modifier.weight(.58f).fillMaxHeight().rubOutLayer(), contentAlignment = Alignment.CenterEnd) {
                     val event = task.trigger.type in listOf("notification", "event")
                     Canvas(Modifier.fillMaxSize()) {
                         fun x(t: LocalTime) = t.position * (size.width - 10.dp.toPx()) + 5.dp.toPx()
@@ -85,7 +87,7 @@ internal fun JobTable(day: JobDay, running: String?, actions: (AgentTask) -> Rem
                         }
                     }
                     if (!event && row.marks.isEmpty()) Text(stringResource(R.string.jd_absent),
-                        Modifier.background(c.bgBase), style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)
+                        Modifier.rubOut(), style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)
                 }
                 ReminderMenu(true, act)
             }

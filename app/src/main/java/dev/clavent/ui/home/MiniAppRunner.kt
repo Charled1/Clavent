@@ -45,6 +45,8 @@ import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Hairline
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
+import dev.clavent.ui.theme.panelFill
 import dev.clavent.ui.toolNames
 import kotlinx.coroutines.launch
 import java.io.File
@@ -66,7 +68,7 @@ internal fun MiniAppRunner(
     BackHandler {
         if (request == null) onClose() else approvals.resolve(request.id, false)
     }
-    Column(Modifier.fillMaxSize().background(Cp.colors.bgBase)) {
+    Column(Modifier.fillMaxSize().page()) {
         MiniAppFrame(entry, RunnerActions(onClose, onDetails, onAsk), Modifier.weight(1f)) {
             if (failed) {
                 Text(stringResource(R.string.mini_error), Modifier.padding(Space.lg))
@@ -125,7 +127,7 @@ internal fun MiniAppFrame(
                 .weight(1f)
                 .fillMaxWidth()
                 .clip(Radius.panel)
-                .background(c.bgLayer1)
+                .panelFill()
                 .border(Hairline, c.borderStrong, Radius.panel),
         ) {
             RunnerHeader(entry, actions)

@@ -20,6 +20,7 @@ import dev.clavent.policy.ApprovalHosts
 import dev.clavent.quick.Bubble
 import dev.clavent.settings.AppSettings
 import dev.clavent.settings.SecretStore
+import dev.clavent.ui.theme.Looks
 import dev.clavent.shizuku.ShizukuShell
 import dev.clavent.tools.files.AgentFolder
 import dev.clavent.tools.screen.AgentScreen
@@ -631,6 +632,7 @@ open class ClaventApp : Application() {
             previous?.uncaughtException(thread, e)
         }
         settings = AppSettings(this)
+        Looks.now = settings.look.value
         // The privileged-shell backend the user picked (Phone control); PrivilegedShells reads it live.
         dev.clavent.selfadb.PrivilegedShells.configure { settings.privilegedBackend.value }
         approvals =
@@ -1377,6 +1379,12 @@ open class ClaventApp : Application() {
     }
 
     private var taskEngineForStop: dev.clavent.engine.TaskEngine? = null
+
+    /** What the app looks like, from the next frame on. */
+    fun setLook(look: AppSettings.Look) {
+        settings.setLook(look)
+        Looks.now = look
+    }
 
     /** Stop in a chat: this turn, or everything while Clavent is held by Pause. */
     fun stopTurn() = if (dev.clavent.mcp.PauseGate.shared.paused.value) stopEverything() else chat.stop()

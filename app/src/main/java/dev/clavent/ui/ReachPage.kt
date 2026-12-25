@@ -20,6 +20,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import dev.clavent.ui.settings.*
 import dev.clavent.mcp.*
+import dev.clavent.ui.theme.rubOut
+import dev.clavent.ui.theme.rubOutLayer
 import java.time.*
 import java.io.File
 import kotlinx.coroutines.*
@@ -105,7 +107,7 @@ internal fun ReachContent(
             }.heightIn(min = Space.touch), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, Modifier.weight(.42f).padding(end = Space.sm), style = MaterialTheme.typography.bodyMedium,
                     color = if (filter == lane) c.accentText else c.labelSecondary)
-                Box(Modifier.weight(.58f), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.weight(.58f).rubOutLayer(), contentAlignment = Alignment.CenterStart) {
                     Canvas(Modifier.fillMaxWidth().height(28.dp)) {
                         drawLine(c.borderStrong, Offset(0f, center.y), Offset(size.width, center.y), 1.dp.toPx())
                         actions.sortedBy { it.status == WhatDidIStatus.REFUSED }.forEach {
@@ -119,7 +121,7 @@ internal fun ReachContent(
                         }
                     }
                     if (actions.isEmpty()) Text(stringResource(R.string.reach_none),
-                        Modifier.background(c.bgBase).padding(horizontal = Space.xs), style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)
+                        Modifier.rubOut().padding(horizontal = Space.xs), style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)
                 }
                 Text(actions.size.toString(), Modifier.widthIn(min = 38.dp).wrapContentWidth(Alignment.End),
                     color = if (actions.isEmpty()) c.labelTertiary else c.labelPrimary)

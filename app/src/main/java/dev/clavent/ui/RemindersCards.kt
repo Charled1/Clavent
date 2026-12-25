@@ -45,6 +45,7 @@ import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.StateDot
 import dev.clavent.ui.theme.hairline
+import dev.clavent.ui.theme.panelFill
 import java.text.DateFormat
 import java.util.Date
 
@@ -88,7 +89,7 @@ internal fun ReminderCard(
         Modifier
             .fillMaxWidth()
             .clip(Radius.panel)
-            .background(Cp.colors.bgLayer1)
+            .panelFill()
             .hairline(Radius.panel, Cp.colors.border)
             .clickable(onClickLabel = stringResource(R.string.auto_edit), onClick = actions.onEdit)
             .padding(Space.lg),
@@ -327,7 +328,7 @@ internal fun ReminderSummaryPill(text: String) {
         Modifier
             .fillMaxWidth()
             .clip(CircleShape)
-            .background(Cp.colors.bgLayer1)
+            .panelFill()
             .hairline(CircleShape, Cp.colors.border)
             .padding(horizontal = Space.xl, vertical = Space.md),
         verticalAlignment = Alignment.CenterVertically,

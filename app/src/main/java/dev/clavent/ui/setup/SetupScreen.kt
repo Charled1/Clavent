@@ -49,6 +49,7 @@ import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 
 /**
  * First-run setup (spec 2026-11-27-setup-wizard-design): one list of the five required steps with the next missing
@@ -163,7 +164,7 @@ fun SetupScreen(
         )
     val view = setupView(inputs, skippedNames.map(SetupStep::valueOf).toSet(), focusName?.let(SetupStep::valueOf))
 
-    Column(Modifier.fillMaxSize().background(Cp.colors.bgBase)) {
+    Column(Modifier.fillMaxSize().page()) {
         CpTopBar(
             stringResource(R.string.setup_title),
             actions = { MoneyGo(stringResource(R.string.setup_say_after), Modifier.padding(horizontal = Space.md), Cp.colors.labelSecondary, onExit) },

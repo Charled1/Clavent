@@ -32,6 +32,7 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
+import dev.clavent.ui.theme.panelFill
 
 /** E13: the model's reasoning for a step, folded to one line until tapped. */
 @Composable
@@ -70,7 +71,7 @@ fun InterimRow(
     val c = Cp.colors
     var open by rememberSaveable(key) { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().padding(vertical = Space.xs).clip(Radius.lg).background(c.bgLayer1)
+        Modifier.fillMaxWidth().padding(vertical = Space.xs).clip(Radius.lg).panelFill()
             .hairline(Radius.lg, c.border).clickable { open = !open }.padding(Space.md),
         verticalArrangement = Arrangement.spacedBy(Space.xxs),
     ) {

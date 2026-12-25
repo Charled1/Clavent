@@ -1,7 +1,6 @@
 package dev.clavent.assistant
 
 import android.content.Intent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -33,6 +32,7 @@ import dev.clavent.ui.chat.jobClock
 import dev.clavent.ui.chat.jobDuration
 import dev.clavent.ui.chat.liveFrame
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import dev.clavent.voice.VoiceError
 import dev.clavent.voice.VoiceFlow
 import dev.clavent.voice.VoiceState
@@ -418,7 +418,7 @@ fun VoiceModeScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Cp.colors.bgBase)
+            .page()
             .clickable(enabled = started && card == null, interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 // The microphone button starts a session. Once active, tap the surface to interrupt.
                 if (vstate == VoiceState.SPEAKING) {

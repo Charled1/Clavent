@@ -30,6 +30,8 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.DottedText
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.panelFill
+import dev.clavent.ui.theme.panelLine
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -119,7 +121,7 @@ private fun WhereFrom(
 ) {
     val c = Cp.colors
     Column(
-        Modifier.fillMaxWidth().padding(vertical = Space.md).clip(Radius.lg).background(c.bgLayer1)
+        Modifier.fillMaxWidth().padding(vertical = Space.md).clip(Radius.lg).panelFill().panelLine(Radius.lg)
             .padding(start = Space.lg, end = Space.lg, top = Space.md, bottom = Space.xs).testTag("memory-note"),
     ) {
         Text(whereFrom(m, fading, clock).joinToString(" "), style = MaterialTheme.typography.bodyMedium, color = c.labelSecondary)

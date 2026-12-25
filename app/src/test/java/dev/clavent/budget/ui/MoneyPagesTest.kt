@@ -1,6 +1,5 @@
 package dev.clavent.budget.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -30,6 +29,7 @@ import dev.clavent.money.life
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -160,7 +160,7 @@ class MoneyPagesTest {
         theme: AppSettings.Theme = AppSettings.Theme.DARK,
         page: @Composable () -> Unit,
     ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
-        ClaventTheme(theme) { Box(Modifier.width(392.dp).height(tall.dp).background(Cp.colors.bgBase)) { page() } }
+        ClaventTheme(theme) { Box(Modifier.width(392.dp).height(tall.dp).page()) { page() } }
     }
 
     @Test

@@ -1,5 +1,18 @@
 <resources>
     <string name="look_theme">Görünüm %1$s.</string>
+    <string name="look_style">Stil %1$s.</string>
+    <string name="look_style_title">Stil</string>
+    <string name="look_glass">Cam</string>
+    <string name="look_plain">Sade</string>
+    <string name="look_notebook">Defter</string>
+    <string name="look_contrast">Kontrast</string>
+    <string name="look_clavent_says">Gece moru, yumuşak köşeler</string>
+    <string name="look_glass_says">Arkadan renkli ışık, saydam kartlar, parlayan kenarlar</string>
+    <string name="look_plain_says">Tek mavi, sıkı yazı, siyah ya da gri zemin</string>
+    <string name="look_notebook_says">Soluk kâğıt, yeşil mürekkep, okuma harfleri</string>
+    <string name="look_contrast_says">Siyah beyaz, belirgin çizgiler, kalın yazı</string>
+    <string name="look_sample_you">Yarın yağmur var mı?</string>
+    <string name="look_sample_reply">Öğleden sonra var. Şemsiyeni al.</string>
     <string name="look_launch">Açılınca %1$s geliyor.</string>
     <string name="look_word_dark">koyu</string>
     <string name="look_word_light">açık</string>
