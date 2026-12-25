@@ -43,9 +43,9 @@ class ProposalNoticeTest {
         listOf("setChronometerCountDown(true)", "setTimeoutAfter(", "setWhen(proposal.expiresAt)", "IMPORTANCE_HIGH", "setExactAndAllowWhileIdle(").forEach {
             assertTrue(it, src.contains(it))
         }
-        // The only action in the file takes a rule change back; nothing here approves an order.
+        // One action takes a rule change back, the other copies an address; nothing here approves an order.
         assertFalse(src.substringBefore("fun ruleChanged(").contains("addAction("))
-        assertEquals(1, src.split("addAction(").size - 1)
+        assertEquals(2, src.split("addAction(").size - 1)
     }
 
     @Test

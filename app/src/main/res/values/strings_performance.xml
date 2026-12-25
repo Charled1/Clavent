@@ -26,6 +26,13 @@
     <string name="agent_perf_time_split">Thinking %1$d%%, tools %2$d%%, you %3$d%%, app %4$d%%</string>
     <string name="agent_perf_seconds">%1$d s</string>
     <string name="agent_perf_minutes">%1$d min %2$d s</string>
+    <string name="agent_perf_turns">Where my thinking goes</string>
+    <plurals name="agent_perf_turns_value">
+        <item quantity="one">Typically %1$d turn with the model in a job, %2$s each</item>
+        <item quantity="other">Typically %1$d turns with the model in a job, %2$s each</item>
+    </plurals>
+    <string name="agent_perf_turns_written">Tokens I write in a turn: %1$d</string>
+    <string name="agent_perf_turns_cached">%1$d%% of what I read comes from the cache</string>
     <string name="agent_perf_reasons">Why not finished</string>
     <string name="agent_perf_reason_gave_up">I said I could not do it</string>
     <string name="agent_perf_reason_unfinished">I left it half done</string>

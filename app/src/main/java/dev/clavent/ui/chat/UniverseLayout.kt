@@ -1,5 +1,6 @@
 package dev.clavent.ui.chat
 
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -79,6 +80,13 @@ object UniverseLayout {
     private const val UINT32_MASK = 0xFFFFFFFFL
     private const val TWO_POW_32 = 4294967296.0
     private const val HALF = 0.5
+    private const val NAME_AWAY_DP = 43f
+    private const val NAME_HALF_HEIGHT_DP = 10f
+    private const val NAME_PADDING_DP = 8f
+    private const val LETTER_HALF_DP = 3.5f
+    private const val APP_HALF_DP = 24f
+    private const val AREA_HALF_DP = 20f
+    private const val AREA_WORD_DP = 29f
 
     /** mulberry32: the only randomness the layout ever uses. */
     class Mulberry32(seed: Int) {
@@ -240,6 +248,41 @@ object UniverseLayout {
             }
         }
         return Result(points, norms, minFound.toFloat(), w.toFloat(), h.toFloat())
+    }
+
+    /** Something a name may cover: its middle and half its width and height. */
+    data class Block(val x: Float, val y: Float, val halfWidth: Float, val halfHeight: Float)
+
+    fun appBlock(at: Point) = Block(at.x, at.y, APP_HALF_DP, APP_HALF_DP)
+
+    /** An area is its round picture and the word under it. */
+    fun areaBlocks(at: Point) =
+        listOf(Block(at.x, at.y, AREA_HALF_DP, AREA_HALF_DP), Block(at.x, at.y + AREA_WORD_DP, AREA_HALF_DP, NAME_HALF_HEIGHT_DP))
+
+    /** Whether a name of [letters] letters covers less over the app [at] a place than under it. */
+    fun nameOver(
+        at: Point,
+        letters: Int,
+        others: List<Block>,
+        widthDp: Float,
+        heightDp: Float,
+    ): Boolean {
+        val half = NAME_PADDING_DP + letters * LETTER_HALF_DP
+        val x = if (widthDp > 2 * half) at.x.coerceIn(half, widthDp - half) else widthDp / 2
+
+        fun covered(y: Float): Float {
+            val outside = maxOf(NAME_HALF_HEIGHT_DP - y, y + NAME_HALF_HEIGHT_DP - heightDp, 0f) * 2 * half
+            return outside +
+                others
+                    .map {
+                        val wide = half + it.halfWidth - abs(it.x - x)
+                        val high = NAME_HALF_HEIGHT_DP + it.halfHeight - abs(it.y - y)
+                        if (wide > 0f && high > 0f) wide * high else 0f
+                    }.sum()
+        }
+        val over = covered(at.y - NAME_AWAY_DP)
+        val under = covered(at.y + NAME_AWAY_DP)
+        return if (over == under) at.y < heightDp / 2 else over < under
     }
 
     /** The areas on their ring of [radius], as offsets from the middle; the bottom stays free for the word under the face. */

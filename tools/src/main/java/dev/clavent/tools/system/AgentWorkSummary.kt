@@ -27,6 +27,12 @@ internal fun agentWorkJson(report: AgentReport): JsonObject? =
             put("of_those_finished_cleanly", report.recovered)
             report.wastedPerHundred?.let { put("wasted_calls_per_100", it) }
             report.medianMs?.let { put("median_seconds", it / MS) }
+            report.turns?.let { turns ->
+                put("median_model_turns", turns.perWork)
+                put("seconds_per_model_turn", turns.ms / MS)
+                put("tokens_written_per_model_turn", turns.written)
+                turns.cachedPercent?.let { put("input_from_cache_percent", it) }
+            }
             putJsonArray("models") {
                 report.models.forEach { row ->
                     addJsonObject {

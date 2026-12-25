@@ -73,8 +73,10 @@ import dev.clavent.futures.TopSymbolsRefresher
 import dev.clavent.futures.TradingDay
 import dev.clavent.futures.WalletRead
 import dev.clavent.futures.activeSymbols
+import dev.clavent.futures.copyIp
 import dev.clavent.futures.futuresFeed
 import dev.clavent.futures.futuresStatus
+import dev.clavent.futures.noticeText
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
@@ -738,19 +740,24 @@ private fun StaleDataBanner(
     )
 }
 
-/** Binance rejected the key: says whether the network changed, so the user knows to update the IP list. */
+/** Binance rejected the key: names the address to add to the IP list and copies it on a tap. */
 @Composable
 private fun KeyAlertBanner(alert: dev.clavent.futures.KeyAlert) {
-    Text(
-        stringResource(if (alert.networkChanged) R.string.futures_key_alert_network else R.string.futures_key_alert_invalid),
+    val context = LocalContext.current
+    Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = Space.lg, vertical = Space.xs)
             .background(Cp.colors.warnSoft, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
             .padding(Space.md),
-        style = MaterialTheme.typography.bodySmall,
-        color = Cp.colors.onWarnSoft,
-    )
+    ) {
+        Text(alert.noticeText(context), style = MaterialTheme.typography.bodySmall, color = Cp.colors.onWarnSoft)
+        alert.ip?.let { ip ->
+            TextButton(onClick = { copyIp(context, ip) }) {
+                Text(stringResource(R.string.futures_key_alert_copy), color = Cp.colors.onWarnSoft)
+            }
+        }
+    }
 }
 
 /**

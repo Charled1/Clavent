@@ -79,6 +79,7 @@ class FuturesKeysUiTest {
                 "futures_group_paper", "futures_paper_desc", "futures_paper_today", "futures_demo_desc",
                 "futures_demo_keys", "futures_key_ip_locked", "futures_open_binance",
                 "futures_open_binance_hint", "futures_key_alert_title", "futures_key_alert_network", "futures_key_alert_invalid",
+                "futures_key_alert_ip", "futures_key_alert_copy", "futures_key_alert_copied",
                 "futures_status_real", "futures_status_demo", "futures_status_paper", "futures_key_bad_signature", "futures_key_not_accepted",
                 "futures_secret_pem", "futures_secret_not_hmac", "futures_key_delete", "futures_key_delete_confirm",
                 "futures_key_deleted", "futures_key_replace_hint", "futures_switch_checking", "futures_confirm_timeout",

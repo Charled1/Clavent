@@ -127,6 +127,27 @@ class KeyStatusTest {
         assertNull(health.rejected())
     }
 
+    @Test fun theAddressBinanceSawComesWithTheAlert() {
+        val health = KeyHealth { "wifi-1" }
+        val alerts = mutableListOf<KeyAlert>()
+        fun refused(ip: String) =
+            HttpResponse(401, """{"code":-2015,"msg":"Invalid API-key, IP, or permissions for action, request ip: $ip"}""")
+        val http = Recorder(refused("203.0.113.7"), refused("203.0.113.7"), refused("203.0.113.9"))
+        val c = client(http, health) { alerts += it }
+        repeat(3) { runCatching { c.account() } }
+        // The same address is told once; another address is news, because the list needs that one.
+        assertEquals(listOf("203.0.113.7", "203.0.113.9"), alerts.map { it.ip })
+        assertEquals("203.0.113.9", health.alert.value?.ip)
+    }
+
+    @Test fun onlyAnAddressIsReadFromTheMessage() {
+        assertEquals("203.0.113.7", KeyHealth.requestIp("Invalid API-key, request ip: 203.0.113.7."))
+        assertEquals("2001:db8::1", KeyHealth.requestIp("request ip: 2001:db8::1"))
+        assertNull(KeyHealth.requestIp("Invalid API-key, IP, or permissions for action."))
+        assertNull(KeyHealth.requestIp("request ip: 999.1.1.1"))
+        assertNull(KeyHealth.requestIp("request ip: bad"))
+    }
+
     @Test fun publicRequestRejectionDoesNotRaiseTheKeyAlert() {
         val health = KeyHealth { "wifi-1" }
         val http = Recorder(HttpResponse(400, """{"code":-2015,"msg":"x"}"""))

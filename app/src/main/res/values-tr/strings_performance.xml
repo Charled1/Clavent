@@ -24,6 +24,12 @@
     <string name="agent_perf_time_split">Düşünme %%%1$d, araçlar %%%2$d, sen %%%3$d, uygulama %%%4$d</string>
     <string name="agent_perf_seconds">%1$d sn</string>
     <string name="agent_perf_minutes">%1$d dk %2$d sn</string>
+    <string name="agent_perf_turns">Düşünmem nereye gidiyor</string>
+    <plurals name="agent_perf_turns_value">
+        <item quantity="other">Bir işte çoğunlukla modele %1$d kez soruyorum, her biri %2$s</item>
+    </plurals>
+    <string name="agent_perf_turns_written">Her seferinde %1$d token yazıyorum</string>
+    <string name="agent_perf_turns_cached">Önbellekten okuduğum: %%%1$d</string>
     <string name="agent_perf_reasons">Neden bitmedi</string>
     <string name="agent_perf_reason_gave_up">Yapamayacağımı söyledim</string>
     <string name="agent_perf_reason_unfinished">Yarıda bıraktım</string>

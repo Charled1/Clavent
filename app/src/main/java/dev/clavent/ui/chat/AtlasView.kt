@@ -28,11 +28,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,6 +58,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private const val CYCLE_MS = 4200L
+
+/** After so many apps without a touch the picture rests: nobody is looking, and motion costs battery. */
+private const val TURNS_AWAKE = 9
 private const val SMILE_MS = 1300L
 private const val ICON_PX = 144
 private const val USAGE_DAYS_MS = 30 * 86_400_000L
@@ -103,14 +110,27 @@ internal fun AtlasView(
     var turn by remember { mutableIntStateOf(0) }
     var touched by remember { mutableIntStateOf(0) }
     var smiles by remember { mutableStateOf(false) }
+    var woken by remember { mutableIntStateOf(0) }
+    var rests by remember { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(typing, still, touched, lifecycle) {
+    val waits = pending.isNotEmpty()
+    val works = task != null || others.isNotEmpty()
+    LaunchedEffect(typing, still, touched, woken, waits, works, lifecycle) {
+        rests = false
         if (typing || still) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
+            rests = false
+            repeat(TURNS_AWAKE) {
                 delay(CYCLE_MS)
                 turn++
             }
+            // A face that stands still while Clavent works would look stuck.
+            while (works) {
+                delay(CYCLE_MS)
+                turn++
+            }
+            delay(CYCLE_MS)
+            rests = true
         }
     }
     LaunchedEffect(touched) {
@@ -134,7 +154,7 @@ internal fun AtlasView(
                 )
             }
         }
-    val ui = UniverseUi(apps, areas, lit, typing, atlasMood(pending.isNotEmpty(), task != null || others.isNotEmpty(), smiles), asks, still)
+    val ui = UniverseUi(apps, areas, lit, typing, atlasMood(waits, works, smiles), asks, still, rests)
     AtlasPage(
         ui,
         UniverseActs(acts.today, acts.area) { i ->
@@ -142,7 +162,8 @@ internal fun AtlasView(
             touched++
             onFill(apps[i].ask)
         },
-        onFill,
+        onTouch = { if (rests) woken++ },
+        onAsk = onFill,
     )
 }
 
@@ -151,9 +172,13 @@ internal fun AtlasView(
 internal fun AtlasPage(
     ui: UniverseUi,
     acts: UniverseActs,
+    onTouch: () -> Unit = {},
     onAsk: (String) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().bleed(Space.page), horizontalAlignment = Alignment.CenterHorizontally) {
+    val touch by rememberUpdatedState(onTouch)
+    // Only watched, never taken: the tap that wakes the picture still reaches what it hit.
+    val watch = Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) touch() } }
+    Column(Modifier.fillMaxSize().bleed(Space.page).then(watch), horizontalAlignment = Alignment.CenterHorizontally) {
         Universe(ui, acts, Modifier.weight(1f).fillMaxWidth())
         val lit = ui.apps.getOrNull(ui.lit)
         if (!ui.typing && lit != null) {

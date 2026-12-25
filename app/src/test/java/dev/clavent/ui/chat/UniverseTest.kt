@@ -32,6 +32,28 @@ class UniverseTest {
         }
     }
 
+    @Test fun calmStretchesAreDrawnAtAQuarterOfTheRate() {
+        assertTrue(UniverseMotion.pause(busy = false) > 6 * UniverseMotion.pause(busy = true))
+    }
+
+    @Test fun theNameStandsWhereItCoversLess() {
+        fun p(
+            x: Float,
+            y: Float,
+        ) = UniverseLayout.Point(x, y)
+
+        fun over(
+            at: UniverseLayout.Point,
+            vararg others: UniverseLayout.Block,
+        ) = UniverseLayout.nameOver(at, 6, others.toList(), 392f, 600f)
+        assertEquals("an app stands right above", false, over(p(200f, 200f), UniverseLayout.appBlock(p(190f, 140f))))
+        assertEquals("an area stands right below", true, over(p(200f, 400f), *UniverseLayout.areaBlocks(p(210f, 455f)).toTypedArray()))
+        assertEquals("no room at the top edge", false, over(p(200f, 30f)))
+        // As seen on the phone on 2026-12-25: the name covered the app above rather than touching the area below.
+        val area = UniverseLayout.areaBlocks(p(100f, 384f)).toTypedArray()
+        assertEquals(false, over(p(63f, 327f), UniverseLayout.appBlock(p(60f, 265f)), *area))
+    }
+
     @Test fun aSmallMapKeepsTheNamedApp() {
         assertEquals((0..15).toList(), UniverseSize.shown(24, 16, 3))
         assertEquals((0..14).toList() + 20, UniverseSize.shown(24, 16, 20))

@@ -262,6 +262,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".futures.CopyIpReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".health.MedReminderReceiver"
             android:exported="false">
             <intent-filter>

@@ -766,7 +766,7 @@ class BinanceFutures(
                 request(method, "$requestUrl?$query&signature=$signature", mapOf("X-MBX-APIKEY" to apiKey), accepted = accepted, parse = parse)
             }
         } catch (rejected: BinanceError.Rejected) {
-            if (rejected.code in KeyHealth.KEY_REJECTED_CODES) health?.rejected()?.let(onKeyAlert)
+            if (rejected.code in KeyHealth.KEY_REJECTED_CODES) health?.rejected(rejected.msg)?.let(onKeyAlert)
             throw rejected
         }
     }
