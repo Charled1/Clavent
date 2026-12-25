@@ -39,6 +39,8 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.2.4|2026-12-25|new|Eklediğin resim göndermeden önce yazma alanının üstünde kendisi olarak görünüyor; üstündeki çarpı kaldırıyor</item>
+        <item>1.2.4|2026-12-25|fixed|Adı uzun ya da uzantısız olan resimler artık dosya adı olarak görünmüyor, dik çekilen fotoğraflar yan yatmıyor</item>
         <item>1.2.3|2026-12-25|new|Uygulamaların üstünde açılan küçük sohbet yeniden çizildi: Clavent\'in yüzü, ne yaptığını söyleyen tek cümle, süre ve Durdur düğmesi</item>
         <item>1.2.3|2026-12-25|new|Gönderdiğin resim artık resim olarak görünüyor; küçük sohbette de uygulamada da</item>
         <item>1.2.3|2026-12-25|fixed|Küçük sohbette dosya yolu, boş düşünce satırları ve ikinci \"durduruldu\" yazısı çıkmıyor</item>

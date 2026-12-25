@@ -1866,28 +1866,7 @@ fun ChatComposer(
 
     Column(Modifier.fillMaxWidth().padding(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         if (attached.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                attached.toList().forEach { a ->
-                    Row(
-                        Modifier.clip(CircleShape).background(Cp.colors.bgModule)
-                            .clickable(onClickLabel = stringResource(R.string.chat_remove_attachment, a.name)) { attached.remove(a) }
-                            .padding(horizontal = Space.md, vertical = Space.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                    ) {
-                        Icon(CpIcons.Attach, null, Modifier.size(14.dp), tint = Cp.colors.labelSecondary)
-                        Text(
-                            a.name,
-                            Modifier.widthIn(max = 160.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Cp.colors.labelSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Icon(CpIcons.Close, null, Modifier.size(14.dp), tint = Cp.colors.labelTertiary)
-                    }
-                }
-            }
+            dev.clavent.ui.chat.DraftFiles(attached.map { it.name }) { i -> attached.getOrNull(i)?.let(attached::remove) }
         }
         val commands by app.chat.commands.collectAsState()
         val query = text.takeIf { it.startsWith("/") && ' ' !in it && '\n' !in it }?.drop(1)

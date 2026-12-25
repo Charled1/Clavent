@@ -155,6 +155,7 @@
     <string name="msg_retry">Try again</string>
     <string name="msg_copied">Copied</string>
     <string name="chat_scroll_down">Jump to latest</string>
+    <string name="chat_attached_picture">A picture you added</string>
     <string name="chat_remove_attachment">Remove %1$s</string>
     <string name="code_label">code</string>
     <string name="history_search">Search chats</string>
