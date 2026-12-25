@@ -1,5 +1,9 @@
 # Clavent
 
+![Clavent in 28 seconds: the home screen, a task done step by step, the approval cards for messages and money, and the goals, budget, health and sports areas](docs/media/clavent-en.gif)
+
+*Real app screens with sample data, not a phone recording.*
+
 Clavent is a personal, on-device Android agent for a single user. It is sideloaded, not published to an app store, and it runs its agent engine on the phone itself: chat and tasks run in an embedded engine process, and phone capabilities are exposed to that engine through a local MCP server (`phone-mcp`) guarded by an in-app policy engine.
 
 The phone stays the authority. Every phone tool call passes the same policy checks, sensitive actions ask on the phone, and content read from the screen, notifications, the web, or messages is handed to the model as untrusted data — never as instructions.

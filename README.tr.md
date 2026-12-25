@@ -1,5 +1,9 @@
 # Clavent
 
+![28 saniyede Clavent: ana ekran, adım adım yapılan bir iş, mesaj ve para için onay kartları; hedefler, bütçe, sağlık ve spor alanları](docs/media/clavent-tr.gif)
+
+*Gerçek uygulama ekranları, örnek veriler; telefon kaydı değildir.*
+
 Clavent, tek kullanıcı için kişisel, cihaz üzerinde çalışan bir Android ajanıdır. Bir uygulama mağazasından yayımlanmaz; uygulamaya yan yüklenir. Ajan motorunu telefonun kendisinde çalıştırır: sohbet ve görevler gömülü bir motor sürecinde koşar, telefon yetenekleri ise aynı uygulamadaki politika motorunun koruduğu yerel bir MCP sunucusu (`phone-mcp`) üzerinden motora açılır.
 
 Yetki telefondadır. Her telefon aracı çağrısı aynı politika denetimlerinden geçer, hassas eylemler telefonda sorulur ve ekrandan, bildirimlerden, webden ya da mesajlardan okunan içerik modele güvenilmez veri olarak verilir — asla talimat olarak değil.
