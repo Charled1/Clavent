@@ -1,16 +1,10 @@
 package dev.clavent.budget
 
-import java.io.File
+import dev.clavent.assistant.SuggestionRules
 import java.time.YearMonth
 
-/**
- * The month view the budget tools work on. ADR-0018's Markdown note and ADR-0034's Room database are both stores behind
- * this interface, so tool schemas and policy routing do not change with the backend.
- */
+/** The month view the budget tools work on; the app's store is the Room database (ADR-0034). */
 interface BudgetStore {
-    /** Where user-visible errors may point to; null for the Room database. */
-    fun folder(): File?
-
     fun exists(ym: YearMonth): Boolean
 
     fun read(ym: YearMonth): Month
@@ -27,7 +21,7 @@ class DuplicateEntry(val count: Int) : RuntimeException()
 
 private val spaces = Regex("""\s+""")
 
-private fun String.matchKey() = dev.clavent.assistant.SuggestionRules.fold(trim().replace(spaces, " "))
+private fun String.matchKey() = SuggestionRules.fold(trim().replace(spaces, " "))
 
 fun Entry.matchesRecord(other: Entry): Boolean =
     date == other.date && amount == other.amount && kind == other.kind &&
@@ -35,7 +29,10 @@ fun Entry.matchesRecord(other: Entry): Boolean =
         method.matchKey() == other.method.matchKey()
 
 /** Approval covers only the copies already seen, never a concurrent insertion. */
-fun BudgetStore.insertChecked(entry: Entry, approvedCount: Int = 0): Month =
+fun BudgetStore.insertChecked(
+    entry: Entry,
+    approvedCount: Int = 0,
+): Month =
     update(YearMonth.from(entry.date)) { month ->
         val matches = month.entries.count { it.matchesRecord(entry) }
         if (matches > approvedCount) throw DuplicateEntry(matches)

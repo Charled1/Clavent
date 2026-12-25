@@ -89,8 +89,7 @@ class ChatHistoryTitleTest {
         assertFalse(e.system)
     }
 
-    @Test fun background_run_hidden_with_bracket_line_in_body() =
-        assertTrue(history("b3", ChatHistory.BACKGROUND_PREAMBLE + "\nNotlar:\n[10:02] Chrome [1]\nmetin").list().isEmpty())
+    @Test fun background_run_hidden_with_bracket_line_in_body() = assertTrue(history("b3", ChatHistory.BACKGROUND_PREAMBLE + "\nNotlar:\n[10:02] Chrome [1]\nmetin").list().isEmpty())
 
     @Test fun listing_partitions_archived_from_a_single_scan() {
         val dshDir = File(tmp.root, "dsh-log")

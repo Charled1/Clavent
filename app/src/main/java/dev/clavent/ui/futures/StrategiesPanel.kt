@@ -39,8 +39,8 @@ internal fun StrategiesPanel(
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val workshop by app.strategyWorkshop.state.collectAsState()
-    val bench by app.strategyLab.bench.collectAsState()
+    val workshop by app.futuresDesk.strategyWorkshop.state.collectAsState()
+    val bench by app.futuresDesk.strategyLab.bench.collectAsState()
     val scanning by app.futuresSettings.scanEnabled.collectAsState()
     val pages = rememberSaveableStateHolder()
     val line = board.line(opened)
@@ -55,7 +55,7 @@ internal fun StrategiesPanel(
                 StrategyActions(
                     onBack = onBack,
                     onOpen = onOpen,
-                    onSearch = app::searchStrategy,
+                    onSearch = app.futuresDesk::searchStrategy,
                     onScan = { app.futuresSettings.setScanEnabled(true) },
                 ),
             )
@@ -66,7 +66,7 @@ internal fun StrategiesPanel(
                 line,
                 onBack = { onOpen(null) },
                 onRetire = {
-                    scope.launch(Dispatchers.IO) { app.strategyLab.retire(line.strategy.id, StrategyStepKind.RETIRED_BY_USER, null) }
+                    scope.launch(Dispatchers.IO) { app.futuresDesk.strategyLab.retire(line.strategy.id, StrategyStepKind.RETIRED_BY_USER, null) }
                 },
             )
         }

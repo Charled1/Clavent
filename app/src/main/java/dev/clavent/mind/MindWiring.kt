@@ -2,11 +2,13 @@ package dev.clavent.mind
 
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
+import android.content.Context
 import android.os.BatteryManager
 import android.os.PowerManager
 import dev.clavent.ClaventApp
 import dev.clavent.assistant.SuggestionRules
 import dev.clavent.diag.DiagLog
+import dev.clavent.futures.Kind
 import dev.clavent.health.HealthMetric
 import dev.clavent.health.HealthToday
 import dev.clavent.health.KeystoreFieldCipher
@@ -44,6 +46,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -57,7 +61,7 @@ class MindHost(
     private val markSent: (String) -> Unit,
 ) {
     private val cipher = KeystoreFieldCipher()
-    val store = MindStore(java.io.File(app.filesDir, DIR), cipher::encrypt, cipher::decrypt)
+    val store = MindStore(File(app.filesDir, DIR), cipher::encrypt, cipher::decrypt)
     val words = MindWords({ app.resources.configuration.locales[0] }) { id, args -> app.getString(id, *args.toTypedArray()) }
     val settings: MindSettings =
         object : MindSettings {
@@ -148,7 +152,7 @@ class MindHost(
     }
 
     private fun moment(): Moment {
-        val prefs = app.getSharedPreferences(QuietHours.PREFS, android.content.Context.MODE_PRIVATE)
+        val prefs = app.getSharedPreferences(QuietHours.PREFS, Context.MODE_PRIVATE)
         return Moment(
             held = app.hold.held,
             charging = app.getSystemService(BatteryManager::class.java)?.isCharging == true,
@@ -178,7 +182,7 @@ class MindHost(
         line: String,
         destination: String = ProactiveNotifier.DESTINATION,
     ): Boolean {
-        val prefs = app.getSharedPreferences(QuietHours.PREFS, android.content.Context.MODE_PRIVATE)
+        val prefs = app.getSharedPreferences(QuietHours.PREFS, Context.MODE_PRIVATE)
         if (app.hold.held || QuietHours.active(prefs)) return false
         if (!NotifyLimit.allow(sentToday(), app.settings.proactiveNotifyLimit.value, false, app.showing)) return true
         val card = ProactiveCard(id, CardSource.RULE, KIND, "", "", null, System.currentTimeMillis(), Route.NOTIFY)
@@ -209,7 +213,7 @@ class MindHost(
         }
         if (Area.MESSAGES in on) {
             part("messages") {
-                val all = app.notificationLog.recent(java.time.Instant.now(), MindSources.DAYS * 24)
+                val all = app.notificationLog.recent(Instant.now(), MindSources.DAYS * 24)
                 val series = MindSources.messages(all, SuggestionRules.MESSAGING_PACKAGES, today, zone)
                 watched += Watched(Area.MESSAGES, series, name(R.string.mind_name_messages), Measure.COUNT, Better.EITHER)
             }
@@ -258,7 +262,7 @@ class MindHost(
             watched += Watched(Area.BUDGET, series, category, Measure.LIRA, Better.LESS, part = true)
             records[series.key] = MindSources.spendRecords(entries, category)
         }
-        val pool = app.poolReader.read(ym, today).takeIf { it.known } ?: return null
+        val pool = app.budgetDesk.poolReader.read(ym, today).takeIf { it.known } ?: return null
         val until = pool.cycle?.next?.minusDays(1) ?: ym.atEndOfMonth()
         return BalanceNow(pool.balance / KURUS, total, MindSources.payments(pool.dues), until)
     }
@@ -269,7 +273,7 @@ class MindHost(
     private suspend fun paper(today: LocalDate): Watched {
         val series =
             MindSources.paper(
-                app.futures.store.positions(dev.clavent.futures.Kind.PAPER, open = false),
+                app.futures.store.positions(Kind.PAPER, open = false),
                 app.futures.client.contextId(),
                 app.futuresSettings.paperResetAt.value,
                 today,

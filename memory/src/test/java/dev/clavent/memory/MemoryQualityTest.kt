@@ -7,6 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -53,21 +54,23 @@ class MemoryQualityTest {
 
     @Test fun deletingAGoalDuringExtractionCannotResurrectIt() {
         val goal = saved("Maraton hedefim dört saat")
-        val memory = MemoryAuto(store, complete = {
-            store.delete(goal.id)
-            """[{"kind":"fact","text":"Maraton hedefim üç saat","replaces":1}]"""
-        }, silently = { true }, now = { clock })
+        val memory =
+            MemoryAuto(store, complete = {
+                store.delete(goal.id)
+                """[{"kind":"fact","text":"Maraton hedefim üç saat","replaces":1}]"""
+            }, silently = { true }, now = { clock })
         assertTrue(learn(memory).isEmpty())
         assertTrue(store.all().isEmpty())
     }
 
     @Test fun changingOneRecordDuringExtractionDoesNotLoseTheRestOfTheChat() {
         val goal = saved("Maraton hedefim dört saat")
-        val memory = MemoryAuto(store, complete = {
-            store.save(MemoryKind.FACT, "Maraton hedefim beş saat", existingId = goal.id)
-            store.save(MemoryKind.FACT, "Arabam 2019 model")
-            """[{"kind":"fact","text":"Arabam 2018 model"},{"kind":"fact","text":"Kızımın adı Defne"}]"""
-        }, silently = { true }, now = { clock })
+        val memory =
+            MemoryAuto(store, complete = {
+                store.save(MemoryKind.FACT, "Maraton hedefim beş saat", existingId = goal.id)
+                store.save(MemoryKind.FACT, "Arabam 2019 model")
+                """[{"kind":"fact","text":"Arabam 2018 model"},{"kind":"fact","text":"Kızımın adı Defne"}]"""
+            }, silently = { true }, now = { clock })
         assertTrue(learn(memory).isEmpty())
         assertEquals(
             setOf("Maraton hedefim beş saat", "Arabam 2019 model", "Kızımın adı Defne"),
@@ -210,7 +213,7 @@ class MemoryQualityTest {
     }
 
     @Test fun `a temporary fact stops being used after its date`() {
-        val today = java.time.Instant.ofEpochMilli(clock).atZone(ZoneId.systemDefault()).toLocalDate()
+        val today = Instant.ofEpochMilli(clock).atZone(ZoneId.systemDefault()).toLocalDate()
         val until = today.plusDays(3)
         learn(auto("""[{"kind":"fact","text":"Diyette, tatlı yemiyor","until":"$until"}]"""))
         val memory = store.all().single()

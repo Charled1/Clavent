@@ -1,10 +1,14 @@
 package dev.clavent.engine
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -28,6 +32,9 @@ import java.io.InputStreamReader
 import java.io.PipedInputStream
 import java.io.PipedOutputStream
 import java.io.PrintWriter
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 
 /** Piped fake engine: [toClient] is what the engine writes, [fromClient] what it reads. */
 class FakeEngine(pipeBufferBytes: Int = 1 shl 16) {
@@ -35,7 +42,7 @@ class FakeEngine(pipeBufferBytes: Int = 1 shl 16) {
     private val toClientIn = PipedInputStream(toClientOut, pipeBufferBytes)
     private val fromClientOut = PipedOutputStream()
     private val fromClientIn = PipedInputStream(fromClientOut, 1 shl 16)
-    private val frames = java.util.concurrent.LinkedBlockingQueue<String>()
+    private val frames = LinkedBlockingQueue<String>()
     private val pump =
         Thread {
             runCatching {
@@ -53,7 +60,7 @@ class FakeEngine(pipeBufferBytes: Int = 1 shl 16) {
 
     fun readFrame(): JsonObject =
         Json.parseToJsonElement(
-            frames.poll(5, java.util.concurrent.TimeUnit.SECONDS) ?: error("no frame from client"),
+            frames.poll(5, TimeUnit.SECONDS) ?: error("no frame from client"),
         ).jsonObject
 
     fun send(json: String) {
@@ -181,12 +188,12 @@ class JsonRpcPeerTest {
     @Test fun requestHandlerIsCancelledWhenTheChannelEnds() =
         runBlocking(Dispatchers.Default) {
             withTimeout(5000) {
-                val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
-                val cancelled = kotlinx.coroutines.CompletableDeferred<Unit>()
+                val entered = CompletableDeferred<Unit>()
+                val cancelled = CompletableDeferred<Unit>()
                 peer.onRequest = { _, _ ->
                     entered.complete(Unit)
                     try {
-                        kotlinx.coroutines.awaitCancellation()
+                        awaitCancellation()
                     } finally {
                         cancelled.complete(Unit)
                     }
@@ -202,14 +209,14 @@ class JsonRpcPeerTest {
     @Test fun closedIsTheLastNotificationEvenAfterClose() =
         runBlocking(Dispatchers.Default) {
             withTimeout(5000) {
-                val seen = java.util.concurrent.CopyOnWriteArrayList<String>()
+                val seen = CopyOnWriteArrayList<String>()
                 val job = launch { peer.notifications.collect { seen += it.first } }
                 peer.notificationSubscribers.first { it > 0 }
                 engine.send("""{"jsonrpc":"2.0","method":"n","params":{}}""")
-                while (seen.isEmpty()) kotlinx.coroutines.delay(5)
+                while (seen.isEmpty()) delay(5)
                 peer.close() // cancels the reader coroutine
                 engine.close() // the blocked read ends inside the cancelled reader: Closed must still be emitted
-                while (seen.size < 2) kotlinx.coroutines.delay(5)
+                while (seen.size < 2) delay(5)
                 job.cancel()
                 assertEquals(listOf("n", JsonRpcPeer.CLOSED_METHOD), seen.toList())
             }
@@ -244,12 +251,12 @@ class JsonRpcPeerTest {
             val engine2 = FakeEngine(1 shl 20)
             val scope2 = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             val peer2 = JsonRpcPeer(engine2.clientInput, engine2.clientOutput, scope2)
-            var slowJob: kotlinx.coroutines.Job? = null
+            var slowJob: Job? = null
             try {
                 withTimeout(5000) {
                     slowJob =
                         launch {
-                            peer2.notifications.collect { kotlinx.coroutines.delay(60_000) }
+                            peer2.notifications.collect { delay(60_000) }
                         }
                     peer2.notificationSubscribers.first { it > 0 }
                     val a = async { peer2.request("ping", JsonObject(emptyMap())) }

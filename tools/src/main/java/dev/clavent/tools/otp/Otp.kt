@@ -1,6 +1,7 @@
 package dev.clavent.tools.otp
 
 import dev.clavent.policy.Hardline
+import kotlin.math.abs
 
 /** Turkish-insensitive lower case, one character for one character (positions stay aligned). */
 private fun fold1(s: String): String =
@@ -28,7 +29,7 @@ object OtpExtractor {
         if (words.isEmpty()) return null
         return CANDIDATE.findAll(text)
             .filter { clean(text, it.range) }
-            .minByOrNull { m -> words.minOf { kotlin.math.abs(it - m.range.first) } }
+            .minByOrNull { m -> words.minOf { abs(it - m.range.first) } }
             ?.value
     }
 
@@ -38,6 +39,7 @@ object OtpExtractor {
         r: IntRange,
     ): Boolean {
         fun digitAt(i: Int) = i in t.indices && t[i].isDigit()
+
         fun joinerAt(i: Int) = i in t.indices && t[i] in " .,-/"
         val before = r.first - 1
         val after = r.last + 1

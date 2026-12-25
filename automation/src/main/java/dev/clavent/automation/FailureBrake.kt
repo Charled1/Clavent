@@ -35,6 +35,5 @@ object FailureBrake {
         ok: Boolean,
     ): Boolean = TaskOrigin.isAgent(task) && !ok && task.consecutiveFailures + 1 >= LIMIT
 
-    private fun clearedSkip(task: AgentTask): String? =
-        if (task.lastSkipReason == WakeSkipReason.AUTO_PAUSED.code) null else task.lastSkipReason
+    private fun clearedSkip(task: AgentTask): String? = if (task.lastSkipReason == WakeSkipReason.AUTO_PAUSED.code) null else task.lastSkipReason
 }

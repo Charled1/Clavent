@@ -43,6 +43,7 @@ import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Space
+import java.text.NumberFormat
 
 /** What the helpers page asks of its host, bundled so the page stays stateless. */
 data class AgentTreeCallbacks(
@@ -239,7 +240,7 @@ private fun helperUse(node: AgentTreeNode): String {
 
 /** A count as the phone's language groups it. */
 @Composable
-private fun grouped(n: Long): String = java.text.NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(n)
+private fun grouped(n: Long): String = NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(n)
 
 @Composable
 private fun StopDialog(

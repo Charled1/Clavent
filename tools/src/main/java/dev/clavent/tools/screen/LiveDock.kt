@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * picture it disappears: neither the app nor the model may meet it instead of the screen.
  */
 interface LiveDock {
-    /** Makes sure the touch at [x],[y] on the user's screen reaches the app. */
+    /** Makes sure the touch at [x], [y] on the user's screen reaches the app. */
     suspend fun makeWay(
         x: Float,
         y: Float,

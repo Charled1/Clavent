@@ -10,7 +10,6 @@ import dev.clavent.policy.AccessLevel
 import dev.clavent.policy.ApprovalWhy
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import org.junit.Test
@@ -18,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
  * Stitch 34 ("Neden soruldu?"): the approval why body — outward pill, per-app setting pill, current
@@ -28,7 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "w390dp-h844dp",
 )
 class ApprovalWhyScreenshotTest {
@@ -44,7 +44,7 @@ class ApprovalWhyScreenshotTest {
                     modeIndex = 0,
                 ),
             )
-        captureRoboImage(java.io.File("src/test/screenshots/approval-why.png")) {
+        captureRoboImage(File("src/test/screenshots/approval-why.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(
                     Modifier.width(390.dp).page().padding(Space.page),

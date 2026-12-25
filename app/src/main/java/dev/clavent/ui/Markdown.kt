@@ -4,19 +4,25 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -28,8 +34,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import dev.clavent.R
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.CpIconButton
+import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Radius
+import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
 
 /** The Markdown Claude writes in replies: blocks are paragraphs, headings, list items, quotes and fenced code. */
@@ -386,7 +396,7 @@ fun MarkdownText(
                             color = Cp.colors.labelPrimary,
                         )
                     is MdBlock.Item ->
-                        androidx.compose.foundation.layout.Row(Modifier.padding(start = (b.indent * 16).dp)) {
+                        Row(Modifier.padding(start = (b.indent * 16).dp)) {
                             Text(
                                 b.marker,
                                 Modifier.padding(end = 8.dp),
@@ -417,22 +427,22 @@ fun MarkdownText(
                                 .background(codeBg)
                                 .hairline(Radius.md, Cp.colors.border),
                         ) {
-                            val ctx = androidx.compose.ui.platform.LocalContext.current
-                            androidx.compose.foundation.layout.Row(
+                            val ctx = LocalContext.current
+                            Row(
                                 Modifier.fillMaxWidth().padding(start = 12.dp),
-                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
                                     b.lang.ifBlank {
-                                        androidx.compose.ui.res.stringResource(dev.clavent.R.string.code_label)
+                                        stringResource(R.string.code_label)
                                     },
                                     Modifier.weight(1f),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Cp.colors.labelTertiary,
                                 )
-                                dev.clavent.ui.theme.CpIconButton(
-                                    dev.clavent.ui.theme.CpIcons.Copy,
-                                    androidx.compose.ui.res.stringResource(dev.clavent.R.string.msg_copy),
+                                CpIconButton(
+                                    CpIcons.Copy,
+                                    stringResource(R.string.msg_copy),
                                     onClick = { copyText(ctx, b.text) },
                                     visibleSize = 32.dp,
                                     tint = Cp.colors.labelTertiary,
@@ -449,7 +459,7 @@ fun MarkdownText(
                                 softWrap = false,
                             )
                         }
-                    MdBlock.Rule -> androidx.compose.material3.HorizontalDivider(color = Cp.colors.border)
+                    MdBlock.Rule -> HorizontalDivider(color = Cp.colors.border)
                     is MdBlock.Table -> MdTable(b, codeBg, link)
                 }
             }
@@ -464,18 +474,18 @@ private fun MdTable(
     codeBg: Color,
     link: Color,
 ) {
-    val cell = androidx.compose.ui.Modifier.widthIn(min = 64.dp, max = 220.dp).padding(horizontal = dev.clavent.ui.theme.Space.md, vertical = dev.clavent.ui.theme.Space.sm)
+    val cell = Modifier.widthIn(min = 64.dp, max = 220.dp).padding(horizontal = Space.md, vertical = Space.sm)
     Column(
         Modifier.fillMaxWidth().clip(Radius.md).hairline(Radius.md, Cp.colors.border).horizontalScroll(rememberScrollState()),
     ) {
-        androidx.compose.foundation.layout.Row(Modifier.background(Cp.colors.bgLayer1).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+        Row(Modifier.background(Cp.colors.bgLayer1).height(IntrinsicSize.Min)) {
             t.header.forEach { h ->
                 Text(Markdown.inline(h, codeBg, link), cell, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = Cp.colors.labelPrimary)
             }
         }
         t.rows.forEachIndexed { r, row ->
-            if (r > 0) androidx.compose.material3.HorizontalDivider(color = Cp.colors.border)
-            androidx.compose.foundation.layout.Row {
+            if (r > 0) HorizontalDivider(color = Cp.colors.border)
+            Row {
                 row.forEach { c ->
                     Text(Markdown.inline(c, codeBg, link), cell, style = MaterialTheme.typography.bodyMedium, color = Cp.colors.labelPrimary)
                 }

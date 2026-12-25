@@ -3,6 +3,7 @@ package dev.clavent.policy
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.util.UUID
 
 /** ADR-0051: the per-app rules on the device ("app_access" prefs); one per process, read by PolicyEngine on every call. */
 class AppAccessStore private constructor(context: Context) {
@@ -35,11 +36,10 @@ class AppAccessStore private constructor(context: Context) {
         private const val KEY = "rules"
 
         /** This app process; a SESSION rule lasts until it restarts. */
-        val SESSION: String = java.util.UUID.randomUUID().toString()
+        val SESSION: String = UUID.randomUUID().toString()
 
         @Volatile private var instance: AppAccessStore? = null
 
-        fun shared(context: Context): AppAccessStore =
-            instance ?: synchronized(this) { instance ?: AppAccessStore(context.applicationContext).also { instance = it } }
+        fun shared(context: Context): AppAccessStore = instance ?: synchronized(this) { instance ?: AppAccessStore(context.applicationContext).also { instance = it } }
     }
 }

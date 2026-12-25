@@ -19,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -49,7 +50,7 @@ class ProactiveWhyScreenshotTest {
                 createdAt = createdAt,
                 route = Route.NOTIFY,
             )
-        captureRoboImage(java.io.File("src/test/screenshots/proactive-why-stitch.png")) {
+        captureRoboImage(File("src/test/screenshots/proactive-why-stitch.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Column(Modifier.width(390.dp).background(Cp.colors.bgLayer1)) {
                     AskBody("Bu kart neden çıktı?") { ProactiveWhyContent(card, onMute = {}) }

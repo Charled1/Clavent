@@ -1,6 +1,7 @@
 package dev.clavent.engine
 
 import java.io.File
+import java.nio.file.StandardCopyOption
 
 /** Files under DSH_HOME and the logs the engine service manages at every start. Pure: no Android types. */
 object EngineHome {
@@ -45,8 +46,8 @@ object EngineHome {
         java.nio.file.Files.move(
             tmp.toPath(),
             target.toPath(),
-            java.nio.file.StandardCopyOption.ATOMIC_MOVE,
-            java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+            StandardCopyOption.ATOMIC_MOVE,
+            StandardCopyOption.REPLACE_EXISTING,
         )
         writeAtomic(File(dshHome, PROFILE_PACKAGE), profilePackage())
     }
@@ -80,8 +81,8 @@ object EngineHome {
         java.nio.file.Files.move(
             tmp.toPath(),
             target.toPath(),
-            java.nio.file.StandardCopyOption.ATOMIC_MOVE,
-            java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+            StandardCopyOption.ATOMIC_MOVE,
+            StandardCopyOption.REPLACE_EXISTING,
         )
     }
 

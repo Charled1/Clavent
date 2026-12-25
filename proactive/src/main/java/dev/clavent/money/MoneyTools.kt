@@ -1,12 +1,15 @@
 package dev.clavent.money
 
 import dev.clavent.assistant.SuggestionRules
+import dev.clavent.budget.Cycle
+import dev.clavent.budget.Dues
 import dev.clavent.budget.Kind
 import dev.clavent.budget.Money
 import dev.clavent.mcp.Args
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.Risk
+import dev.clavent.mcp.SchemaBuilder
 import dev.clavent.mcp.SimpleTool
 import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolResult
@@ -34,7 +37,7 @@ private abstract class MoneyTool(
     name: String,
     risk: Risk,
     description: String,
-    build: dev.clavent.mcp.SchemaBuilder.() -> Unit,
+    build: SchemaBuilder.() -> Unit,
 ) : SimpleTool(name, "budget", risk, description, build) {
     protected val today: LocalDate get() = clock()
 
@@ -48,11 +51,9 @@ private abstract class MoneyTool(
             (v * LIRA).roundToLong()
         }
 
-    protected fun Args.day(name: String): LocalDate? =
-        str(name)?.let { runCatching { LocalDate.parse(it.trim()) }.getOrNull() ?: throw ToolArgumentException("$name must be a date like 2026-12-29") }
+    protected fun Args.day(name: String): LocalDate? = str(name)?.let { runCatching { LocalDate.parse(it.trim()) }.getOrNull() ?: throw ToolArgumentException("$name must be a date like 2026-12-29") }
 
-    protected fun Args.percent(name: String): Double? =
-        double(name)?.also { if (it !in 0.0..MAX_PERCENT) throw ToolArgumentException("$name must be a percent from 0 to 1000") }
+    protected fun Args.percent(name: String): Double? = double(name)?.also { if (it !in 0.0..MAX_PERCENT) throw ToolArgumentException("$name must be a percent from 0 to 1000") }
 
     protected fun Args.list(name: String): List<String> = str(name)?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
 
@@ -121,7 +122,13 @@ private class OutlookTool(
         val end = o.forecast?.days?.lastOrNull()
         val range = end?.let { "; at the usual pace instead, the day before payday ${lira((it.low * LIRA).roundToLong())} to ${lira((it.high * LIRA).roundToLong())}" }.orEmpty()
         val risk = o.risk?.let { ", chance of running out $it%" } ?: ", too few days of records for a forecast"
-        return if (o.missing > 0) "${lira(o.missing)} missing for the known payments$range$risk" else "${lira(o.perDay)} a day makes it last ${o.daysLeft} days (today included, with what today already took)$range$risk"
+        return if (o.missing > 0) {
+            "${lira(
+                o.missing,
+            )} missing for the known payments$range$risk"
+        } else {
+            "${lira(o.perDay)} a day makes it last ${o.daysLeft} days (today included, with what today already took)$range$risk"
+        }
     }
 
     private fun whatIf(
@@ -129,7 +136,11 @@ private class OutlookTool(
         trial: Trial,
     ): List<String> {
         val known = v.pool.dues.map { it.label }
-        val wanted = trial.later.map { w -> known.firstOrNull { SuggestionRules.fold(it) == SuggestionRules.fold(w) } ?: throw ToolArgumentException("later: no waiting payment is called $w; there are: ${known.joinToString()}") }
+        val wanted =
+            trial.later.map {
+                    w ->
+                known.firstOrNull { SuggestionRules.fold(it) == SuggestionRules.fold(w) } ?: throw ToolArgumentException("later: no waiting payment is called $w; there are: ${known.joinToString()}")
+            }
         val then = v.outlook(trial.copy(later = wanted.toSet()))
         return listOf("Now: ${line(v.outlook())}.", "Then: ${line(then)}.", "Only a what-if; nothing was written.")
     }
@@ -162,7 +173,9 @@ private class OutlookTool(
             add("Payday: ${c.payday?.let(::payWord) ?: "not known, so the calendar month is used"}; money has to last until ${c.next}${if (c.late) " (the pay is late)" else ""}.")
             add("Until then: ${line(v.outlook())}.")
             val fund = v.doc.fund
-            add("Balance ${lira(v.pool.balance)}" + (if (fund == null) "" else ": ${lira(v.account)} in the account, ${lira(v.inFund)} in the fund ${fund.code} (gained ${lira(v.gain)} since the last pay)") + ".")
+            add(
+                "Balance ${lira(v.pool.balance)}" + (if (fund == null) "" else ": ${lira(v.account)} in the account, ${lira(v.inFund)} in the fund ${fund.code} (gained ${lira(v.gain)} since the last pay)") + ".",
+            )
             if (v.pool.kept > 0) add("Savings that stay untouched: ${lira(v.pool.kept)}.")
             v.pool.dues.forEach { add("- ${it.day} ${it.label} ${lira(it.amount)}${if (it.guess) " (expected from earlier months)" else ""}") }
             v.doc.plan?.let { p -> add("Plan: spend ${lira(p.spend)} until ${p.next}, ${lira(p.saving)} stays.") }
@@ -209,8 +222,9 @@ private fun payWord(day: Int): String =
 private fun question(q: MoneyQuestion): String =
     when (q) {
         is MoneyQuestion.Payday -> "Ask the user: is payday day ${q.day}? (${q.months} pays agree) answer id ${q.id}"
-        is MoneyQuestion.FundCode -> "Ask the user: is ${q.name} (${q.code}) the fund their pay waits in? answer id ${q.id}. After a yes also ask how much of it the budget " +
-            "already counts in its balance (rent or pay put there): write that with budget_fund in, then the fund's whole value with set"
+        is MoneyQuestion.FundCode ->
+            "Ask the user: is ${q.name} (${q.code}) the fund their pay waits in? answer id ${q.id}. After a yes also ask how much of it the budget " +
+                "already counts in its balance (rent or pay put there): write that with budget_fund in, then the fund's whole value with set"
         is MoneyQuestion.Bank -> "Ask the user: may payments be read from ${q.name} notifications? answer id ${q.id}"
         is MoneyQuestion.PayCame -> "Ask the user: did the pay of ${q.day} come, and how much? answer id ${q.id}"
     }
@@ -218,11 +232,17 @@ private fun question(q: MoneyQuestion): String =
 /** A month of this user, for comparing ways to buy. */
 fun MoneyView.life(): LifeMonth {
     val payday = cycle.payday ?: 1
-    val card = dev.clavent.budget.Dues.card(entries, recurring, today, dev.clavent.budget.Cycle(today, today.plusDays(CARD_DAYS)))
+    val card = Dues.card(entries, recurring, today, Cycle(today, today.plusDays(CARD_DAYS)))
     val income = entries.filter { it.kind == Kind.INCOME }.groupBy { YearMonth.from(it.date) }.filterKeys { it < YearMonth.from(today) }
     // Without a payday the month's whole income arrives with the calendar month.
     val salary = if (cycle.payday != null) lastPay ?: 0 else income.values.map { l -> l.sumOf { it.amount } }.takeIf { it.isNotEmpty() }?.average()?.roundToLong() ?: 0
-    return LifeMonth(pool.balance - pool.kept, Outlooks.habit(entries, today), salary, payday, nextPay, recurring, card?.let { it.day.dayOfMonth to it.amount }, pool.savingShare, BankDays(doc.facts.holidays)::open)
+    return LifeMonth(
+        pool.balance - pool.kept, Outlooks.habit(entries, today), salary, payday, nextPay, recurring,
+        card?.let {
+            it.day.dayOfMonth to it.amount
+        },
+        pool.savingShare, BankDays(doc.facts.holidays)::open,
+    )
 }
 
 private const val CARD_DAYS = 40L
@@ -334,7 +354,14 @@ private class PlanTool(
             "budget",
             buildList {
                 add("payday ${d.payday?.let { "$it (${payWord(it)})" } ?: "not set"}; late_days ${d.facts.lateDays}; step_days ${d.facts.step}; kept ${lira(d.kept)}")
-                add("fund_code ${d.fund?.code ?: "not set"}" + (d.fund?.let { f -> "; price_source ${f.source}; newest price ${f.prices.lastOrNull()?.let { "${it.price} on ${it.day}" } ?: "none"}" }.orEmpty()))
+                add(
+                    "fund_code ${d.fund?.code ?: "not set"}" + (
+                        d.fund?.let {
+                                f ->
+                            "; price_source ${f.source}; newest price ${f.prices.lastOrNull()?.let { "${it.price} on ${it.day}" } ?: "none"}"
+                        }.orEmpty()
+                    ),
+                )
                 add("tax ${told(d.facts.tax)}")
                 add("yearly ${d.facts.yearly?.let(::told) ?: "not set"}; inflation ${d.facts.inflation?.let(::told) ?: "not set"}")
                 add("holidays ${d.facts.holidays.filter { it >= today }.joinToString().ifEmpty { "none ahead" }} (the fixed national days are known)")
@@ -443,10 +470,26 @@ private class InboxTool(
         val v = book.view(today)
         val lines =
             v.inbox.map { s ->
-                val sort = if (s.sort == SlipSort.SPEND) "paid" else if (s.sort == SlipSort.PAY) "pay came" else "money came"
+                val sort =
+                    if (s.sort == SlipSort.SPEND) {
+                        "paid"
+                    } else if (s.sort == SlipSort.PAY) {
+                        "pay came"
+                    } else {
+                        "money came"
+                    }
                 "- ${s.id} ${s.day} ${s.time} $sort ${lira(s.amount)} ${s.place.ifBlank { "(place not read)" }}, category ${s.category.ifBlank { "?" }}, ${s.bank}"
             }
-        val banks = v.doc.banks.map { (app, say) -> "$app: ${if (say == BankSay.YES) "on" else if (say == BankSay.NO) "off" else "ask the user"}" }
+        val banks =
+            v.doc.banks.map { (app, say) ->
+                "$app: ${if (say == BankSay.YES) {
+                    "on"
+                } else if (say == BankSay.NO) {
+                    "off"
+                } else {
+                    "ask the user"
+                }}"
+            }
         return untrusted("bank", ((lines.ifEmpty { listOf("Nothing waits.") }) + "Banks: ${banks.joinToString("; ").ifEmpty { "none seen yet" }}").joinToString("\n"))
     }
 

@@ -1,6 +1,5 @@
 package dev.clavent.ui.mind
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.proactive.ProactiveCard
 import dev.clavent.proactive.R
-import dev.clavent.R as AR
 import dev.clavent.signal.Finding
 import dev.clavent.signal.Measure
 import dev.clavent.signal.MindMemory
@@ -50,6 +49,7 @@ import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.panelFill
 import dev.clavent.ui.theme.panelLine
+import dev.clavent.R as AR
 
 /** What the Proaktif page shows; the screen fills it from the stores, tests from fixtures. */
 internal data class MindUi(
@@ -104,6 +104,7 @@ internal fun MindContent(
             view.outlook?.takeIf { it.days.isNotEmpty() }?.let { o ->
                 item(key = "outlook") {
                     val last = o.days.last()
+
                     fun lira(v: Double) = look.amount(v, Measure.LIRA)
                     Section(
                         stringResource(R.string.mind_outlook),
@@ -182,7 +183,7 @@ private fun TopBlock(
                 ) {
                     CpButton(s.action, { actions.onUse(best, s.request) })
                     CpButton(stringResource(R.string.proactive_why_action), { actions.onWhy(best) }, primary = false)
-                    androidx.compose.material3.TextButton(onClick = { actions.onPass(best) }) {
+                    TextButton(onClick = { actions.onPass(best) }) {
                         Text(stringResource(R.string.proactive_skip), color = Cp.colors.labelTertiary)
                     }
                 }

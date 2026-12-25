@@ -32,8 +32,7 @@ private val TR = Locale("tr")
 private val MARKS = Regex("\\p{M}+")
 
 /** Turkish-aware lower case without accents: "İsmail Şükrü" and "ISMAIL SUKRU" both become "ismail sukru". */
-internal fun normalizeName(s: String): String =
-    Normalizer.normalize(s.trim().lowercase(TR).replace('ı', 'i'), Normalizer.Form.NFD).replace(MARKS, "")
+internal fun normalizeName(s: String): String = Normalizer.normalize(s.trim().lowercase(TR).replace('ı', 'i'), Normalizer.Form.NFD).replace(MARKS, "")
 
 private fun words(s: String) = normalizeName(s).split(Regex("\\s+")).filter { it.isNotEmpty() }
 

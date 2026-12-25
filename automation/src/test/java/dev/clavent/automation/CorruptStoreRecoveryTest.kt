@@ -1,5 +1,7 @@
 package dev.clavent.automation
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -104,22 +106,22 @@ class CorruptStoreRecoveryTest {
         val file = File(dir, "things.json")
         file.writeText("{bozuk")
         File(dir, "things.json.bak").writeText("a\nb")
-        val notice = kotlinx.coroutines.flow.MutableStateFlow<CorruptStoreNotice?>(null)
+        val notice = MutableStateFlow<CorruptStoreNotice?>(null)
         val decode: (String) -> List<String> = { s ->
             if (s.startsWith("{")) {
-                throw kotlinx.serialization.SerializationException("bad")
+                throw SerializationException("bad")
             } else {
                 s.lines().filter { it.isNotEmpty() }
             }
         }
         val failing = CorruptJsonRecovery(decode) { throw java.io.IOException("disk full") }
-        assertEquals(listOf("a", "b"), failing.readList(file, java.time.Instant.parse("2026-12-12T12:00:00Z"), notice))
+        assertEquals(listOf("a", "b"), failing.readList(file, Instant.parse("2026-12-12T12:00:00Z"), notice))
         assertEquals(true, notice.value?.restoredFromBackup)
         assertEquals("a\nb", File(dir, "things.json.bak").readText())
         assertTrue(File(dir, "things.json.corrupt-20261212-120000").isFile)
 
         val working = CorruptJsonRecovery(decode) { it.joinToString("\n") }
-        assertEquals(listOf("a", "b"), working.readList(file, java.time.Instant.parse("2026-12-12T12:00:00Z"), notice))
+        assertEquals(listOf("a", "b"), working.readList(file, Instant.parse("2026-12-12T12:00:00Z"), notice))
         assertEquals(listOf("a", "b"), decode(file.readText()))
     }
 
@@ -129,7 +131,7 @@ class CorruptStoreRecoveryTest {
         val file = File(dir, "things.json")
         File(dir, "things.json.bak").writeText("good")
         val decode: (String) -> List<String> = { s ->
-            if (s.startsWith("{")) throw kotlinx.serialization.SerializationException("bad") else listOf(s)
+            if (s.startsWith("{")) throw SerializationException("bad") else listOf(s)
         }
         val recovery = CorruptJsonRecovery(decode) { "{" }
         recovery.saveList(file, listOf("x"))

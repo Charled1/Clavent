@@ -19,6 +19,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.backup.backupPage
 import dev.clavent.budget.BudgetExport
 import dev.clavent.budget.BudgetPdf
 import dev.clavent.budget.ui.MoneyHeadline
@@ -82,7 +83,7 @@ fun ExportCentrePage(app: ClaventApp) {
             onToggle = { selected = toggleExportKind(selected, it) },
             onExport = ::runExports,
         )
-        if (showBackup) PlainSection(stringResource(R.string.backup_page_title)) { dev.clavent.backup.backupPage() }
+        if (showBackup) PlainSection(stringResource(R.string.backup_page_title)) { backupPage() }
     }
 }
 
@@ -156,8 +157,8 @@ private suspend fun exportBudgetPdf(
             runCatching {
                 BudgetExport.write(
                     context,
-                    app.poolReader,
-                    app.budgetTools::read,
+                    app.budgetDesk.poolReader,
+                    app.budgetStore::read,
                     { runCatching { app.budgetStore.recurring() }.getOrDefault(emptyList()) },
                     YearMonth.now(),
                 )

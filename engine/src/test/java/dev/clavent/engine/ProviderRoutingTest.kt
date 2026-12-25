@@ -1,16 +1,20 @@
 package dev.clavent.engine
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.InetAddress
 import java.net.ServerSocket
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
 class ProviderRoutingTest {
     @Test fun pathsAndListingFallback() {
-        val server = ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"))
-        val paths = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val server = ServerSocket(0, 5, InetAddress.getByName("127.0.0.1"))
+        val paths = CopyOnWriteArrayList<String>()
         val responder =
             thread {
                 while (!server.isClosed) {
@@ -51,7 +55,7 @@ class ProviderRoutingTest {
         assertEquals(false, ModelVision.resolve("gpt-5", true, mapOf("gpt-5" to false)))
         assertEquals(null, ModelVision.resolve("hydrojen", false, emptyMap()))
         val inputs = """{"supportedGenerationMethods":["generateContent"],"inputs":["TEXT","IMAGE"]}"""
-        val item = kotlinx.serialization.json.Json.parseToJsonElement(inputs) as kotlinx.serialization.json.JsonObject
+        val item = Json.parseToJsonElement(inputs) as JsonObject
         assertEquals(true, ModelVision.advertised(item))
     }
 

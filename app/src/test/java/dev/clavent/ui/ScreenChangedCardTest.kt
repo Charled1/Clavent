@@ -1,5 +1,6 @@
 package dev.clavent.ui
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -8,8 +9,14 @@ import java.io.File
 class ScreenChangedCardTest {
     private val keys =
         listOf(
-            "screen_changed_title", "screen_changed_title_send", "screen_changed_other_app", "screen_changed_other_app_unknown",
-            "screen_changed_gone", "screen_changed_different", "screen_changed_next", "screen_changed_close",
+            "screen_changed_title",
+            "screen_changed_title_send",
+            "screen_changed_other_app",
+            "screen_changed_other_app_unknown",
+            "screen_changed_gone",
+            "screen_changed_different",
+            "screen_changed_next",
+            "screen_changed_close",
         )
 
     @Test fun `every line is in English and Turkish`() {
@@ -23,7 +30,7 @@ class ScreenChangedCardTest {
     }
 
     @Test fun `the card shows only when no approval waits and clears itself`() {
-        val chat = File("src/main/java/dev/clavent/ui/ChatScreen.kt").readText()
+        val chat = sourceText("src/main/java/dev/clavent/ui/ChatScreen.kt")
         val block = chat.substringAfter("fun PendingApprovals(").substringBefore("\n}\n")
         assertTrue(block.contains("approvals.notice.collectAsState()"))
         assertTrue(block.contains("pending.isEmpty()"))

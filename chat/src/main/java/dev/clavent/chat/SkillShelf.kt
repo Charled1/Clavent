@@ -48,8 +48,7 @@ class SkillShelf(
         }
     }
 
-    fun list(): List<Skill> =
-        found().map { Skill(it.name, description(File(it.dir, "SKILL.md")), it.enabled, it.name in managed) }.sortedBy { it.name }
+    fun list(): List<Skill> = found().map { Skill(it.name, description(File(it.dir, "SKILL.md")), it.enabled, it.name in managed) }.sortedBy { it.name }
 
     fun setEnabled(
         name: String,

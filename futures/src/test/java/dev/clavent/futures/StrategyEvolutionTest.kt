@@ -24,8 +24,7 @@ class StrategyEvolutionTest {
     private val lab = StrategyLab(store, history, { 0.001 }, { now }, { s, step -> steps += s.id to step.kind })
     private val runner = StrategyRunner(store, lab, history, { 0.001 }, { now }, { _, trade -> signals += trade })
 
-    private fun history() =
-        CandleHistory({ symbol, _, limit, end -> market.getValue(symbol).filter { it.openTime <= minOf(end ?: Long.MAX_VALUE, now) }.takeLast(limit) }, { now })
+    private fun history() = CandleHistory({ symbol, _, limit, end -> market.getValue(symbol).filter { it.openTime <= minOf(end ?: Long.MAX_VALUE, now) }.takeLast(limit) }, { now })
 
     /** After a 3.5 % drop the price climbs for [climb] candles, so a rule that leaves after a few gives most of it away. */
     private fun market(climb: Int = 12) =

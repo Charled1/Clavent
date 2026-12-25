@@ -1,0 +1,25 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:ImapReader.kt$ImapReader$c == '\r'.code || c == '\n'.code || (!inside &amp;&amp; (c == ' '.code || c == '('.code || c == ')'.code))</ID>
+    <ID>ComplexCondition:ImapSession.kt$ImapSession$p.text.length &lt; SHORT &amp;&amp; p.text.all { it in ' '..'~' &amp;&amp; it != '"' &amp;&amp; it != '\\' }</ID>
+    <ID>ComplexCondition:SiteRecipe.kt$SiteRecipeRules$request.path.contains("..") || request.path.any { it == '?' || it == '#' || it.isWhitespace() }</ID>
+    <ID>CyclomaticComplexMethod:FakeImap.kt$FakeImap$private fun serve(s: Socket)</ID>
+    <ID>CyclomaticComplexMethod:ServiceDefinition.kt$EndpointValidation$private fun validateBody( endpoint: Endpoint, auth: AuthStyle, placeholders: List&lt;String&gt;, )</ID>
+    <ID>CyclomaticComplexMethod:SiteApi.kt$SiteApi$suspend fun call( id: String, values: Map&lt;String, String&gt;, ): CallOutcome</ID>
+    <ID>CyclomaticComplexMethod:SiteFetch.kt$SiteFetcher$private fun follow(start: String): FetchResult</ID>
+    <ID>CyclomaticComplexMethod:SiteMatch.kt$SiteMatch$fun templateOf( url: String, sample: Map&lt;String, String&gt;, params: List&lt;RecipeParam&gt;, old: RecipeRequest? = null, ): RecipeRequest?</ID>
+    <ID>CyclomaticComplexMethod:SiteMatch.kt$SiteMatch$private fun passes( candidate: SiteCandidate, path: String, field: RecipeField, window: Pair&lt;Double, Double&gt;?, ): Boolean</ID>
+    <ID>CyclomaticComplexMethod:SitePath.kt$SitePath$private fun parseWith( raw: String, allowEach: Boolean, ): List&lt;PathStep&gt;?</ID>
+    <ID>CyclomaticComplexMethod:SiteRecipe.kt$SiteRecipeRules$private fun validateParams(params: List&lt;RecipeParam&gt;): List&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:SiteRecipe.kt$SiteRecipeRules$private fun validateRequest(recipe: SiteRecipe): List&lt;String&gt;</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:MailBox.kt$Mailboxes$val (id, folder, validity, uid) = mail.split('.').takeIf { it.size == 4 } ?: throw MailException(MailTrouble.GONE)</ID>
+    <ID>LongParameterList:SiteCandidates.kt$SiteCandidate$( val kind: CandidateKind, /** The address seen on the page (network) or the page itself (embedded, table). */ val url: String, val rowsPath: String, val rowCount: Int, val leaves: List&lt;ObservedLeaf&gt;, /** The parsed rows, kept in memory only for matching; never recorded. */ val rows: List&lt;JsonObject&gt;, val savable: Boolean, val reason: String = "", val score: Int = 0, /** See [RecipeRequest.part]. */ val part: String = "", )</ID>
+    <ID>NestedBlockDepth:ImapReader.kt$ImapReader$private fun items(depth: Int): List&lt;Item&gt;</ID>
+    <ID>NestedBlockDepth:ImapSession.kt$ImapSession$private fun ask( refused: MailTrouble, vararg parts: Any, ): List&lt;Reply&gt;</ID>
+    <ID>NestedBlockDepth:SiteCandidates.kt$SiteCandidates$private fun collect( node: JsonElement, path: String, depth: Int, out: MutableList&lt;Pair&lt;String, List&lt;JsonObject&gt;&gt;&gt;, )</ID>
+    <ID>SpreadOperator:ImapSession.kt$ImapSession$(MailTrouble.SERVER, "UID SEARCH ", *criteria.toTypedArray())</ID>
+    <ID>SwallowedException:SiteFetch.kt$SiteFetcher$e: IOException</ID>
+  </CurrentIssues>
+</SmellBaseline>

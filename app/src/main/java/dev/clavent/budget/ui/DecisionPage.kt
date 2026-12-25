@@ -147,7 +147,14 @@ private fun Ask(
     val digits = KeyboardOptions(keyboardType = KeyboardType.Decimal)
     Column(Modifier.fillMaxWidth().padding(top = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         OutlinedTextField(name, onName, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.money_big_name)) }, singleLine = true)
-        OutlinedTextField(price, { onPrice(Money.quickInputFilter(it)) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.money_big_price)) }, singleLine = true, keyboardOptions = digits)
+        OutlinedTextField(
+            price,
+            { onPrice(Money.quickInputFilter(it)) },
+            Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.money_big_price)) },
+            singleLine = true,
+            keyboardOptions = digits,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             listOf(3, 6, 9, 12).forEach { n -> CpFilterChip(parts == n, { onParts(n) }, stringResource(R.string.money_big_parts, n)) }
         }

@@ -18,7 +18,7 @@ class MedReminderReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         val app = context.applicationContext as? ClaventApp ?: return
-        val notifier = app.medNotifier
+        val notifier = app.healthDesk.medicines
         val key =
             DoseKey(intent.getLongExtra(EXTRA_MED, -1), intent.getLongExtra(EXTRA_DUE, -1)).takeIf { it.medId >= 0 && it.dueAt >= 0 }
         val pending = goAsync()

@@ -34,8 +34,7 @@ fun healthTools(
 private const val GROUP = "health"
 private val TIME_OUT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
-private fun notTracked(m: HealthMetric) =
-    ToolResult("NOT_TRACKED: the user does not track ${m.key} (Settings > Health). Do not record or ask about it.", Effect.FAILED)
+private fun notTracked(m: HealthMetric) = ToolResult("NOT_TRACKED: the user does not track ${m.key} (Settings > Health). Do not record or ask about it.", Effect.FAILED)
 
 private fun metricOf(args: Args): HealthMetric {
     val key = args.reqStr("metric")

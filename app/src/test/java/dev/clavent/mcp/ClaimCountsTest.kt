@@ -22,8 +22,7 @@ class ClaimCountsTest {
         assertEquals(ClaimCounts(changed = 3, verified = 1, unverified = 1, contradicted = 1, unknown = 1), c)
     }
 
-    private fun evidence(vararg results: Triple<String, String, Boolean>) =
-        ToolEvidence().apply { results.forEach { (name, text, isError) -> record(name, text, isError) } }
+    private fun evidence(vararg results: Triple<String, String, Boolean>) = ToolEvidence().apply { results.forEach { (name, text, isError) -> record(name, text, isError) } }
 
     private val doubt = Triple("radio_set", "on\n\neffect: CHANGED, verification: UNVERIFIED", false)
 

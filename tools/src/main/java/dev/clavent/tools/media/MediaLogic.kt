@@ -5,6 +5,7 @@ import dev.clavent.mcp.ImageContent
 import dev.clavent.mcp.ToolResult
 import dev.clavent.tools.files.FileRules
 import java.io.File
+import java.util.Base64
 
 private const val MAX_PAGES = 5
 
@@ -17,8 +18,7 @@ const val FORGE_CHART_MAX_VALUES = 1000
 const val FORGE_DOC_MAX_BLOCKS = 200
 const val FORGE_DOC_MAX_SPEC_CHARS = 256_000
 
-fun storageNeeded() =
-    ToolResult("Clavent has no storage permission; ask the user to allow Files/Storage for Clavent.", Effect.NEEDS_USER)
+fun storageNeeded() = ToolResult("Clavent has no storage permission; ask the user to allow Files/Storage for Clavent.", Effect.NEEDS_USER)
 
 fun shownPath(
     rules: FileRules,
@@ -30,7 +30,7 @@ fun inlineImage(
     mime: String,
 ): ImageContent? =
     if (bytes.size <= FORGE_INLINE_IMAGE_MAX) {
-        ImageContent(mime, java.util.Base64.getEncoder().encodeToString(bytes))
+        ImageContent(mime, Base64.getEncoder().encodeToString(bytes))
     } else {
         null
     }

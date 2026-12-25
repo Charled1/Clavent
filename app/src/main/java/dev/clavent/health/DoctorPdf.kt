@@ -52,7 +52,18 @@ internal object DoctorPdf {
         sheet.sections.forEach { s ->
             pen.text(s.title, head, 10f)
             s.intro?.let { pen.text(it, faint) }
-            s.table.forEach { r -> pen.row(r.cells, if (r.strong) strong else if (r.faint) faint else body) }
+            s.table.forEach { r ->
+                pen.row(
+                    r.cells,
+                    if (r.strong) {
+                        strong
+                    } else if (r.faint) {
+                        faint
+                    } else {
+                        body
+                    },
+                )
+            }
             s.lines.forEach { pen.text(it, body, 2f) }
         }
         pen.text(sheet.footer, small, 12f)

@@ -6,53 +6,5 @@
     <ID>ComplexCondition:RoomInvestRepo.kt$RoomInvestRepo$new != null &amp;&amp; (new.quantity.signum() &lt;= 0 || new.price.signum() &lt; 0 || new.fee.signum() &lt; 0)</ID>
     <ID>ComplexCondition:RoomInvestRepo.kt$RoomInvestRepo$sym.isEmpty() || quantity.signum() &lt;= 0 || price.signum() &lt; 0 || fee.signum() &lt; 0 || cls == AssetClass.DEPOSIT</ID>
     <ID>CyclomaticComplexMethod:RoomInvestRepo.kt$RoomInvestRepo$override fun addTrade( cls: AssetClass, symbol: String, name: String?, side: TradeSide, quantity: BigDecimal, price: BigDecimal, fee: BigDecimal, date: LocalDate, source: TradeSource, entryId: Long?, ): WriteResult</ID>
-    <ID>MagicNumber:BudgetDatabase.kt$BudgetDatabase.Companion.&lt;no name provided&gt;$3</ID>
-    <ID>MagicNumber:BudgetDatabase.kt$BudgetDatabase.Companion.&lt;no name provided&gt;$4</ID>
-    <ID>MagicNumber:BudgetDatabase.kt$BudgetDatabase.Companion.&lt;no name provided&gt;$5</ID>
-    <ID>MagicNumber:RoomBudgetStore.kt$RoomBudgetStore$31</ID>
-    <ID>MagicNumber:RoomInvestRepo.kt$RoomInvestRepo$100</ID>
-    <ID>MaxLineLength:BudgetDatabase.kt$BudgetDatabase.Companion$"CREATE TABLE IF NOT EXISTS `asset` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `cls` TEXT NOT NULL, `symbol` TEXT NOT NULL, `name` TEXT NOT NULL, `currency` TEXT NOT NULL, `archived` INTEGER NOT NULL)"</ID>
-    <ID>MaxLineLength:BudgetDatabase.kt$BudgetDatabase.Companion$"CREATE TABLE IF NOT EXISTS `category_limit` (`category_id` INTEGER NOT NULL, `amount` INTEGER NOT NULL, PRIMARY KEY(`category_id`), FOREIGN KEY(`category_id`) REFERENCES `category`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"</ID>
-    <ID>MaxLineLength:BudgetDatabase.kt$BudgetDatabase.Companion$"CREATE TABLE IF NOT EXISTS `deposit` (`asset_id` INTEGER NOT NULL, `principal` TEXT NOT NULL, `annual_rate` TEXT NOT NULL, `start` TEXT NOT NULL, `end` TEXT NOT NULL, `bank` TEXT NOT NULL, `net` INTEGER NOT NULL, `closed` INTEGER NOT NULL, PRIMARY KEY(`asset_id`), FOREIGN KEY(`asset_id`) REFERENCES `asset`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"</ID>
-    <ID>MaxLineLength:BudgetDatabase.kt$BudgetDatabase.Companion$"CREATE TABLE IF NOT EXISTS `invest_note` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `at` TEXT NOT NULL, `scope` TEXT NOT NULL, `text` TEXT NOT NULL, `hidden_until` TEXT)"</ID>
-    <ID>MaxLineLength:BudgetDatabase.kt$BudgetDatabase.Companion$"CREATE TABLE IF NOT EXISTS `price` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `asset_id` INTEGER NOT NULL, `at` TEXT NOT NULL, `price` TEXT NOT NULL, `currency` TEXT NOT NULL, `source` TEXT NOT NULL, `origin` TEXT NOT NULL, FOREIGN KEY(`asset_id`) REFERENCES `asset`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"</ID>
-    <ID>MaxLineLength:BudgetDatabase.kt$BudgetDatabase.Companion$"CREATE TABLE IF NOT EXISTS `recurring` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `category_id` INTEGER NOT NULL, `kind` TEXT NOT NULL, `amount` INTEGER NOT NULL, `note` TEXT NOT NULL, `day_of_month` INTEGER NOT NULL, `start_ym` TEXT NOT NULL, `end_ym` TEXT, `active` INTEGER NOT NULL, `last_posted_ym` TEXT, FOREIGN KEY(`category_id`) REFERENCES `category`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"</ID>
-    <ID>MaxLineLength:BudgetDatabase.kt$BudgetDatabase.Companion$"CREATE TABLE IF NOT EXISTS `saving_goal` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, "</ID>
-    <ID>MaxLineLength:BudgetDatabase.kt$BudgetDatabase.Companion$"CREATE TABLE IF NOT EXISTS `target` (`cls` TEXT NOT NULL, `percent` INTEGER NOT NULL, PRIMARY KEY(`cls`))"</ID>
-    <ID>MaxLineLength:BudgetDatabase.kt$BudgetDatabase.Companion$"CREATE TABLE IF NOT EXISTS `trade` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `asset_id` INTEGER NOT NULL, `side` TEXT NOT NULL, `quantity` TEXT NOT NULL, `price` TEXT NOT NULL, `fee` TEXT NOT NULL, `currency` TEXT NOT NULL, `date` TEXT NOT NULL, `source` TEXT NOT NULL, `entry_id` INTEGER, FOREIGN KEY(`asset_id`) REFERENCES `asset`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"</ID>
-    <ID>MaxLineLength:BudgetDatabase.kt$BudgetDatabase.Companion$"`icon` TEXT NOT NULL, `target` INTEGER NOT NULL, `due` TEXT, `priority` INTEGER NOT NULL, `share` INTEGER, "</ID>
-    <ID>MaxLineLength:BudgetDatabase.kt$BudgetDatabase.Companion$)</ID>
-    <ID>MaxLineLength:RoomBudgetStore.kt$RoomBudgetStore$Entry(r.entry.date, r.entry.amount, r.entry.kind, r.category.name, r.entry.note, r.entry.method, r.entry.id, r.entry.source)</ID>
-    <ID>MaxLineLength:RoomBudgetStore.kt$RoomBudgetStore$diff.inserted.forEach { e -&gt; dao.insertEntry(row(e, categoryFor(e)).copy(id = 0, createdAt = now, updatedAt = now)) }</ID>
-    <ID>MaxLineLength:RoomBudgetStore.kt$RoomBudgetStore$entries.forEach { e -&gt; dao.insertEntry(row(e, categoryFor(e)).copy(id = 0, createdAt = now, updatedAt = now)) }</ID>
-    <ID>MaxLineLength:RoomBudgetStore.kt$RoomBudgetStore$val rows = next.plan.map { PlanRowEntity(ym = key(ym), name = it.name, kind = it.kind, amount = it.amount) }</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$/** Swaps trade [id] for [change] (null = delete) if the asset's history stays consistent, then re-derives archived. */</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$// Brake against a wrong page (spec "Fiyatlar"): at most one agent price per asset a day, and never more than 20%</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$// Selling everything archives the asset: it stops being priced, reported and sent to the web fallback. A later</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$dao.assetBy(cls, symbol) ?: dao.asset(dao.insertAsset(AssetRow(cls = cls, symbol = symbol, name = symbol, currency = currency, archived = archived)))!!</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$dao.upsertDeposit(d.copy(principal = InvestMath.depositMaturity(d), start = d.end, end = renewedEnd, annualRate = renewedRate ?: d.annualRate))</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$if</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$if (cls == AssetClass.COMMODITY &amp;&amp; sym == PortfolioView.USDTRY) return@runInTransaction WriteResult.Rejected(Reason.BAD_INPUT)</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$if (dao.agentPricesSince(assetId, at.toLocalDate().atStartOfDay()) &gt; 0) return WriteResult.Rejected(Reason.PRICE_JUMP)</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$if (entryId != null &amp;&amp; dao.investEntryCount(entryId) == 0) return@runInTransaction WriteResult.Rejected(Reason.BAD_INPUT)</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$if (entryId != null &amp;&amp; dao.tradeForEntry(entryId) != null) return@runInTransaction WriteResult.Rejected(Reason.ENTRY_USED)</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$return WriteResult.Ok(dao.insertPrice(PriceRow(assetId = assetId, at = at, price = price, currency = currency, source = source, origin = origin)))</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$t.copy(quantity = quantity ?: t.quantity, price = price ?: t.price, fee = fee ?: t.fee, date = date ?: t.date)</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$val d = dao.deposits().firstOrNull { it.assetId == assetId } ?: return@runInTransaction WriteResult.Rejected(Reason.UNKNOWN_ASSET)</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$val id = dao.insertAsset(AssetRow(cls = AssetClass.DEPOSIT, symbol = "DEP-$n", name = bank.trim(), currency = "TRY"))</ID>
-    <ID>MaxLineLength:RoomInvestRepo.kt$RoomInvestRepo$val id = dao.insertAsset(AssetRow(cls = cls, symbol = sym, name = name?.trim()?.ifEmpty { null } ?: sym, currency = currency))</ID>
-    <ID>MaxLineLength:RoomMainMoneyData.kt$MainMoneyPrefs$*</ID>
-    <ID>MaxLineLength:RoomMainMoneyData.kt$RoomMainMoneyData$override</ID>
-    <ID>MaxLineLength:RoomMainMoneyData.kt$RoomMainMoneyData$override fun investValue(assetId: Long): Long?</ID>
-    <ID>MaxLineLength:RoomMainMoneyData.kt$RoomMainMoneyData$private fun SavingGoal.toRow(id: Long)</ID>
-    <ID>MaxLineLength:RoomMainMoneyData.kt$RoomMainMoneyData$return</ID>
-    <ID>MaxLineLength:RoomMainMoneyData.kt$fun</ID>
-    <ID>ReturnCount:RoomInvestRepo.kt$RoomInvestRepo$override fun recordPrice( assetId: Long, price: BigDecimal, currency: String, source: String, origin: PriceOrigin, at: LocalDateTime, ): WriteResult</ID>
-    <ID>ReturnCount:RoomInvestRepo.kt$RoomInvestRepo$override fun setTarget( cls: AssetClass, percent: Int?, ): WriteResult</ID>
-    <ID>TooManyFunctions:BudgetDao.kt$BudgetDao</ID>
-    <ID>TooManyFunctions:Converters.kt$Converters</ID>
-    <ID>TooManyFunctions:RoomBudgetStore.kt$RoomBudgetStore : BudgetStoreBudgetRules</ID>
-    <ID>TooManyFunctions:RoomInvestRepo.kt$RoomInvestRepo : InvestRepo</ID>
-    <ID>TooManyFunctions:RoomMainMoneyData.kt$RoomMainMoneyData : MainMoneyData</ID>
   </CurrentIssues>
 </SmellBaseline>

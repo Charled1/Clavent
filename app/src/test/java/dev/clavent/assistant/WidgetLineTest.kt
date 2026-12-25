@@ -1,6 +1,5 @@
 package dev.clavent.assistant
 
-import dev.clavent.assistant.R
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

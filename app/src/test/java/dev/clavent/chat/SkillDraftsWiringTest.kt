@@ -1,5 +1,6 @@
 package dev.clavent.chat
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -10,8 +11,8 @@ class SkillDraftsWiringTest {
 
     @Test
     fun `skill_propose is served and the app hands McpSkills the drafts`() {
-        assertTrue(src("keepalive/KeepAliveService.kt").contains("SkillProposeTool(dev.clavent.chat.SkillDrafts(filesDir))"))
-        assertTrue(src("ClaventApp.kt").contains("skillDrafts = dev.clavent.chat.SkillDrafts(filesDir)"))
+        assertTrue(src("keepalive/KeepAliveService.kt").contains("SkillProposeTool(SkillDrafts(filesDir))"))
+        assertTrue(sourceText("src/main/java/dev/clavent/ClaventApp.kt").contains("skillDrafts = SkillDrafts(filesDir)"))
     }
 
     @Test
@@ -40,10 +41,10 @@ class SkillDraftsWiringTest {
             page.contains("draftPreviewFor(app.skillDraftOpen, drafts)"),
         )
         assertTrue("the busy reason sits by the draft actions", page.contains("R.string.mcp_skills_busy"))
-        val screen = src("ui/ChatScreen.kt")
+        val screen = sourceText("src/main/java/dev/clavent/ui/ChatScreen.kt")
         assertTrue("the chat offers to open the draft", screen.contains("NoticeAction.OPEN_SKILL_DRAFT"))
         assertTrue("opening the draft uses the handoff", screen.contains("app.skillDraftOpen.offer("))
-        val session = src("chat/ChatSession.kt")
+        val session = sourceText("src/main/java/dev/clavent/chat/ChatSession.kt")
         assertTrue("a saved proposal leaves a notice in the chat", session.contains("NoticeAction.OPEN_SKILL_DRAFT"))
         val judge = src("chat/ChatTurnJudge.kt")
         assertTrue(

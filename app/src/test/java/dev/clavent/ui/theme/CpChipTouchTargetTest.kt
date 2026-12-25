@@ -15,6 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
  * CpChip promises its own 48 dp touch target (Space.touch) so callers never add the modifier:
@@ -26,7 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], application = ScreenshotTestApplication::class)
 class CpChipTouchTargetTest {
     @Test fun chip_is_at_least_48dp_tall() {
-        val golden = java.io.File("src/test/screenshots/chip-touch-target.png")
+        val golden = File("src/test/screenshots/chip-touch-target.png")
         captureRoboImage(golden) {
             ClaventTheme(AppSettings.Theme.LIGHT) {
                 Box(Modifier.background(Color.White)) {

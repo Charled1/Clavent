@@ -54,7 +54,12 @@ class ChatDecider(
                             put("model", model)
                             put("max_tokens", maxTokens)
                             put("temperature", 0)
-                            putJsonArray("messages") { addJsonObject { put("role", "user"); put("content", prompt) } }
+                            putJsonArray("messages") {
+                                addJsonObject {
+                                    put("role", "user")
+                                    put("content", prompt)
+                                }
+                            }
                         }
                     postJson("$base/chat/completions", bearer(), body.toString(), timeoutMs)?.let { completionsText(it) }
                 }
@@ -77,7 +82,12 @@ internal fun anthropicBody(
     buildJsonObject {
         put("model", model)
         put("max_tokens", maxTokens + THINKING_ROOM)
-        putJsonArray("messages") { addJsonObject { put("role", "user"); put("content", prompt) } }
+        putJsonArray("messages") {
+            addJsonObject {
+                put("role", "user")
+                put("content", prompt)
+            }
+        }
     }
 
 /**

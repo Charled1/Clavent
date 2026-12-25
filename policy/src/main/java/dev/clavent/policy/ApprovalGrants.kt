@@ -264,8 +264,7 @@ class ApprovalGrants(
         private val serializer = ListSerializer(GrantRecord.serializer())
 
         /** Only HOUR and ALWAYS persist (ADR-0064 §2); TASK grants die with the process. */
-        fun encodePersisted(records: List<GrantRecord>): String =
-            json.encodeToString(serializer, records.filter { it.span != GrantSpan.TASK })
+        fun encodePersisted(records: List<GrantRecord>): String = json.encodeToString(serializer, records.filter { it.span != GrantSpan.TASK })
 
         /**
          * The book after a storage re-read: in-memory TASK grants of [current] survive, while the

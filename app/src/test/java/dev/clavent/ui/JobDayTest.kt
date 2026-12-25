@@ -18,7 +18,7 @@ class JobDayTest {
 
     @Test fun midnightAndFailedRuns() {
         val at = now.toLocalDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val run = QueuedTaskRun("r", "a", TaskRunRequest("a","Özet","Bak",""), TaskRunState.FAILED, at)
+        val run = QueuedTaskRun("r", "a", TaskRunRequest("a", "Özet", "Bak", ""), TaskRunState.FAILED, at)
         val day = jobDay(listOf(task), listOf(run, run.copy(createdAt = at - 1), run.copy(state = TaskRunState.QUEUED)), now)
         assertEquals(1, day.today.size)
         assertEquals(TaskRunState.FAILED, day.rows.single().marks.first().state)

@@ -1,5 +1,6 @@
 package dev.clavent.automation
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -31,7 +32,7 @@ class AutomationBootTest {
 
     @Test fun `the runner re-syncs reminder alarms and the single next-wake alarm`() {
         val runner =
-            File("../automation/src/main/java/dev/clavent/automation/TaskRunner.kt").readText()
+            sourceText("../automation/src/main/java/dev/clavent/automation/TaskRunner.kt")
         assertTrue(runner.contains("fun resyncAlarms"))
         assertTrue(runner.contains("syncReminderAlarms"))
         assertTrue(runner.contains("syncNextWakeAlarm"))

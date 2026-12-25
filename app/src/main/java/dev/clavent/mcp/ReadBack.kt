@@ -5,9 +5,10 @@ import dev.clavent.policy.TaskCalls
 /** A successful lookup permits a decision, it does not certify that the write worked. */
 internal class ReadBack(tools: Collection<PhoneTool>) {
     private val readers = tools.filter { it.risk == Risk.READ }.associateBy { it.name }
-    private val routes = tools.filter { it.risk != Risk.READ }.associate { write ->
-        write.name to candidates(write).filter { it in readers }
-    }
+    private val routes =
+        tools.filter { it.risk != Risk.READ }.associate { write ->
+            write.name to candidates(write).filter { it in readers }
+        }
 
     private fun candidates(write: PhoneTool): List<String> =
         when {
@@ -25,12 +26,18 @@ internal class ReadBack(tools: Collection<PhoneTool>) {
     /** The reads that can show what [write] changed. */
     fun readersOf(write: String): List<String> = routes[write].orEmpty()
 
-    fun covers(write: String, read: String): Boolean = read in readersOf(write)
+    fun covers(
+        write: String,
+        read: String,
+    ): Boolean = read in readersOf(write)
 
     /** The result ends with the screen as it is now, so there is nothing left to look up. */
     fun showsItself(write: String): Boolean = write == "screen_do"
 
-    fun hint(write: String, grant: TaskCalls.Grant?): String {
+    fun hint(
+        write: String,
+        grant: TaskCalls.Grant?,
+    ): String {
         val available = readersOf(write).filter { grant == null || grant.allows(it) }.take(MAX_HINTS)
         return if (available.isEmpty()) {
             "No matching read is available here. Report the uncertainty and do not repeat the action."

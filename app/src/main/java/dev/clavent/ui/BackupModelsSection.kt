@@ -41,13 +41,14 @@ internal fun OfflineNanoSwitchRow(app: ClaventApp) {
 internal fun backupSubtitleOf(
     definitions: List<ProviderSpec>,
     accountLabel: String,
-): (DshRoute) -> String = { route ->
-    if (route.provider == DshRoute.DEFAULT.provider) {
-        accountLabel
-    } else {
-        definitions.firstOrNull { it.id == route.provider }?.displayName ?: route.provider
+): (DshRoute) -> String =
+    { route ->
+        if (route.provider == DshRoute.DEFAULT.provider) {
+            accountLabel
+        } else {
+            definitions.firstOrNull { it.id == route.provider }?.displayName ?: route.provider
+        }
     }
-}
 
 /** Whether [id] may answer as a backup: the account route, a keyless provider, or one with its key saved. */
 internal fun backupProviderAvailable(

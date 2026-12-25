@@ -10,6 +10,9 @@ import androidx.core.app.NotificationCompat
 import dev.clavent.MainActivity
 import dev.clavent.R
 import dev.clavent.diag.DiagLog
+import dev.clavent.policy.ActionNonce
+import dev.clavent.policy.ApprovalCenter
+import dev.clavent.policy.ApprovalReceiver
 import dev.clavent.ui.nav.Destination
 
 /**
@@ -64,7 +67,7 @@ class WorkingNotifier(private val context: Context) {
                 .setContentIntent(open)
                 .addExtras(extras)
         // D.14: Pause (Resume while paused) and Stop; each post carries a fresh nonce, the receiver checks it.
-        val nonce = dev.clavent.policy.ActionNonce.shared.issue(dev.clavent.policy.ApprovalCenter.WORKING_KEY)
+        val nonce = ActionNonce.shared.issue(ApprovalCenter.WORKING_KEY)
 
         fun action(
             name: String,
@@ -74,15 +77,15 @@ class WorkingNotifier(private val context: Context) {
             request,
             // A distinct identity per post and button: an older post keeps its own (stale) nonce instead of being
             // updated to the new one, so its tap is ignored (as on approval notifications).
-            Intent(context, dev.clavent.policy.ApprovalReceiver::class.java).setIdentifier("$nonce:$name")
-                .putExtra(dev.clavent.policy.ApprovalCenter.EXTRA_WORKING, name)
-                .putExtra(dev.clavent.policy.ApprovalCenter.EXTRA_NONCE, nonce),
+            Intent(context, ApprovalReceiver::class.java).setIdentifier("$nonce:$name")
+                .putExtra(ApprovalCenter.EXTRA_WORKING, name)
+                .putExtra(ApprovalCenter.EXTRA_NONCE, nonce),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         if (line.kind == WorkingLine.Kind.PAUSED) {
-            builder.addAction(0, context.getString(R.string.resume_action), action(dev.clavent.policy.ApprovalCenter.WORKING_RESUME, REQUEST + 1))
+            builder.addAction(0, context.getString(R.string.resume_action), action(ApprovalCenter.WORKING_RESUME, REQUEST + 1))
         } else {
-            builder.addAction(0, context.getString(R.string.pause_action), action(dev.clavent.policy.ApprovalCenter.WORKING_PAUSE, REQUEST + 1))
+            builder.addAction(0, context.getString(R.string.pause_action), action(ApprovalCenter.WORKING_PAUSE, REQUEST + 1))
         }
         // Tasarım 5 güven: "Hepsini durdur" asks first (StopAllActivity), it never stops from the shade in one tap.
         val stopAll = PendingIntent.getActivity(context, REQUEST + 2, StopAllActivity.intent(context), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -94,7 +97,7 @@ class WorkingNotifier(private val context: Context) {
     }
 
     fun cancel() {
-        dev.clavent.policy.ActionNonce.shared.revoke(dev.clavent.policy.ApprovalCenter.WORKING_KEY)
+        ActionNonce.shared.revoke(ApprovalCenter.WORKING_KEY)
         manager.cancel(ID)
     }
 

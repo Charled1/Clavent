@@ -1,17 +1,17 @@
 package dev.clavent.budget.ui
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import dev.clavent.R
 import dev.clavent.budget.Entry
 import dev.clavent.budget.EntrySource
+import dev.clavent.budget.Kind
 import dev.clavent.budget.Money
 import dev.clavent.budget.db.CategoryRow
 import dev.clavent.ui.theme.CpButton
@@ -75,10 +77,11 @@ fun EntrySheet(
     var picking by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val new = initial == null || initial.id == 0L
-    val transfer = CategoryRow(name = "Hesaplar arası", kind = dev.clavent.budget.Kind.TRANSFER, icon = "transfer", color = 0xFF66BB6A)
-    val active = categories.filterNot { it.archived }.let { rows ->
-        if (rows.any { it.name == transfer.name }) rows else rows + transfer
-    }
+    val transfer = CategoryRow(name = "Hesaplar arası", kind = Kind.TRANSFER, icon = "transfer", color = 0xFF66BB6A)
+    val active =
+        categories.filterNot { it.archived }.let { rows ->
+            if (rows.any { it.name == transfer.name }) rows else rows + transfer
+        }
     val ordered = active.sortedBy { c -> frequent.indexOf(c.name).let { if (it < 0) Int.MAX_VALUE else it } }
     val parsed = Money.parse(amount)?.takeIf { it > 0 }
     val chosen = active.firstOrNull { it.name == category }
@@ -107,7 +110,7 @@ fun EntrySheet(
                     CpChip("${style.glyph} ${categoryLabel(c.name, categories)}", onClick = { category = c.name }, active = c.name == category)
                 }
             }
-            if (chosen?.kind == dev.clavent.budget.Kind.TRANSFER) {
+            if (chosen?.kind == Kind.TRANSFER) {
                 Text(stringResource(R.string.budget_transfer_hint), style = MaterialTheme.typography.bodySmall)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -125,7 +128,7 @@ fun EntrySheet(
                 singleLine = true,
             )
             if (initial?.source != EntrySource.RECURRING) {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.budget_repeat_monthly), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     CpSwitch(repeat, { repeat = it })
                 }

@@ -40,8 +40,7 @@ object EntryIntents {
     ): Boolean = action == voiceAction || (internalEntry && voiceExtra)
 
     /** A futures proposal or strategy id from an intent extra: short, blank-free, id-shaped only. */
-    fun proposalId(raw: String?): String? =
-        raw?.takeIf { it.length in 1..MAX_PROPOSAL_ID_CHARS && it.matches(Regex("[A-Za-z0-9_-]+")) }
+    fun proposalId(raw: String?): String? = raw?.takeIf { it.length in 1..MAX_PROPOSAL_ID_CHARS && it.matches(Regex("[A-Za-z0-9_-]+")) }
 }
 
 /**

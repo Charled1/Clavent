@@ -7,6 +7,7 @@ import dev.clavent.mcp.ToolContext
 import dev.clavent.tools.files.FileRules
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -39,11 +40,11 @@ class DocumentCreateToolTest {
     private fun tableBlock(): JsonObject {
         return buildJsonObject {
             put("type", "table")
-            put("headers", buildJsonArray { add(kotlinx.serialization.json.JsonPrimitive("Ürün")) })
+            put("headers", buildJsonArray { add(JsonPrimitive("Ürün")) })
             put(
                 "rows",
                 buildJsonArray {
-                    add(buildJsonArray { add(kotlinx.serialization.json.JsonPrimitive("Kalem")) })
+                    add(buildJsonArray { add(JsonPrimitive("Kalem")) })
                 },
             )
         }

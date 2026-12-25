@@ -22,7 +22,11 @@ data class SiteApiDoc(
 class SiteRecipeStore(
     private val file: File,
 ) {
-    private val json = Json { ignoreUnknownKeys = true; prettyPrint = false }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            prettyPrint = false
+        }
     private var doc: SiteApiDoc? = null
 
     @Synchronized

@@ -80,8 +80,7 @@ fun workspaceTools(
             { string("snapshot", "Snapshot archive file name from workspace_status", required = true) },
             needsUnlock = true,
         ) {
-            override fun summarize(args: JsonObject): String =
-                "Roll the workspace back to ${(args["snapshot"] as? JsonPrimitive)?.contentOrNull ?: "?"}"
+            override fun summarize(args: JsonObject): String = "Roll the workspace back to ${(args["snapshot"] as? JsonPrimitive)?.contentOrNull ?: "?"}"
 
             override suspend fun run(args: Args): ToolResult {
                 val name = args.reqStr("snapshot").trim()

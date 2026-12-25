@@ -262,10 +262,16 @@ class TaskQueue(
         if (_runs.value.count { it.state.active } >= MAX_PENDING) throw TaskQueueFullException()
         // One successor per attempt, even after restart. Retry the latest failure to continue a chain.
         if (_runs.value.any { it.retryOf == id }) return null
-        val next = QueuedTaskRun(
-            UUID.randomUUID().toString(), run.taskId, run.request, TaskRunState.QUEUED, now(),
-            sequence = ++sequence, retryOf = id,
-        )
+        val next =
+            QueuedTaskRun(
+                UUID.randomUUID().toString(),
+                run.taskId,
+                run.request,
+                TaskRunState.QUEUED,
+                now(),
+                sequence = ++sequence,
+                retryOf = id,
+            )
         save(listOf(next) + _runs.value)
         return next
     }
@@ -348,8 +354,7 @@ class TaskQueue(
         }
     }
 
-    private fun decode(file: File): List<QueuedTaskRun> =
-        runCatching { json.decodeFromString<List<QueuedTaskRun>>(file.readText()) }.getOrElse { throw it }
+    private fun decode(file: File): List<QueuedTaskRun> = runCatching { json.decodeFromString<List<QueuedTaskRun>>(file.readText()) }.getOrElse { throw it }
 
     private fun save(runs: List<QueuedTaskRun>) {
         val active = runs.filter { it.state == TaskRunState.QUEUED || it.state == TaskRunState.RUNNING }

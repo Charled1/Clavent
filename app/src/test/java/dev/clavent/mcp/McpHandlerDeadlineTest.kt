@@ -15,8 +15,7 @@ class McpHandlerDeadlineTest {
     private val ledger = UnknownLedger()
     private val args: JsonObject = Json.parseToJsonElement("""{"node":"n3"}""").jsonObject
 
-    private fun handler(vararg tools: PhoneTool) =
-        McpHandler(tools.toList(), testPolicy(approvals = approvals), ledger = ledger, runLimitMs = 150)
+    private fun handler(vararg tools: PhoneTool) = McpHandler(tools.toList(), testPolicy(approvals = approvals), ledger = ledger, runLimitMs = 150)
 
     private class Tool(
         override val name: String,

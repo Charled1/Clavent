@@ -15,16 +15,18 @@ class TradeReviewTest {
     private val later = source.copy(id = "next", proposalId = "p1", openedAt = 31L, closedAt = 42L)
 
     @Test fun comparisonUsesTwoEqualWindowsOfDistinctSettledDecisions() {
-        val rows = (1..20).map {
-            source.copy(id = "t$it", proposalId = "p$it", closedAt = 20L + it, r = if (it <= 10) -1.0 else 2.0)
-        }
-        val extras = listOf(
-            later.copy(id = "duplicate", closedAt = 32L),
-            later.copy(proposalId = "other", closedAt = 39L, contextId = "B"),
-            later.copy(proposalId = "other", closedAt = 39L, portfolio = 9L),
-            later.copy(reconciliationUnknown = true),
-            later.copy(closedAt = 100L, side = Side.SHORT),
-        )
+        val rows =
+            (1..20).map {
+                source.copy(id = "t$it", proposalId = "p$it", closedAt = 20L + it, r = if (it <= 10) -1.0 else 2.0)
+            }
+        val extras =
+            listOf(
+                later.copy(id = "duplicate", closedAt = 32L),
+                later.copy(proposalId = "other", closedAt = 39L, contextId = "B"),
+                later.copy(proposalId = "other", closedAt = 39L, portfolio = 9L),
+                later.copy(reconciliationUnknown = true),
+                later.copy(closedAt = 100L, side = Side.SHORT),
+            )
         assertNull(TradeReview.recentComparison(rows.dropLast(1) + extras, 50L))
         val comparison = requireNotNull(TradeReview.recentComparison(rows.reversed() + extras, 50L))
         assertEquals(-1.0, comparison.previous.avgR, 0.0)
@@ -33,12 +35,15 @@ class TradeReviewTest {
     }
 
     @Test fun digestUsesOnlyCurrentPortfolioAndRefusesIncompleteTotals() {
-        val rows = listOf(
-            source, later.copy(portfolio = 7L), later.copy(contextId = "B"),
-            later.copy(kind = Kind.REAL, portfolio = 7L, pnl = 4.0),
-            source.copy(closedAt = null, pendingUntil = 120L),
-            source.copy(closedAt = null, unfilled = true),
-        )
+        val rows =
+            listOf(
+                source,
+                later.copy(portfolio = 7L),
+                later.copy(contextId = "B"),
+                later.copy(kind = Kind.REAL, portfolio = 7L, pnl = 4.0),
+                source.copy(closedAt = null, pendingUntil = 120L),
+                source.copy(closedAt = null, unfilled = true),
+            )
         val state = requireNotNull(digestState(rows, "A", 0L, 100L))
         assertEquals(2.0, state.paperPnlToday, 0.0)
         assertEquals(4.0, state.realPnlToday, 0.0)

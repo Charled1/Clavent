@@ -1,9 +1,15 @@
 package dev.clavent.chat
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 /** One-time corruption notice for projects.json (report §4.8); shown once, then acknowledged. */
 data class CorruptProjectNotice(
@@ -20,7 +26,7 @@ data class CorruptProjectNotice(
 class ProjectStore(
     private val file: File,
     private val home: File,
-    private val now: () -> java.time.Instant = { java.time.Instant.now() },
+    private val now: () -> Instant = { Instant.now() },
 ) {
     @Serializable
     data class Project(
@@ -33,7 +39,7 @@ class ProjectStore(
     private val backup = File(file.parentFile, file.name + ".bak")
 
     /** The one-time corruption notice; null once acknowledged or when nothing happened. */
-    val corruption = kotlinx.coroutines.flow.MutableStateFlow<CorruptProjectNotice?>(null)
+    val corruption = MutableStateFlow<CorruptProjectNotice?>(null)
 
     /** Class name of the last transient read/preserve IO failure (kept for diagnostics; IO is not corruption). */
     @Volatile var lastIoErrorClass: String? = null
@@ -64,9 +70,9 @@ class ProjectStore(
             } else {
                 try {
                     Json.decodeFromString(serializer, file.readText())
-                } catch (e: kotlinx.serialization.SerializationException) {
+                } catch (e: SerializationException) {
                     recoverCorrupt(e)
-                } catch (e: java.io.IOException) {
+                } catch (e: IOException) {
                     // Transient read failure is not corruption: leave the file untouched for a later retry.
                     lastIoErrorClass = e.javaClass.simpleName
                     emptyList()
@@ -122,7 +128,7 @@ class ProjectStore(
                 preserved.delete()
                 null
             }
-        } catch (e: java.io.IOException) {
+        } catch (e: IOException) {
             lastIoErrorClass = e.javaClass.simpleName
             runCatching { preserved.delete() }
             null
@@ -165,7 +171,7 @@ class ProjectStore(
 
     companion object {
         private val TIMESTAMP =
-            java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(java.time.ZoneOffset.UTC)
+            DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC)
         private val FOLD = mapOf('ç' to 'c', 'ğ' to 'g', 'ı' to 'i', 'ö' to 'o', 'ş' to 's', 'ü' to 'u', 'â' to 'a', 'î' to 'i', 'û' to 'u')
 
         /** A folder name from a project name: ASCII letters/digits joined by "-", at most 40 characters. */

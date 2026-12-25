@@ -44,8 +44,7 @@ object MainMoney {
         month: List<Dated>,
     ): Split? = if (carried.isEmpty() && month.isEmpty()) null else split(carried, month)
 
-    fun monthlyNets(entries: List<Dated>): Map<YearMonth, Long> =
-        entries.groupBy { YearMonth.from(it.date) }.mapValues { (_, list) -> list.sumOf { sign(it.kind) * it.amount } }
+    fun monthlyNets(entries: List<Dated>): Map<YearMonth, Long> = entries.groupBy { YearMonth.from(it.date) }.mapValues { (_, list) -> list.sumOf { sign(it.kind) * it.amount } }
 
     /** The average net of the three full months before [now]; months without records count as 0; never below 0. */
     fun pace(

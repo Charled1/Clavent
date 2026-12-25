@@ -1,6 +1,7 @@
 package dev.clavent.chat
 
 import android.content.Context
+import dev.clavent.ui.ScreenshotTestApplication
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -14,7 +15,7 @@ import org.robolectric.annotation.Config
 
 /** ADR-0122: an ordinary chat never turns into the personal agent, and the personal agent is one chat. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class PersonalAgentTest {
     private val context = RuntimeEnvironment.getApplication()
 

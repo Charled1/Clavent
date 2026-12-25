@@ -1,5 +1,6 @@
 package dev.clavent.ui
 
+import androidx.compose.foundation.layout.Column
 import dev.clavent.R
 import dev.clavent.backup.backupPasswordPage
 import dev.clavent.futures.FuturesEnv
@@ -12,18 +13,17 @@ import dev.clavent.memory.MemoryKind
 import dev.clavent.memory.MemoryRejection
 import dev.clavent.memory.MemorySaveResult
 import dev.clavent.memory.UserMemory
-import dev.clavent.settings.AppSettings
 import dev.clavent.navpaths.NavPath
 import dev.clavent.navpaths.RouteState
+import dev.clavent.settings.AppSettings
 import dev.clavent.tools.apps.InstalledApps
 import dev.clavent.ui.futures.KeyForm
 import dev.clavent.ui.memory.MemoryEditor
 import dev.clavent.ui.settings.NavPathLines
 import dev.clavent.ui.settings.SettingsShots
+import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.SayAsk
 import dev.clavent.ui.theme.SayDialog
-import dev.clavent.ui.theme.ClaventTheme
-import androidx.compose.foundation.layout.Column
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

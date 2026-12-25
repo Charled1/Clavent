@@ -26,8 +26,7 @@ class SkillProposeToolTest {
             ) = error("a draft needs no approval")
         }
 
-    private fun call(vararg kv: Pair<String, String>) =
-        runBlocking { SkillProposeTool(SkillDrafts(tmp.root)).execute(buildJsonObject { kv.forEach { (k, v) -> put(k, JsonPrimitive(v)) } }, ctx) }
+    private fun call(vararg kv: Pair<String, String>) = runBlocking { SkillProposeTool(SkillDrafts(tmp.root)).execute(buildJsonObject { kv.forEach { (k, v) -> put(k, JsonPrimitive(v)) } }, ctx) }
 
     @Test
     fun `a proposal is saved as a draft and the model is told the user activates it`() {

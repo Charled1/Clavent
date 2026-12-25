@@ -11,14 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,14 +50,13 @@ import dev.clavent.ui.chat.WorkGo
 import dev.clavent.ui.futures.ConfirmGate
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
-import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.SentenceWord
 import dev.clavent.ui.theme.Space
-import dev.clavent.ui.theme.panelLine
 import dev.clavent.ui.theme.WordChoices
 import dev.clavent.ui.theme.WordSentence
 import dev.clavent.ui.theme.panelFill
+import dev.clavent.ui.theme.panelLine
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -298,11 +294,25 @@ internal fun AnswerButtons(
     onYes: () -> Unit,
 ) = AnswerPair(
     no = { m ->
-        val label = if (finger) R.string.ask_give_up else if (sends) R.string.ask_no_send else R.string.ask_no
+        val label =
+            if (finger) {
+                R.string.ask_give_up
+            } else if (sends) {
+                R.string.ask_no_send
+            } else {
+                R.string.ask_no
+            }
         CpButton(stringResource(label), onNo, m.testTag("approval-no"), primary = false)
     },
 ) { m ->
-    val label = if (finger) R.string.approval_fingerprint else if (sends) R.string.ask_yes_send else R.string.ask_yes
+    val label =
+        if (finger) {
+            R.string.approval_fingerprint
+        } else if (sends) {
+            R.string.ask_yes_send
+        } else {
+            R.string.ask_yes
+        }
     CpButton(stringResource(label), onYes, m.testTag("approval-yes"), enabled = enabled)
 }
 

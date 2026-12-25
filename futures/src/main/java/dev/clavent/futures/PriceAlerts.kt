@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import java.math.BigDecimal
 import java.util.UUID
 
 /**
@@ -97,7 +98,7 @@ class PriceAlertWatcher(
 
 private val SYMBOL = Regex("^[A-Z0-9]{2,20}$")
 
-private fun fmt(v: Double) = java.math.BigDecimal.valueOf(v).stripTrailingZeros().toPlainString()
+private fun fmt(v: Double) = BigDecimal.valueOf(v).stripTrailingZeros().toPlainString()
 
 fun priceAlertTools(
     store: PriceAlertStore,

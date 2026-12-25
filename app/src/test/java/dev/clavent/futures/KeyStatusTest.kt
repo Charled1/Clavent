@@ -130,8 +130,8 @@ class KeyStatusTest {
     @Test fun theAddressBinanceSawComesWithTheAlert() {
         val health = KeyHealth { "wifi-1" }
         val alerts = mutableListOf<KeyAlert>()
-        fun refused(ip: String) =
-            HttpResponse(401, """{"code":-2015,"msg":"Invalid API-key, IP, or permissions for action, request ip: $ip"}""")
+
+        fun refused(ip: String) = HttpResponse(401, """{"code":-2015,"msg":"Invalid API-key, IP, or permissions for action, request ip: $ip"}""")
         val http = Recorder(refused("203.0.113.7"), refused("203.0.113.7"), refused("203.0.113.9"))
         val c = client(http, health) { alerts += it }
         repeat(3) { runCatching { c.account() } }

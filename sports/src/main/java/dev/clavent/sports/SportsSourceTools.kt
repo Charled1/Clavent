@@ -2,6 +2,7 @@ package dev.clavent.sports
 
 import dev.clavent.apivault.ApiExecutor
 import dev.clavent.apivault.ApiVault
+import dev.clavent.apivault.ServiceDefinition
 import dev.clavent.mcp.Args
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.ErrorCode
@@ -15,6 +16,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.net.URI
+import java.time.LocalDate
 
 private const val MAX_MAPPING_CHARS = 32_768
 private const val SUMMARY_TOKEN_MAX = 64
@@ -143,7 +145,7 @@ private suspend fun finishSet(
     store: SportsSourceMappingStore,
     executor: ApiExecutor,
     mapping: SportsSourceMapping,
-    service: dev.clavent.apivault.ServiceDefinition,
+    service: ServiceDefinition,
 ): ToolResult {
     val knownEndpoints = service.endpoints.map { it.name }.toSet()
     val bindings =
@@ -199,7 +201,7 @@ private suspend fun dryRunAndStore(
 private fun dryRunText(
     mapping: SportsSourceMapping,
     league: League,
-    day: java.time.LocalDate,
+    day: LocalDate,
     games: List<Game>,
 ): String {
     val warning =

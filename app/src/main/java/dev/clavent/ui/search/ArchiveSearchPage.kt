@@ -39,11 +39,11 @@ import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.ThinkingDots
 import dev.clavent.ui.theme.WordChoices
 import dev.clavent.ui.theme.searchAnchor
-import java.time.ZoneId
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.time.ZoneId
+import java.util.Locale
 
 private const val SEARCH_DEBOUNCE_MS = 250L
 private const val EXPANDED_RADIUS = 100_000

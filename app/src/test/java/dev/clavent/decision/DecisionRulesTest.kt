@@ -1,5 +1,6 @@
 package dev.clavent.decision
 
+import dev.clavent.chat.ChatItem
 import dev.clavent.tools.screen.UiNode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,9 +52,9 @@ class DecisionRulesTest {
 
     @Test
     fun `the conversation is mid-task when the last turn used a tool`() {
-        val tool = dev.clavent.chat.ChatItem.Tool("t", "mcp__phone__screen_read", "read", "ok")
-        val user = dev.clavent.chat.ChatItem.User("u", "open settings")
-        val reply = dev.clavent.chat.ChatItem.Assistant("a", "done")
+        val tool = ChatItem.Tool("t", "mcp__phone__screen_read", "read", "ok")
+        val user = ChatItem.User("u", "open settings")
+        val reply = ChatItem.Assistant("a", "done")
         assertTrue(DecisionRules.midTask(listOf(user, tool, reply)))
         assertFalse(DecisionRules.midTask(listOf(user, reply)))
         assertFalse(DecisionRules.midTask(listOf(tool, user, reply)))

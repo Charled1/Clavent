@@ -33,25 +33,30 @@ internal fun scanOutcomeArgs(coin: ScanCoin): List<String> =
     }
 
 /** "SOL · candidate → opened on paper (R8a)"; the limit line has no coin. */
-internal fun rankText(context: Context, rank: OpportunityScore): String {
-    val reason = when (rank.reason) {
-        RankReason.SELECTED -> R.string.rank_selected
-        RankReason.LOWER -> R.string.rank_lower
-        RankReason.SAMPLE -> R.string.rank_sample
-        RankReason.DEPTH -> R.string.rank_depth
-        RankReason.REGIME -> R.string.rank_regime
-        RankReason.EDGE -> R.string.rank_edge
-        RankReason.EXPIRED -> R.string.rank_expired
-        RankReason.INACTIVE -> R.string.rank_inactive
-    }
+internal fun rankText(
+    context: Context,
+    rank: OpportunityScore,
+): String {
+    val reason =
+        when (rank.reason) {
+            RankReason.SELECTED -> R.string.rank_selected
+            RankReason.LOWER -> R.string.rank_lower
+            RankReason.SAMPLE -> R.string.rank_sample
+            RankReason.DEPTH -> R.string.rank_depth
+            RankReason.REGIME -> R.string.rank_regime
+            RankReason.EDGE -> R.string.rank_edge
+            RankReason.EXPIRED -> R.string.rank_expired
+            RankReason.INACTIVE -> R.string.rank_inactive
+        }
     val sample = rank.evidence?.let { context.getString(tradeKindLabel(it)) }.orEmpty()
     val label = context.getString(reason)
     val line = if (rank.evidence == null) label else "$label · $sample (${rank.samples})"
     val score = rank.scoreR ?: return line
-    return line + "\n" + context.getString(
-        R.string.rank_numbers, rank.place?.toString() ?: "—", fmtR(score), fmtR(rank.estimatedNetR ?: 0.0),
-        fmtR(rank.uncertaintyR ?: 0.0), fmtR(rank.costR ?: 0.0),
-    )
+    return line + "\n" +
+        context.getString(
+            R.string.rank_numbers, rank.place?.toString() ?: "—", fmtR(score), fmtR(rank.estimatedNetR ?: 0.0),
+            fmtR(rank.uncertaintyR ?: 0.0), fmtR(rank.costR ?: 0.0),
+        )
 }
 
 internal fun scanCoinText(

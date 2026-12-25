@@ -60,8 +60,7 @@ class EventTriggerTest {
     @Test fun `dedup key is stable per posting and changes with post time`() {
         val t = trigger(EventKinds.NOTIFICATION, pkg = "com.whatsapp")
 
-        fun posting(postTime: Long) =
-            DeviceEvent(kind = EventKinds.NOTIFICATION, packageName = "com.whatsapp", key = "k1", postTime = postTime)
+        fun posting(postTime: Long) = DeviceEvent(kind = EventKinds.NOTIFICATION, packageName = "com.whatsapp", key = "k1", postTime = postTime)
         assertEquals(EventMatcher.triggerKey(t, posting(100)), EventMatcher.triggerKey(t, posting(100)))
         assertFalse(EventMatcher.triggerKey(t, posting(100)) == EventMatcher.triggerKey(t, posting(200)))
         val edge = DeviceEvent(kind = EventKinds.CHARGING, postTime = 5)

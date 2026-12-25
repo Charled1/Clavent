@@ -1,5 +1,6 @@
 package dev.clavent.quick
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,7 +26,7 @@ class StopAllSourceTest {
 
     @Test
     fun `the bubble offers stop all while working and sends money approvals to the app`() {
-        val b = src("quick/Bubble.kt") + src("quick/BubbleWords.kt") + File("src/main/java/dev/clavent/bubble/BubblePanel.kt").readText()
+        val b = sourceText("src/main/java/dev/clavent/quick/Bubble.kt") + src("quick/BubbleWords.kt") + File("src/main/java/dev/clavent/bubble/BubblePanel.kt").readText()
         assertTrue(b.contains("StopAllActivity"))
         assertTrue(b.contains("needsBiometric"))
         assertTrue(b.contains("R.string.bubble_approve_in_app"))

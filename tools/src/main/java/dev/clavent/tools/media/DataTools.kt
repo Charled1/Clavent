@@ -13,6 +13,7 @@ import dev.clavent.media.ForgeException
 import dev.clavent.media.ForgeOps
 import dev.clavent.tools.files.AgentFolder
 import dev.clavent.tools.files.FileRules
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
@@ -70,7 +71,7 @@ class DataSummaryTool(
                 withContext(Dispatchers.IO) {
                     ops.summarizeData(file.readBytes(), format)
                 }
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: ForgeException) {
                 return ToolResult("FAILED: ${e.message}", Effect.FAILED)
@@ -78,8 +79,7 @@ class DataSummaryTool(
         return ToolResult(untrusted("data", json), Effect.NO_CHANGE)
     }
 
-    private fun refused(path: String) =
-        ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
+    private fun refused(path: String) = ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
 }
 
 class ArchiveCreateTool(
@@ -132,7 +132,7 @@ class ArchiveCreateTool(
         val bytes =
             try {
                 withContext(Dispatchers.IO) { ops.archiveCreate(entries, format) }
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: ForgeException) {
                 return ToolResult("FAILED: ${e.message}", Effect.FAILED)
@@ -159,8 +159,7 @@ class ArchiveCreateTool(
         )
     }
 
-    private fun refused(path: String) =
-        ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
+    private fun refused(path: String) = ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
 
     private companion object {
         const val MAX_FILES = 50
@@ -204,7 +203,7 @@ class ArchiveExtractTool(
         val entries =
             try {
                 withContext(Dispatchers.IO) { ops.archiveExtract(archive.readBytes(), format) }
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: ForgeException) {
                 return ToolResult("FAILED: ${e.message}", Effect.FAILED)
@@ -251,8 +250,7 @@ class ArchiveExtractTool(
         return ToolResult(text, if (written > 0) Effect.CHANGED else Effect.NO_CHANGE)
     }
 
-    private fun refused(path: String) =
-        ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
+    private fun refused(path: String) = ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
 
     private fun isSafeEntryName(name: String): Boolean {
         if (name.isBlank() || name.startsWith("/") || name.startsWith("\\") || name.contains(':')) return false
@@ -319,15 +317,14 @@ class FileHashesTool(
                 }
                 putJsonArray("duplicates") {
                     for (group in duplicates) {
-                        add(JsonArray(group.map { kotlinx.serialization.json.JsonPrimitive(shownPath(rules, it.first)) }))
+                        add(JsonArray(group.map { JsonPrimitive(shownPath(rules, it.first)) }))
                     }
                 }
             }
         return ToolResult(untrusted("data", payload.toString()), Effect.NO_CHANGE)
     }
 
-    private fun refused(path: String) =
-        ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
+    private fun refused(path: String) = ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
 
     private companion object {
         const val MAX_FILES = 50

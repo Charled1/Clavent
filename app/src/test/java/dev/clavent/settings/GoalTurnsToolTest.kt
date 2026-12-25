@@ -58,12 +58,11 @@ class GoalTurnsToolTest {
     private fun set(
         n: Int,
         key: String = "goal_turns",
-    ) =
-        runBlocking {
-            mindTools(MindStore(folder.root), port, MindWords({ Locale.ROOT }) { _, _ -> "" })
-                .single { it.name == "proactive_settings" }
-                .execute(JsonObject(mapOf(key to JsonPrimitive(n))), silent)
-        }
+    ) = runBlocking {
+        mindTools(MindStore(folder.root), port, MindWords({ Locale.ROOT }) { _, _ -> "" })
+            .single { it.name == "proactive_settings" }
+            .execute(JsonObject(mapOf(key to JsonPrimitive(n))), silent)
+    }
 
     @Test
     fun `the agent can only lower the turns a day`() {

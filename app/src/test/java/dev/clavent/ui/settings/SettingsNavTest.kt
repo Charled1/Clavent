@@ -1,5 +1,6 @@
 package dev.clavent.ui.settings
 
+import dev.clavent.ui.nav.Destination
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -11,7 +12,7 @@ import org.junit.Test
 class SettingsNavTest {
     @Test fun `provider back returns to models before leaving settings`() {
         val nav = SettingsNav()
-        val chat = dev.clavent.ui.nav.Destination.CHAT
+        val chat = Destination.CHAT
         nav.open(SettingsPage.MODELS, from = chat)
         nav.openProvider("opengo")
         nav.openProvider("opengo")
@@ -80,11 +81,11 @@ class SettingsNavTest {
     @Test fun `a page opened from an area returns there on back, once`() {
         val nav = SettingsNav()
         nav.open(SettingsPage.MODELS)
-        nav.open(SettingsPage.SPORTS, from = dev.clavent.ui.nav.Destination.SPORTS)
+        nav.open(SettingsPage.SPORTS, from = Destination.SPORTS)
         assertEquals(listOf(SettingsPage.SPORTS), nav.stack)
         assertNull(nav.exit())
         assertTrue(nav.back())
-        assertEquals(dev.clavent.ui.nav.Destination.SPORTS, nav.exit())
+        assertEquals(Destination.SPORTS, nav.exit())
         assertNull(nav.exit())
         nav.open(SettingsPage.PROACTIVE)
         nav.back()
@@ -110,7 +111,7 @@ class CompactCountTest {
 
 /** Orion t6 A6: the system Back key on a settings page must pop that page, never jump to chat. */
 class SettingsBackKeyTest {
-    private val chat = dev.clavent.ui.nav.Destination.CHAT
+    private val chat = Destination.CHAT
 
     @Test fun `back on a page opened from the Settings list stays in Settings`() {
         val nav = SettingsNav()
@@ -121,8 +122,8 @@ class SettingsBackKeyTest {
 
     @Test fun `back on a page opened from an area returns to that area`() {
         val nav = SettingsNav()
-        nav.open(SettingsPage.HEALTH, from = dev.clavent.ui.nav.Destination.HEALTH)
-        assertEquals(SettingsBack.Go(dev.clavent.ui.nav.Destination.HEALTH), nav.onBackKey(chat))
+        nav.open(SettingsPage.HEALTH, from = Destination.HEALTH)
+        assertEquals(SettingsBack.Go(Destination.HEALTH), nav.onBackKey(chat))
     }
 
     @Test fun `back closes the page behind the page, then the page, then leaves`() {
@@ -139,8 +140,8 @@ class SettingsBackKeyTest {
     @Test fun `a page opened from an area leaves no page behind it`() {
         val nav = SettingsNav()
         nav.open(SettingsPage.APPEARANCE)
-        nav.open(SettingsPage.HEALTH, from = dev.clavent.ui.nav.Destination.HEALTH)
-        assertEquals(SettingsBack.Go(dev.clavent.ui.nav.Destination.HEALTH), nav.onBackKey(chat))
+        nav.open(SettingsPage.HEALTH, from = Destination.HEALTH)
+        assertEquals(SettingsBack.Go(Destination.HEALTH), nav.onBackKey(chat))
     }
 
     @Test fun `back on the Settings home leaves to the parent`() {
@@ -163,7 +164,7 @@ class SettingsBackKeyTest {
     @Test fun `applyBackKey stays after a pop and goes at the home`() {
         val nav = SettingsNav()
         nav.open(SettingsPage.SPORTS)
-        var gone: dev.clavent.ui.nav.Destination? = null
+        var gone: Destination? = null
         nav.applyBackKey(chat) { gone = it }
         assertNull(gone)
         assertTrue(nav.stack.isEmpty())

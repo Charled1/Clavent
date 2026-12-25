@@ -61,8 +61,13 @@ class MemoryShotsTest {
     private val lesson = Lesson("1", LessonKind.PLACE, "web_fetch", "magaza.ornek", "", "browser_open", emptyList(), "", 3, learned)
     private val full =
         MemoryUi(
-            known, listOf(route), listOf(lesson), true, LearnWays(learns = true, silently = true, uses = true),
-            SeenWays(on = true, keepDays = 30, excluded = 2, digest = true), clock,
+            known,
+            listOf(route),
+            listOf(lesson),
+            true,
+            LearnWays(learns = true, silently = true, uses = true),
+            SeenWays(on = true, keepDays = 30, excluded = 2, digest = true),
+            clock,
         )
 
     private fun shoot(

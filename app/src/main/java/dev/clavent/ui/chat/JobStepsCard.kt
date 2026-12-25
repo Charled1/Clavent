@@ -1,17 +1,17 @@
 package dev.clavent.ui.chat
 
-import dev.clavent.chat.Step
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.pdf.PdfRenderer
 import android.media.MediaMetadataRetriever
+import android.os.ParcelFileDescriptor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -40,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.chat.ChatItem
+import dev.clavent.chat.Step
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.tools.files.AgentFolder
 import dev.clavent.ui.ChatRow
@@ -50,6 +52,7 @@ import dev.clavent.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Base64
 
 /**
  * A run of tool steps. While it runs it is the job in words ([WorkNowView]); finished, it folds to one sentence that opens
@@ -195,7 +198,7 @@ internal fun ToolFilePreview(
                     value =
                         withContext(Dispatchers.Default) {
                             runCatching {
-                                val bytes = java.util.Base64.getMimeDecoder().decode(data)
+                                val bytes = Base64.getMimeDecoder().decode(data)
                                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                             }.getOrNull() ?: file?.let { decodeSampledImage(it.absolutePath) }
                         }
@@ -271,9 +274,9 @@ internal fun shareToolFile(
 internal fun pdfPageCount(file: File): Int? =
     runCatching {
         val descriptor =
-            android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
         descriptor.use {
-            android.graphics.pdf.PdfRenderer(it).use { renderer -> renderer.pageCount }
+            PdfRenderer(it).use { renderer -> renderer.pageCount }
         }
     }.getOrNull()
 

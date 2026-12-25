@@ -1,0 +1,36 @@
+# What detekt's own rules are changed to, and why (ADR-0058).
+naming:
+  FunctionNaming:
+    # Compose writes screens and their parts in PascalCase.
+    ignoreAnnotated: ['Composable']
+  MatchingDeclarationName:
+    # A file is named after what it is about.
+    active: false
+style:
+  # Line breaks are ktlint's job; a long sentence stays in one piece.
+  MaxLineLength:
+    active: false
+  # Sizes, colours and times are read where they stand; naming each one hides them.
+  MagicNumber:
+    active: false
+  WildcardImport:
+    active: false
+  # Guard clauses: leaving early is how the tools refuse.
+  ReturnCount:
+    active: false
+  LoopWithTooManyJumpStatements:
+    active: false
+  ThrowsCount:
+    active: false
+complexity:
+  # A screen part is given what it shows, and that may be much.
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+    ignoreDefaultParameters: true
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    ignoreSimpleWhenEntries: true
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    active: false

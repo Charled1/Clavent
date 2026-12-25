@@ -300,8 +300,7 @@ class ScreenSeries(
     }
 
     /** Reads the screen; seeing any other app ends the element ids, which are given anew per app. */
-    private suspend fun look(): ScreenView? =
-        read()?.also { if (firstApp != null && it.pkg != firstApp) idsValid = false }
+    private suspend fun look(): ScreenView? = read()?.also { if (firstApp != null && it.pkg != firstApp) idsValid = false }
 
     private fun find(
         step: SeriesStep,
@@ -443,14 +442,15 @@ class ScreenSeries(
         fun parse(args: JsonObject): List<SeriesStep> {
             val raw = Args(args, setOf("steps")).jsonArray("steps") ?: JsonArray(emptyList())
             if (raw.isEmpty() || raw.size > MAX_STEPS) throw ToolArgumentException("steps must hold 1 to $MAX_STEPS steps")
-            val steps = raw.mapIndexed { i, el ->
-                val obj = el as? JsonObject ?: throw ToolArgumentException("step ${i + 1}: must be an object")
-                try {
-                    step(JsonObject(obj.filterValues { it !is JsonNull }))
-                } catch (e: ToolArgumentException) {
-                    throw ToolArgumentException("step ${i + 1}: ${e.message}. No step ran")
+            val steps =
+                raw.mapIndexed { i, el ->
+                    val obj = el as? JsonObject ?: throw ToolArgumentException("step ${i + 1}: must be an object")
+                    try {
+                        step(JsonObject(obj.filterValues { it !is JsonNull }))
+                    } catch (e: ToolArgumentException) {
+                        throw ToolArgumentException("step ${i + 1}: ${e.message}. No step ran")
+                    }
                 }
-            }
             if (steps.dropLast(1).any { it.action == Action.COLLECT }) throw ToolArgumentException("collect must be the last step. No step ran")
             return steps
         }

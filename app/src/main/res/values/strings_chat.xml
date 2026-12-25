@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tab_chat">Chat</string>
-    <string name="chat_hint">Message Clavent…</string>
     <string name="chat_send">Send</string>
     <string name="chat_stop">Stop</string>
     <string name="chat_steer">Send now</string>
@@ -23,7 +22,6 @@
     <string name="voice_continue">Allow</string>
     <string name="voice_settings">Open settings</string>
     <string name="voice_stop">Stop listening</string>
-    <string name="budget_write_failed_folder">Could not write to the budget folder: %1$s. Check the memory folder in Settings.</string>
     <string name="budget_write_failed_db">Could not write to the budget database. Try again; if it keeps failing, check free storage on the phone.</string>
     <string name="nav_budget">Budget</string>
     <string name="chat_default">default</string>

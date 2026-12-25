@@ -2,6 +2,7 @@ package dev.clavent.selfadb
 
 import android.content.Context
 import dev.clavent.diag.DiagLog
+import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import java.security.GeneralSecurityException
 
@@ -19,7 +20,7 @@ internal object AdbConnector {
         val discovered =
             try {
                 NsdAdbFinder(context).findPorts(AdbServiceTypes.CONNECT, CONNECT_DISCOVERY_MS)
-            } catch (failure: kotlinx.coroutines.CancellationException) {
+            } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: IllegalArgumentException) {
                 DiagLog.log(TAG, "connect discovery failed: ${failure.javaClass.simpleName}")

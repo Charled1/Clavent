@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.service.voice.VoiceInteractionSession
+import dev.clavent.ClaventApp
 
 /**
  * ADR-0053: opens Clavent's sheet over the app in front (and over the lock screen). The assist data names the app and
@@ -22,7 +23,7 @@ class ClaventAssistSession(context: Context) : VoiceInteractionSession(context) 
         super.onShow(args, showFlags)
         val locked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
         AssistContext.Holder.start(locked)
-        val ownerGate = (context.applicationContext as dev.clavent.ClaventApp).ownerGate
+        val ownerGate = (context.applicationContext as ClaventApp).ownerGate
         if (locked) ownerGate.arm() else ownerGate.disarm()
         startAssistantActivity(
             Intent(context, AssistSheetActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),

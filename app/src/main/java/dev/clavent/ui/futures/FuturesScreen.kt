@@ -12,10 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -47,6 +48,7 @@ import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyPage
 import dev.clavent.budget.ui.askAssistant
+import dev.clavent.chat.AndroidNetworkProbe
 import dev.clavent.diag.DiagLog
 import dev.clavent.futures.AccountState
 import dev.clavent.futures.ActionBinding
@@ -57,7 +59,9 @@ import dev.clavent.futures.ExecutionLab
 import dev.clavent.futures.FeedItem
 import dev.clavent.futures.FuturesEnv
 import dev.clavent.futures.JournalLine
+import dev.clavent.futures.KeyAlert
 import dev.clavent.futures.Kind
+import dev.clavent.futures.LearnedRule
 import dev.clavent.futures.Lesson
 import dev.clavent.futures.MarkPricePoller
 import dev.clavent.futures.Moves
@@ -77,6 +81,7 @@ import dev.clavent.futures.copyIp
 import dev.clavent.futures.futuresFeed
 import dev.clavent.futures.futuresStatus
 import dev.clavent.futures.noticeText
+import dev.clavent.futures.offlineBannerVisible
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
@@ -85,10 +90,13 @@ import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.pageGround
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.format.DateTimeFormatter
 
 /** Vadeli: four tabs the user watches and the pages behind them; the agent does the work (ADR-0103). */
 @Composable
@@ -112,7 +120,7 @@ fun FuturesScreen(
     val scanInterval by settings.scanIntervalMin.collectAsState()
     // What the background saves while this screen is open shows at once, not only after leaving and coming back.
     val storeChanges by app.futures.store.changes.collectAsState()
-    val keyAlert by app.futuresKeyHealth.alert.collectAsState()
+    val keyAlert by app.futuresDesk.keyHealth.alert.collectAsState()
     val scanPause by app.futures.scanPause.collectAsState()
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -273,7 +281,7 @@ fun FuturesScreen(
             // The attempt is over: the card goes now, not after the reload (which waits on Binance).
             handled += proposal.id
             app.futures.onProposalSettled(proposal.id)
-            app.watchPendingEntries()
+            app.futuresDesk.watchPendingEntries()
             message = execMessage(context, result)
         }
     }
@@ -329,7 +337,10 @@ fun FuturesScreen(
                         StaleDataBanner(markPoller, syncFailed, lastSyncedAt)
                         if (tab == 0) {
                             CockpitStatus(
-                                scanEnabled, scans.maxOfOrNull { it.at }, scanInterval, { app.futures.clock() },
+                                scanEnabled,
+                                scans.maxOfOrNull { it.at },
+                                scanInterval,
+                                { app.futures.clock() },
                                 stored?.let { futuresStatus(useTestnet, account?.tradesToday, rules.r8aTradesPerDay, it.positions) }?.copy(paperOpen = paper.open),
                                 scanPause,
                             )
@@ -354,14 +365,16 @@ fun FuturesScreen(
                                         }
                                     }
                                 1 -> {
-                                    val workshop by app.strategyWorkshop.state.collectAsState()
+                                    val workshop by app.futuresDesk.strategyWorkshop.state.collectAsState()
                                     LabPage(
-                                        strategies, rememberPairs(app, storeChanges), workshop is StrategyWorkshop.State.Working,
+                                        strategies,
+                                        rememberPairs(app, storeChanges),
+                                        workshop is StrategyWorkshop.State.Working,
                                         onStrategies = {
                                             shownStrategy = it
                                             open(VadeliRoute.STRATEGIES)
                                         },
-                                        onSearch = app::searchStrategy,
+                                        onSearch = app.futuresDesk::searchStrategy,
                                     )
                                 }
                                 2 ->
@@ -398,7 +411,17 @@ fun FuturesScreen(
                         }
                     }
                     // Another trade of the row replaces this one, so back leaves the page at once.
-                    val swap = VadeliActions({ if (it.startsWith(VadeliRoute.TRADE)) pages = pages.dropLast(1) + it else open(it) }, act.approve, act.skip, act.withdraw, act.close, act.coin, act.ask, act.otherAccount)
+                    val swap =
+                        VadeliActions(
+                            { if (it.startsWith(VadeliRoute.TRADE)) pages = pages.dropLast(1) + it else open(it) },
+                            act.approve,
+                            act.skip,
+                            act.withdraw,
+                            act.close,
+                            act.coin,
+                            act.ask,
+                            act.otherAccount,
+                        )
                     key(id) { TradePage(view, id, candles, swap, ::back) }
                 }
                 page.startsWith(VadeliRoute.WHY) -> WhyPage(view, page.removePrefix(VadeliRoute.WHY), act, busy, ::back)
@@ -436,8 +459,13 @@ fun FuturesScreen(
                     SubPage(stringResource(R.string.cockpit_tab_candidates), ::back) {
                         val events = remember(scans, proposals, positions) { Cockpit.timeline(scans, proposals, positions).take(TIMELINE_MAX) }
                         CandidatesTab(
-                            scans, active, events, showEmpty = stored != null,
-                            onCoin = { coin = it }, onAsk = { askAssistant(context, it) }, modifier = Modifier.fillMaxSize(),
+                            scans,
+                            active,
+                            events,
+                            showEmpty = stored != null,
+                            onCoin = { coin = it },
+                            onAsk = { askAssistant(context, it) },
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
                 page == VadeliRoute.STRATEGIES ->
@@ -570,11 +598,11 @@ private fun LessonTables(
     stored: Stored?,
     portfolio: Long,
     highlight: String?,
-    onDeleteRule: (dev.clavent.futures.LearnedRule) -> Unit,
+    onDeleteRule: (LearnedRule) -> Unit,
 ) {
     val context = LocalContext.current
     val positions = stored?.positions.orEmpty()
-    val rules by produceState(emptyList<dev.clavent.futures.LearnedRule>(), stored) {
+    val rules by produceState(emptyList<LearnedRule>(), stored) {
         value = withContext(Dispatchers.IO) { app.futures.store.rules().filter { it.contextId == stored?.contextId } }
     }
     LessonsTab(
@@ -688,7 +716,9 @@ private class Stored(
                 positions.mapNotNull { it.proposalId }.filter { it !in known }.distinct()
                     .mapNotNull { store.proposal(it) }.filter { it.contextId == contextId }
             return Stored(
-                contextId, recent + sources, positions,
+                contextId,
+                recent + sources,
+                positions,
                 store.journal(200).filter { it.contextId == contextId },
                 store.lessons().filter { it.contextId == contextId },
                 store.openCards().firstOrNull { it.contextId == contextId },
@@ -709,8 +739,7 @@ private const val VISIBLE_PROPOSAL_LIMIT = 100
 /** Store-change bursts collapse into one reload after this quiet period. */
 private const val RELOAD_DEBOUNCE_MS = 400L
 
-private fun clockText(at: Long): String =
-    java.time.Instant.ofEpochMilli(at).atZone(TradingDay.ZONE).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+private fun clockText(at: Long): String = Instant.ofEpochMilli(at).atZone(TradingDay.ZONE).format(DateTimeFormatter.ofPattern("HH:mm"))
 
 /** Shown when the account sync or the mark-price poller failed: the rows below are the last known values, not live. */
 @Composable
@@ -733,7 +762,7 @@ private fun StaleDataBanner(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = Space.lg, vertical = Space.xs)
-            .background(Cp.colors.warnSoft, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+            .background(Cp.colors.warnSoft, RoundedCornerShape(8.dp))
             .padding(Space.md),
         style = MaterialTheme.typography.bodySmall,
         color = Cp.colors.onWarnSoft,
@@ -742,13 +771,13 @@ private fun StaleDataBanner(
 
 /** Binance rejected the key: names the address to add to the IP list and copies it on a tap. */
 @Composable
-private fun KeyAlertBanner(alert: dev.clavent.futures.KeyAlert) {
+private fun KeyAlertBanner(alert: KeyAlert) {
     val context = LocalContext.current
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = Space.lg, vertical = Space.xs)
-            .background(Cp.colors.warnSoft, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+            .background(Cp.colors.warnSoft, RoundedCornerShape(8.dp))
             .padding(Space.md),
     ) {
         Text(alert.noticeText(context), style = MaterialTheme.typography.bodySmall, color = Cp.colors.onWarnSoft)
@@ -773,16 +802,16 @@ private fun offlineShown(
 ): Boolean {
     val marks by poller.state.collectAsState()
     val context = LocalContext.current
-    val probe = remember(context) { dev.clavent.chat.AndroidNetworkProbe(context) }
+    val probe = remember(context) { AndroidNetworkProbe(context) }
     val online by probe.online.collectAsState(initial = probe.isOnline())
-    return dev.clavent.futures.offlineBannerVisible(online, syncFailed, marks.stale)
+    return offlineBannerVisible(online, syncFailed, marks.stale)
 }
 
 /** Cancel directly on STOP, even when Compose has already paused frame delivery. */
 @Composable
 internal fun WhileStartedEffect(
     vararg keys: Any?,
-    block: suspend kotlinx.coroutines.CoroutineScope.() -> Unit,
+    block: suspend CoroutineScope.() -> Unit,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle, *keys) {

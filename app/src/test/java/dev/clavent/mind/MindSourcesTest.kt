@@ -9,6 +9,7 @@ import dev.clavent.futures.Position
 import dev.clavent.futures.Side
 import dev.clavent.futures.TradingDay
 import dev.clavent.health.HealthMetric
+import dev.clavent.health.HealthToday
 import dev.clavent.health.Measurement
 import dev.clavent.health.Reading
 import dev.clavent.tools.calendar.CalEvent
@@ -93,7 +94,7 @@ class MindSourcesTest {
 
     @Test fun `water is shown in glasses`() {
         val rows = listOf(9, 14).map { Measurement(metric = HealthMetric.WATER, takenAt = at(today, it), reading = Reading(250.0), source = "manual") }
-        assertEquals(mapOf(today to 2.0), MindSources.totals("water", rows, zone, 1 / dev.clavent.health.HealthToday.GLASS_ML).values)
+        assertEquals(mapOf(today to 2.0), MindSources.totals("water", rows, zone, 1 / HealthToday.GLASS_ML).values)
     }
 
     @Test fun `an empty calendar day is a zero, an all-day event takes no hours and keeps its own date`() {

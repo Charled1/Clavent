@@ -41,7 +41,6 @@
     <string name="proactive_today">Bugün</string>
     <string name="proactive_yesterday">Dün</string>
     <string name="proactive_settings_link">Proaktif ayarları</string>
-    <string name="proactive_notified">Bildirildi</string>
 
     <string name="proactive_enabled">Proaktif</string>
     <string name="proactive_enabled_desc">Fark ettiklerimi Proaktif sayfasında toplarım; yalnız acil olanlar bildirim olur.</string>
@@ -128,5 +127,4 @@
     <string name="draft_source_label">Kaynak bildirim (güvenilmeyen)</string>
     <string name="draft_reminder_create">Hatırlatıcı oluştur</string>
     <string name="draft_tool_unavailable">Clavent henüz hazır değil; birazdan tekrar dene.</string>
-    <string name="draft_executed">Tamamlandı.</string>
 </resources>

@@ -2,6 +2,7 @@ package dev.clavent.ui
 
 import dev.clavent.chat.ChatHistory
 import dev.clavent.chat.DrawerRow
+import dev.clavent.sourceText
 import dev.clavent.ui.chat.ChatDay
 import dev.clavent.ui.chat.dayHeads
 import org.junit.Assert.assertEquals
@@ -23,7 +24,7 @@ class OneHomeTest {
     }
 
     @Test fun `back goes from the day to the universe and from a chat home`() {
-        val chat = src("ui/ChatScreen.kt")
+        val chat = sourceText("src/main/java/dev/clavent/ui/ChatScreen.kt")
         assertTrue("if (showWelcome) day = false else app.chat.newChat()" in chat)
         assertFalse("app.chat.openMain()" in chat)
     }

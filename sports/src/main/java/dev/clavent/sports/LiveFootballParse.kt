@@ -43,8 +43,7 @@ object LiveFootballLeagueMap {
             ?: providers.firstOrNull { loosely(fold(it.name), aliases) }?.id
     }
 
-    fun leagueForName(providerName: String): League? =
-        Leagues.ALL.firstOrNull { it.source == Source.LIVE_FOOTBALL && matchesLeague(it, providerName) }
+    fun leagueForName(providerName: String): League? = Leagues.ALL.firstOrNull { it.source == Source.LIVE_FOOTBALL && matchesLeague(it, providerName) }
 
     private fun loosely(
         provider: String,
@@ -53,8 +52,7 @@ object LiveFootballLeagueMap {
 
     private fun Char?.isDigitValue(): Boolean = this != null && isDigit()
 
-    private fun aliasesOf(league: League): List<String> =
-        (listOf(league.name) + league.path.split('|')).map(::fold).filter { it.isNotEmpty() }.distinct()
+    private fun aliasesOf(league: League): List<String> = (listOf(league.name) + league.path.split('|')).map(::fold).filter { it.isNotEmpty() }.distinct()
 
     private fun fold(name: String): String = SportsHub.fold(name)
 }

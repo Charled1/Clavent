@@ -134,8 +134,7 @@ class AgentPerformanceStore(
             cachedTokens = line.tokens?.cached ?: 0,
         )
 
-    private fun cutOff(line: Line) =
-        AgentWork(line.id, line.at, line.run == "task", line.provider, line.model, WorkOutcome.FAILED, why = "cut")
+    private fun cutOff(line: Line) = AgentWork(line.id, line.at, line.run == "task", line.provider, line.model, WorkOutcome.FAILED, why = "cut")
 
     private companion object {
         const val VERSION = 1

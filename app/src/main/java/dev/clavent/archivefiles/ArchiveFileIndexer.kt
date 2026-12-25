@@ -35,12 +35,10 @@ private const val COL_PDF_LAST_MODIFIED = 3
 private const val COL_PDF_SIZE = 4
 
 /** The on-device archive index (ADR-0073): one JSON file under filesDir, never anywhere else. */
-fun archiveFileStore(context: Context): JsonArchiveFileStore =
-    JsonArchiveFileStore(File(File(context.filesDir, "archive-files"), "index.json"))
+fun archiveFileStore(context: Context): JsonArchiveFileStore = JsonArchiveFileStore(File(File(context.filesDir, "archive-files"), "index.json"))
 
 /** Every indexed entry, newest first as stored; an unreadable index reads as empty and rebuilds next pass. */
-fun archiveFileEntries(context: Context): List<ArchiveFileEntry> =
-    runCatching { archiveFileStore(context).load() }.getOrDefault(emptyList())
+fun archiveFileEntries(context: Context): List<ArchiveFileEntry> = runCatching { archiveFileStore(context).load() }.getOrDefault(emptyList())
 
 /**
  * One indexing pass over the sources the user picked (ADR-0073): the Camera/Screenshots gallery buckets
@@ -206,6 +204,7 @@ private fun extractPdfText(
     candidate: ArchiveCandidate,
 ): String? {
     val text = StringBuilder()
+
     fun read(pdf: PdfRenderer) {
         for (i in 0 until minOf(pdf.pageCount, PDF_INDEX_PAGES)) {
             val bitmap = PdfPages.page(pdf, i)

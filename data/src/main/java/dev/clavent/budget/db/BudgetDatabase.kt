@@ -151,7 +151,12 @@ abstract class BudgetDatabase : RoomDatabase() {
         fun open(
             context: Context,
             name: String = NAME,
-        ): BudgetDatabase = Room.databaseBuilder(context.applicationContext, BudgetDatabase::class.java, name).addCallback(seed).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+        ): BudgetDatabase =
+            Room.databaseBuilder(
+                context.applicationContext,
+                BudgetDatabase::class.java,
+                name,
+            ).addCallback(seed).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
 
         fun inMemory(context: Context): BudgetDatabase =
             Room.inMemoryDatabaseBuilder(context.applicationContext, BudgetDatabase::class.java)

@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import dev.clavent.MainActivity
 import dev.clavent.R
 import dev.clavent.diag.DiagLog
+import dev.clavent.ui.nav.Destination
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -89,7 +90,7 @@ class MedNotifier(
                 context,
                 id,
                 Intent(context, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_TAB, dev.clavent.ui.nav.Destination.HEALTH.name)
+                    .putExtra(MainActivity.EXTRA_TAB, Destination.HEALTH.name)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )

@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import dev.clavent.tools.apps.deepLinkSegment
+import dev.clavent.ui.nav.Destination
 
 /**
  * Opens a settings page from inside a page (About's release-notes row); provided by the settings host
@@ -62,7 +64,7 @@ class SettingsNav {
         private set
 
     /** The area a page was opened from (an area's gear icon); back from that page returns there, not to Settings home. */
-    private var origin: dev.clavent.ui.nav.Destination? = null
+    private var origin: Destination? = null
 
     /**
      * [from]: opened from that area, so the stack starts afresh with [page] and back leads there (Orion t3). [part]: the
@@ -71,7 +73,7 @@ class SettingsNav {
     fun open(
         page: SettingsPage,
         focus: String? = null,
-        from: dev.clavent.ui.nav.Destination? = null,
+        from: Destination? = null,
         part: SettingsPart? = null,
     ) {
         if (from != null) {
@@ -89,7 +91,7 @@ class SettingsNav {
     }
 
     /** After [back] emptied the stack: the area to return to, given once; null means stay on Settings home. */
-    fun exit(): dev.clavent.ui.nav.Destination? {
+    fun exit(): Destination? {
         if (!atHome) return null
         return origin.also { origin = null }
     }
@@ -112,7 +114,7 @@ class SettingsNav {
     companion object {
         /** The Settings sub-page a deep link opens, or null: only the segments below name one. */
         fun settingsPageFor(data: String?): SettingsPage? =
-            when (dev.clavent.tools.apps.deepLinkSegment(data)?.lowercase()) {
+            when (deepLinkSegment(data)?.lowercase()) {
                 "mcp-skills", "skills" -> SettingsPage.MCP_SKILLS
                 "gaps" -> SettingsPage.GAPS
                 "own-tools" -> SettingsPage.OWN_TOOLS
@@ -130,22 +132,22 @@ class SettingsNav {
 sealed interface SettingsBack {
     data object Stay : SettingsBack
 
-    data class Go(val to: dev.clavent.ui.nav.Destination) : SettingsBack
+    data class Go(val to: Destination) : SettingsBack
 }
 
 /**
  * One rule for every Back press in Settings, whichever handler gets it (Orion t6 A6: the activity's handler jumped to
  * chat over an open page): pop the page and return to its area if it came from one, else leave to [parent].
  */
-fun SettingsNav.onBackKey(parent: dev.clavent.ui.nav.Destination): SettingsBack {
+fun SettingsNav.onBackKey(parent: Destination): SettingsBack {
     if (!back()) return SettingsBack.Go(parent)
     return exit()?.let { SettingsBack.Go(it) } ?: SettingsBack.Stay
 }
 
 /** Applies [onBackKey] for a Back press: stay when a page was popped, else go to the returned destination. */
 fun SettingsNav.applyBackKey(
-    parent: dev.clavent.ui.nav.Destination,
-    go: (dev.clavent.ui.nav.Destination) -> Unit,
+    parent: Destination,
+    go: (Destination) -> Unit,
 ) {
     when (val b = onBackKey(parent)) {
         SettingsBack.Stay -> Unit

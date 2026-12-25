@@ -165,8 +165,7 @@ object LocalMcpProbe {
         return direct ?: fromSse
     }
 
-    private fun jsonObjectOrNull(text: String): JsonObject? =
-        runCatching { json.parseToJsonElement(text.trim()) as? JsonObject }.getOrNull()
+    private fun jsonObjectOrNull(text: String): JsonObject? = runCatching { json.parseToJsonElement(text.trim()) as? JsonObject }.getOrNull()
 
     private fun toolNames(rpc: JsonObject): List<String> {
         val tools = rpc["result"]?.jsonObject?.get("tools")?.jsonArray.orEmpty()

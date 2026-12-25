@@ -1,11 +1,12 @@
 package dev.clavent.ui
 
+import dev.clavent.automation.AgentTask
+import dev.clavent.automation.R
+import dev.clavent.automation.TaskStep
+import dev.clavent.automation.Trigger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import dev.clavent.automation.AgentTask
-import dev.clavent.automation.TaskStep
-import dev.clavent.automation.Trigger
 import org.junit.Test
 
 /** A job is said in one sentence; every start it can have is one of its words. */
@@ -30,7 +31,7 @@ class TaskEditorPageTest {
 
     @Test fun chosenDaysAreTheUsersToChoose() {
         val s = state().apply { startOn(JobWhen.DAYS) }
-        assertEquals(dev.clavent.automation.R.string.trigger_bad_days, s.error)
+        assertEquals(R.string.trigger_bad_days, s.error)
         assertFalse(s.canSave)
         s.days = listOf(7, 2)
         assertEquals(listOf(2, 7), s.build().trigger.days)

@@ -1,8 +1,8 @@
 package dev.clavent.health.ui
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -104,7 +104,7 @@ internal fun TrialPage(
     onAsk: (String) -> Unit,
     onBack: () -> Unit,
 ) {
-    val desk = app.trialNotifier.desk
+    val desk = app.healthDesk.trials.desk
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val rows by app.health.changes().collectAsState(0L)
@@ -118,15 +118,16 @@ internal fun TrialPage(
         if (state == null) return@LaunchedEffect
         desk.opened()
         desk.seen()
-        app.trialNotifier.refresh()
+        app.healthDesk.trials.refresh()
     }
 
-    fun act(what: TrialDesk.() -> Unit): () -> Unit = {
-        scope.launch(Dispatchers.IO) {
-            desk.what()
-            app.trialNotifier.refresh()
+    fun act(what: TrialDesk.() -> Unit): () -> Unit =
+        {
+            scope.launch(Dispatchers.IO) {
+                desk.what()
+                app.healthDesk.trials.refresh()
+            }
         }
-    }
     val actions =
         TrialActions(
             draft = { act { draft(it) }() },
@@ -216,7 +217,15 @@ private fun wordOf(
                 trialValue(c, s.topic, s.value),
             )
         Word.WHEN ->
-            stringResource(if (s.outcome != TrialOutcome.PRESSURE) R.string.trial_every_day else if (s.evening) R.string.trial_every_evening else R.string.trial_every_morning)
+            stringResource(
+                if (s.outcome != TrialOutcome.PRESSURE) {
+                    R.string.trial_every_day
+                } else if (s.evening) {
+                    R.string.trial_every_evening
+                } else {
+                    R.string.trial_every_morning
+                },
+            )
         Word.MEASURE ->
             stringResource(
                 when (s.outcome) {
@@ -431,7 +440,13 @@ internal fun TrialCalendar(v: TrialView) {
     val number = measurer.measure(v.day?.toString().orEmpty(), MaterialTheme.typography.labelMedium.copy(color = c.bgBase))
     // After a week off the weekdays may move; then the columns have no names.
     val named = t.starts.map { it.dayOfWeek }.distinct().size == 1
-    val names = (0 until DAYS).map { measurer.measure(if (named) t.first.plusDays(it.toLong()).dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, locale) else "", small.copy(color = c.labelTertiary)) }
+    val names =
+        (0 until DAYS).map {
+            measurer.measure(
+                if (named) t.first.plusDays(it.toLong()).dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, locale) else "",
+                small.copy(color = c.labelTertiary),
+            )
+        }
     val desc = pluralStringResource(R.plurals.trial_so_far, v.measured.size, v.measured.size)
     val row = if (t.order.size > 4) 28 else 36
     Canvas(Modifier.fillMaxWidth().padding(top = Space.lg).height((24 + row * t.order.size).dp).semantics { contentDescription = desc }) {
@@ -596,7 +611,7 @@ internal fun TrialRow(
 
 /** The trial a finished one leaves on the doctor's page: what was tried and what came out, nothing about what it means. */
 internal fun trialLine(
-    c: android.content.Context,
+    c: Context,
     v: TrialView,
 ): String? {
     val r = v.result ?: return null

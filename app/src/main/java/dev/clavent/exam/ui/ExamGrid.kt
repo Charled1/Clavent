@@ -5,15 +5,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,7 +65,12 @@ internal fun ExamGrid(
                 Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 34.dp).clearAndSetSemantics { contentDescription = said },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(name, Modifier.weight(1f).padding(end = Space.sm, top = Space.xs, bottom = Space.xs), style = MaterialTheme.typography.bodyMedium, color = if (last == null && now != null) c.labelTertiary else c.labelPrimary)
+                Text(
+                    name,
+                    Modifier.weight(1f).padding(end = Space.sm, top = Space.xs, bottom = Space.xs),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (last == null && now != null) c.labelTertiary else c.labelPrimary,
+                )
                 if (shown.isNotEmpty()) {
                     Canvas(Modifier.width(CELL * shown.size).fillMaxHeight()) { marks(shown, subject, now, c) }
                 }

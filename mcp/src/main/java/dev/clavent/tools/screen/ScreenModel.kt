@@ -1,5 +1,9 @@
 package dev.clavent.tools.screen
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
 /** Plain description of one accessibility node, free of Android types so it can be unit tested. */
 data class UiNode(
     val className: String,
@@ -168,36 +172,36 @@ object ScreenRender {
     fun json(
         id: String,
         n: UiNode,
-    ): kotlinx.serialization.json.JsonObject =
+    ): JsonObject =
         kotlinx.serialization.json.buildJsonObject {
-            put("id", kotlinx.serialization.json.JsonPrimitive(id))
-            put("type", kotlinx.serialization.json.JsonPrimitive(n.className.substringAfterLast('.')))
+            put("id", JsonPrimitive(id))
+            put("type", JsonPrimitive(n.className.substringAfterLast('.')))
             val text =
                 if (n.passwordLike && n.text != null) {
                     "••••"
                 } else {
                     n.text?.takeIf { it.isNotBlank() }?.take(MAX_LABEL)
                 }
-            text?.let { put("text", kotlinx.serialization.json.JsonPrimitive(it)) }
+            text?.let { put("text", JsonPrimitive(it)) }
             if (!n.passwordLike) {
                 n.desc?.takeIf { it.isNotBlank() && it != n.text }?.let {
-                    put("desc", kotlinx.serialization.json.JsonPrimitive(it.take(MAX_LABEL)))
+                    put("desc", JsonPrimitive(it.take(MAX_LABEL)))
                 }
             }
             n.hint?.takeIf { it.isNotBlank() }?.let {
-                put("hint", kotlinx.serialization.json.JsonPrimitive(it.take(MAX_LABEL)))
+                put("hint", JsonPrimitive(it.take(MAX_LABEL)))
             }
-            n.shortViewId?.let { put("view_id", kotlinx.serialization.json.JsonPrimitive(it)) }
+            n.shortViewId?.let { put("view_id", JsonPrimitive(it)) }
             put(
                 "bounds",
-                kotlinx.serialization.json.JsonArray(
-                    listOf(n.left, n.top, n.right, n.bottom).map { kotlinx.serialization.json.JsonPrimitive(it) },
+                JsonArray(
+                    listOf(n.left, n.top, n.right, n.bottom).map { JsonPrimitive(it) },
                 ),
             )
-            put("x", kotlinx.serialization.json.JsonPrimitive(n.centerX))
-            put("y", kotlinx.serialization.json.JsonPrimitive(n.centerY))
-            put("flags", kotlinx.serialization.json.JsonArray(flags(n).map { kotlinx.serialization.json.JsonPrimitive(it) }))
-            if (n.passwordLike) put("password", kotlinx.serialization.json.JsonPrimitive(true))
+            put("x", JsonPrimitive(n.centerX))
+            put("y", JsonPrimitive(n.centerY))
+            put("flags", JsonArray(flags(n).map { JsonPrimitive(it) }))
+            if (n.passwordLike) put("password", JsonPrimitive(true))
         }
 
     /** The whole screen as one JSON document; [hidden] elements are left out, at most [maxNodes] are listed. */
@@ -211,10 +215,10 @@ object ScreenRender {
         val shown = nodes.indices.filter { it !in hidden }
         val doc =
             kotlinx.serialization.json.buildJsonObject {
-                put("package", kotlinx.serialization.json.JsonPrimitive(packageName.orEmpty()))
-                put("elements", kotlinx.serialization.json.JsonArray(shown.take(maxNodes).map { json(ids[it], nodes[it]) }))
-                if (shown.size > maxNodes) put("more", kotlinx.serialization.json.JsonPrimitive(shown.size - maxNodes))
-                if (hidden.isNotEmpty()) put("hidden", kotlinx.serialization.json.JsonPrimitive(hidden.size))
+                put("package", JsonPrimitive(packageName.orEmpty()))
+                put("elements", JsonArray(shown.take(maxNodes).map { json(ids[it], nodes[it]) }))
+                if (shown.size > maxNodes) put("more", JsonPrimitive(shown.size - maxNodes))
+                if (hidden.isNotEmpty()) put("hidden", JsonPrimitive(hidden.size))
             }
         return doc.toString()
     }

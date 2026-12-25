@@ -190,8 +190,7 @@ class SuggestionRulesTest {
             ).isEmpty(),
         )
 
-    @Test fun due_date_beats_paid_words() =
-        assertEquals(1, bills(notif("e", "com.kart", "Kredi kartı", "Ekim dönemi harcamalarınız için son ödeme tarihi 20 Kasım")).size)
+    @Test fun due_date_beats_paid_words() = assertEquals(1, bills(notif("e", "com.kart", "Kredi kartı", "Ekim dönemi harcamalarınız için son ödeme tarihi 20 Kasım")).size)
 
     @Test fun campaign_is_not_a_bill() {
         assertFalse(SuggestionRules.isBill("Telegram Kanal", "Ödeme fırsatı! %50 indirim kuponu"))

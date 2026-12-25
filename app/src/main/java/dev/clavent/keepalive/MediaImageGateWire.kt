@@ -18,11 +18,9 @@ import java.time.LocalDate
 internal fun installMediaImageGate(app: ClaventApp) {
     MediaImageGateHolder.gate =
         object : MediaImageGate {
-            override fun pick(): MediaImagePick? =
-                app.settings.capabilityPicks.value.pick(Capability.IMAGE)?.let { MediaImagePick(it.provider, it.model) }
+            override fun pick(): MediaImagePick? = app.settings.capabilityPicks.value.pick(Capability.IMAGE)?.let { MediaImagePick(it.provider, it.model) }
 
-            override fun videoPick(): MediaImagePick? =
-                app.settings.capabilityPicks.value.pick(Capability.VIDEO)?.let { MediaImagePick(it.provider, it.model) }
+            override fun videoPick(): MediaImagePick? = app.settings.capabilityPicks.value.pick(Capability.VIDEO)?.let { MediaImagePick(it.provider, it.model) }
 
             override fun overBudget(providerId: String): Boolean {
                 val budget = app.dshProviders.budget(providerId)

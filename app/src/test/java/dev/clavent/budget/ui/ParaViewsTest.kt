@@ -4,13 +4,11 @@ import dev.clavent.invest.AssetClass
 import dev.clavent.invest.ClassView
 import dev.clavent.invest.PortfolioView
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.YearMonth
 
 /** 2.0 Para (Stitch 19): the pure helpers behind the invest chart. */
 class ParaViewsTest {

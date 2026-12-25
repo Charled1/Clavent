@@ -1,6 +1,11 @@
 package dev.clavent.engine
 
-import dev.clavent.engine.R
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 /** Whether the selected model can answer, as Settings says it (OpenCode audit P0.5); [READY] only after a success. */
 enum class Readiness(val text: Int) {
@@ -56,10 +61,10 @@ private val NETWORK_TEXT =
 /** A lost connection (no signal, DNS down), as an exception or as the engine's error text: not an engine failure. */
 fun isNetworkFailure(error: Throwable): Boolean =
     generateSequence(error) { it.cause }.take(MAX_CAUSE_DEPTH).any { e ->
-        e is java.net.UnknownHostException ||
-            e is java.net.ConnectException ||
-            e is java.net.SocketTimeoutException ||
-            e is java.net.NoRouteToHostException ||
+        e is UnknownHostException ||
+            e is ConnectException ||
+            e is SocketTimeoutException ||
+            e is NoRouteToHostException ||
             NETWORK_TEXT.containsMatchIn(e.message.orEmpty())
     }
 
@@ -90,8 +95,8 @@ fun usesAccount(
 
 /** The last chat turn or connection test, for Settings; in memory only, so a restart starts at "not tried yet". */
 class ModelOutcomes {
-    private val _last = kotlinx.coroutines.flow.MutableStateFlow<TurnOutcome?>(null)
-    val last: kotlinx.coroutines.flow.StateFlow<TurnOutcome?> = _last
+    private val _last = MutableStateFlow<TurnOutcome?>(null)
+    val last: StateFlow<TurnOutcome?> = _last
 
     fun record(outcome: TurnOutcome?) {
         if (outcome != null) _last.value = outcome

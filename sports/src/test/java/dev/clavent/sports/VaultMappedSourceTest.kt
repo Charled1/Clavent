@@ -69,15 +69,16 @@ class VaultMappedSourceTest {
         now: Long = 0L,
     ) = VaultMappedSource(map, exec, onFetch, { now }, ZoneId.of("UTC"))
 
-    @Test fun liveGamesExpireBeforeTheDayCache() = runBlocking {
-        var now = 0L
-        val exec = FakeExecutor(mapOf("scoreboard" to GAMES))
-        val source = VaultMappedSource(mapping, exec, { _, _ -> }, { now }, ZoneId.of("UTC"))
-        source.games(nba, day).getOrThrow()
-        now = 60_000L
-        source.games(nba, day).getOrThrow()
-        assertEquals(2, exec.calls.size)
-    }
+    @Test fun liveGamesExpireBeforeTheDayCache() =
+        runBlocking {
+            var now = 0L
+            val exec = FakeExecutor(mapOf("scoreboard" to GAMES))
+            val source = VaultMappedSource(mapping, exec, { _, _ -> }, { now }, ZoneId.of("UTC"))
+            source.games(nba, day).getOrThrow()
+            now = 60_000L
+            source.games(nba, day).getOrThrow()
+            assertEquals(2, exec.calls.size)
+        }
 
     @Test fun gamesParseNestedCompetitorsWithTemplatedDate() =
         runBlocking {

@@ -123,6 +123,7 @@ class OneFillRuleTest {
     @Test fun `a signal that never filled counts in the difference to the simulation`() {
         val won = StrategyTrade("S", "ABC", Side.LONG, hour, 100.0, 99.0, 102.0, 1.8, 2 * hour, 102.0, StrategyExit.TARGET)
         val ranAway = won.copy(entryAt = 5 * hour, exitAt = 6 * hour)
+
         fun proposal(
             id: String,
             trade: StrategyTrade,

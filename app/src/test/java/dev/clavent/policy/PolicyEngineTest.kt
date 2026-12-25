@@ -9,6 +9,7 @@ import dev.clavent.mcp.ToolResult
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -81,7 +82,6 @@ class PolicyEngineTest {
             },
         )
     }
-
 
     @Test fun `revoked task grant cannot pass an approval wait`() {
         val calls = TaskCalls()
@@ -171,7 +171,7 @@ class PolicyEngineTest {
         assertEquals(0, calls[0])
     }
 
-    private fun cmd(c: String) = kotlinx.serialization.json.buildJsonObject { put("command", kotlinx.serialization.json.JsonPrimitive(c)) }
+    private fun cmd(c: String) = kotlinx.serialization.json.buildJsonObject { put("command", JsonPrimitive(c)) }
 
     @Test fun `shell input is blocked in financial apps too`() {
         val bank = FakeGuard(app = "com.garanti.cepsubesi" to "Garanti BBVA Mobil")

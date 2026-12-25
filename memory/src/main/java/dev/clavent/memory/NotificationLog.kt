@@ -1,5 +1,6 @@
 package dev.clavent.memory
 
+import dev.clavent.assistant.SuggestionRules
 import dev.clavent.policy.Hardline
 import dev.clavent.tools.notify.NotificationEntry
 import java.io.File
@@ -131,7 +132,7 @@ class NotificationLog(private val dir: () -> File, private val zone: () -> ZoneI
             text: String,
         ): Boolean =
             Hardline.isFinancialApp(pkg, label) || (pkg in SMS_PACKAGES && Hardline.isFinancialApp(null, title)) ||
-                SENSITIVE_TEXT.containsMatchIn("$title $text") || dev.clavent.assistant.SuggestionRules.isBill(title, text)
+                SENSITIVE_TEXT.containsMatchIn("$title $text") || SuggestionRules.isBill(title, text)
 
         /** Whose money notification this is: its id and the name to show; null when it is no bank's. A bank SMS is told by its sender. */
         fun bankOf(
@@ -164,7 +165,6 @@ class NotificationLog(private val dir: () -> File, private val zone: () -> ZoneI
         ): Boolean = pkg != ownPackage && pkg !in excluded && !Hardline.isFinancialApp(pkg, label)
 
         /** One line, without our separators' look-alikes breaking the parse or the HTML comment. */
-        private fun clean(s: String): String =
-            s.replace(Regex("\\s+"), " ").trim().replace("<!--", "<!-").replace("-->", "->").replace(DASH, " - ")
+        private fun clean(s: String): String = s.replace(Regex("\\s+"), " ").trim().replace("<!--", "<!-").replace("-->", "->").replace(DASH, " - ")
     }
 }

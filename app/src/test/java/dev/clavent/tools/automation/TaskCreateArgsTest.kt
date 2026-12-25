@@ -1,5 +1,6 @@
 package dev.clavent.tools.automation
 
+import dev.clavent.automation.AgentTask
 import dev.clavent.mcp.Args
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -47,11 +48,9 @@ class TaskCreateArgsTest {
         assertEquals("2026-11-19 09:00", t.trigger.at)
     }
 
-    @Test fun once_in_past_rejected() =
-        assertTrue(taskFromArgs(args("""{"name":"a","prompt":"b","trigger":"once","at":"2026-11-13 09:00"}"""), now).isFailure)
+    @Test fun once_in_past_rejected() = assertTrue(taskFromArgs(args("""{"name":"a","prompt":"b","trigger":"once","at":"2026-11-13 09:00"}"""), now).isFailure)
 
-    @Test fun remind_only_defaults_false() =
-        assertFalse(taskFromArgs(args("""{"name":"a","prompt":"b","trigger":"daily","time":"08:00"}"""), now).getOrThrow().remindOnly)
+    @Test fun remind_only_defaults_false() = assertFalse(taskFromArgs(args("""{"name":"a","prompt":"b","trigger":"daily","time":"08:00"}"""), now).getOrThrow().remindOnly)
 
     @Test fun remind_only_needs_once() =
         assertTrue(
@@ -90,9 +89,9 @@ class TaskCreateArgsTest {
 
     @Test fun deliver_feed_is_kept_and_unknown_means_notify() {
         val feed = taskFromArgs(args("""{"name":"a","prompt":"b","trigger":"daily","time":"08:00","deliver":"feed"}"""), now).getOrThrow()
-        assertTrue(feed.deliver == dev.clavent.automation.AgentTask.DELIVER_FEED)
+        assertTrue(feed.deliver == AgentTask.DELIVER_FEED)
         val odd = taskFromArgs(args("""{"name":"a","prompt":"b","trigger":"daily","time":"08:00","deliver":"sms"}"""), now).getOrThrow()
-        assertTrue(odd.deliver == dev.clavent.automation.AgentTask.DELIVER_NOTIFY)
+        assertTrue(odd.deliver == AgentTask.DELIVER_NOTIFY)
     }
 
     @Test fun created_task_carries_the_origin_chat() {

@@ -1,11 +1,13 @@
 package dev.clavent.update
 
 import android.content.Context
+import dev.clavent.assistant.Narration
 import dev.clavent.automation.PlainTestApplication
 import dev.clavent.backup.BackupCatalog
 import dev.clavent.decision.DecisionConfig
 import dev.clavent.decision.DecisionService
 import dev.clavent.futures.FuturesSettingsTest
+import dev.clavent.futures.SqliteFuturesStore
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.WorkMode
 import dev.clavent.selfadb.PrivilegedBackendChoice
@@ -71,7 +73,7 @@ class UpdateSafetyTest {
         roomDbs.forEach { db ->
             assertEquals(db.dbName, db.currentVersion, BackupCatalog.SCHEMA_VERSIONS[db.dbName])
         }
-        assertEquals(dev.clavent.futures.SqliteFuturesStore.DB_VERSION, BackupCatalog.SCHEMA_FUTURES_DB)
+        assertEquals(SqliteFuturesStore.DB_VERSION, BackupCatalog.SCHEMA_FUTURES_DB)
     }
 
     private fun settingsWith(vararg stored: Pair<String, Any?>): AppSettings {
@@ -106,7 +108,7 @@ class UpdateSafetyTest {
             )
         assertEquals(WorkMode.ASK, settings.workMode.value)
         assertEquals(AppSettings.Theme.SYSTEM, settings.theme.value)
-        assertEquals(dev.clavent.assistant.Narration.SHORT, settings.narration.value)
+        assertEquals(Narration.SHORT, settings.narration.value)
         assertEquals(ReadVoice.ANDROID, settings.readVoice.value)
         assertEquals(PrivilegedBackendChoice.BOTH_SHIZUKU_FIRST, settings.privilegedBackend.value)
     }

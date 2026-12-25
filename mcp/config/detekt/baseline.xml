@@ -2,92 +2,14 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>CyclomaticComplexMethod:ClaimCounts.kt$ToolEvidence$fun record( name: String, text: String, isError: Boolean, )</ID>
     <ID>CyclomaticComplexMethod:ContentRedaction.kt$ContentRedaction$private fun secretKind( key: String, value: JsonElement, ): String?</ID>
-    <ID>CyclomaticComplexMethod:McpHttpServer.kt$McpHttpServer$@Synchronized fun start()</ID>
     <ID>CyclomaticComplexMethod:MemoryContentPolicy.kt$MemoryContentPolicy$fun findAll(text: String): List&lt;Match&gt;</ID>
-    <ID>LongMethod:McpHttpServer.kt$McpHttpServer$@Synchronized fun start()</ID>
-    <ID>LongParameterList:TaskCalls.kt$TaskCalls$( pids: Collection&lt;Long&gt;, alive: (Long) -&gt; Boolean, scope: CoroutineScope, pollMs: Long = 1_000L, log: (String) -&gt; Unit = {}, unknown: Boolean = false, )</ID>
-    <ID>MagicNumber:ContentRedaction.kt$ContentRedaction$4</ID>
-    <ID>MagicNumber:McpUrls.kt$McpUrls$0xFC</ID>
-    <ID>MagicNumber:McpUrls.kt$McpUrls$0xFE</ID>
-    <ID>MagicNumber:McpUrls.kt$McpUrls$0xFF</ID>
-    <ID>MagicNumber:McpUrls.kt$McpUrls$0xFFFFFFFFL</ID>
-    <ID>MagicNumber:McpUrls.kt$McpUrls$10</ID>
-    <ID>MagicNumber:McpUrls.kt$McpUrls$16</ID>
-    <ID>MagicNumber:McpUrls.kt$McpUrls$255</ID>
-    <ID>MagicNumber:McpUrls.kt$McpUrls$3</ID>
-    <ID>MagicNumber:McpUrls.kt$McpUrls$32</ID>
-    <ID>MagicNumber:McpUrls.kt$McpUrls$4</ID>
-    <ID>MagicNumber:McpUrls.kt$McpUrls$8</ID>
-    <ID>MagicNumber:MemoryContentPolicy.kt$MemoryContentPolicy$10</ID>
-    <ID>MagicNumber:MemoryContentPolicy.kt$MemoryContentPolicy$12</ID>
-    <ID>MagicNumber:MemoryContentPolicy.kt$MemoryContentPolicy$13</ID>
-    <ID>MagicNumber:MemoryContentPolicy.kt$MemoryContentPolicy$19</ID>
-    <ID>MagicNumber:MemoryContentPolicy.kt$MemoryContentPolicy$9</ID>
-    <ID>MagicNumber:RemoteMcpStore.kt$RemoteMcpStore$48</ID>
-    <ID>MagicNumber:RemoteMcpStore.kt$RemoteMcpStore$50</ID>
-    <ID>MagicNumber:RemoteMcpStore.kt$RemoteMcpStore$8</ID>
-    <ID>MagicNumber:RemoteMcpStore.kt$RemoteMcpStore$80</ID>
-    <ID>MagicNumber:RemoteMcpTokens.kt$0xFF</ID>
-    <ID>MagicNumber:RunDeadline.kt$RunDeadline$10</ID>
-    <ID>MagicNumber:RunDeadline.kt$RunDeadline$1_000_000</ID>
-    <ID>MagicNumber:TaskCalls.kt$TaskCalls$24</ID>
-    <ID>MagicNumber:ToolContract.kt$UndoLedger$8</ID>
-    <ID>MagicNumber:Verify.kt$Verify$3</ID>
-    <ID>MaxLineLength:Args.kt$Args$(v as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw ToolArgumentException("$name must be a string")</ID>
-    <ID>MaxLineLength:Args.kt$Args$(v as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull ?: throw ToolArgumentException("$name must be a boolean")</ID>
-    <ID>MaxLineLength:Args.kt$Args$fun reqStr(name: String): String</ID>
-    <ID>MaxLineLength:Args.kt$Args$if</ID>
-    <ID>MaxLineLength:Args.kt$Args$val d = (v as? JsonPrimitive)?.takeUnless { it.isString }?.doubleOrNull ?: throw ToolArgumentException("$name must be a number")</ID>
-    <ID>MaxLineLength:Args.kt$Args$val primitive = (v as? JsonPrimitive)?.takeUnless { it.isString } ?: throw ToolArgumentException("$name must be a number")</ID>
-    <ID>MaxLineLength:Args.kt$fun schema(block: SchemaBuilder.() -&gt; Unit): Pair&lt;JsonObject, Set&lt;String&gt;&gt;</ID>
-    <ID>MaxLineLength:AutoPolicy.kt$AutoPolicy$*</ID>
-    <ID>MaxLineLength:AutoPolicy.kt$AutoPolicy$// The engine shell (dsh_bash and co.) runs without asking in auto mode since 2026-12-05 (user: the agent was tied</ID>
-    <ID>MaxLineLength:ContentRedaction.kt$ContentRedaction$normalized == "code" &amp;&amp; value is JsonPrimitive &amp;&amp; value.content.matches(Regex("\\d{4,10}")) -&gt; "verification_code"</ID>
-    <ID>MaxLineLength:ContentRedaction.kt$ContentRedaction$normalized.contains("authorization")</ID>
-    <ID>MaxLineLength:DiagRuntime.kt$DiagRuntime$/** The file section of the diagnostics report (B.11b): DSH engine files, and the legacy proot runtime only when installed. */</ID>
-    <ID>MaxLineLength:LegacyKill.kt$LegacyKill$?:</ID>
-    <ID>MaxLineLength:McpHttpServer.kt$McpHttpServer$val main = presented != null &amp;&amp; java.security.MessageDigest.isEqual(expected, presented.toByteArray())</ID>
-    <ID>MaxLineLength:McpHttpServer.kt$McpHttpServer$withContext(TaskCalls.PhoneMcp() + TaskCalls.ChatTurn(chatTurns.current())) { handler.handle(message) }</ID>
-    <ID>MaxLineLength:McpUrls.kt$McpUrls$if (scheme !in listOf("http", "https")) return "invalid MCP URL: scheme must be http or https (got ${u.scheme ?: "none"})"</ID>
-    <ID>MaxLineLength:MemoryContentPolicy.kt$MemoryContentPolicy$merged[merged.lastIndex] = previous.copy(range = previous.range.first..maxOf(previous.range.last, match.range.last))</ID>
-    <ID>MaxLineLength:MemoryContentPolicy.kt$MemoryContentPolicy$private</ID>
-    <ID>MaxLineLength:ProviderSecrets.kt$ProviderSecrets$/** Read/write access to stored provider secrets (G2/A1: extracted from SecretStore so pure modules can type against it). */</ID>
-    <ID>MaxLineLength:Providers.kt$ProviderCatalog$.</ID>
-    <ID>MaxLineLength:Providers.kt$ProviderCatalog.Companion$"provider_key_" + id.uppercase(java.util.Locale.ROOT).map { if (it.isLetterOrDigit()) it else '_' }.joinToString("")</ID>
-    <ID>MaxLineLength:RemoteMcpTokens.kt$RemoteMcpTokens$servers.filter { it.enabled }.mapNotNull { s -&gt; secrets.get(keyName(s.id))?.takeIf(String::isNotBlank)?.let { s.id to it } }.toMap()</ID>
-    <ID>MaxLineLength:RunDeadline.kt$RunDeadline.Companion$val asked = listOf("timeoutMs", "durationMs").mapNotNull { (args[it] as? JsonPrimitive)?.longOrNull }.maxOrNull()</ID>
-    <ID>MaxLineLength:RunResult.kt$RunResult$/** One `claude -p --output-format json` run: did it succeed, its answer, and the session it saved (for the chat list). */</ID>
-    <ID>MaxLineLength:ScreenModel.kt$ScreenRender$n.desc?.takeIf { it.isNotBlank() &amp;&amp; it != n.text }?.let { append(" (").append(it.oneLine().take(MAX_LABEL)).append(')') }</ID>
-    <ID>MaxLineLength:ScreenModel.kt$ScreenRender$n.desc?.takeIf { it.isNotBlank() &amp;&amp; it != n.text }?.let { put("desc", kotlinx.serialization.json.JsonPrimitive(it.take(MAX_LABEL))) }</ID>
-    <ID>MaxLineLength:ScreenModel.kt$ScreenRender$n.hint?.takeIf { it.isNotBlank() }?.let { put("hint", kotlinx.serialization.json.JsonPrimitive(it.take(MAX_LABEL))) }</ID>
-    <ID>MaxLineLength:ScreenModel.kt$ScreenRender$put("bounds", kotlinx.serialization.json.JsonArray(listOf(n.left, n.top, n.right, n.bottom).map { kotlinx.serialization.json.JsonPrimitive(it) }))</ID>
-    <ID>MaxLineLength:ScreenModel.kt$ScreenRender$put("elements", kotlinx.serialization.json.JsonArray(shown.take(maxNodes).map { json(ids[it], nodes[it]) }))</ID>
-    <ID>MaxLineLength:ScreenModel.kt$ScreenRender$put("flags", kotlinx.serialization.json.JsonArray(flags(n).map { kotlinx.serialization.json.JsonPrimitive(it) }))</ID>
-    <ID>MaxLineLength:ScreenModel.kt$UiNode$val</ID>
-    <ID>MaxLineLength:TaskCalls.kt$TaskCalls.UserOnly$/** Only the user answers this card (ADR-0042 unmarked password field): not full approval, auto mode or a task grant. */</ID>
-    <ID>MaxLineLength:ToolContract.kt$UndoLedger$*</ID>
-    <ID>MaxLineLength:ToolContract.kt$UndoTool$"Undo a recent write by the token its result gave (undo token=u-…), within 30 minutes, once. The undo meets the "</ID>
-    <ID>MaxLineLength:ToolContract.kt$UndoTool$"same approval as the original kind of action. SMS, calls and real futures orders give no token.\nPolicy: may ask."</ID>
-    <ID>MaxLineLength:ToolContract.kt$UndoTool$val (tool, inverse) = ledger.take(token) ?: return failed(ErrorCode.NOT_FOUND, "no undo token $token (used, older than 30 min, or the app restarted)")</ID>
-    <ID>MaxLineLength:UnknownLedger.kt$UnknownLedger.Companion$is JsonObject -&gt; e.entries.sortedBy { it.key }.joinToString(",", "{", "}") { "\"${it.key}\":${canonical(it.value)}" }</ID>
-    <ID>MaxLineLength:UnknownLedger.kt$UnknownLedger.Companion$val bytes = MessageDigest.getInstance("SHA-256").digest("$owner\u0000$tool\u0000${canonical(args)}".toByteArray())</ID>
-    <ID>MaxLineLength:Verify.kt$Verify$/** App opened: the package now in front. Null when the caller did not know which package to expect (a bare link). */</ID>
-    <ID>ReturnCount:ClaimCounts.kt$fun clipToolResult( text: String, max: Int, ): String</ID>
-    <ID>ReturnCount:McpUrls.kt$McpUrls$fun validate( url: String, resolver: HostResolver = SYSTEM_RESOLVER, ): String?</ID>
-    <ID>ReturnCount:McpUrls.kt$McpUrls$private fun literalAddress(host: String): InetAddress?</ID>
-    <ID>ReturnCount:McpUrls.kt$McpUrls$private fun parseNumericPart(part: String): Long?</ID>
-    <ID>ReturnCount:SameUidTracker.kt$SameUidTracker$fun candidates(): Result&lt;Set&lt;Long&gt;&gt;</ID>
-    <ID>ReturnCount:TaskCalls.kt$TaskCalls$fun verdict( tool: String, autoActive: Boolean, fullActive: Boolean, grant: Grant?, phoneMcp: Boolean = false, ): Verdict</ID>
-    <ID>ReturnCount:UnknownLedger.kt$UnknownLedger$@Synchronized fun contains( owner: String, tool: String, args: JsonObject, ): Boolean</ID>
-    <ID>ReturnCount:Verify.kt$Verify$fun parseSettingsPut(command: String): SettingsPut?</ID>
     <ID>SwallowedException:McpHttpServer.kt$McpHttpServer$e: SerializationException</ID>
     <ID>SwallowedException:TaskCalls.kt$TaskCalls$e: Exception</ID>
     <ID>TooGenericExceptionCaught:McpHttpServer.kt$McpHttpServer$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:RemoteMcpStore.kt$RemoteMcpStore$primary: Exception</ID>
     <ID>TooGenericExceptionCaught:RemoteMcpStore.kt$RemoteMcpStore$secondary: Exception</ID>
     <ID>TooGenericExceptionCaught:TaskCalls.kt$TaskCalls$e: Exception</ID>
-    <ID>TooManyFunctions:Args.kt$Args</ID>
-    <ID>TooManyFunctions:TaskCalls.kt$TaskCalls</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -5,8 +5,10 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import dev.clavent.engine.DshClient
 import dev.clavent.engine.DshEngine
+import dev.clavent.engine.DshRoute
 import dev.clavent.engine.EngineUpdate
 import dev.clavent.mcp.TurnResources
+import dev.clavent.ui.ScreenshotTestApplication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,7 +38,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * Done, park and failure all finish through the same turn gate; each path is driven for real here.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class ChatTurnResourcesTest {
     private class DownEngine : DshEngine {
         override suspend fun client(): DshClient = error("the engine is down")
@@ -60,7 +62,7 @@ class ChatTurnResourcesTest {
     /** A known dsh session "s1" as the open chat, so its turns register under "s1". */
     private fun chatWithSession(
         engine: DshEngine,
-        credentialCheck: suspend (dev.clavent.engine.DshRoute) -> Int? = { null },
+        credentialCheck: suspend (DshRoute) -> Int? = { null },
     ): ChatSession {
         val context = RuntimeEnvironment.getApplication()
         validatedNetwork(context)

@@ -6,6 +6,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.util.SizeF
 import android.widget.RemoteViews
 import dev.clavent.ClaventApp
 import dev.clavent.MainActivity
@@ -15,6 +17,9 @@ import dev.clavent.assistant.Suggestion
 import dev.clavent.assistant.WidgetLine
 import dev.clavent.assistant.dayPart
 import dev.clavent.assistant.widgetLine
+import dev.clavent.budget.budgetWidgetSuffix
+import dev.clavent.budget.ui.MainMoneyLabels
+import dev.clavent.tools.apps.InstalledApps
 import java.time.LocalTime
 
 /**
@@ -85,7 +90,7 @@ class ClaventWidget : AppWidgetProvider() {
                     setOnClickPendingIntent(R.id.widget_voice, voice)
                     setOnClickPendingIntent(R.id.widget_new, newChat)
                 }
-            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return tall
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return tall
             val small =
                 RemoteViews(context.packageName, R.layout.widget_clavent_small).apply {
                     setTextViewText(R.id.widget_bar_text, text)
@@ -94,14 +99,14 @@ class ClaventWidget : AppWidgetProvider() {
                     setOnClickPendingIntent(R.id.widget_voice, voice)
                     setOnClickPendingIntent(R.id.widget_new, newChat)
                 }
-            return RemoteViews(mapOf(android.util.SizeF(180f, 40f) to small, android.util.SizeF(180f, 100f) to tall))
+            return RemoteViews(mapOf(SizeF(180f, 40f) to small, SizeF(180f, 100f) to tall))
         }
 
         private fun lineText(
             context: Context,
             top: Suggestion?,
         ): String =
-            when (val line = widgetLine(top) { pkg -> dev.clavent.tools.apps.InstalledApps(context).label(pkg) ?: pkg }) {
+            when (val line = widgetLine(top) { pkg -> InstalledApps(context).label(pkg) ?: pkg }) {
                 is WidgetLine.Text -> line.text
                 is WidgetLine.Res -> if (line.arg != null) context.getString(line.id, line.arg) else context.getString(line.id)
             }
@@ -120,10 +125,10 @@ class ClaventWidget : AppWidgetProvider() {
             val name = app?.settings?.userName?.value?.trim().orEmpty()
             val greeting = if (name.isEmpty()) hello else context.getString(R.string.greet_named, hello, name)
             // Today's budget number is the user's own and stays on the home screen (never the lock screen).
-            val budget = dev.clavent.budget.budgetWidgetSuffix(app?.budgetToday?.get())
+            val budget = budgetWidgetSuffix(app?.budgetDesk?.today?.get())
             val withBudget = if (budget == null) greeting else context.getString(R.string.widget_budget_left, greeting, budget)
             // The main balance too (user decisions 2026-12-06), masked while "Tutarları gizle" is on.
-            val main = app?.let { dev.clavent.budget.ui.MainMoneyLabels.strip(it.mainMoneyToday.get(), it.mainMoneyPrefs.hideAmounts.value) }
+            val main = app?.let { MainMoneyLabels.strip(it.budgetDesk.balance.get(), it.mainMoneyPrefs.hideAmounts.value) }
             return if (main == null) withBudget else withBudget + " · " + context.getString(R.string.mm_widget, main)
         }
 

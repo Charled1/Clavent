@@ -1,7 +1,7 @@
 package dev.clavent.quick
 
-import dev.clavent.overlay.R
 import dev.clavent.chat.StreamEvent
+import dev.clavent.overlay.R
 
 /** What the "Clavent is working" notification says (spec 2026-11-28-working-island-design §1). */
 data class WorkingLine(
@@ -53,5 +53,4 @@ fun workingText(
 fun workingChip(line: WorkingLine): String? = line.step?.let { (n, total) -> "$n/$total" }
 
 /** The pill's "n/total" (spec 2026-11-28-bubble-steps-design §3): the step under way; none without a list of two or more. Extracted from BubbleLogic.kt (G2/A1). */
-fun stepCounter(steps: StreamEvent.Steps?): Pair<Int, Int>? =
-    steps?.takeIf { it.total >= 2 }?.let { minOf(it.done + 1, it.total) to it.total }
+fun stepCounter(steps: StreamEvent.Steps?): Pair<Int, Int>? = steps?.takeIf { it.total >= 2 }?.let { minOf(it.done + 1, it.total) to it.total }

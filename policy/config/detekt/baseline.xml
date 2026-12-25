@@ -2,137 +2,19 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:Hardline.kt$Hardline$effective.getOrNull(1) == "put" &amp;&amp; effective.getOrNull(2) == "secure" &amp;&amp; key != null &amp;&amp; (key.startsWith("enabled_accessibility") || key.startsWith("lockscreen") || key == "accessibility_enabled")</ID>
     <ID>CyclomaticComplexMethod:ApprovalCenter.kt$ApprovalCenter$override suspend fun ask( tool: String, title: String, detail: String, ): ApprovalAnswer</ID>
-    <ID>CyclomaticComplexMethod:DshApprovals.kt$DshApprovals$private fun refusal( kind: Kind, tool: String, input: JsonObject, ): String?</ID>
     <ID>CyclomaticComplexMethod:DshApprovals.kt$EngineFilesGuard$fun shellRefusal( command: String, cwd: String?, ): String?</ID>
     <ID>CyclomaticComplexMethod:Hardline.kt$Hardline$private fun blockedWords( words: List&lt;String&gt;, depth: Int = 0, ): String?</ID>
     <ID>CyclomaticComplexMethod:Hardline.kt$Hardline$private fun tokenizeShell(command: String): List&lt;List&lt;String&gt;&gt;?</ID>
     <ID>CyclomaticComplexMethod:PolicyEngine.kt$PolicyEngine$suspend fun check( tool: PhoneTool, args: JsonObject = JsonObject(emptyMap()), ): Decision</ID>
+    <ID>LongMethod:ApprovalCenter.kt$ApprovalCenter$override suspend fun ask( tool: String, title: String, detail: String, ): ApprovalAnswer</ID>
     <ID>LongMethod:Hardline.kt$Hardline$private fun blockedWords( words: List&lt;String&gt;, depth: Int = 0, ): String?</ID>
-    <ID>LongParameterList:ApprovalCenter.kt$ApprovalCenter$( private val context: Context, private val taskCalls: TaskCalls = TaskCalls.shared, private val workMode: () -&gt; WorkMode = { WorkMode.ASK }, private val chatTurns: dev.clavent.mcp.ChatTurns = dev.clavent.mcp.ChatTurns.shared, private val nonces: ActionNonce = ActionNonce.shared, // G2/A1 seams: the diagnostic log and the notification resources stay app-side; the host // app passes its logger and its R ids in, so :policy needs no app classes or resources. private val log: (String, String) -&gt; Unit = { _, _ -&gt; }, private val iconRes: Int, private val channelNameRes: Int, private val allowRes: Int, private val denyRes: Int, )</ID>
-    <ID>LongParameterList:DshApprovals.kt$DshApprovals$( private val approvals: Approvals, private val audit: (String) -&gt; Unit, private val taskAllow: (sessionId: String) -&gt; Set&lt;String&gt;?, /** Localized card titles: (resource, optional format argument). Production passes context.getString. */ private val strings: (Int, String?) -&gt; String, /** `&lt;filesDir&gt;/dsh-home` (DSH_HOME): config layers incl. `android/app-layer.patch.yml`. */ dshHome: String, /** `&lt;filesDir&gt;/engine`: the unpacked engine bundles. */ engineRoot: String, private val timeoutMs: Long = DEFAULT_TIMEOUT_MS, /** This peer belongs to a task engine: every request is decided by [taskAllow] alone; [approvals] is never used. */ private val taskOnly: Boolean = false, /** ADR-0053: engine shell/file/read/remote-MCP calls of a lock-screen session; false = the owner did not confirm. */ private val ownerGate: (suspend (String) -&gt; Boolean)? = null, /** * Card title resource for a tool name (G2/A1 seam): production passes ApproveTool.titleRes * (app R strings); the default keeps the tool name as the format argument with no resource. */ private val titleRes: (String) -&gt; Pair&lt;Int, String?&gt; = { name -&gt; 0 to name }, )</ID>
-    <ID>LongParameterList:PolicyEngine.kt$PolicyEngine$( private val guard: DeviceGuard, private val approvals: Approvals, private val disabledGroups: () -&gt; Set&lt;String&gt; = { emptySet() }, /** Packages the user exempted from the finance heuristic in Settings (e.g. an expense tracker called "Wallet"). */ private val financeExempt: () -&gt; Set&lt;String&gt; = { emptySet() }, /** A task bearer that was revoked while an approval card was up must not execute afterwards. */ private val grantIsLive: (TaskCalls.Grant?) -&gt; Boolean = { it == null || it.isLive() }, /** Opens the lock screen with the user's saved PIN when they allowed it (ADR-0042); true = now unlocked. */ private val unlocker: (suspend () -&gt; Boolean)? = null, /** ADR-0051: the per-app access matrix for the app in front; only adds a card (ASK) or a refusal (OFF). */ private val appAccess: (String?, AppAction) -&gt; AccessLevel = { _, _ -&gt; AccessLevel.ALLOW }, /** ADR-0053: a chat session opened on the lock screen; false = the owner did not confirm, the call stops. */ private val ownerGate: (suspend (PhoneTool) -&gt; Boolean)? = null, )</ID>
-    <ID>LoopWithTooManyJumpStatements:Hardline.kt$Hardline$while</ID>
-    <ID>MagicNumber:ActionNonce.kt$ActionNonce$16</ID>
-    <ID>MagicNumber:ApprovalCenter.kt$ApprovalCenter$100</ID>
-    <ID>MagicNumber:DshApprovals.kt$600</ID>
-    <ID>MagicNumber:DshApprovals.kt$DshApprovals$20</ID>
-    <ID>MagicNumber:DshApprovals.kt$DshApprovals$40</ID>
-    <ID>MagicNumber:DshApprovals.kt$EngineFilesGuard$3</ID>
-    <ID>MagicNumber:DshApprovals.kt$EngineFilesGuard$5</ID>
-    <ID>MagicNumber:Hardline.kt$Hardline$3</ID>
-    <ID>MaxLineLength:AppAccess.kt$AppAccess$fun decode(s: String): Map&lt;String, AppRule&gt;</ID>
-    <ID>MaxLineLength:AppAccessStore.kt$AppAccessStore$/** ADR-0051: the per-app rules on the device ("app_access" prefs); one per process, read by PolicyEngine on every call. */</ID>
-    <ID>MaxLineLength:AppAccessStore.kt$AppAccessStore.Companion$instance ?: synchronized(this) { instance ?: AppAccessStore(context.applicationContext).also { instance = it } }</ID>
-    <ID>MaxLineLength:AppAccessTest.kt$AppAccessTest$AppAction.entries.forEach { assertEquals(AccessLevel.ALLOW, AppAccess.level(null, it, now = 0L, session = "s")) }</ID>
-    <ID>MaxLineLength:AppAccessTest.kt$AppAccessTest$assertEquals(AppAction.SEND, AppAccess.action("screen_type", "screen", Risk.WRITE, args("text" to "x", "submit" to true)))</ID>
-    <ID>MaxLineLength:AppAccessTest.kt$AppAccessTest$assertEquals(AppAction.TAP, AppAccess.action("android_shell", "system", Risk.SENSITIVE, args("command" to "input tap 10 10")))</ID>
-    <ID>MaxLineLength:AppAccessTest.kt$AppAccessTest$private fun args(vararg kv: Pair&lt;String, Any&gt;)</ID>
-    <ID>MaxLineLength:ApprovalAnswer.kt$ApprovalAnswer$/** For a hardline refusal: which rule and word matched, sent to the engine so the model can tell (report 2026-12-05). */</ID>
-    <ID>MaxLineLength:ApprovalAnswer.kt$Refusal$"The approval card for '$tool' could not be shown: Orion's notifications (approval channel) are off and Orion was not "</ID>
-    <ID>MaxLineLength:ApprovalAnswer.kt$Refusal$"The approval card for '$tool' was on the phone but nobody answered within 60 seconds; the user may not be looking. "</ID>
-    <ID>MaxLineLength:ApprovalAnswer.kt$Refusal$"The phone is locked and whoever asked has not confirmed with the owner's fingerprint, so '$tool' did not run. "</ID>
-    <ID>MaxLineLength:ApprovalAnswer.kt$Refusal$"on screen, so nobody saw it. Ask the user to allow Orion notifications, then try again when they say so."</ID>
-    <ID>MaxLineLength:ApprovalAnswer.kt$Refusal$ERROR -&gt; "Orion's approval check for '$tool' failed (an internal error, not the user's choice). Tell the user; they can retry."</ID>
-    <ID>MaxLineLength:ApprovalAnswer.kt$Refusal$HARDLINE -&gt; "This '$tool' call was refused by Orion's fixed safety rules (scope: this call only; the tool still works). Do not seek the same effect another way."</ID>
-    <ID>MaxLineLength:ApprovalAnswer.kt$Refusal$TASK_ALLOW_LIST -&gt; "'$tool' is not on this task's allowed tools, so it was refused without asking. Finish without it and say it was needed."</ID>
-    <ID>MaxLineLength:ApprovalAnswer.kt$Refusal$TURN_ENDED -&gt; "The approval for '$tool' was withdrawn because the user stopped this turn or sent a new message. Do not retry it."</ID>
-    <ID>MaxLineLength:ApprovalCenter.kt$ApprovalCenter$/** Full approval: app-wide, no time limit, approves every tool incl. NEVER_AUTO. Hardline is checked before this class. */</ID>
-    <ID>MaxLineLength:ApprovalCenter.kt$ApprovalCenter$// The identifier makes this request's PendingIntent its own: ids restart at 101 after a process restart, and an</ID>
-    <ID>MaxLineLength:ApprovalCenter.kt$ApprovalCenter$if (allow &amp;&amp; quietAfter &amp;&amp; dev.clavent.ui.ApprovalLook.quietable(dev.clavent.ui.ApprovalLook.kind(p.tool))) quiet.start()</ID>
-    <ID>MaxLineLength:ApprovalCenter.kt$ApprovalCenter$val generation = if (grant == null || userOnly) currentCoroutineContext()[TaskCalls.ChatTurn]?.generation else null</ID>
-    <ID>MaxLineLength:ApprovalCenter.kt$ApprovalCenter$val me = android.app.ActivityManager.RunningAppProcessInfo().also { android.app.ActivityManager.getMyMemoryState(it) }</ID>
-    <ID>MaxLineLength:ApprovalCenter.kt$ApprovalCenter$val verdict = if (alwaysAsk) TaskCalls.Verdict.ASK else taskCalls.verdict(tool, autoActive, fullActive.value, grant, phoneMcp)</ID>
-    <ID>MaxLineLength:ApprovalCenter.kt$ApprovalReceiver$if</ID>
-    <ID>MaxLineLength:AutoPolicyTest.kt$AutoPolicyTest$listOf("dsh_bash", "dsh_shell", "dsh_pwsh", "dsh_terminal_open", "dsh_terminal_send", "dsh_adb_shell", "dsh_termux_run")</ID>
-    <ID>MaxLineLength:DshApprovals.kt$/** Card detail for a Claude Code tool call (shared with ApproveTool, G2/A1): the command, path or URL, never content. */</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals$/** ADR-0053 (device check 2.8): every engine tool waits for the owner except web lookups; phone tools have PolicyEngine's gate. */</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals$/** ADR-0053: engine shell/file/read/remote-MCP calls of a lock-screen session; false = the owner did not confirm. */</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals$EngineFilesGuard(dshHome, engineRoot, protectedPaths(dshHome.replace('\\', '/').trimEnd('/').substringBeforeLast('/')))</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals$Hardline.blockedShell(command, allowVariables = tool.lowercase() != "adb_shell") ?: guard.shellRefusal(command, input.str("cwd"))</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals$Kind</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals$Kind.OTHER -&gt; PATH_KEYS.mapNotNull { input.str(it) }.firstNotNullOfOrNull { guard.readRefusal(it, input.str("cwd"), false) }</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals$if (MemoryContentPolicy.findSecret(allStrings(input)) != null) return "Save explicit memory rejected: secret-like content"</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals$line.removePrefix(h).trim().removePrefix("a/").removePrefix("b/").takeIf { it.isNotEmpty() &amp;&amp; it != "/dev/null" }</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals$private fun isMemorySave(tool: String): Boolean</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals$refusal(kind, req.toolName, req.input)?.let { return deny(req, Refusal.HARDLINE, "hardline: $it", detail, why = it) }</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals$val line = "dsh session=${req.sessionId} tool=${req.toolName} ${if (allowed) "ALLOW" else "DENY"} via=$via detail=$safeDetail"</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals$val pattern = if (tool.lowercase() == "glob") input.str("pattern")?.let { guard.secretNameRefusal(it) } else null</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals.Companion$/** dsh file readers; plugin-guard routes unattended task reads here via TASK_READ_TOOLS (chat reads do not ask). */</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals.Companion$listOf("*** Add File:", "*** Update File:", "*** Delete File:", "*** Move to:", "+++ ", "--- ", "diff --git ")</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals.Companion$private val PATH_KEYS = listOf("path", "file_path", "filePath", "notebook_path", "new_path", "old_path", "target", "destination")</ID>
-    <ID>MaxLineLength:DshApprovals.kt$DshApprovals.Companion$private val SHELL_TOOLS = setOf("bash", "shell", "pwsh", "terminal_open", "terminal_send", "adb_shell", "termux_run")</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard$*</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard$/** $HOME and $TMPDIR (plain or braced) are the workspace and scratch dirs the engine sets; nothing else is resolved. */</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard$/** A leading `~` written as the workspace it is, so the path rules see it (hardline already refuses `$` variables). */</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard$/** A path or pattern naming a secret (`shared_prefs`, `environ`, `.claude.json`, …) as a whole segment (globs are judged by path). */</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard$UNRESOLVED_PATH_VAR.find(text)?.let { return "paths through shell variables must be written literally (${it.value})" }</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard$if (SECRET_TEXT.containsMatchIn(text) || secretRoots.any { text.contains(join(it)) }) return "app secrets are off limits"</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard$if (cwd != null &amp;&amp; fileRefusal(".", cwd) != null) return "commands may not run inside the engine's files or app data"</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard$if (destructive &amp;&amp; Relation.ANCESTOR in relations) return "destructive command on a parent of the engine's files ($word)"</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard$if (tails.any { text.contains(it) } || roots.any { text.contains(join(it)) }) return "engine files are off limits"</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard$private fun expandTilde(text: String): String</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard$private fun privateHit(abs: String)</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard$return if (destructive &amp;&amp; walksUp) "destructive command on a location that may hold the engine's files ($word)" else null</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard$return if (inData != null &amp;&amp; privateHit(inData)) "app data outside the workspace is off limits ($path)" else null</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard.Companion$"rm"</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard.Companion$/** Collapses `.`, `..` and empty segments without touching the file system; keeps leading `..` of relative paths. */</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard.Companion$Regex("""(?&lt;![\w.-])environ(?![\w-])|shared_prefs|phone_mcp|\.claude\.json|/proc/\S*/(?:cmdline|mem)(?![\w-])""")</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard.Companion$fun hasGlob(s: String)</ID>
-    <ID>MaxLineLength:DshApprovals.kt$EngineFilesGuard.Companion$val</ID>
-    <ID>MaxLineLength:Hardline.kt$Hardline$"finansbank|denizbank|kuveyt|albaraka|şekerbank|sekerbank|odeabank|fibabanka|hsbc|ingbank|bbva|n26|monzo|"</ID>
-    <ID>MaxLineLength:Hardline.kt$Hardline$(key.startsWith("enabled_accessibility") || key.startsWith("lockscreen") || key == "accessibility_enabled")</ID>
-    <ID>MaxLineLength:Hardline.kt$Hardline$)</ID>
-    <ID>MaxLineLength:Hardline.kt$Hardline$// (report 2026-12-05). The Shizuku shell keeps the strict rule: there a variable could hide a privileged command.</ID>
-    <ID>MaxLineLength:Hardline.kt$Hardline$// Banks whose names/packages carry none of the words above. Short names only in safe forms ("ing" ⊂ "messaging").</ID>
-    <ID>MaxLineLength:Hardline.kt$Hardline$// The engine shell runs in the app sandbox and its own floor resolves variables; $? and $HOME are ordinary there</ID>
-    <ID>MaxLineLength:Hardline.kt$Hardline$Regex("browser|samsung.?internet|${words("chrome|firefox|opera|brave|duckduckgo|edge|vivaldi").pattern}", RegexOption.IGNORE_CASE)</ID>
-    <ID>MaxLineLength:Hardline.kt$Hardline$if (!allowVariables &amp;&amp; '$' in command) return "shell variables and substitutions are not allowed; write literal commands"</ID>
-    <ID>MaxLineLength:Hardline.kt$Hardline$if (root || ".." in bare || systemArea) return "matches hardline rule: rm refuses roots, .. and system areas ($t)"</ID>
-    <ID>MaxLineLength:Hardline.kt$Hardline$private</ID>
-    <ID>MaxLineLength:Hardline.kt$Hardline$val systemArea = !scratch &amp;&amp; SYSTEM_AREAS.any { bare.startsWith("/$it/") || bare.startsWith("$it/") }</ID>
-    <ID>MaxLineLength:HardlineTest.kt$HardlineTest$"reboot"</ID>
-    <ID>MaxLineLength:HardlineTest.kt$HardlineTest$"settings put secure enabled_accessibility_services x"</ID>
-    <ID>MaxLineLength:PolicyEngine.kt$PolicyEngine$"The user turned off '${tool.group}' tools in Orion settings. Tell them, or ask them to turn it back on."</ID>
-    <ID>MaxLineLength:PolicyEngine.kt$PolicyEngine$// Futures screen is not locked (user 2026-12-06): every real order, close or setting there needs the fingerprint.</ID>
-    <ID>MaxLineLength:PolicyEngine.kt$PolicyEngine$// Shell input acts on the screen as much as a tap does (Orion t10: it slipped past the financial-app rule). Orion's own</ID>
-    <ID>MaxLineLength:PolicyEngine.kt$PolicyEngine$if (!grantIsLive(currentCoroutineContext()[TaskCalls.Grant])) return Decision.Deny("The task run is no longer active.")</ID>
-    <ID>MaxLineLength:PolicyEngine.kt$PolicyEngine$if (!grantIsLive(currentCoroutineContext()[TaskCalls.Grant])) return Decision.NeedsUser("The task run of '${tool.name}' has ended.")</ID>
-    <ID>MaxLineLength:PolicyEngine.kt$PolicyEngine$if (tool.needsUnlock &amp;&amp; guard.isLocked() &amp;&amp; unlocker?.invoke() != true) return Decision.NeedsUser("The phone is locked; ask the user to unlock it.")</ID>
-    <ID>MaxLineLength:ScreenInput.kt$ScreenInput$)</ID>
-    <ID>MaxLineLength:TaskCallsTest.kt$TaskCallsTest$assertEquals(TaskCalls.Verdict.APPROVE, calls.verdict(tool, autoActive = false, fullActive = false, grant = grant))</ID>
-    <ID>MaxLineLength:TaskCallsTest.kt$TaskCallsTest$assertEquals(TaskCalls.Verdict.ASK, calls.verdict(tool, autoActive = true, fullActive = true, grant = null, phoneMcp = false))</ID>
-    <ID>MaxLineLength:TaskCallsTest.kt$TaskCallsTest$assertEquals(TaskCalls.Verdict.DENY, calls.verdict("mcp__docs__delete", autoActive = true, fullActive = true, grant = grant))</ID>
-    <ID>MaxLineLength:TaskCallsTest.kt$TaskCallsTest$assertEquals(TaskCalls.Verdict.DENY, calls.verdict("notif_read", autoActive = true, fullActive = true, grant = grant))</ID>
     <ID>NestedBlockDepth:Hardline.kt$Hardline$private fun tokenizeShell(command: String): List&lt;List&lt;String&gt;&gt;?</ID>
-    <ID>ReturnCount:ActionNonce.kt$ActionNonce$private fun matches( key: String, nonce: String?, ): Boolean</ID>
-    <ID>ReturnCount:AppAccess.kt$AppAccess$fun level( rule: AppRule?, action: AppAction, now: Long, session: String, ): AccessLevel</ID>
-    <ID>ReturnCount:ApprovalCenter.kt$ApprovalCenter$override suspend fun ask( tool: String, title: String, detail: String, ): ApprovalAnswer</ID>
-    <ID>ReturnCount:ApprovalCenter.kt$ApprovalCenter$private fun canShow(): Boolean</ID>
-    <ID>ReturnCount:ApprovalCenter.kt$ApprovalReceiver$override fun onReceive( context: Context, intent: Intent, )</ID>
-    <ID>ReturnCount:DshApprovals.kt$DshApprovals$private suspend fun decideOrThrow(req: ApprovalRequest): ApprovalAnswer</ID>
-    <ID>ReturnCount:DshApprovals.kt$EngineFilesGuard$fun fileRefusal( path: String, cwd: String?, ): String?</ID>
-    <ID>ReturnCount:DshApprovals.kt$EngineFilesGuard$fun readRefusal( path: String, cwd: String?, search: Boolean, ): String?</ID>
-    <ID>ReturnCount:DshApprovals.kt$EngineFilesGuard$fun shellRefusal( command: String, cwd: String?, ): String?</ID>
-    <ID>ReturnCount:DshApprovals.kt$EngineFilesGuard$private fun privateWordRefusal( word: String, dir: String?, ): String?</ID>
-    <ID>ReturnCount:DshApprovals.kt$EngineFilesGuard$private fun secretWordRefusal( word: String, dir: String?, searching: Boolean, ): String?</ID>
-    <ID>ReturnCount:DshApprovals.kt$EngineFilesGuard$private fun segMatches( seg: String, name: String, ): Boolean</ID>
-    <ID>ReturnCount:DshApprovals.kt$EngineFilesGuard$private fun unresolvedHit(n: String): Boolean</ID>
-    <ID>ReturnCount:DshApprovals.kt$EngineFilesGuard$private fun wordRefusal( word: String, dir: String?, destructive: Boolean, ): String?</ID>
-    <ID>ReturnCount:Hardline.kt$Hardline$fun blockedShell( command: String, allowVariables: Boolean = false, ): String?</ID>
-    <ID>ReturnCount:Hardline.kt$Hardline$private fun blockedShellInner( text: String, depth: Int, ): String?</ID>
-    <ID>ReturnCount:Hardline.kt$Hardline$private fun blockedWords( words: List&lt;String&gt;, depth: Int = 0, ): String?</ID>
-    <ID>ReturnCount:Hardline.kt$Hardline$private fun tokenizeShell(command: String): List&lt;List&lt;String&gt;&gt;?</ID>
-    <ID>ReturnCount:PolicyEngine.kt$PolicyEngine$suspend fun check( tool: PhoneTool, args: JsonObject = JsonObject(emptyMap()), ): Decision</ID>
-    <ID>SwallowedException:DshApprovals.kt$DshApprovals$e: Exception</ID>
+    <ID>NestedBlockDepth:PolicyEngine.kt$PolicyEngine$suspend fun check( tool: PhoneTool, args: JsonObject = JsonObject(emptyMap()), ): Decision</ID>
     <ID>SwallowedException:DshApprovals.kt$EngineFilesGuard$e: IllegalArgumentException</ID>
     <ID>SwallowedException:DshApprovals.kt$EngineFilesGuard.Companion$e: Exception</ID>
     <ID>TooGenericExceptionCaught:DshApprovals.kt$DshApprovals$e: Exception</ID>
     <ID>TooGenericExceptionCaught:DshApprovals.kt$EngineFilesGuard.Companion$e: Exception</ID>
-    <ID>TooManyFunctions:DshApprovals.kt$DshApprovals</ID>
-    <ID>TooManyFunctions:DshApprovals.kt$EngineFilesGuard</ID>
-    <ID>TooManyFunctions:Hardline.kt$Hardline</ID>
     <ID>UseCheckOrError:DshApprovals.kt$DshApprovals.Companion.NeverAsk$throw IllegalStateException("task approvals never ask")</ID>
   </CurrentIssues>
 </SmellBaseline>

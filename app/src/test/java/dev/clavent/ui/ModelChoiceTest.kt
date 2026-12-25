@@ -4,12 +4,12 @@ import dev.clavent.engine.Capability
 import dev.clavent.engine.CapabilityPick
 import dev.clavent.engine.CapabilityPicks
 import dev.clavent.engine.DshRoute
+import dev.clavent.engine.ModelFeature
+import dev.clavent.engine.ModelProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import dev.clavent.engine.ModelFeature
-import dev.clavent.engine.ModelProfile
 import org.junit.Test
 
 /** What a question about models offers, what it says of each from real facts, and when a backup may be taken. */

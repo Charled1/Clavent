@@ -1,5 +1,6 @@
 package dev.clavent.ui.chat
 
+import dev.clavent.assistant.VoiceNarration
 import dev.clavent.mcp.untrusted
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -20,6 +21,5 @@ class UserTextTest {
             },
         )
 
-    @Test fun display_drops_the_voice_mode_instruction() =
-        assertEquals("Ahmet'e yaz", displayText(dev.clavent.assistant.VoiceNarration.prefix("Ahmet'e yaz")) { it })
+    @Test fun display_drops_the_voice_mode_instruction() = assertEquals("Ahmet'e yaz", displayText(VoiceNarration.prefix("Ahmet'e yaz")) { it })
 }

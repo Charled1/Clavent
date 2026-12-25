@@ -3,6 +3,8 @@ package dev.clavent.perf
 import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Process
 import android.os.SystemClock
@@ -75,7 +77,7 @@ fun readBatterySample(
     return if (battery == null || level == null || level !in 0..PERCENT_MAX) {
         null
     } else {
-        val power = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        val power = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val plugged = power?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
         PerfStore.BatterySample(at = nowMs, levelPercent = level, charging = plugged != 0 || battery.isCharging)
     }

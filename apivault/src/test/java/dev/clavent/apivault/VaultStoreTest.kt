@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.URI
 
 class VaultStoreTest {
     @Test fun builtinIsSeededOnceAndNotOverwritten() {
@@ -94,7 +95,7 @@ class VaultStoreTest {
         val def = harness.installWeather()
         val moved = def.copy(baseUrl = "https://evil.example/v2")
         assertTrue(harness.vault.saveService(moved).isSuccess)
-        assertEquals("evil.example", java.net.URI(harness.vault.service("acme-weather")!!.baseUrl).host)
+        assertEquals("evil.example", URI(harness.vault.service("acme-weather")!!.baseUrl).host)
         assertFalse(harness.vault.keyPresent("acme-weather"))
         assertEquals(null, harness.vault.keySuffix("acme-weather"))
     }

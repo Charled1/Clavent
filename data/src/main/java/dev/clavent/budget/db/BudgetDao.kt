@@ -102,15 +102,15 @@ interface BudgetDao {
 
     /** The main balance's carry (MainMoney): each kind's total of the records dated before [day]. */
     @Query("SELECT kind, SUM(amount) AS total FROM entry WHERE date < :day GROUP BY kind")
-    fun totalsBefore(day: java.time.LocalDate): List<KindTotal>
+    fun totalsBefore(day: LocalDate): List<KindTotal>
 
     /** The main balance's month: the records dated from [day] on. */
     @Query("SELECT * FROM entry WHERE date >= :day ORDER BY date, id")
-    fun entriesFrom(day: java.time.LocalDate): List<EntryRow>
+    fun entriesFrom(day: LocalDate): List<EntryRow>
 
     /** Any record change moves these totals, so the main balance card re-reads on it. */
     @Query("SELECT kind, SUM(amount) AS total FROM entry GROUP BY kind")
-    fun observeKindTotals(): kotlinx.coroutines.flow.Flow<List<KindTotal>>
+    fun observeKindTotals(): Flow<List<KindTotal>>
 
     @Query("SELECT COUNT(*) FROM entry WHERE created_at > :after")
     fun countSince(after: Long): Int

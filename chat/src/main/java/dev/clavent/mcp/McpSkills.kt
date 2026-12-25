@@ -10,6 +10,7 @@ import dev.clavent.chat.SkillShelf
 import dev.clavent.chat.SkillSource
 import dev.clavent.chat.SkillTools
 import dev.clavent.policy.AutoPolicy
+import dev.clavent.runtime.LocalMcpUrls
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -170,7 +171,7 @@ class McpSkills(
         path: String,
         key: String?,
     ): RemoteMcpServer? {
-        val url = dev.clavent.runtime.LocalMcpUrls.localUrl(port, path)
+        val url = LocalMcpUrls.localUrl(port, path)
         val id = name.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.lowercase().ifBlank { "server" }
         val existing = store.all().firstOrNull { it.id == id }
         val enabled = if (existing?.invalidReason != null) true else existing?.enabled ?: true

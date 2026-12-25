@@ -44,10 +44,14 @@ class SettingsHomeShotsTest {
     private fun usual(
         trouble: SettingsTrouble? = null,
         paused: Boolean = false,
-    ) = SettingsHomeUi(trouble, HOME_SUBJECTS.map {
-        val cut = trouble != null && it == SettingsGroup.LINKS
-        HomeRow(it, if (cut) "Shizuku kapalı" else details[it], warn = cut)
-    }, paused)
+    ) = SettingsHomeUi(
+        trouble,
+        HOME_SUBJECTS.map {
+            val cut = trouble != null && it == SettingsGroup.LINKS
+            HomeRow(it, if (cut) "Shizuku kapalı" else details[it], warn = cut)
+        },
+        paused,
+    )
 
     private fun shoot(
         name: String,

@@ -43,7 +43,7 @@ class BudgetReportTest {
         carried: Long = lira(10_000),
     ): List<ReportLine> {
         val pool = BudgetPool.compute(dec, listOf(MainMoney.Total(Kind.INCOME, carried)), list, listOf(rent, net), 0, today)
-        return BudgetReport.lines("Aralık 2026", pool, Month(dec, emptyList(), list, 0), listOf(rent, net), LocalDateTime.of(2026, 12, 6, 9, 30), labels)
+        return BudgetReport.lines("Aralık 2026", pool, Month(dec, emptyList(), list), listOf(rent, net), LocalDateTime.of(2026, 12, 6, 9, 30), labels)
     }
 
     private fun row(

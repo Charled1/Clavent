@@ -12,6 +12,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.settings.AppSettings
 import dev.clavent.tools.miniapp.MiniAppManifest
 import dev.clavent.tools.miniapp.MiniAppNetwork
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.page
 import org.junit.Test
@@ -19,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
  * 2.0 stitch (24-bugun-koyu / 21-uygulamalar, ADR-0060): the Uygulamalar screen, recorded from fixed fixture data. Re-record with:
@@ -28,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "tr-w390dp-h844dp",
 )
 class AppsScreenshotTest {
@@ -96,7 +98,7 @@ class AppsScreenshotTest {
         )
 
     @Test fun appsDark() {
-        captureRoboImage(java.io.File("src/test/screenshots/apps-dark.png")) {
+        captureRoboImage(File("src/test/screenshots/apps-dark.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(Modifier.width(390.dp).height(844.dp).page()) {
                     AppsContent(miniApps, {}, {})
@@ -106,7 +108,7 @@ class AppsScreenshotTest {
     }
 
     @Test fun appsLargeText() {
-        captureRoboImage(java.io.File("src/test/screenshots/apps-large-text.png")) {
+        captureRoboImage(File("src/test/screenshots/apps-large-text.png")) {
             ClaventTheme(AppSettings.Theme.LIGHT) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.5f)) {
                     Box(Modifier.width(320.dp).height(844.dp).page()) {
@@ -118,7 +120,7 @@ class AppsScreenshotTest {
     }
 
     @Test fun appsLight() {
-        captureRoboImage(java.io.File("src/test/screenshots/apps-light.png")) {
+        captureRoboImage(File("src/test/screenshots/apps-light.png")) {
             ClaventTheme(AppSettings.Theme.LIGHT) {
                 Box(Modifier.width(390.dp).height(844.dp).page()) {
                     AppsContent(miniApps, {}, {})
@@ -128,7 +130,7 @@ class AppsScreenshotTest {
     }
 
     @Test fun about() {
-        captureRoboImage(java.io.File("src/test/screenshots/apps-about.png")) {
+        captureRoboImage(File("src/test/screenshots/apps-about.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(Modifier.width(390.dp).height(844.dp).page()) { MiniAppAbout(miniApps.first().copy(versions = listOf("2.1.0")), {}, {}) }
             }
@@ -136,7 +138,7 @@ class AppsScreenshotTest {
     }
 
     @Test fun appsEmpty() {
-        captureRoboImage(java.io.File("src/test/screenshots/apps-empty.png")) {
+        captureRoboImage(File("src/test/screenshots/apps-empty.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(Modifier.width(390.dp).height(844.dp).page()) { AppsContent(emptyList(), {}, {}) }
             }

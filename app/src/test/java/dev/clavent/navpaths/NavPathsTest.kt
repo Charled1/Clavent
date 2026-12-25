@@ -92,8 +92,10 @@ class NavPathsTest {
             assertTrue(store.rows.any { it.request == "new" })
         }
 
-    private fun saved(request: String, vararg labels: String) =
-        NavPath(0, wa, request, labels.map { NavStep(StepKind.TAP, wa, Target(null, TV, it)) }, 1, 1)
+    private fun saved(
+        request: String,
+        vararg labels: String,
+    ) = NavPath(0, wa, request, labels.map { NavStep(StepKind.TAP, wa, Target(null, TV, it)) }, 1, 1)
 
     /** User 2026-12-22: the route of another calculation was replayed. */
     @Test

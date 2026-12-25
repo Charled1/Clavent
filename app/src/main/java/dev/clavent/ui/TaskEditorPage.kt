@@ -8,8 +8,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import dev.clavent.R
 import dev.clavent.automation.AgentTask
+import dev.clavent.automation.EventKinds
 import dev.clavent.automation.QueuedTaskRun
 import dev.clavent.automation.Trigger
+import dev.clavent.notify.QuietHours
+import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** A name from the request: its first four words, first letter upper-case, at most 32 characters. */
 internal fun suggestTaskName(prompt: String): String {
@@ -26,8 +30,7 @@ private const val ONCE_HOUR = 9
 private val TIMED_TYPES = setOf("once", "interval", "daily", "weekly")
 
 /** One-time trigger moment for a task being edited: its saved moment, or tomorrow morning for a new one. */
-private fun initialOnceAt(initial: AgentTask): java.time.LocalDateTime =
-    Trigger.parseAt(initial.trigger.at) ?: java.time.LocalDate.now().plusDays(1).atTime(ONCE_HOUR, 0)
+private fun initialOnceAt(initial: AgentTask): LocalDateTime = Trigger.parseAt(initial.trigger.at) ?: LocalDate.now().plusDays(1).atTime(ONCE_HOUR, 0)
 
 // Editable state of one task: a plain holder created once per opening so sections stay small.
 // The task build() saves is exactly the one the old editor saved.
@@ -47,11 +50,11 @@ internal class TaskEditorState(val initial: AgentTask) {
     var minutes by mutableStateOf(initial.trigger.minutes ?: DEFAULT_MINUTES)
     var pkg by mutableStateOf(initial.trigger.packageName)
     var contains by mutableStateOf(initial.trigger.contains.orEmpty())
-    var eventKind by mutableStateOf(initial.trigger.eventKind ?: dev.clavent.automation.EventKinds.NOTIFICATION)
+    var eventKind by mutableStateOf(initial.trigger.eventKind ?: EventKinds.NOTIFICATION)
 
     private val onceAt = initialOnceAt(initial)
     var date by mutableStateOf(onceAt.toLocalDate())
-    var onceTime by mutableStateOf(dev.clavent.notify.QuietHours.format(onceAt.hour, onceAt.minute))
+    var onceTime by mutableStateOf(QuietHours.format(onceAt.hour, onceAt.minute))
     var condition by mutableStateOf(initial.condition.orEmpty())
     var allowed by mutableStateOf(initial.allowedTools)
     var idleOnly by mutableStateOf(initial.idleOnly)

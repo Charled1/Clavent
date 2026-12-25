@@ -157,8 +157,7 @@ private val BOLD_UNDERSCORES = Regex("""__+""")
 private val HEADING_MARKER = Regex("""(?m)^[ \t]{0,3}#{1,6}[ \t]+""")
 
 /** A reasoning preview without its markdown markers (`**`, `__`, a leading heading `#`). */
-internal fun stripReasoningMarkdown(text: String): String =
-    HEADING_MARKER.replace(BOLD_UNDERSCORES.replace(BOLD_STARS.replace(text, ""), ""), "")
+internal fun stripReasoningMarkdown(text: String): String = HEADING_MARKER.replace(BOLD_UNDERSCORES.replace(BOLD_STARS.replace(text, ""), ""), "")
 
 /** A stored run result as the screen shows it: friendly wording when recognised, raw otherwise. */
 @Composable

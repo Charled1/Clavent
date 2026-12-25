@@ -6,6 +6,7 @@ import dev.clavent.mcp.ToolContext
 import dev.clavent.ui.ApprovalKind
 import dev.clavent.ui.ApprovalLook
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlin.coroutines.CoroutineContext
 
@@ -101,28 +102,29 @@ class PolicyEngine(
                         "The user turned off this kind of action (${action.name.lowercase()}) in ${label ?: pkg} " +
                             "(Clavent Settings → App access). Tell them, or do it another way.",
                     )
-                AccessLevel.ASK, AccessLevel.ASK_OUTWARD -> if (series?.coversAccess(pkg, action == AppAction.TAP) == true) {
-                    asked = true
-                } else {
-                    // Stored ASK: a card nothing skips (AlwaysAsk). Default-derived ASK_OUTWARD: the
-                    // normal outward path — auto mode still cannot approve it, full approval can.
-                    val marker: CoroutineContext =
-                        if (level == AccessLevel.ASK) TaskCalls.AlwaysAsk() else TaskCalls.Outward()
-                    val answer =
-                        kotlinx.coroutines.withContext(marker + approvalScope(tool, args)) {
-                            approvals.ask(tool.name, "Clavent: ${tool.verb} · ${label ?: pkg}", tool.summarize(args))
-                        }
-                    if (!grantIsLive(currentCoroutineContext()[TaskCalls.Grant])) return Decision.NeedsUser("The task run of '${tool.name}' has ended.")
-                    answer.refusal?.let { return Decision.NeedsUser(it.message(tool.name)) }
-                    asked = true
-                }
+                AccessLevel.ASK, AccessLevel.ASK_OUTWARD ->
+                    if (series?.coversAccess(pkg, action == AppAction.TAP) == true) {
+                        asked = true
+                    } else {
+                        // Stored ASK: a card nothing skips (AlwaysAsk). Default-derived ASK_OUTWARD: the
+                        // normal outward path — auto mode still cannot approve it, full approval can.
+                        val marker: CoroutineContext =
+                            if (level == AccessLevel.ASK) TaskCalls.AlwaysAsk() else TaskCalls.Outward()
+                        val answer =
+                            withContext(marker + approvalScope(tool, args)) {
+                                approvals.ask(tool.name, "Clavent: ${tool.verb} · ${label ?: pkg}", tool.summarize(args))
+                            }
+                        if (!grantIsLive(currentCoroutineContext()[TaskCalls.Grant])) return Decision.NeedsUser("The task run of '${tool.name}' has ended.")
+                        answer.refusal?.let { return Decision.NeedsUser(it.message(tool.name)) }
+                        asked = true
+                    }
                 AccessLevel.ALLOW -> Unit
             }
         }
         if (series?.coversPlain(guard.foregroundApp().first, tool.group) == true) asked = true
         if (tool.risk != Risk.READ && !asked) {
             val answer =
-                kotlinx.coroutines.withContext(approvalScope(tool, args)) {
+                withContext(approvalScope(tool, args)) {
                     approvals.ask(tool.name, "Clavent: ${tool.verb}", tool.summarize(args))
                 }
             if (!grantIsLive(currentCoroutineContext()[TaskCalls.Grant])) return Decision.NeedsUser("The task run of '${tool.name}' has ended.")

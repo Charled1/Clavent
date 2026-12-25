@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
  * G2/A3 screenshot foundation (ADR-0060): theme primitives render exactly as recorded.
@@ -24,7 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], application = ScreenshotTestApplication::class)
 class ThemeScreenshotTest {
     @Test fun stateDotVariants() {
-        captureRoboImage(java.io.File("src/test/screenshots/state-dots.png")) {
+        captureRoboImage(File("src/test/screenshots/state-dots.png")) {
             Box(Modifier.background(Color.White).padding(16.dp)) {
                 Row {
                     StateDot(Color.Red)

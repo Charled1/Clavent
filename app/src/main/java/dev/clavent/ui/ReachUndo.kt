@@ -6,24 +6,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import dev.clavent.R
-import dev.clavent.budget.ui.*
-import dev.clavent.ui.chat.StepVoice
-import dev.clavent.ui.theme.*
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import dev.clavent.ui.settings.*
+import dev.clavent.R
+import dev.clavent.budget.ui.*
 import dev.clavent.mcp.*
-import java.time.*
-import java.io.File
+import dev.clavent.ui.chat.StepVoice
+import dev.clavent.ui.settings.*
+import dev.clavent.ui.theme.*
 import kotlinx.coroutines.*
+import java.time.*
 
 @Composable
 internal fun ReachUndo(
@@ -58,24 +53,38 @@ internal fun ReachUndo(
             MoneyGo(stringResource(R.string.what_did_i_do_undo_button), Modifier) { if (!busy) confirm = true }
         }
         results.forEach {
-            val detail = if (it.undone) stringResource(R.string.what_did_i_do_undone)
-                else stringResource(R.string.what_did_i_do_undo_failed) + " " + it.detail
+            val detail =
+                if (it.undone) {
+                    stringResource(R.string.what_did_i_do_undone)
+                } else {
+                    stringResource(R.string.what_did_i_do_undo_failed) + " " + it.detail
+                }
             MoneyNote(stringResource(StepVoice.of(it.origin, "").did) + ": " + detail)
         }
-        if (results.isNotEmpty()) MoneyNote(pluralStringResource(R.plurals.what_did_i_do_undo_summary,
-            results.size, results.count { it.undone }, results.count { !it.undone }))
+        if (results.isNotEmpty()) {
+            MoneyNote(
+                pluralStringResource(
+                    R.plurals.what_did_i_do_undo_summary,
+                    results.size,
+                    results.count { it.undone },
+                    results.count { !it.undone },
+                ),
+            )
+        }
     }
-    if (confirm && picked.isNotEmpty()) AlertDialog(
-        onDismissRequest = { confirm = false },
-        title = { Text(pluralStringResource(R.plurals.what_did_i_do_undo_confirm_title, picked.size, picked.size)) },
-        text = { Text(stringResource(R.string.what_did_i_do_undo_confirm_body)) },
-        confirmButton = {
-            TextButton(onClick = {
-                confirm = false
-                selected = emptySet()
-                undo(picked)
-            }) { Text(stringResource(R.string.what_did_i_do_undo_button)) }
-        },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
+    if (confirm && picked.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text(pluralStringResource(R.plurals.what_did_i_do_undo_confirm_title, picked.size, picked.size)) },
+            text = { Text(stringResource(R.string.what_did_i_do_undo_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirm = false
+                    selected = emptySet()
+                    undo(picked)
+                }) { Text(stringResource(R.string.what_did_i_do_undo_button)) }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.dialog_cancel)) } },
+        )
+    }
 }

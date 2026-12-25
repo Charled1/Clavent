@@ -1,5 +1,6 @@
 package dev.clavent.assistant
 
+import dev.clavent.tools.notify.NotificationEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,7 +40,7 @@ class BankBillsTest {
 
     private fun inputs(
         bank: List<Pair<String, Long>>,
-        live: List<dev.clavent.tools.notify.NotificationEntry> = emptyList(),
+        live: List<NotificationEntry> = emptyList(),
     ) = RuleInputs(
         now = now, notifications = live, hasTodayNotes = false, digestDoneToday = false, automationCount = 1,
         messagingPackages = emptySet(), dialerPackages = emptySet(), zone = zone, bankBills = bank,
@@ -55,7 +56,7 @@ class BankBillsTest {
     }
 
     @Test fun live_bill_card_wins_over_bank_record() {
-        val live = dev.clavent.tools.notify.NotificationEntry("k", "com.garanti", "Garanti", "Son ödeme tarihi 20 Kasım", t)
+        val live = NotificationEntry("k", "com.garanti", "Garanti", "Son ödeme tarihi 20 Kasım", t)
         assertEquals(
             listOf("bill:com.garanti:2026-11-14"),
             SuggestionRules.evaluate(inputs(listOf("com.garanti" to t), listOf(live))).map {

@@ -20,32 +20,32 @@ class PartialEntryTest {
     private val events = mutableListOf<OrderEvent>()
     private var executor = newExecutor()
 
-    private fun newExecutor() =
-        OrderExecutor(client, store, { RuleSet() }, { sync.sync(it) }, { error("no entry here") }, {}, { events += it }) { now }
+    private fun newExecutor() = OrderExecutor(client, store, { RuleSet() }, { sync.sync(it) }, { error("no entry here") }, {}, { events += it }) { now }
 
     private var cancelFails = false
     private var stopFails = false
     private var closeFails = false
     private var targetFails = false
 
-    private fun waiting() = runBlocking {
-        store.saveProposal(
-            Proposal(
-                "p1", Source.SCAN, exchange.symbol, Side.LONG, 100.0, 95.0, 110.0, 96.0, "s", "r", emptyList(), emptyMap(), emptyList(),
-                now, now + 60_000L, GateResult(true, emptyList(), emptyList(), emptyList(), null),
-                ProposalStatus.PENDING, client.contextId(), pendingUntil = now + 3_600_000L, waitMinutes = 60,
-            ),
-        )
-        exchange.before = { call ->
-            when {
-                cancelFails && call.method == "DELETE" && call.path == "/fapi/v1/order" -> throw IOException("lost")
-                stopFails && call.params["type"] == "STOP_MARKET" -> refused(-2019, "stop rejected")
-                targetFails && call.params["type"] == "TAKE_PROFIT_MARKET" -> refused(-2019, "target rejected")
-                closeFails && call.method == "POST" && call.path == "/fapi/v1/order" -> throw IOException("lost")
-                else -> null
+    private fun waiting() =
+        runBlocking {
+            store.saveProposal(
+                Proposal(
+                    "p1", Source.SCAN, exchange.symbol, Side.LONG, 100.0, 95.0, 110.0, 96.0, "s", "r", emptyList(), emptyMap(), emptyList(),
+                    now, now + 60_000L, GateResult(true, emptyList(), emptyList(), emptyList(), null),
+                    ProposalStatus.PENDING, client.contextId(), pendingUntil = now + 3_600_000L, waitMinutes = 60,
+                ),
+            )
+            exchange.before = { call ->
+                when {
+                    cancelFails && call.method == "DELETE" && call.path == "/fapi/v1/order" -> throw IOException("lost")
+                    stopFails && call.params["type"] == "STOP_MARKET" -> refused(-2019, "stop rejected")
+                    targetFails && call.params["type"] == "TAKE_PROFIT_MARKET" -> refused(-2019, "target rejected")
+                    closeFails && call.method == "POST" && call.path == "/fapi/v1/order" -> throw IOException("lost")
+                    else -> null
+                }
             }
         }
-    }
 
     private fun look() {
         now += 3_000
@@ -57,8 +57,7 @@ class PartialEntryTest {
 
     private val status get() = store.proposal("p1")!!.status
 
-    private fun onlyReduced() =
-        assertTrue(exchange.sent.filter { it.method == "POST" && it.path == "/fapi/v1/order" }.all { it.params["reduceOnly"] == "true" })
+    private fun onlyReduced() = assertTrue(exchange.sent.filter { it.method == "POST" && it.path == "/fapi/v1/order" }.all { it.params["reduceOnly"] == "true" })
 
     @Test fun `a rest that fills after a failed cancel and a refused stop is closed too`() {
         waiting()

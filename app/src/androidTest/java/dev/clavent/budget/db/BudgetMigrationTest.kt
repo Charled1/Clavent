@@ -40,7 +40,12 @@ class BudgetMigrationTest {
         db.close()
         // The app's own builder opens the migrated file.
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val room = Room.databaseBuilder(context, BudgetDatabase::class.java, name).addMigrations(BudgetDatabase.MIGRATION_1_2, BudgetDatabase.MIGRATION_2_3, BudgetDatabase.MIGRATION_3_4, BudgetDatabase.MIGRATION_4_5).build()
+        val room =
+            Room.databaseBuilder(
+                context,
+                BudgetDatabase::class.java,
+                name,
+            ).addMigrations(BudgetDatabase.MIGRATION_1_2, BudgetDatabase.MIGRATION_2_3, BudgetDatabase.MIGRATION_3_4, BudgetDatabase.MIGRATION_4_5).build()
         assertEquals(1, room.dao().countEntries())
         room.close()
     }
@@ -116,7 +121,12 @@ class BudgetMigrationTest {
             close()
         }
         val db = helper.runMigrationsAndValidate(name, 5, true, BudgetDatabase.MIGRATION_4_5)
-        fun long(sql: String): Long = db.query(sql).use { it.moveToFirst(); it.getLong(0) }
+
+        fun long(sql: String): Long =
+            db.query(sql).use {
+                it.moveToFirst()
+                it.getLong(0)
+            }
         assertEquals(125000L, long("SELECT amount FROM entry WHERE id = 5"))
         assertEquals(1200000L, long("SELECT amount FROM recurring WHERE id = 1"))
         assertEquals(400000L, long("SELECT amount FROM category_limit WHERE category_id = 1"))

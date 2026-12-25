@@ -111,8 +111,7 @@ class ChatDshRunSilenceTest {
 
     private fun Gen.prompts() = frames.filter { it["method"]!!.jsonPrimitive.content == "session/prompt" }
 
-    private fun promptText(f: JsonObject) =
-        f["params"]!!.jsonObject["contentBlocks"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content
+    private fun promptText(f: JsonObject) = f["params"]!!.jsonObject["contentBlocks"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content
 
     private fun eventLine(
         type: String,

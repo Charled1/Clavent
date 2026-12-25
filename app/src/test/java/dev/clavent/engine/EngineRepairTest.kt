@@ -1,6 +1,6 @@
 package dev.clavent.engine
 
-import dev.clavent.engine.R
+import dev.clavent.sourceText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -27,7 +27,7 @@ class EngineRepairTest {
 
     @Test
     fun `repair stops the engine, invalidates the install and is offered in models and diagnostics`() {
-        val app = File("src/main/java/dev/clavent/ClaventApp.kt").readText()
+        val app = sourceText("src/main/java/dev/clavent/ClaventApp.kt")
         val fn = app.substring(app.indexOf("suspend fun repairEngine("))
         assertTrue(fn.contains("dshEngine.stop()"))
         assertTrue(fn.contains(".invalidate()"))

@@ -2,11 +2,11 @@ package dev.clavent.budget.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -167,7 +167,14 @@ internal fun PlanLine(
     MoneySection(stringResource(R.string.money_plan_title)) {
         val open = { act.open(MoneyRoute.PAYDAY) }
         if (plan == null) {
-            MoneyLine(stringResource(R.string.money_plan_offer), stringResource(R.string.money_plan_offer_text), action = stringResource(R.string.money_look), onAction = open, onClick = open, last = true)
+            MoneyLine(
+                stringResource(R.string.money_plan_offer),
+                stringResource(R.string.money_plan_offer_text),
+                action = stringResource(R.string.money_look),
+                onAction = open,
+                onClick = open,
+                last = true,
+            )
         } else {
             MoneyLine(
                 stringResource(R.string.money_plan_line, look.lira(plan.spend), look.about(plan.saving)),

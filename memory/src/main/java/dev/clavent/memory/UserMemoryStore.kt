@@ -268,8 +268,7 @@ class UserMemoryStore(
         return accepted
     }
 
-    private fun List<UserMemory>.sorted() =
-        sortedWith(compareByDescending(UserMemory::updatedAt).thenByDescending(UserMemory::createdAt).thenBy(UserMemory::id))
+    private fun List<UserMemory>.sorted() = sortedWith(compareByDescending(UserMemory::updatedAt).thenByDescending(UserMemory::createdAt).thenBy(UserMemory::id))
 
     companion object {
         const val KEY = "explicit_user_memories_v1"

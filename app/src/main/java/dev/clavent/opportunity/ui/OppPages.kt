@@ -271,7 +271,13 @@ internal fun HowPage(
         }
         if (doc.on) {
             Column(Modifier.padding(top = Space.xl)) {
-                MoneyLine(stringResource(R.string.opp_stop), stringResource(if (doc.trial != null) R.string.opp_stop_trial else R.string.opp_stop_text), action = stringResource(R.string.opp_stop_do), onAction = act.stop, last = true)
+                MoneyLine(
+                    stringResource(R.string.opp_stop),
+                    stringResource(if (doc.trial != null) R.string.opp_stop_trial else R.string.opp_stop_text),
+                    action = stringResource(R.string.opp_stop_do),
+                    onAction = act.stop,
+                    last = true,
+                )
             }
         }
     }

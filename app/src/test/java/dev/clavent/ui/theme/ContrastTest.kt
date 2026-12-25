@@ -103,6 +103,7 @@ class ContrastTest {
             val style = Looks.of(Look.GLASS)
             val t = style.colors(dark)
             val glass = style.glass(dark)!!
+
             // No light reaches another's centre; halfway between two each has less than half its strength left.
             fun half(l: Light) = l.color.copy(alpha = l.color.alpha * 0.45f)
             val pages = glass.lights.map { it.color.compositeOver(t.bgBase) } + glass.lights.zipWithNext { a, b -> half(a).compositeOver(half(b).compositeOver(t.bgBase)) }

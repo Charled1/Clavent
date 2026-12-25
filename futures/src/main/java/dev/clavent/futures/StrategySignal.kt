@@ -30,7 +30,11 @@ suspend fun proposeSignal(
                 waitMinutes = strategy.plan.waitMinutes,
             )
         fileProposal(
-            f, client, args, contextId, strategy.id,
+            f,
+            client,
+            args,
+            contextId,
+            strategy.id,
             maxHoldMs = strategy.plan.maxBars * strategy.plan.timeframe.millis,
             signalId = trade.id,
         ).proposal

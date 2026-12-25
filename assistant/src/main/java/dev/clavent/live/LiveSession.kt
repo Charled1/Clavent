@@ -1,5 +1,6 @@
 package dev.clavent.live
 
+import dev.clavent.mcp.Effect
 import dev.clavent.voice.VoiceFlow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -518,7 +519,7 @@ class LiveSession(
         hangUp()
         silence()
         enter(LivePhase.ENDED)
-        val unfinished = work.running?.let { LiveDone(it.call.tool, it.title.ifBlank { it.label }, dev.clavent.mcp.Effect.UNKNOWN) }
+        val unfinished = work.running?.let { LiveDone(it.call.tool, it.title.ifBlank { it.label }, Effect.UNKNOWN) }
         work.waiting.clear()
         work.running?.job?.cancel()
         // The turn ends before the phone is released, so a call that waited at the gate cannot slip through.

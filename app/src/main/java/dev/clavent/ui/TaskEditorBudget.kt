@@ -17,6 +17,7 @@ import dev.clavent.automation.AgentTask
 import dev.clavent.automation.TaskOrigin
 import dev.clavent.automation.WakeBudget
 import dev.clavent.budget.ui.MoneySection
+import dev.clavent.notify.QuietHours
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.SayField
 import dev.clavent.ui.theme.SentenceWord
@@ -64,7 +65,7 @@ internal class TaskBudgetEditorState(initial: AgentTask) {
 
     private val expiryStart = initialExpiry(initial)
     var expiryDate by mutableStateOf(expiryStart.toLocalDate())
-    var expiryTime by mutableStateOf(dev.clavent.notify.QuietHours.format(expiryStart.hour, expiryStart.minute))
+    var expiryTime by mutableStateOf(QuietHours.format(expiryStart.hour, expiryStart.minute))
 
     // Which budget picker is open: "quietFrom", "quietTo", "expiryDate", "expiryTime" or null.
 
@@ -96,7 +97,7 @@ internal class TaskBudgetEditorState(initial: AgentTask) {
             if (!expiresEnabled) {
                 null
             } else {
-                val (hour, minute) = dev.clavent.notify.QuietHours.parse(expiryTime) ?: (DEFAULT_EXPIRY_HOUR to 0)
+                val (hour, minute) = QuietHours.parse(expiryTime) ?: (DEFAULT_EXPIRY_HOUR to 0)
                 expiryDate.atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
             }
 

@@ -5,6 +5,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -71,7 +72,7 @@ class PriceReadersTest {
 
     @Test fun brokenResponseIsMissingNotThrow() =
         runBlocking {
-            for (answer in listOf(Result.success("<html>"), Result.failure<String>(java.io.IOException("down")))) {
+            for (answer in listOf(Result.success("<html>"), Result.failure<String>(IOException("down")))) {
                 val http = Recorder { answer }
                 assertTrue(YahooReader(http).read(listOf("THYAO.IS")).isEmpty())
                 assertTrue(BinanceReader(http).read(listOf("BTC")).isEmpty())
@@ -83,7 +84,7 @@ class PriceReadersTest {
         runBlocking {
             val http =
                 Recorder { req ->
-                    if (req.url.contains("ASELS")) Result.failure(java.io.IOException("404")) else Result.success(sample("yahoo-thyao.json"))
+                    if (req.url.contains("ASELS")) Result.failure(IOException("404")) else Result.success(sample("yahoo-thyao.json"))
                 }
             val quotes = YahooReader(http).read(listOf("ASELS.IS", "THYAO.IS"))
             assertEquals(setOf("THYAO.IS"), quotes.keys)

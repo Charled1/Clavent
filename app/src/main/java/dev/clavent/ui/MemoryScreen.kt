@@ -10,9 +10,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +42,7 @@ import dev.clavent.memory.UserMemory
 import dev.clavent.memory.ridesAlong
 import dev.clavent.navpaths.NavPath
 import dev.clavent.navpaths.RouteState
+import dev.clavent.tools.apps.InstalledApps
 import dev.clavent.ui.memory.LearnWays
 import dev.clavent.ui.memory.MemoryActs
 import dev.clavent.ui.memory.MemoryClock
@@ -51,6 +54,8 @@ import dev.clavent.ui.memory.SeenActs
 import dev.clavent.ui.memory.SeenWays
 import dev.clavent.ui.memory.kindOf
 import dev.clavent.ui.memory.rejectionLabel
+import dev.clavent.ui.settings.LocalOpenSettingsPage
+import dev.clavent.ui.settings.SettingsPage
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Space
 import kotlinx.coroutines.CoroutineScope
@@ -108,7 +113,7 @@ fun MemoryScreen(
     onOpenGaps: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
-    val openPage = dev.clavent.ui.settings.LocalOpenSettingsPage.current
+    val openPage = LocalOpenSettingsPage.current
     val scope = rememberCoroutineScope()
     val locale = LocalConfiguration.current.locales[0]
     var reads by remember { mutableStateOf<MemoryReads?>(null) }
@@ -156,7 +161,7 @@ fun MemoryScreen(
             seen =
                 seenActs(app, { asked = it }, { picking = true }, { summary = it }, ::say, scope) { on -> digesting = on },
             gaps = onOpenGaps,
-            tools = { openPage(dev.clavent.ui.settings.SettingsPage.OWN_TOOLS) },
+            tools = { openPage(SettingsPage.OWN_TOOLS) },
             export = { exporter.launch("memories.json") },
             forgetAll = {
                 asked =
@@ -383,18 +388,18 @@ private fun ExcludeAppsDialog(
     onDismiss: () -> Unit,
 ) {
     val excluded by app.settings.memoryExcluded.collectAsState()
-    var apps by remember { mutableStateOf<List<dev.clavent.tools.apps.InstalledApps.App>>(emptyList()) }
+    var apps by remember { mutableStateOf<List<InstalledApps.App>>(emptyList()) }
     LaunchedEffect(Unit) {
         apps =
             withContext(Dispatchers.IO) {
-                dev.clavent.tools.apps.InstalledApps(app).launchable().sortedBy { it.label.lowercase() }
+                InstalledApps(app).launchable().sortedBy { it.label.lowercase() }
             }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.mem_exclude)) },
         text = {
-            androidx.compose.foundation.lazy.LazyColumn {
+            LazyColumn {
                 items(apps.size, key = { apps[it].packageName }) { i ->
                     val a = apps[i]
                     Row(
@@ -405,7 +410,7 @@ private fun ExcludeAppsDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(a.label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        androidx.compose.material3.Checkbox(
+                        Checkbox(
                             checked = a.packageName in excluded,
                             onCheckedChange = { app.settings.setMemoryExcluded(a.packageName, it) },
                         )

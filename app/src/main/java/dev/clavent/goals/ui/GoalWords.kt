@@ -229,8 +229,7 @@ internal class GoalWords(
             is GoalHint.Photos -> count(R.plurals.goals_hint_photos, h.count, number(h.count.toDouble()))
         }
 
-    fun detail(h: GoalHint): String =
-        res.getString(if (h is GoalHint.Saving) R.string.goals_hint_saving_text else R.string.goals_hint_photos_text)
+    fun detail(h: GoalHint): String = res.getString(if (h is GoalHint.Saving) R.string.goals_hint_saving_text else R.string.goals_hint_photos_text)
 
     fun prompt(h: GoalHint): String =
         when (h) {

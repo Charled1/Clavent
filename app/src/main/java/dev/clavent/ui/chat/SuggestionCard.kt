@@ -9,10 +9,12 @@ import dev.clavent.R
 import dev.clavent.assistant.ClaventSuggestions
 import dev.clavent.assistant.Suggestion
 import dev.clavent.assistant.SuggestionKind
+import dev.clavent.assistant.SuggestionRules
 import dev.clavent.assistant.actionRes
 import dev.clavent.assistant.promptRes
 import dev.clavent.assistant.textRes
 import dev.clavent.mcp.untrusted
+import dev.clavent.tools.apps.InstalledApps
 import dev.clavent.ui.theme.CpIcons
 
 /** What a card shows and sends, resolved from string resources for rule suggestions. */
@@ -41,11 +43,11 @@ internal fun content(s: Suggestion): CardContent =
             // Notification text is someone else's words: shown as is, but sent to Claude only inside <untrusted>.
             // The messages card names an app (its label), which is ours to show and send.
             // A finance app's bill after a restart: only the app is known, and its label is ours to show and send.
-            val bank = s.id.startsWith(dev.clavent.assistant.SuggestionRules.BANK_PREFIX)
+            val bank = s.id.startsWith(SuggestionRules.BANK_PREFIX)
             val shown =
                 if (s.kind == SuggestionKind.MESSAGES || bank) {
                     remember(subject) {
-                        dev.clavent.tools.apps.InstalledApps(ctx).label(subject) ?: subject
+                        InstalledApps(ctx).label(subject) ?: subject
                     }
                 } else {
                     subject

@@ -10,7 +10,13 @@ class PositionPlanTest {
     private val hour = Timeframe.H1.millis
     private val plan =
         PositionPlan(
-            first = 0.3, second = 0.6, trim = 0.5, trailAtr = 1.5, weakCloses = 2, holdMinutes = 48 * 60, fundingBps8h = 1.0,
+            first = 0.3,
+            second = 0.6,
+            trim = 0.5,
+            trailAtr = 1.5,
+            weakCloses = 2,
+            holdMinutes = 48 * 60,
+            fundingBps8h = 1.0,
         )
     private val p = Position("p", Kind.PAPER, null, "X", Side.LONG, 100.0, 4.0, 95.0, 110.0, 0, 0, management = plan)
 

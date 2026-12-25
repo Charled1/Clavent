@@ -58,8 +58,7 @@ object WaterPlan {
     private val DEFAULTS = listOf(13 * HOUR + 30, 17 * HOUR + 30)
 
     /** Minute of the evening question: 21:15, or 45 minutes before quiet hours when those begin earlier in the evening. */
-    fun evening(quietStart: Int?): Int =
-        quietStart?.takeIf { it >= EARLIEST_QUIET }?.let { minOf(EVENING, it - BEFORE_QUIET) } ?: EVENING
+    fun evening(quietStart: Int?): Int = quietStart?.takeIf { it >= EARLIEST_QUIET }?.let { minOf(EVENING, it - BEFORE_QUIET) } ?: EVENING
 
     /**
      * Minutes of [day] to ask at: a little after the times the user wrote water down on at least three of the 28 days

@@ -7,14 +7,13 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import dev.clavent.proactive.R as PR
 import dev.clavent.diag.DiagLog
+import dev.clavent.proactive.R as PR
 
 /**
  * Posts a Proactive notification (spec §5.4 step 5). Only the content-free line goes out; a tap opens the Proactive
  * screen, where the card holds the details. Private visibility with a generic public version for the lock screen.
  */
-// G2/A1 seams: the tap intent (app's MainActivity) and the status icon are injected by the app.
 class ProactiveNotifier(
     private val context: Context,
     private val openIntent: (Context, String) -> Intent,

@@ -127,8 +127,7 @@ private abstract class MainMoneyTool(
         }
     }
 
-    protected fun JsonObject.text(name: String): String? =
-        (this[name] as? JsonPrimitive)?.let { p -> if (p.isString) p.contentOrNull?.trim()?.ifEmpty { null } else p.content }
+    protected fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.let { p -> if (p.isString) p.contentOrNull?.trim()?.ifEmpty { null } else p.content }
 
     protected fun JsonObject.amount(name: String): Long? =
         (this[name] as? JsonPrimitive)?.let { p ->
@@ -148,8 +147,7 @@ private abstract class MainMoneyTool(
             ?: runCatching { YearMonth.parse(s).atDay(1) }.getOrNull()
             ?: throw ToolArgumentException("due must be a month like 2028-06 or a date like 2028-06-15, or none")
 
-    protected fun asset(query: String): Long =
-        service.data.findAsset(query) ?: throw ToolArgumentException("No single investment matches '$query'; see portfolio_list.")
+    protected fun asset(query: String): Long = service.data.findAsset(query) ?: throw ToolArgumentException("No single investment matches '$query'; see portfolio_list.")
 
     protected fun goal(ref: String): SavingGoal {
         val goals = service.data.goals()

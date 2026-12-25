@@ -4,12 +4,20 @@ import kotlin.math.abs
 
 /** Only the signal candle and its predecessors are available when deciding exits. */
 enum class MarketRegime {
-    UNKNOWN, RANGE, UP, DOWN, SHOCK;
+    UNKNOWN,
+    RANGE,
+    UP,
+    DOWN,
+    SHOCK,
+    ;
 
     companion object {
         private const val PERIOD = 20
 
-        fun at(bars: Bars, i: Int): MarketRegime {
+        fun at(
+            bars: Bars,
+            i: Int,
+        ): MarketRegime {
             if (i < PERIOD || !bars.atr[i - 1].isFinite() || bars.atr[i - 1] <= 0) return UNKNOWN
             val previous = bars.close[i - 1]
             val range = maxOf(bars.high[i], previous) - minOf(bars.low[i], previous)
@@ -31,7 +39,13 @@ internal class Signals(
     fun at(i: Int): Side? {
         val up = long?.get(i) == true
         val down = short?.get(i) == true
-        return if (up == down) null else if (up) Side.LONG else Side.SHORT
+        return if (up == down) {
+            null
+        } else if (up) {
+            Side.LONG
+        } else {
+            Side.SHORT
+        }
     }
 
     companion object {

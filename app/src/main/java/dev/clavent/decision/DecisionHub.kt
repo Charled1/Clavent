@@ -1,17 +1,21 @@
 package dev.clavent.decision
 
 import dev.clavent.navpaths.NavPath
+import dev.clavent.tools.screen.ScreenDecider
 import dev.clavent.tools.screen.ScreenRender
 import dev.clavent.tools.screen.UiNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The one place the app asks the decision model (ADR-0037). Every call re-reads [config], stays out of sensitive
@@ -26,8 +30,8 @@ class DecisionHub(
     val stats: DecisionStats = DecisionStats(),
     /** Called once after [UNREACHABLE_AFTER] requests in a row got no answer (4c): the app turns the model off. */
     private val onUnreachable: (String) -> Unit = {},
-) : dev.clavent.tools.screen.ScreenDecider {
-    private val misses = java.util.concurrent.atomic.AtomicInteger(0)
+) : ScreenDecider {
+    private val misses = AtomicInteger(0)
 
     private fun missed(reason: String) {
         if (misses.incrementAndGet() >= UNREACHABLE_AFTER) {
@@ -36,10 +40,10 @@ class DecisionHub(
         }
     }
 
-    private val _lastTurn = kotlinx.coroutines.flow.MutableStateFlow<TurnNote?>(null)
+    private val _lastTurn = MutableStateFlow<TurnNote?>(null)
 
     /** What the model made of the last message sent (design plan Faz 2: the chip under it). Message text stays on the phone. */
-    val lastTurn: kotlinx.coroutines.flow.StateFlow<TurnNote?> = _lastTurn
+    val lastTurn: StateFlow<TurnNote?> = _lastTurn
 
     /** The user's request of the running turn (set by the chat / task runner). */
     @Volatile override var request: String? = null
@@ -143,13 +147,14 @@ class DecisionHub(
             } else {
                 emptyList()
             }
-        val questions = buildList {
-            // Skip a classifier call when even a zero action probability must keep tools enabled.
-            if (c.on(Decision.INTENT) && !midTask && DecisionRules.chatOnly(0.0, message, previousReply)) {
-                add(DecisionQuestions.intent)
+        val questions =
+            buildList {
+                // Skip a classifier call when even a zero action probability must keep tools enabled.
+                if (c.on(Decision.INTENT) && !midTask && DecisionRules.chatOnly(0.0, message, previousReply)) {
+                    add(DecisionQuestions.intent)
+                }
+                if (offered.isNotEmpty()) addAll(DecisionQuestions.routes(offered.map(::routeKey)))
             }
-            if (offered.isNotEmpty()) addAll(DecisionQuestions.routes(offered.map(::routeKey)))
-        }
         if (questions.isEmpty()) return TurnDecision(false, null)
         val d = decider() ?: return TurnDecision(false, null)
         val body =
@@ -209,16 +214,17 @@ class DecisionHub(
         // would stretch the timeout. Awaiting is cancellable; the call ends on its own socket timeout.
         val started = System.currentTimeMillis()
         val call = calls.async { runCatching { d.ask(state, questions) } }
-        val result = try {
-            withTimeoutOrNull(timeoutMs) { call.await() }
-        } finally {
-            // Also cancel on user Stop. A blocking socket may still need its own deadline.
-            call.cancel()
-        }
+        val result =
+            try {
+                withTimeoutOrNull(timeoutMs) { call.await() }
+            } finally {
+                // Also cancel on user Stop. A blocking socket may still need its own deadline.
+                call.cancel()
+            }
         val ms = System.currentTimeMillis() - started
         if (result == null) {
             stats.record(kind, DecisionStats.Outcome.TIMEOUT, ms)
-            missed("timeout after ${timeoutMs} ms")
+            missed("timeout after $timeoutMs ms")
             return null
         }
         stats.record(kind, if (result.isSuccess) DecisionStats.Outcome.ANSWERED else DecisionStats.Outcome.FAILED, ms)

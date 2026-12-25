@@ -78,8 +78,7 @@ class Corner(
 
     fun unwish(text: String) = store.update { it.copy(wishes = it.wishes - text) }
 
-    fun pass(id: String) =
-        store.update { doc -> doc.idea(id)?.takeIf { it.state == IdeaState.READY }?.let { doc.with(it.copy(state = IdeaState.PASSED, endedOn = day())) } ?: doc }
+    fun pass(id: String) = store.update { doc -> doc.idea(id)?.takeIf { it.state == IdeaState.READY }?.let { doc.with(it.copy(state = IdeaState.PASSED, endedOn = day())) } ?: doc }
 
     fun told() = store.update { it.copy(news = null) }
 
@@ -217,7 +216,17 @@ class Corner(
         why: String,
         barred: Barred? = null,
     ) = store.update { doc ->
-        if (known(doc, title) != null) doc else doc.copy(dropped = (doc.dropped + Dropped(title, why, day(), barred)).takeLast(OppDoc.MAX_DROPPED), wishes = doc.wishes.filterNot { IdeaRules.alike(it, title) })
+        if (known(doc, title) != null) {
+            doc
+        } else {
+            doc.copy(
+                dropped = (doc.dropped + Dropped(title, why, day(), barred)).takeLast(OppDoc.MAX_DROPPED),
+                wishes =
+                    doc.wishes.filterNot {
+                        IdeaRules.alike(it, title)
+                    },
+            )
+        }
     }
 
     /** Ideas of this week that are still in the running; the count is the week's limit. */

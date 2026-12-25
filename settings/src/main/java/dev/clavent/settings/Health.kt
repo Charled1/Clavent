@@ -1,5 +1,7 @@
 package dev.clavent.settings
 
+import dev.clavent.setup.ShizukuSetup
+
 /** What the Settings health band looks at. Read from the device by the UI; decided here. */
 data class HealthInputs(
     val engineReady: Boolean,
@@ -15,8 +17,8 @@ data class HealthInputs(
     val notificationListener: Boolean,
     val batteryUnrestricted: Boolean,
     /** Why Shizuku is or is not ready, for the band's message and fix (İş 8). */
-    val shizuku: dev.clavent.setup.ShizukuSetup =
-        if (privileged) dev.clavent.setup.ShizukuSetup.READY else dev.clavent.setup.ShizukuSetup.NOT_RUNNING,
+    val shizuku: ShizukuSetup =
+        if (privileged) ShizukuSetup.READY else ShizukuSetup.NOT_RUNNING,
 )
 
 /** Problems the band can show, in priority order: the first one present is the one shown. */

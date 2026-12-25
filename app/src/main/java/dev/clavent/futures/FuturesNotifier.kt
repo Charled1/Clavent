@@ -17,6 +17,8 @@ import dev.clavent.ui.futures.ruleChangeValues
 import dev.clavent.ui.futures.strategyStepTitle
 import dev.clavent.ui.futures.strategyStepWhy
 import dev.clavent.ui.futures.worthANotice
+import dev.clavent.ui.nav.Destination
+import java.math.BigDecimal
 
 class FuturesNotifier(
     private val context: Context,
@@ -58,7 +60,7 @@ class FuturesNotifier(
                 context,
                 proposal.id.hashCode(),
                 Intent(context, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_TAB, dev.clavent.ui.nav.Destination.FUTURES.name)
+                    .putExtra(MainActivity.EXTRA_TAB, Destination.FUTURES.name)
                     .putExtra(MainActivity.EXTRA_PROPOSAL, proposal.id)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -129,13 +131,12 @@ class FuturesNotifier(
         )
     }
 
-    /** A3: the scan's analysis run failed; posted once per failure streak (see [Scanner]). */
     /** A price alert reached its level (PriceAlerts.kt); high importance, the user asked for it. */
     fun priceAlert(
         alert: PriceAlert,
         price: Double,
     ) {
-        val plain = { v: Double -> java.math.BigDecimal.valueOf(v).stripTrailingZeros().toPlainString() }
+        val plain = { v: Double -> BigDecimal.valueOf(v).stripTrailingZeros().toPlainString() }
         val text = context.getString(R.string.price_alert_text, plain(price)) + (alert.note?.let { "\n$it" } ?: "")
         notice(PRICE_ALERT_BASE + (alert.id.hashCode() and 0xFFFF), context.getString(R.string.price_alert_title, alert.symbol, plain(alert.level)), text, high = true)
     }
@@ -199,7 +200,7 @@ class FuturesNotifier(
                 context,
                 id,
                 Intent(context, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_TAB, dev.clavent.ui.nav.Destination.FUTURES.name)
+                    .putExtra(MainActivity.EXTRA_TAB, Destination.FUTURES.name)
                     .putExtra(MainActivity.EXTRA_STRATEGY, strategy.id)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -226,7 +227,7 @@ class FuturesNotifier(
                 context,
                 id,
                 Intent(context, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_TAB, dev.clavent.ui.nav.Destination.FUTURES.name)
+                    .putExtra(MainActivity.EXTRA_TAB, Destination.FUTURES.name)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
@@ -285,7 +286,7 @@ class FuturesNotifier(
                 context,
                 id,
                 Intent(context, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_TAB, dev.clavent.ui.nav.Destination.FUTURES.name)
+                    .putExtra(MainActivity.EXTRA_TAB, Destination.FUTURES.name)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
@@ -304,7 +305,10 @@ class FuturesNotifier(
         )
     }
 
-    fun opened(position: Position, message: String) {
+    fun opened(
+        position: Position,
+        message: String,
+    ) {
         notice(
             position.id.hashCode(),
             message,
@@ -334,7 +338,7 @@ class FuturesNotifier(
                 context,
                 titleRes,
                 Intent(context, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_TAB, dev.clavent.ui.nav.Destination.FUTURES.name)
+                    .putExtra(MainActivity.EXTRA_TAB, Destination.FUTURES.name)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
@@ -362,7 +366,7 @@ class FuturesNotifier(
                 context,
                 KEY_ALERT_ID,
                 Intent(context, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_TAB, dev.clavent.ui.nav.Destination.FUTURES.name)
+                    .putExtra(MainActivity.EXTRA_TAB, Destination.FUTURES.name)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )

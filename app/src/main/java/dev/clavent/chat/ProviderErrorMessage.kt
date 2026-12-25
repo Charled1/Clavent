@@ -8,7 +8,7 @@ import dev.clavent.R
  * re-sends the last message, [NoticeAction.OPEN_MODELS] fixes a rejected key, [NoticeAction.CHANGE_MODEL]
  * leaves a model whose limit is used up. Failures the app ended the
  * turn for ([StreamEvent.Done.failure]) already carry localized text; unknown provider failures keep the
- * raw text under the generic error line. (Extracted from ChatSession.ChatRun.)
+ * raw text under the generic error line. (Extracted from ChatRun.)
  */
 internal fun providerErrorMessage(
     context: Context,

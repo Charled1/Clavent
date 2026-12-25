@@ -157,7 +157,18 @@ object OppPrompt {
         t: Trial,
     ): String {
         val old = t.posts.filter { it.state != PostState.READY }.takeLast(OLD)
-        val before = if (old.isEmpty()) "Nothing was shared yet." else "Earlier texts, the last one newest:\n" + untrusted("texts", old.joinToString("\n---\n") { (if (it.state == PostState.SHARED) "[shared] " else "[the user skipped it] ") + it.text })
+        val before =
+            if (old.isEmpty()) {
+                "Nothing was shared yet."
+            } else {
+                "Earlier texts, the last one newest:\n" +
+                    untrusted(
+                        "texts",
+                        old.joinToString("\n---\n") {
+                            (if (it.state == PostState.SHARED) "[shared] " else "[the user skipped it] ") + it.text
+                        },
+                    )
+            }
         val seen = if (t.counts.isEmpty()) "No numbers yet." else "So far ${t.views} saw them and ${t.came} came."
         return "Write the next texts for a small trial the user runs by hand. Today is $today, day ${t.day(today)} of ${t.day(t.lastDay)}.\n" +
             untrusted("idea", "${t.plan.title}. ${t.plan.what}") + "\nReached by: ${t.plan.way.key}. $seen\n$before\n\n" +
@@ -177,7 +188,18 @@ object OppPrompt {
     ): String {
         val room = corner.room(doc)
         val knows = doc.topics.joinToString().ifEmpty { "not said" }
-        val wishes = if (doc.wishes.isEmpty()) "" else "\nThe user asked about these; check each like any other and use opp_drop with the reason when it fails:\n" + untrusted("wishes", doc.wishes.joinToString("\n") { "- $it" })
+        val wishes =
+            if (doc.wishes.isEmpty()) {
+                ""
+            } else {
+                "\nThe user asked about these; check each like any other and use opp_drop with the reason when it fails:\n" +
+                    untrusted(
+                        "wishes",
+                        doc.wishes.joinToString("\n") {
+                            "- $it"
+                        },
+                    )
+            }
         return "Look for small ways the user could earn money, once a week. They are not here. Today is ${corner.day()}.\n" +
             "The user has ${doc.hours} hours a week and knows: " + untrusted("topics", knows) + wishes + "\n\n" +
             "An idea needs all of this, or it is none:\n" +

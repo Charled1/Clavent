@@ -1,7 +1,11 @@
 package dev.clavent.engine
 
+import dev.clavent.automation.LegacyKill
+import dev.clavent.chat.StreamEvent
+import dev.clavent.policy.ApprovalAnswer
 import dev.clavent.policy.Approvals
 import dev.clavent.policy.DshApprovals
+import dev.clavent.policy.Refusal
 import dev.clavent.policy.TaskCalls
 import dev.clavent.trace.TraceRecorder
 import dev.clavent.trace.TraceStore
@@ -10,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -25,10 +30,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.nio.file.Files
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Task 11: one task run on its own dsh process, against a scripted engine over pipes. */
 class TaskEngineTest {
@@ -179,7 +187,7 @@ class TaskEngineTest {
         taskRoute: ((String) -> DshRoute)? = null,
         onEvent: (String, JsonObject) -> Unit = { _, _ -> },
         trace: TraceRecorder? = null,
-        onStream: (String, List<dev.clavent.chat.StreamEvent>) -> Unit = { _, _ -> },
+        onStream: (String, List<StreamEvent>) -> Unit = { _, _ -> },
     ): TaskEngine =
         TaskEngine(
             launcher = { _ ->
@@ -259,8 +267,7 @@ class TaskEngineTest {
 
     @Test fun aTaskSeesOnlyTheAskedToolsItsRuleApproved() =
         runBlocking {
-            fun mode() =
-                lastScript!!.requests.last { it["method"]!!.jsonPrimitive.content == "android/session/mode" }["params"]!!.jsonObject["mode"]!!.jsonObject
+            fun mode() = lastScript!!.requests.last { it["method"]!!.jsonPrimitive.content == "android/session/mode" }["params"]!!.jsonObject["mode"]!!.jsonObject
 
             fun list(name: String) = mode()[name]!!.jsonArray.map { it.jsonPrimitive.content }
             withTimeout(10_000) { engine(simple("done")).run("t1", "do it", setOf("file_read", "bash"), 5_000) }
@@ -298,7 +305,7 @@ class TaskEngineTest {
 
     @Test fun taskRunIsRecordedInTheTraceStore() =
         runBlocking {
-            val dir = java.nio.file.Files.createTempDirectory("task-trace").toFile()
+            val dir = Files.createTempDirectory("task-trace").toFile()
             try {
                 val traces = TraceRecorder(TraceStore(dir))
                 val withUsage: (FakeProc) -> Script = { p ->
@@ -309,7 +316,7 @@ class TaskEngineTest {
                     }.also { lastScript = it }
                 }
                 val spent = CopyOnWriteArrayList<Long>()
-                val count = { _: String, events: List<dev.clavent.chat.StreamEvent> -> events.filterIsInstance<dev.clavent.chat.StreamEvent.Done>().forEach { spent += it.tokens } }
+                val count = { _: String, events: List<StreamEvent> -> events.filterIsInstance<StreamEvent.Done>().forEach { spent += it.tokens } }
                 val r = withTimeout(10_000) { engine(withUsage, trace = traces, onStream = count).run("t-trace", "do it", emptySet(), 5_000) }
                 assertTrue(r.ok)
                 val trace = traces.runs.value.single()
@@ -373,7 +380,7 @@ class TaskEngineTest {
             val r = async(Dispatchers.Default) { e.run("t9", "do it", emptySet(), 60_000) }
             withTimeout(5_000) {
                 while (lastScript?.requests?.any { it["method"]?.jsonPrimitive?.content == "session/prompt" } != true) {
-                    kotlinx.coroutines.delay(10)
+                    delay(10)
                 }
             }
             e.stop("another", "not meant")
@@ -439,7 +446,7 @@ class TaskEngineTest {
 
     @Test fun dshTaskWindowStaysOpenUntilSurvivorsDieButTokenIsRevoked() =
         runBlocking {
-            val survivorAlive = java.util.concurrent.atomic.AtomicBoolean(true)
+            val survivorAlive = AtomicBoolean(true)
             val e =
                 engine(
                     simple("done"),
@@ -461,7 +468,7 @@ class TaskEngineTest {
                 taskCalls.verdict("notif_reply", autoActive = false, fullActive = true, grant = null, phoneMcp = true),
             )
             survivorAlive.set(false)
-            withTimeout(5_000) { while (taskCalls.taskRunning) kotlinx.coroutines.delay(10) }
+            withTimeout(5_000) { while (taskCalls.taskRunning) delay(10) }
             assertEquals(
                 TaskCalls.Verdict.APPROVE,
                 taskCalls.verdict("notif_reply", autoActive = false, fullActive = true, grant = null, phoneMcp = true),
@@ -572,7 +579,7 @@ class TaskEngineTest {
 
     @Test fun leftoverChildrenAreKilledOnceTheEngineHasExited() =
         runBlocking {
-            val alive = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>().apply { addAll(listOf(4243L, 4244L)) }
+            val alive = ConcurrentHashMap.newKeySet<Long>().apply { addAll(listOf(4243L, 4244L)) }
             val e =
                 TaskEngine(
                     launcher = { _ ->
@@ -583,7 +590,7 @@ class TaskEngineTest {
                     },
                     approvalsFor = { _ ->
                         { _ ->
-                            dev.clavent.policy.ApprovalAnswer.refused(dev.clavent.policy.Refusal.USER_DENIED)
+                            ApprovalAnswer.refused(Refusal.USER_DENIED)
                         }
                     },
                     taskCalls = taskCalls,
@@ -627,19 +634,19 @@ class TaskEngineTest {
             out
         }
         // Pid file never written: the wrapper's tree (snapshotted before the kill) is still the target.
-        assertEquals(listOf(503L, 502L, 501L, 500L), dev.clavent.automation.LegacyKill.targets(null, 500L, desc))
+        assertEquals(listOf(503L, 502L, 501L, 500L), LegacyKill.targets(null, 500L, desc))
         // With the engine pid: its tree first, then the wrapper's, no duplicates.
-        assertEquals(listOf(503L, 501L, 502L, 500L), dev.clavent.automation.LegacyKill.targets(501L, 500L, desc))
+        assertEquals(listOf(503L, 501L, 502L, 500L), LegacyKill.targets(501L, 500L, desc))
     }
 
     @Test fun legacyWindowStaysOpenUntilTheEngineIsConfirmedDead() =
         runBlocking {
             val v = taskCalls
-            val zombie = java.util.concurrent.atomic.AtomicBoolean(true)
+            val zombie = AtomicBoolean(true)
             val killed = CopyOnWriteArrayList<Long>()
             // The engine ignores the kill for a while (or is unkillable): killAndConfirm reports it as a survivor.
             val left =
-                dev.clavent.automation.LegacyKill.killAndConfirm(
+                LegacyKill.killAndConfirm(
                     listOf(503L, 500L),
                     signal = { killed += it },
                     alive = { it == 503L && zombie.get() },
@@ -661,7 +668,7 @@ class TaskEngineTest {
             assertFalse(logs.single().contains("Bearer"))
             // Gone: the window closes.
             zombie.set(false)
-            withTimeout(5_000) { while (v.taskRunning) kotlinx.coroutines.delay(10) }
+            withTimeout(5_000) { while (v.taskRunning) delay(10) }
             assertEquals(
                 TaskCalls.Verdict.APPROVE,
                 v.verdict("notif_reply", autoActive = false, fullActive = true, grant = null, phoneMcp = true),
@@ -680,56 +687,65 @@ class TaskEngineTest {
         dev.clavent.policy.Hardline.ownPackage = "dev.clavent"
     }
 
-    private fun action(name: String, result: String?, failed: Boolean = false): (FakeProc) -> Script = { p ->
-        Script(p) { sid ->
-            event(sid, "tool/call", """{"callId":"a","name":"mcp__phone__$name"}""")
-            if (result != null) {
-                event(sid, "tool/result", """{"message":{"toolCallId":"a","content":"$result","isError":$failed}}""")
-            }
-            assistant(sid, "all done")
-            endTurn(sid)
-        }
-    }
-
-    @Test fun uncertainAndMissingResultsOverrideOptimisticAnswers() = runBlocking {
-        for (footer in listOf("effect: UNKNOWN, verification: CONTRADICTED", "effect: CHANGED, verification: UNVERIFIED", "effect: FAILED", null)) {
-            val result = engine(action("write", footer)).run("job", "check", setOf("write"), 5_000)
-            assertFalse(result.ok)
-            assertTrue(result.needsAttention)
-            assertEquals("check action", result.text)
-        }
-        val verified = engine(action("write", "effect: CHANGED, verification: VERIFIED")).run("job", "check", setOf("write"), 5_000)
-        assertTrue(verified.ok)
-        assertEquals("all done", verified.text)
-    }
-
-    @Test fun aScheduledTaskThatCheckedItsOwnResultSucceeds() = runBlocking {
-        fun checked(answer: String): (FakeProc) -> Script = { p ->
+    private fun action(
+        name: String,
+        result: String?,
+        failed: Boolean = false,
+    ): (FakeProc) -> Script =
+        { p ->
             Script(p) { sid ->
-                event(sid, "tool/call", """{"callId":"a","name":"mcp__phone__write"}""")
-                event(sid, "tool/result", """{"message":{"toolCallId":"a","content":"effect: CHANGED, verification: UNVERIFIED"}}""")
-                event(sid, "tool/call", """{"callId":"d","name":"task_done"}""")
-                event(sid, "tool/result", """{"message":{"toolCallId":"d","content":"Task closed.\n\nself-check: $answer"}}""")
+                event(sid, "tool/call", """{"callId":"a","name":"mcp__phone__$name"}""")
+                if (result != null) {
+                    event(sid, "tool/result", """{"message":{"toolCallId":"a","content":"$result","isError":$failed}}""")
+                }
                 assistant(sid, "all done")
                 endTurn(sid)
             }
         }
-        val ok = engine(checked("confirmed")).run("job", "check", setOf("write"), 5_000)
-        assertTrue(ok.ok)
-        assertEquals("all done", ok.text)
-        val open = engine(checked("unconfirmed: the file")).run("job", "check", setOf("write"), 5_000)
-        assertFalse(open.ok)
-        assertEquals("check action: the file", open.text)
-    }
 
-    @Test fun unsuccessfulOrMissingNotificationResultDoesNotSuppressFallback() = runBlocking {
-        for (footer in listOf("effect: FAILED", "effect: NEEDS_USER", null)) {
-            val result = engine(action("notify_user", footer, true)).run("job", "check", setOf("notify_user"), 5_000)
-            assertFalse(result.notifyCalled)
-            assertFalse(result.ok)
-            assertEquals("check notification", result.text)
+    @Test fun uncertainAndMissingResultsOverrideOptimisticAnswers() =
+        runBlocking {
+            for (footer in listOf("effect: UNKNOWN, verification: CONTRADICTED", "effect: CHANGED, verification: UNVERIFIED", "effect: FAILED", null)) {
+                val result = engine(action("write", footer)).run("job", "check", setOf("write"), 5_000)
+                assertFalse(result.ok)
+                assertTrue(result.needsAttention)
+                assertEquals("check action", result.text)
+            }
+            val verified = engine(action("write", "effect: CHANGED, verification: VERIFIED")).run("job", "check", setOf("write"), 5_000)
+            assertTrue(verified.ok)
+            assertEquals("all done", verified.text)
         }
-    }
+
+    @Test fun aScheduledTaskThatCheckedItsOwnResultSucceeds() =
+        runBlocking {
+            fun checked(answer: String): (FakeProc) -> Script =
+                { p ->
+                    Script(p) { sid ->
+                        event(sid, "tool/call", """{"callId":"a","name":"mcp__phone__write"}""")
+                        event(sid, "tool/result", """{"message":{"toolCallId":"a","content":"effect: CHANGED, verification: UNVERIFIED"}}""")
+                        event(sid, "tool/call", """{"callId":"d","name":"task_done"}""")
+                        event(sid, "tool/result", """{"message":{"toolCallId":"d","content":"Task closed.\n\nself-check: $answer"}}""")
+                        assistant(sid, "all done")
+                        endTurn(sid)
+                    }
+                }
+            val ok = engine(checked("confirmed")).run("job", "check", setOf("write"), 5_000)
+            assertTrue(ok.ok)
+            assertEquals("all done", ok.text)
+            val open = engine(checked("unconfirmed: the file")).run("job", "check", setOf("write"), 5_000)
+            assertFalse(open.ok)
+            assertEquals("check action: the file", open.text)
+        }
+
+    @Test fun unsuccessfulOrMissingNotificationResultDoesNotSuppressFallback() =
+        runBlocking {
+            for (footer in listOf("effect: FAILED", "effect: NEEDS_USER", null)) {
+                val result = engine(action("notify_user", footer, true)).run("job", "check", setOf("notify_user"), 5_000)
+                assertFalse(result.notifyCalled)
+                assertFalse(result.ok)
+                assertEquals("check notification", result.text)
+            }
+        }
 
     @Test fun notificationToolSignalIsLocalToTheRun() =
         runBlocking {

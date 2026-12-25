@@ -1,6 +1,7 @@
 package dev.clavent.engine
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -31,7 +32,7 @@ class ModelProfileTest {
         val text =
             """{"data":[{"id":"vector","type":"embedding"},""" +
                 """{"id":"x","context_length":8192,"input_modalities":["text"]}]}"""
-        val result = ModelDiscovery().listing(Json.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject)
+        val result = ModelDiscovery().listing(Json.parseToJsonElement(text) as JsonObject)
         assertEquals(listOf("x"), result.models)
         assertEquals(8192, result.profiles["x"]?.contextTokens)
         assertEquals(true, result.profiles["vector"]?.advertised?.get(ModelFeature.EMBEDDING))
@@ -65,8 +66,7 @@ class ModelProfileTest {
     }
 
     @Test fun whatTheProviderSaysAModelGivesBackDecides() {
-        fun profile(text: String) =
-            ModelDiscovery().listing(Json.parseToJsonElement("""{"data":[$text]}""") as kotlinx.serialization.json.JsonObject)
+        fun profile(text: String) = ModelDiscovery().listing(Json.parseToJsonElement("""{"data":[$text]}""") as JsonObject)
         val both = profile("""{"id":"both","architecture":{"output_modalities":["text","image"]}}""")
         assertEquals(Support.YES, both.profiles.getValue("both").resolve("both", ModelFeature.IMAGE).state)
         assertEquals(listOf("both"), both.models)

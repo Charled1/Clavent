@@ -39,8 +39,7 @@ private fun groupSegments(
     manifest: MiniAppManifest,
     lookup: (String) -> PhoneTool?,
 ): List<String> {
-    fun namesWhere(predicate: (Risk) -> Boolean): List<String> =
-        manifest.tools.filter { tool -> lookup(tool)?.let { predicate(it.risk) } == true }
+    fun namesWhere(predicate: (Risk) -> Boolean): List<String> = manifest.tools.filter { tool -> lookup(tool)?.let { predicate(it.risk) } == true }
     val segments = mutableListOf<String>()
     val reads = namesWhere { it == Risk.READ }
     if (reads.isNotEmpty()) segments += "Okur: ${reads.joinToString(", ")}"

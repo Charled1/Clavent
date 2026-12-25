@@ -27,6 +27,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 
 /** The pay cycle, the fund and the inbox over real records, through the same doors the screen and the agent use. */
 class MoneyBookTest {
@@ -48,7 +49,7 @@ class MoneyBookTest {
     @Before
     fun setUp() {
         val pool =
-            PoolReader(::carried, { ym -> Month(ym, emptyList(), entries.filter { YearMonth.from(it.date) == ym }, 0) }, { recurring }, share) { book.plan(it) }
+            PoolReader(::carried, { ym -> Month(ym, emptyList(), entries.filter { YearMonth.from(it.date) == ym }) }, { recurring }, share) { book.plan(it) }
         book =
             MoneyBook(
                 MoneyStore(folder.root.resolve("money.json")),
@@ -230,7 +231,7 @@ class MoneyBookTest {
     fun `a bank app is asked about first, then its payments wait for a yes`() {
         life()
         val text = "Kartınızla MIGROS'ta 412,50 TL harcama yapıldı."
-        val at = today.atTime(14, 5).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val at = today.atTime(14, 5).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         assertTrue(book.recordBank("com.bank", "Bank", "Bank", text, at))
         assertFalse(book.recordBank("com.bank", "Bank", "Bank", text, at))
         assertTrue(book.view(today).inbox.isEmpty())
@@ -249,7 +250,7 @@ class MoneyBookTest {
     @Test
     fun `a no to a bank drops what was read and stops reading`() {
         life()
-        val at = today.atTime(14, 5).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val at = today.atTime(14, 5).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         book.recordBank("com.bank", "Bank", "Bank", "MIGROS'ta 412,50 TL harcama yapıldı.", at)
         book.answer("bank:com.bank", false, today)
         assertTrue(book.doc().slips.isEmpty())
@@ -259,7 +260,7 @@ class MoneyBookTest {
     @Test
     fun `telling the assistant first empties the line`() {
         life()
-        val at = today.atTime(14, 5).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val at = today.atTime(14, 5).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         book.recordBank("com.bank", "Bank", "Bank", "MIGROS'ta 412,50 TL harcama yapıldı.", at)
         book.answer("bank:com.bank", true, today)
         entries += Entry(today, 412_50, Kind.VARIABLE, "Yemek", "", "")
@@ -359,7 +360,11 @@ class MoneyBookTest {
     @Test
     fun `the agent keeps every number, with its source`() {
         life()
-        val r = call("budget_plan", """{"fund_code":"abc","tax":15,"inflation":31.5,"source":"tcmb.gov.tr","holidays":"2027-03-09, 2027-03-10","fund_price":2.5,"fund_day":"2026-12-17","price_source":"banka","step_days":14}""")
+        val r =
+            call(
+                "budget_plan",
+                """{"fund_code":"abc","tax":15,"inflation":31.5,"source":"tcmb.gov.tr","holidays":"2027-03-09, 2027-03-10","fund_price":2.5,"fund_day":"2026-12-17","price_source":"banka","step_days":14}""",
+            )
         assertEquals(Effect.CHANGED, r.effect)
         val d = book.doc()
         assertEquals(Fact(15.0, today, "tcmb.gov.tr"), d.facts.tax)
@@ -386,7 +391,7 @@ class MoneyBookTest {
     @Test
     fun `the inbox tool keeps outside text apart`() {
         life()
-        val at = today.atTime(14, 5).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val at = today.atTime(14, 5).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         book.recordBank("com.bank", "Bank", "Bank", "MIGROS'ta 412,50 TL harcama yapıldı.", at)
         call("budget_inbox", """{"action":"bank_on","ids":"com.bank"}""")
         val list = call("budget_inbox").text

@@ -9,7 +9,9 @@ import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -89,7 +91,7 @@ class EngineInstallerTest {
     @Test fun concurrentInstallsExtractOnce() {
         val o = Opener(zip("a/b.txt" to "hi"), sha)
         val files = tmp.newFolder("files")
-        val dirs = java.util.concurrent.CopyOnWriteArrayList<File>()
+        val dirs = CopyOnWriteArrayList<File>()
         val threads = List(4) { Thread { dirs += EngineInstaller(o::open, files).installExclusive() } }
         threads.forEach { it.start() }
         threads.forEach { it.join(10_000) }
@@ -110,7 +112,11 @@ class EngineRecoveryTest {
     private fun zip(vararg names: String): ByteArray {
         val bos = ByteArrayOutputStream()
         ZipOutputStream(bos).use { z ->
-            names.forEach { z.putNextEntry(ZipEntry(it)); z.write("x".toByteArray()); z.closeEntry() }
+            names.forEach {
+                z.putNextEntry(ZipEntry(it))
+                z.write("x".toByteArray())
+                z.closeEntry()
+            }
         }
         return bos.toByteArray()
     }
@@ -126,7 +132,11 @@ class EngineRecoveryTest {
         val files = tmp.newFolder("files")
         val old = File(files, "engine/ffffffffffffffff").apply { mkdirs() }
         File(old, ".installed").writeText("ffff")
-        val broken = { object : InputStream() { override fun read(): Int = throw java.io.IOException("No space left on device") } }
+        val broken = {
+            object : InputStream() {
+                override fun read(): Int = throw IOException("No space left on device")
+            }
+        }
         val e = runCatching { EngineInstaller(opener(broken), files, essentials).install() }.exceptionOrNull()
         assertEquals(EngineInstallError.Kind.NO_SPACE, (e as EngineInstallError).kind)
         assertTrue(File(old, ".installed").exists())
@@ -147,7 +157,15 @@ class EngineRecoveryTest {
         val files = tmp.newFolder("files")
         val g = good()
         var opens = 0
-        val inst = EngineInstaller(opener({ opens++; ByteArrayInputStream(g) }), files, essentials)
+        val inst =
+            EngineInstaller(
+                opener({
+                    opens++
+                    ByteArrayInputStream(g)
+                }),
+                files,
+                essentials,
+            )
         val dir = inst.install()
         File(dir, "guard/index.js").delete()
         inst.install()
@@ -166,7 +184,15 @@ class EngineRecoveryTest {
         val files = tmp.newFolder("files")
         val g = good()
         var opens = 0
-        val inst = EngineInstaller(opener({ opens++; ByteArrayInputStream(g) }), files, essentials)
+        val inst =
+            EngineInstaller(
+                opener({
+                    opens++
+                    ByteArrayInputStream(g)
+                }),
+                files,
+                essentials,
+            )
         inst.install()
         inst.invalidate()
         inst.installExclusive()

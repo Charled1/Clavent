@@ -11,6 +11,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -89,7 +90,7 @@ private val HM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.
 internal fun reminderOverlap(
     events: List<CalEvent>?,
     tasks: List<AgentTask>,
-    now: java.time.ZonedDateTime,
+    now: ZonedDateTime,
 ): String? {
     if (events.isNullOrEmpty()) return null
     return tasks.asSequence().filter { it.enabled && it.remindOnly }

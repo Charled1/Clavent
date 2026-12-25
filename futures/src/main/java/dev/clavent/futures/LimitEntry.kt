@@ -6,6 +6,7 @@ import java.math.RoundingMode
 /** Binance GTD requires a deadline strictly more than 600 seconds ahead. */
 object LimitEntry {
     const val MIN_WAIT_MINUTES = 11
+
     // Stored proposals and strategies from before per-order expiry.
     const val LEGACY_MINUTES = 240
 

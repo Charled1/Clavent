@@ -184,8 +184,7 @@ object WrittenDigest {
         return body.takeIf { it.isNotEmpty() }
     }
 
-    private fun renderSections(sections: List<WrittenDigestSection>): String =
-        sections.joinToString(SECTION_GAP) { (listOf(it.title) + it.lines).joinToString("\n") }
+    private fun renderSections(sections: List<WrittenDigestSection>): String = sections.joinToString(SECTION_GAP) { (listOf(it.title) + it.lines).joinToString("\n") }
 }
 
 /**

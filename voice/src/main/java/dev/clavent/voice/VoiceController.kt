@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognitionListener
@@ -15,6 +17,7 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
+import dev.clavent.assistant.RecognizerPick
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
@@ -150,7 +153,11 @@ class VoiceController(context: Context) {
     }
 
     /** Approval prompts must not be rewritten by a generative voice service. */
-    fun speakLocal(text: String, speaker: ReplySpeaker? = null, onDone: () -> Unit = {}) {
+    fun speakLocal(
+        text: String,
+        speaker: ReplySpeaker? = null,
+        onDone: () -> Unit = {},
+    ) {
         val plain = VoicePolicy.spokenText(text)
         onMain {
             if (plain.isBlank()) onDone() else speakOnMain(plain, false, onDone) { speaker }
@@ -252,9 +259,10 @@ class VoiceController(context: Context) {
     private fun startBargeIn() {
         if (onBargeIn == null || bargeIn != null || !foreground || !canListen()) return
         lateinit var listener: BargeIn
-        listener = BargeIn(context.assets) {
-            handler.post { if (_state.value == VoiceState.SPEAKING && bargeIn === listener) onBargeIn?.invoke() }
-        }
+        listener =
+            BargeIn(context.assets) {
+                handler.post { if (_state.value == VoiceState.SPEAKING && bargeIn === listener) onBargeIn?.invoke() }
+            }
         bargeIn = listener
         listener.start()
     }
@@ -422,7 +430,7 @@ class VoiceController(context: Context) {
         object : RecognitionListener {
             private fun current() = generation == recognitionGeneration && !destroyed
 
-            override fun onReadyForSpeech(params: android.os.Bundle?) {
+            override fun onReadyForSpeech(params: Bundle?) {
                 if (current()) _state.value = VoiceState.LISTENING
             }
 
@@ -438,14 +446,14 @@ class VoiceController(context: Context) {
 
             override fun onEndOfSpeech() = Unit
 
-            override fun onPartialResults(partialResults: android.os.Bundle?) {
+            override fun onPartialResults(partialResults: Bundle?) {
                 if (!current()) return
                 val text = firstResult(partialResults)
                 if (text.isNotBlank()) speechDetected = true
                 partialCallback?.invoke(text)
             }
 
-            override fun onResults(results: android.os.Bundle?) {
+            override fun onResults(results: Bundle?) {
                 if (!current()) return
                 val text = firstResult(results)
                 alternatives = otherResults(results)
@@ -469,7 +477,7 @@ class VoiceController(context: Context) {
 
             override fun onEvent(
                 eventType: Int,
-                params: android.os.Bundle?,
+                params: Bundle?,
             ) = Unit
         }
 
@@ -531,10 +539,9 @@ class VoiceController(context: Context) {
     /** Names the user is likely to say (apps); recognisers that know the hint listen for them. */
     var likelyWords: () -> List<String> = { emptyList() }
 
-    private fun otherResults(bundle: android.os.Bundle?): List<String> =
-        bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty().map { it.trim() }.filter { it.isNotEmpty() }.distinct().drop(1)
+    private fun otherResults(bundle: Bundle?): List<String> = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty().map { it.trim() }.filter { it.isNotEmpty() }.distinct().drop(1)
 
-    private fun firstResult(bundle: android.os.Bundle?): String {
+    private fun firstResult(bundle: Bundle?): String {
         return bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
     }
 
@@ -562,8 +569,7 @@ class VoiceController(context: Context) {
     var remoteListenerProvider: (() -> RemoteListener?)? = null
     private var remoteListener: RemoteListener? = null
 
-    private fun createRecognizer(): SpeechRecognizer =
-        SpeechRecognizer.createSpeechRecognizer(context, dev.clavent.assistant.RecognizerPick.bypass(context))
+    private fun createRecognizer(): SpeechRecognizer = SpeechRecognizer.createSpeechRecognizer(context, RecognizerPick.bypass(context))
 
     private fun startRemoteListener(generation: Long): Boolean {
         val listener = remoteListenerProvider?.invoke() ?: return false
@@ -653,15 +659,15 @@ class VoiceController(context: Context) {
         }
     }
 
-    private val MAX_GUESSES = 5
+    private val maxGuesses = 5
 
     private fun recognitionIntent(): Intent =
         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, MAX_GUESSES)
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, maxGuesses)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val words = likelyWords()
                 if (words.isNotEmpty()) putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(words))
             }

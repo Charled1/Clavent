@@ -54,7 +54,10 @@ class GoalLinks(
                 Found.Not("EXISTS: the budget has a saving goal with this name and its own target$now. Leave amount out to use it, or give the new one another name.")
             }
             old != null -> Found.Tied(Meter(ask.kind, old.id.toString()))
-            wish == null || wish <= 0 -> Found.Not("NOT_FOUND: the budget has no saving goal with this name${names(money.data.goals().map { it.name })}. For a new one send amount, the target in lira.")
+            wish == null || wish <= 0 ->
+                Found.Not(
+                    "NOT_FOUND: the budget has no saving goal with this name${names(money.data.goals().map { it.name })}. For a new one send amount, the target in lira.",
+                )
             else -> Found.Tied(Meter(ask.kind, ask.source.take(NAME), wish = wish.toDouble()))
         }
     }

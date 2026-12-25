@@ -29,6 +29,7 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.net.URI
 import java.util.Base64
 import java.util.concurrent.TimeUnit
@@ -316,7 +317,7 @@ internal suspend fun streamSpeech(
         while (true) {
             val chunk =
                 withTimeoutOrNull(TimeUnit.SECONDS.toMillis(IDLE_SECONDS)) { session.chunks.receiveCatching() }
-                    ?: throw java.net.SocketTimeoutException("No speech data")
+                    ?: throw SocketTimeoutException("No speech data")
             chunk.exceptionOrNull()?.let { throw it }
             val bytes = chunk.getOrNull() ?: break
             if (first == null) first = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
@@ -330,7 +331,7 @@ internal suspend fun streamSpeech(
         }
     } catch (e: CancellationException) {
         throw e
-    } catch (_: java.net.SocketTimeoutException) {
+    } catch (_: SocketTimeoutException) {
         CapabilityResult.Failed(CapabilityFailure.TIMEOUT)
     } catch (e: IOException) {
         val code = (e as? Failed)?.code

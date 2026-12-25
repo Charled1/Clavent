@@ -3,7 +3,6 @@ package dev.clavent.ui
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.engine.Capability
-import dev.clavent.voice.testSpeech
 import dev.clavent.engine.CapabilityCall
 import dev.clavent.engine.CapabilityClient
 import dev.clavent.engine.CapabilityPick
@@ -11,6 +10,7 @@ import dev.clavent.engine.CapabilityResult
 import dev.clavent.engine.ModelFeature
 import dev.clavent.keepalive.needsChatApi
 import dev.clavent.voice.WavFiles
+import dev.clavent.voice.testSpeech
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -40,12 +40,13 @@ internal fun testCapability(
         val key = app.dshProviders.key(spec.id)
         val client = CapabilityClient()
         val call = CapabilityCall(spec, pick.model, key)
-        val result = when (capability) {
-            Capability.SPEECH_TO_TEXT -> client.transcribe(call, WavFiles.silent(WavFiles.RATE, PROBE_MS))
-            Capability.TEXT_TO_SPEECH -> client.testSpeech(call)
-            Capability.EMBEDDING -> client.embed(call, listOf(CapabilityClient.PROBE_TEXT))
-            Capability.IMAGE, Capability.VIDEO -> client.probeImage(call)
-        }
+        val result =
+            when (capability) {
+                Capability.SPEECH_TO_TEXT -> client.transcribe(call, WavFiles.silent(WavFiles.RATE, PROBE_MS))
+                Capability.TEXT_TO_SPEECH -> client.testSpeech(call)
+                Capability.EMBEDDING -> client.embed(call, listOf(CapabilityClient.PROBE_TEXT))
+                Capability.IMAGE, Capability.VIDEO -> client.probeImage(call)
+            }
         val feature = ModelFeature.entries.first { it.capability == capability }
         val lacks = result is CapabilityResult.Failed && result.unsupported()
         if ((result is CapabilityResult.Ok && capability.needsChatApi()) || (lacks && capability.needsChatApi())) {

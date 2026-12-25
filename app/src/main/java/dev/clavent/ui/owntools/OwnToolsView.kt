@@ -68,7 +68,13 @@ internal fun OwnToolsView(
         val using = live.count { it.on }
         MoneyHeadline(
             listOfNotNull(
-                if (live.isEmpty()) stringResource(if (resting.isEmpty()) R.string.own_none else R.string.own_all_rest).takeIf { waiting.isEmpty() } else pluralStringResource(R.plurals.own_head, using, using),
+                if (live.isEmpty()) {
+                    stringResource(
+                        if (resting.isEmpty()) R.string.own_none else R.string.own_all_rest,
+                    ).takeIf { waiting.isEmpty() }
+                } else {
+                    pluralStringResource(R.plurals.own_head, using, using)
+                },
                 pluralStringResource(R.plurals.own_head_waiting, waiting.size, waiting.size).takeIf { waiting.isNotEmpty() },
             ).joinToString(" "),
         )
@@ -123,8 +129,7 @@ private fun LiveLine(
 }
 
 @Composable
-private fun doneWords(runs: List<OwnRun>): String =
-    if (runs.isEmpty()) stringResource(R.string.own_not_used) else pluralStringResource(R.plurals.own_done, runs.size, runs.size, runs.count { it.ok })
+private fun doneWords(runs: List<OwnRun>): String = if (runs.isEmpty()) stringResource(R.string.own_not_used) else pluralStringResource(R.plurals.own_done, runs.size, runs.size, runs.count { it.ok })
 
 /** A tool that wants to be used, or its next version: what it reaches, how it was tried, its code, and the user's answer. */
 @OptIn(ExperimentalLayoutApi::class)

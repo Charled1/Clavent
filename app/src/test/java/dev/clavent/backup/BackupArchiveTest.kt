@@ -79,8 +79,7 @@ class BackupArchiveTest {
         return zip
     }
 
-    private fun encryptedArchive(schema: Int = SCHEMA_CURRENT): ByteArray =
-        ByteArrayOutputStream().also { out -> crypto.encrypt(stagedSource(schema), password, out) }.toByteArray()
+    private fun encryptedArchive(schema: Int = SCHEMA_CURRENT): ByteArray = ByteArrayOutputStream().also { out -> crypto.encrypt(stagedSource(schema), password, out) }.toByteArray()
 
     private fun targets(name: String): BackupTargets {
         val root = File(tmp.root, name).apply { mkdirs() }

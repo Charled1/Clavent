@@ -1,5 +1,8 @@
 package dev.clavent.ui.chat
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +19,7 @@ import dev.clavent.R
 import dev.clavent.quick.BubbleMood
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ApprovalChatModePill
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.home.AreaHue
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
@@ -37,7 +41,7 @@ import java.io.File
 /** The universe at phone size, at rest: the home page, a named app, a waiting question, and the open keyboard's small map. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class, qualifiers = "tr-w412dp-h915dp-xhdpi")
+@Config(sdk = [35], application = ScreenshotTestApplication::class, qualifiers = "tr-w412dp-h915dp-xhdpi")
 class UniverseScreenshotTest {
     private val names =
         listOf(
@@ -50,14 +54,14 @@ class UniverseScreenshotTest {
     private fun logo(
         name: String,
         rgb: Int,
-    ) = android.graphics.Bitmap.createBitmap(144, 144, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
-        val canvas = android.graphics.Canvas(b)
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    ) = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888).also { b ->
+        val canvas = Canvas(b)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = 0xFF000000.toInt() or rgb
         canvas.drawRoundRect(4f, 4f, 140f, 140f, 40f, 40f, paint)
         paint.color = android.graphics.Color.WHITE
         paint.textSize = 76f
-        paint.textAlign = android.graphics.Paint.Align.CENTER
+        paint.textAlign = Paint.Align.CENTER
         paint.isFakeBoldText = true
         canvas.drawText(name.take(1), 72f, 99f, paint)
     }

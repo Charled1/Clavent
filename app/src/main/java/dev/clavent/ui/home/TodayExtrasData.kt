@@ -1,6 +1,7 @@
 package dev.clavent.ui.home
 
 import android.content.Context
+import android.text.format.DateFormat
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.memory.DigestSlot
@@ -9,6 +10,7 @@ import dev.clavent.proactive.HabitDrafts
 import dev.clavent.proactive.Kinds
 import dev.clavent.proactive.ProactiveCard
 import java.time.LocalDate
+import java.util.Date
 
 /** Today's written digest as its card; entries from other days (or none) show no card. */
 fun todayDigestCard(
@@ -43,7 +45,7 @@ fun todayDigestFor(
     context: Context,
     today: LocalDate,
 ): TodayDigestCard? {
-    val entry = runCatching { app.writtenDigestStore.latest() }.getOrNull()
+    val entry = runCatching { app.writtenDigest.store.latest() }.getOrNull()
     val card =
         todayDigestCard(entry, today) { slot ->
             context.getString(
@@ -51,7 +53,7 @@ fun todayDigestFor(
             )
         }
     if (entry == null || card == null) return null
-    val time = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(entry.createdAt))
+    val time = DateFormat.getTimeFormat(context).format(Date(entry.createdAt))
     val method = context.getString(if (entry.usedModel) R.string.field_assisted else R.string.field_local)
     val details = listOf(time, method) + entry.sourceTitles
     return card.copy(feedbackKey = entry.date + "/" + entry.slot, provenance = details.joinToString(" · "))
@@ -60,7 +62,7 @@ fun todayDigestFor(
 /** The pending habit proposal from the Proactive feed, when one waits there. */
 fun todayHabitFor(app: ClaventApp): TodayHabitCard? =
     runCatching {
-        val memory = app.habitMemory()
+        val memory = app.habits.memory()
         val today = LocalDate.now().toString()
         val muted = app.proactiveFeed.muted()
         app.proactiveFeed.cards.value.asSequence()

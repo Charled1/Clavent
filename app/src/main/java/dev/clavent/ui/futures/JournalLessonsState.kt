@@ -5,6 +5,8 @@ import dev.clavent.futures.Kind
 import dev.clavent.futures.Position
 import dev.clavent.futures.TradingDay
 import dev.clavent.futures.hasReviewableOutcome
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.abs
@@ -109,8 +111,8 @@ internal fun groupClosedByDay(
 
 /** A price rounded to six decimals with float artefacts gone (`110.05500000000001` shows as `110.055`). */
 internal fun fmtPrice(value: Double): String =
-    java.math.BigDecimal.valueOf(value)
-        .setScale(PRICE_SCALE, java.math.RoundingMode.HALF_UP)
+    BigDecimal.valueOf(value)
+        .setScale(PRICE_SCALE, RoundingMode.HALF_UP)
         .stripTrailingZeros()
         .toPlainString()
 

@@ -24,10 +24,12 @@ class ExecutionLabTest {
     }
 
     @Test fun scenariosIgnoreLaterVolumeAndAccountForUnfilledCapital() {
-        fun simulate(volume: Double) = ExecutionLab.scenarios(
-            listOf(trade, trade.copy(exitAt = null)),
-            listOf(Bars("ABC", listOf(bar, bar.copy(openTime = hour, volume = volume)), Timeframe.H1)), 0.001,
-        )
+        fun simulate(volume: Double) =
+            ExecutionLab.scenarios(
+                listOf(trade, trade.copy(exitAt = null)),
+                listOf(Bars("ABC", listOf(bar, bar.copy(openTime = hour, volume = volume)), Timeframe.H1)),
+                0.001,
+            )
         val rows = simulate(0.0)
         assertEquals(rows, simulate(1e9))
         val base = rows.first()
@@ -46,13 +48,17 @@ class ExecutionLabTest {
     }
 
     @Test fun comparesOnlyExactClosedSignalsFromThisAccount() {
-        val proposal = Proposal(
-            "p", Source.SCAN, "ABC", Side.LONG, 100.0, 99.0, 102.0, 99.0, "s", "", emptyList(), emptyMap(),
-            emptyList(), hour, 2 * hour, GateResult(true, emptyList(), emptyList(), emptyList(), null), ProposalStatus.APPROVED,
-            contextId = "A", strategyId = "S", signalId = trade.id,
-        )
-        val real = Position("a", Kind.REAL, "p", "ABC", Side.LONG, 100.0, 1.0, 99.0, 102.0, hour, hour,
-            closedAt = 2 * hour, pnl = 1.5, r = 1.5, contextId = "A")
+        val proposal =
+            Proposal(
+                "p", Source.SCAN, "ABC", Side.LONG, 100.0, 99.0, 102.0, 99.0, "s", "", emptyList(), emptyMap(),
+                emptyList(), hour, 2 * hour, GateResult(true, emptyList(), emptyList(), emptyList(), null), ProposalStatus.APPROVED,
+                contextId = "A", strategyId = "S", signalId = trade.id,
+            )
+        val real =
+            Position(
+                "a", Kind.REAL, "p", "ABC", Side.LONG, 100.0, 1.0, 99.0, 102.0, hour, hour,
+                closedAt = 2 * hour, pnl = 1.5, r = 1.5, contextId = "A",
+            )
         val rows = listOf(real.copy(contextId = "B", r = -10.0), real.copy(reconciliationUnknown = true), real, real)
         val gap = ExecutionLab.gap(listOf(trade), rows, listOf(proposal), "A")!!
         assertEquals(1, gap.pairs)

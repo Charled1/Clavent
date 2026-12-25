@@ -38,10 +38,12 @@ import dev.clavent.proactive.R
 import dev.clavent.signal.DayValue
 import dev.clavent.signal.Deviations
 import dev.clavent.signal.LinkView
+import dev.clavent.signal.Measure
 import dev.clavent.signal.Outlook
 import dev.clavent.signal.RulerRow
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import java.time.LocalDate
 import kotlin.math.abs
 
 private const val FAN_ALPHA = 0.24f
@@ -159,7 +161,7 @@ private fun RulerLine(
 internal fun OutlookChart(
     outlook: Outlook,
     look: MindLook,
-    today: java.time.LocalDate,
+    today: LocalDate,
 ) {
     val c = Cp.colors
     val days = outlook.days
@@ -172,7 +174,9 @@ internal fun OutlookChart(
         Canvas(Modifier.fillMaxWidth().height(132.dp)) {
             val pad = 6.dp.toPx()
             val floor = size.height - 8.dp.toPx()
+
             fun x(i: Int) = pad + (size.width - 2 * pad) * i / (lows.size - 1).coerceAtLeast(1)
+
             fun y(v: Double) = pad + (floor - 2 * pad) * (1 - along(v, all))
             drawLine(
                 c.borderStrong,
@@ -224,7 +228,7 @@ internal fun OutlookChart(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    look.amount(p.amount, dev.clavent.signal.Measure.LIRA),
+                    look.amount(p.amount, Measure.LIRA),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.labelPrimary,
                 )
@@ -256,6 +260,7 @@ internal fun LinkDots(
                 )
                 Canvas(Modifier.weight(1f).height(34.dp)) {
                     val pad = 6.dp.toPx()
+
                     fun x(v: Double) = pad + (size.width - 2 * pad) * along(v, all)
                     val y = size.height / 2
                     drawLine(c.borderStrong, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
@@ -305,7 +310,7 @@ internal fun DayBars(
     values: List<DayValue>,
     low: Double?,
     high: Double?,
-    changed: Set<java.time.LocalDate>,
+    changed: Set<LocalDate>,
     look: MindLook,
 ) {
     if (values.isEmpty()) return
@@ -319,6 +324,7 @@ internal fun DayBars(
         Canvas(Modifier.fillMaxWidth().height(140.dp)) {
             val zero = if (signed) size.height / 2 else size.height
             val unit = zero / top
+
             fun y(v: Double) = (zero - v * unit).toFloat()
             if (low != null && high != null) {
                 val from = y(high)

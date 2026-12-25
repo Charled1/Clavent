@@ -1,7 +1,5 @@
 ﻿package dev.clavent.automation
 
-import dev.clavent.automation.R
-import java.util.Locale
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import java.util.Locale
 
 class OnceTriggerTest {
     private val zone = ZoneOffset.UTC

@@ -1,5 +1,6 @@
 package dev.clavent.bubble
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,7 +17,7 @@ class ScreenAssistantStitchTest {
     private val stitch = src("bubble/ScreenAssistantStitch.kt")
     private val strip = src("bubble/BubbleLookStrip.kt")
     private val doCard = src("bubble/ScreenActionPreviewCard.kt")
-    private val host = src("quick/Bubble.kt")
+    private val host = sourceText("src/main/java/dev/clavent/quick/Bubble.kt")
     private val activity = src("quick/QuickChatActivity.kt")
 
     @Test fun `shared sheet pieces exist and both preview cards use them`() {

@@ -3,6 +3,7 @@ package dev.clavent.ui.settings
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,9 +28,11 @@ import dev.clavent.policy.Hardline
 import dev.clavent.shizuku.ShizukuShell
 import dev.clavent.shizuku.ShizukuState
 import dev.clavent.tools.apps.InstalledApps
+import dev.clavent.tools.screen.AccessibilityState
 import dev.clavent.tools.screen.PhoneAccessibilityService
 import dev.clavent.tools.screen.VAULT_FIELD_PREFIX
 import dev.clavent.tools.screen.VAULT_PREFIX
+import dev.clavent.tools.screen.accessibilityState
 import dev.clavent.tools.screen.forgetVaultFields
 import dev.clavent.tools.screen.vaultFieldPackage
 import dev.clavent.ui.AppPickPage
@@ -80,10 +83,10 @@ fun ScreenUnlockSection(app: ClaventApp) {
         val boundNow by PhoneAccessibilityService.boundFlow.collectAsState()
         val a11yState =
             remember(boundNow) {
-                dev.clavent.tools.screen.accessibilityState(PhoneAccessibilityService.enabledInSettings(), boundNow)
+                accessibilityState(PhoneAccessibilityService.enabledInSettings(), boundNow)
             }
-        val a11y = a11yState == dev.clavent.tools.screen.AccessibilityState.BOUND
-        val suspended = a11yState == dev.clavent.tools.screen.AccessibilityState.ENABLED_NOT_BOUND
+        val a11y = a11yState == AccessibilityState.BOUND
+        val suspended = a11yState == AccessibilityState.ENABLED_NOT_BOUND
         val ways = listOfNotNull(stringResource(R.string.unlock_way_a11y).takeIf { a11y }, "Shizuku".takeIf { shizuku == ShizukuState.READY })
         MoneyNote(
             when {
@@ -92,7 +95,7 @@ fun ScreenUnlockSection(app: ClaventApp) {
                 else -> stringResource(R.string.unlock_not_ready)
             },
         )
-        androidx.compose.foundation.text.selection.SelectionContainer { MoneyNote(statusLine(last)) }
+        SelectionContainer { MoneyNote(statusLine(last)) }
     }
 }
 

@@ -1,23 +1,35 @@
 package dev.clavent.tools.screen
 
+import android.content.ComponentName
 import android.content.Context
+import android.hardware.display.DisplayManager
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.SystemClock
 import android.view.Display
 import dev.clavent.diag.DiagLog
 import dev.clavent.shizuku.ShizukuShell
 import dev.clavent.shizuku.ShizukuState
+import dev.clavent.tools.R
+import dev.clavent.tools.notify.PhoneNotificationListener
+import dev.clavent.tools.system.ShellDisplayTarget
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * The background screen (ADR-0012): a virtual display created through Shizuku where Claude opens and uses apps while the
  * user keeps using the phone. The user can bring the app to the front to take over, and send it back.
  * Modelled on Dsh-Android's "agent screen".
  */
-class AgentScreen(private val context: Context) : dev.clavent.tools.system.ShellDisplayTarget {
+class AgentScreen(private val context: Context) : ShellDisplayTarget {
     private val mutex = Mutex()
+
     /** The live background display, if created. */
     private val _displayId = MutableStateFlow<Int?>(null)
     val displayId: StateFlow<Int?> = _displayId
@@ -33,7 +45,7 @@ class AgentScreen(private val context: Context) : dev.clavent.tools.system.Shell
 
     /** The app on the background display whose audio is denied (M-11), on disk so a crash cannot leave it silent (8.1). */
     private val mutes =
-        MuteLedger(java.io.File(context.filesDir, "agent-muted.txt")) { cmd ->
+        MuteLedger(File(context.filesDir, "agent-muted.txt")) { cmd ->
             val r = ShizukuShell.exec(cmd, 5_000)
             r.code to r.output
         }
@@ -68,37 +80,38 @@ class AgentScreen(private val context: Context) : dev.clavent.tools.system.Shell
     val onBackground get() = target() != Display.DEFAULT_DISPLAY
 
     /** Re-checks what runs on the background display, at most every 2 s (called before each screen tool). */
-    suspend fun refresh(force: Boolean = false): Unit = mutex.withLock {
-        val id = _displayId.value
-        if (id == null) {
-            _occupied.value = false
-            unmute()
-            return
-        }
-        val now = android.os.SystemClock.elapsedRealtime()
-        if (!force && now - checkedAt < 2_000) return
-        checkedAt = now
-        val was = _occupied.value
-        val app =
-            if (alive(id)) ShizukuShell.tasks().firstOrNull { it.displayId == id && isApp(it.packageName) } else null
-        val hasApp = app != null
-        _occupied.value = hasApp
-        // While an app works behind the user, it must not play audio over them (M-11); restored the moment it leaves.
-        if (app?.packageName != mutes.muted()) {
-            unmute()
-            if (app != null) {
-                runCatching { mutes.mute(app.packageName) }
-                    .onSuccess { if (it) DiagLog.log(TAG, "muted ${app.packageName} on the background screen") }
-                    .onFailure { DiagLog.error(TAG, "appops PLAY_AUDIO deny failed", it) }
+    suspend fun refresh(force: Boolean = false): Unit =
+        mutex.withLock {
+            val id = _displayId.value
+            if (id == null) {
+                _occupied.value = false
+                unmute()
+                return
+            }
+            val now = SystemClock.elapsedRealtime()
+            if (!force && now - checkedAt < 2_000) return
+            checkedAt = now
+            val was = _occupied.value
+            val app =
+                if (alive(id)) ShizukuShell.tasks().firstOrNull { it.displayId == id && isApp(it.packageName) } else null
+            val hasApp = app != null
+            _occupied.value = hasApp
+            // While an app works behind the user, it must not play audio over them (M-11); restored the moment it leaves.
+            if (app?.packageName != mutes.muted()) {
+                unmute()
+                if (app != null) {
+                    runCatching { mutes.mute(app.packageName) }
+                        .onSuccess { if (it) DiagLog.log(TAG, "muted ${app.packageName} on the background screen") }
+                        .onFailure { DiagLog.error(TAG, "appops PLAY_AUDIO deny failed", it) }
+                }
+            }
+            if (was != hasApp) {
+                DiagLog.log(
+                    TAG,
+                    if (hasApp) "Tools follow the background screen" else "Background screen empty, tools follow the user's screen",
+                )
             }
         }
-        if (was != hasApp) {
-            DiagLog.log(
-                TAG,
-                if (hasApp) "Tools follow the background screen" else "Background screen empty, tools follow the user's screen",
-            )
-        }
-    }
 
     /** Runs [block] against the user's screen even while an app is open on the background screen. */
     suspend fun <T> onUserScreen(block: suspend () -> T): T = withContext(forceUserThreads.element()) { block() }
@@ -110,7 +123,7 @@ class AgentScreen(private val context: Context) : dev.clavent.tools.system.Shell
         mutex.withLock {
             _displayId.value?.let { id -> if (alive(id)) return id }
             if (ShizukuShell.refresh() != ShizukuState.READY) {
-                _lastError.value = context.getString(dev.clavent.tools.R.string.bg_err_shizuku)
+                _lastError.value = context.getString(R.string.bg_err_shizuku)
                 return null
             }
             val m = context.resources.displayMetrics
@@ -118,7 +131,7 @@ class AgentScreen(private val context: Context) : dev.clavent.tools.system.Shell
                 runCatching { ShizukuShell.createDisplay(m.widthPixels, m.heightPixels, m.densityDpi) }
                     .getOrElse { -1 to it.message }
             if (id < 0) {
-                _lastError.value = error ?: context.getString(dev.clavent.tools.R.string.bg_err_display)
+                _lastError.value = error ?: context.getString(R.string.bg_err_display)
                 DiagLog.error(TAG, "createDisplay failed: $error")
                 return null
             }
@@ -128,7 +141,7 @@ class AgentScreen(private val context: Context) : dev.clavent.tools.system.Shell
             id
         }
 
-    private fun alive(id: Int) = context.getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(id) != null
+    private fun alive(id: Int) = context.getSystemService(DisplayManager::class.java).getDisplay(id) != null
 
     /**
      * Starts an activity on the background display; [amArgs] is the `am start` intent part (already shell-quoted).
@@ -150,7 +163,7 @@ class AgentScreen(private val context: Context) : dev.clavent.tools.system.Shell
         lastStartOnUserScreen = userSees
         if (pkg != null && pkg != context.packageName && !userSees) synchronized(launched) { launched += pkg }
         if (pkg != null && pkg != context.packageName && !userSees) {
-            kotlinx.coroutines.delay(400)
+            delay(400)
             val rows = ShizukuShell.tasks()
             if (rows.none { it.packageName == pkg && it.displayId == id }) {
                 rows.firstOrNull { it.packageName == pkg && it.displayId == Display.DEFAULT_DISPLAY && it.visible != 1 }
@@ -216,47 +229,49 @@ class AgentScreen(private val context: Context) : dev.clavent.tools.system.Shell
 
     /** Release only our virtual display. Android destroys its activities on removal. Never pull a
      * visible task back from the phone or force-stop a package shared with the user's display. */
-    suspend fun endTurn(expected: Int, inUse: () -> Boolean): Boolean = mutex.withLock {
-        if (expected != _displayId.value || expected == Display.DEFAULT_DISPLAY || inUse()) return true
-        val opened = synchronized(launched) { launched.toSet() }
-        if (alive(expected)) {
-            if (opened.isNotEmpty()) {
-                runCatching {
-                    val rows = ShizukuShell.tasks()
-                    val players = TaskEndPolicy.toPause(expected, rows, opened, handedOver, playingPackages())
-                    for (pkg in players) if (!inUse()) pause(pkg)
-                }.onFailure { DiagLog.error(TAG, "background media pause failed", it) }
+    suspend fun endTurn(
+        expected: Int,
+        inUse: () -> Boolean,
+    ): Boolean =
+        mutex.withLock {
+            if (expected != _displayId.value || expected == Display.DEFAULT_DISPLAY || inUse()) return true
+            val opened = synchronized(launched) { launched.toSet() }
+            if (alive(expected)) {
+                if (opened.isNotEmpty()) {
+                    runCatching {
+                        val rows = ShizukuShell.tasks()
+                        val players = TaskEndPolicy.toPause(expected, rows, opened, handedOver, playingPackages())
+                        for (pkg in players) if (!inUse()) pause(pkg)
+                    }.onFailure { DiagLog.error(TAG, "background media pause failed", it) }
+                }
+                if (inUse()) return true
+                val result = ShizukuShell.releaseDisplay(expected)
+                if (result.isFailure && alive(expected)) {
+                    DiagLog.error(TAG, "could not release display $expected", result.exceptionOrNull()!!)
+                    return false
+                }
             }
-            if (inUse()) return true
-            val result = ShizukuShell.releaseDisplay(expected)
-            if (result.isFailure && alive(expected)) {
-                DiagLog.error(TAG, "could not release display $expected", result.exceptionOrNull()!!)
-                return false
-            }
+            _occupied.value = false
+            _displayId.value = null
+            handedOver = null
+            checkedAt = 0L
+            synchronized(launched) { launched.clear() }
+            unmute()
+            DiagLog.log(TAG, "Released idle background display $expected")
+            true
         }
-        _occupied.value = false
-        _displayId.value = null
-        handedOver = null
-        checkedAt = 0L
-        synchronized(launched) { launched.clear() }
-        unmute()
-        DiagLog.log(TAG, "Released idle background display $expected")
-        true
-    }
 
     /** Media sessions need notification access; without it nothing is paused. */
-    private fun controllers(): List<android.media.session.MediaController> =
+    private fun controllers(): List<MediaController> =
         runCatching {
-            context.getSystemService(android.media.session.MediaSessionManager::class.java).getActiveSessions(
-                android.content.ComponentName(context, dev.clavent.tools.notify.PhoneNotificationListener::class.java),
+            context.getSystemService(MediaSessionManager::class.java).getActiveSessions(
+                ComponentName(context, PhoneNotificationListener::class.java),
             )
         }.getOrNull().orEmpty()
 
-    private fun playingPackages(): Set<String> =
-        controllers().filter { it.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING }.map { it.packageName }.toSet()
+    private fun playingPackages(): Set<String> = controllers().filter { it.playbackState?.state == PlaybackState.STATE_PLAYING }.map { it.packageName }.toSet()
 
-    private fun pause(pkg: String): Boolean =
-        controllers().filter { it.packageName == pkg }.onEach { it.transportControls.pause() }.isNotEmpty()
+    private fun pause(pkg: String): Boolean = controllers().filter { it.packageName == pkg }.onEach { it.transportControls.pause() }.isNotEmpty()
 
     /** At start-up: a mute left by a dead process is restored, unless a background screen already exists again. */
     suspend fun restoreLeftover() {

@@ -2,6 +2,7 @@ package dev.clavent.policy
 
 import android.content.Context
 import android.os.SystemClock
+import dev.clavent.ui.ScreenshotTestApplication
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,7 +20,7 @@ import java.io.File
  * re-read on refresh, so a grant written by another process (or before a restart) is listed here.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class ApprovalGrantsStoreTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
 

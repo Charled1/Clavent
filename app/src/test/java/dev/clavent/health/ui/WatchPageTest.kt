@@ -14,7 +14,6 @@ import dev.clavent.health.WatchStep
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import kotlinx.serialization.json.buildJsonObject
@@ -24,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -68,7 +68,7 @@ class WatchPageTest {
         theme: AppSettings.Theme = AppSettings.Theme.DARK,
         busy: Boolean = false,
         failed: Boolean = false,
-    ) = captureRoboImage(java.io.File("src/test/screenshots/$name.png")) {
+    ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
         ClaventTheme(theme) {
             Column(Modifier.page().width(411.dp).padding(horizontal = Space.page, vertical = Space.sm)) {
                 WatchBody(m, busy, failed, WatchActions(), zone)

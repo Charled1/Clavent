@@ -45,8 +45,7 @@ object AtlasMatch {
             }
         }
 
-    fun fallbackRank(label: String): Int =
-        byLabel[fold(label).removePrefix("google ")] ?: Int.MAX_VALUE
+    fun fallbackRank(label: String): Int = byLabel[fold(label).removePrefix("google ")] ?: Int.MAX_VALUE
 
     // One for each line of [categories].
     private val emojis =

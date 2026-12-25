@@ -30,8 +30,7 @@ data class Target(
         fun of(n: UiNode) = Target(n.viewId, n.className, labelOf(n))
 
         // A field's text is what the user typed (or a draft): it is never stored, so fields are found by id alone.
-        private fun labelOf(n: UiNode) =
-            if (n.editable) null else n.text?.takeIf(String::isNotBlank) ?: n.desc?.takeIf(String::isNotBlank)
+        private fun labelOf(n: UiNode) = if (n.editable) null else n.text?.takeIf(String::isNotBlank) ?: n.desc?.takeIf(String::isNotBlank)
     }
 }
 

@@ -7,12 +7,12 @@ import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.untrusted
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -153,7 +153,8 @@ internal class FuturesLabTool(f: Futures) : StrategyTool(f) {
             Policy: runs directly.
             """.trimIndent()
     override val risk = Risk.READ
-    override val allowed = setOf("tf", "long", "short", "stop_atr", "target_r", "max_bars", "wait_minutes", "adaptive_exits", "regimes", "parent_id", "symbols", "strategy_id", "book_symbol", "book_usdt", "market_symbol")
+    override val allowed =
+        setOf("tf", "long", "short", "stop_atr", "target_r", "max_bars", "wait_minutes", "adaptive_exits", "regimes", "parent_id", "symbols", "strategy_id", "book_symbol", "book_usdt", "market_symbol")
     override val inputSchema =
         schema(emptyList()) {
             planProperties()
@@ -173,8 +174,9 @@ internal class FuturesLabTool(f: Futures) : StrategyTool(f) {
                     if (!Regex("[A-Z0-9]{1,24}USDT").matches(symbol) || args.keys.any { it !in setOf("tf", "market_symbol") }) {
                         throw ToolArgumentException("give market_symbol and optional tf alone")
                     }
-                    val tf = Timeframe.entries.find { it.name.equals(args.text("tf") ?: "H1", true) }
-                        ?: throw ToolArgumentException("tf must be M15, H1, H4 or D1")
+                    val tf =
+                        Timeframe.entries.find { it.name.equals(args.text("tf") ?: "H1", true) }
+                            ?: throw ToolArgumentException("tf must be M15, H1, H4 or D1")
                     val rows = f.marketHistory(symbol, tf).filter { it.symbol == symbol && it.timeframe == tf }
                     val candles = if (rows.isEmpty()) emptyList() else f.publicMarket.klines(symbol, Timeframe.H1, 500)
                     buildJsonObject {
@@ -188,7 +190,9 @@ internal class FuturesLabTool(f: Futures) : StrategyTool(f) {
                     val size = args.number("book_usdt") ?: ExecutionLab.SIZE
                     if (book == null || !Regex("[A-Z0-9]{1,24}USDT").matches(book) || size !in 1.0..10000000.0 ||
                         args.keys.any { it != "book_symbol" && it != "book_usdt" }
-                    ) throw ToolArgumentException("give book_symbol and optionally book_usdt (1..10000000) alone")
+                    ) {
+                        throw ToolArgumentException("give book_symbol and optionally book_usdt (1..10000000) alone")
+                    }
                     Json.encodeToJsonElement(f.client.bookQuote(book, size))
                 }
                 id != null -> {
@@ -282,43 +286,45 @@ internal class FuturesLabTool(f: Futures) : StrategyTool(f) {
         score("incumbent", race.other)
     }
 
-    private fun detail(strategy: Strategy, context: String) =
-        buildJsonObject {
-            val all = f.store.strategies()
-            val everyTrade = f.store.strategyTrades().groupBy { it.strategyId }
-            val trades = everyTrade[strategy.id].orEmpty()
-            val gap = ExecutionLab.gap(trades, f.store.positions(Kind.REAL), f.store.proposals(Int.MAX_VALUE), context)
-            put("execution_gap", Json.encodeToJsonElement(gap))
-            line(strategy, trades, all, everyTrade).forEach { (key, value) -> put(key, value) }
-            put("idea", strategy.idea)
-            put("coins", JsonArray(strategy.symbols.map(::JsonPrimitive)))
-            put("created", FuturesReadModel.iso(strategy.createdAt))
-            score("practice", strategy.exam.practice)
-            strategy.exam.diagnostics?.let { put("diagnostics", Json.encodeToJsonElement(it)) }
-            put("live_trades_needed_for_a_verdict", StrategyJudge.MIN_LIVE)
-            putJsonObject("live_regimes") {
-                trades.filter { it.counts }.groupBy { it.regime }.forEach { (regime, rows) ->
-                    score(regime.name, StrategyScore.of(rows))
-                }
+    private fun detail(
+        strategy: Strategy,
+        context: String,
+    ) = buildJsonObject {
+        val all = f.store.strategies()
+        val everyTrade = f.store.strategyTrades().groupBy { it.strategyId }
+        val trades = everyTrade[strategy.id].orEmpty()
+        val gap = ExecutionLab.gap(trades, f.store.positions(Kind.REAL), f.store.proposals(Int.MAX_VALUE), context)
+        put("execution_gap", Json.encodeToJsonElement(gap))
+        line(strategy, trades, all, everyTrade).forEach { (key, value) -> put(key, value) }
+        put("idea", strategy.idea)
+        put("coins", JsonArray(strategy.symbols.map(::JsonPrimitive)))
+        put("created", FuturesReadModel.iso(strategy.createdAt))
+        score("practice", strategy.exam.practice)
+        strategy.exam.diagnostics?.let { put("diagnostics", Json.encodeToJsonElement(it)) }
+        put("live_trades_needed_for_a_verdict", StrategyJudge.MIN_LIVE)
+        putJsonObject("live_regimes") {
+            trades.filter { it.counts }.groupBy { it.regime }.forEach { (regime, rows) ->
+                score(regime.name, StrategyScore.of(rows))
             }
-            put(
-                "trades",
-                buildJsonArray {
-                    trades.take(TRADES).forEach { t ->
-                        add(
-                            buildJsonObject {
-                                put("symbol", t.symbol)
-                                put("side", t.side.name)
-                                put("regime", t.regime.name)
-                                put("entry_at", FuturesReadModel.iso(t.entryAt))
-                                put("r", round(t.r))
-                                put("end", t.reason?.name ?: "OPEN")
-                            },
-                        )
-                    }
-                },
-            )
         }
+        put(
+            "trades",
+            buildJsonArray {
+                trades.take(TRADES).forEach { t ->
+                    add(
+                        buildJsonObject {
+                            put("symbol", t.symbol)
+                            put("side", t.side.name)
+                            put("regime", t.regime.name)
+                            put("entry_at", FuturesReadModel.iso(t.entryAt))
+                            put("r", round(t.r))
+                            put("end", t.reason?.name ?: "OPEN")
+                        },
+                    )
+                }
+            },
+        )
+    }
 
     private companion object {
         const val LISTED = 20
@@ -395,12 +401,14 @@ internal class FuturesStrategyTool(f: Futures) : StrategyTool(f) {
             }
         val text =
             when (strategy.steps.last().kind) {
-                StrategyStepKind.PASSED if strategy.racing ->
-                    "${strategy.id} passed the sealed exam and now races ${strategy.lineage?.rival} on the same live prices, " +
-                        "as try ${strategy.lineage?.trial} of its family. The app decides; until then ${strategy.lineage?.rival} stays."
                 StrategyStepKind.PASSED ->
-                    "${strategy.id} passed the sealed exam and is on trial now: it trades virtually on live prices. " +
-                        "The app judges it after ${StrategyJudge.MIN_LIVE} closed trades. It is not proven yet; do not call it profitable."
+                    if (strategy.racing) {
+                        "${strategy.id} passed the sealed exam and now races ${strategy.lineage?.rival} on the same live prices, " +
+                            "as try ${strategy.lineage?.trial} of its family. The app decides; until then ${strategy.lineage?.rival} stays."
+                    } else {
+                        "${strategy.id} passed the sealed exam and is on trial now: it trades virtually on live prices. " +
+                            "The app judges it after ${StrategyJudge.MIN_LIVE} closed trades. It is not proven yet; do not call it profitable."
+                    }
                 StrategyStepKind.FAILED_FEW -> "${strategy.id} failed: too few trades in the sealed part to judge it. It is refused."
                 StrategyStepKind.FAILED_LOSS -> "${strategy.id} failed: it lost on the sealed part. It is refused; look for a different idea."
                 else ->

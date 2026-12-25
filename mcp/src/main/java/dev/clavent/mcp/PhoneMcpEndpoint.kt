@@ -4,6 +4,9 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Mac
@@ -144,7 +147,7 @@ object PhoneMcpEndpoint {
             if (unsupported != null) {
                 // The tmp is unique to this call and still exists, so this move's rename cannot fail
                 // for a consumed source; only the brief reader-visibility window differs from atomic.
-                java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
         } catch (e: IOException) {
             tmp.delete()
@@ -165,16 +168,16 @@ object PhoneMcpEndpoint {
 private fun replaceAtomically(
     tmp: File,
     file: File,
-): java.nio.file.AtomicMoveNotSupportedException? {
+): AtomicMoveNotSupportedException? {
     try {
-        java.nio.file.Files.move(
+        Files.move(
             tmp.toPath(),
             file.toPath(),
-            java.nio.file.StandardCopyOption.ATOMIC_MOVE,
-            java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+            StandardCopyOption.ATOMIC_MOVE,
+            StandardCopyOption.REPLACE_EXISTING,
         )
         return null
-    } catch (e: java.nio.file.AtomicMoveNotSupportedException) {
+    } catch (e: AtomicMoveNotSupportedException) {
         return e
     }
 }

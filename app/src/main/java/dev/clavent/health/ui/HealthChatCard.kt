@@ -1,6 +1,5 @@
 package dev.clavent.health.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,7 +27,6 @@ import dev.clavent.health.Measurement
 import dev.clavent.health.Reading
 import dev.clavent.health.judged
 import dev.clavent.ui.settings.HEALTH_METRIC_LABELS
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.panelFill
@@ -126,7 +124,7 @@ internal fun HealthChatCard(
 ) {
     val zone = ZoneId.systemDefault()
     val data by produceState<CardData?>(null, ref) {
-        value = withContext(Dispatchers.IO) { runCatching { readCard(app.health, app.healthPrefs::tracked, ref, zone, app.healthDanger, System.currentTimeMillis()) }.getOrNull() }
+        value = withContext(Dispatchers.IO) { runCatching { readCard(app.health, app.healthPrefs::tracked, ref, zone, app.healthDesk.danger, System.currentTimeMillis()) }.getOrNull() }
     }
     data?.let { HealthCardView(it, zone, onOpen) }
 }

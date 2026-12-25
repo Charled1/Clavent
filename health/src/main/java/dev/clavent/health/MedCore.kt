@@ -138,8 +138,7 @@ object MedSchedule {
         meds: List<Med>,
         now: Long,
         zone: ZoneId,
-    ): Pair<Med, Long>? =
-        meds.mapNotNull { m -> dues(m, now, now + 100 * 86_400_000L, zone).firstOrNull()?.let { m to it } }.minByOrNull { it.second }
+    ): Pair<Med, Long>? = meds.mapNotNull { m -> dues(m, now, now + 100 * 86_400_000L, zone).firstOrNull()?.let { m to it } }.minByOrNull { it.second }
 
     fun state(
         medId: Long,

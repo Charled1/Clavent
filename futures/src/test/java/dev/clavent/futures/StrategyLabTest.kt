@@ -8,7 +8,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 import kotlin.random.Random
 
 /** The lab and the live runner on a made-up market whose behaviour is known. */
@@ -137,7 +136,8 @@ class StrategyLabTest {
         var exams = 0
         for (seed in 1..20) {
             market(bounce = 0.0, seed = seed)
-            val fresh = StrategyLab(InMemoryFuturesStore(), CandleHistory({ s, _, n, end -> market.getValue(s).filter { it.openTime <= minOf(end ?: now, now) }.takeLast(n) }, { now }), { 0.001 }, { now })
+            val fresh =
+                StrategyLab(InMemoryFuturesStore(), CandleHistory({ s, _, n, end -> market.getValue(s).filter { it.openTime <= minOf(end ?: now, now) }.takeLast(n) }, { now }), { 0.001 }, { now })
             if (fresh.practice(dip, coins).notReady == null) exams++
         }
         assertTrue("$exams of 20 random markets were worth an exam", exams <= 3)

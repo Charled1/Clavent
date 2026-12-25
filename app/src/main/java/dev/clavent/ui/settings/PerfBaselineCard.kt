@@ -18,10 +18,10 @@ import dev.clavent.perf.ToolLatencyStat
 import dev.clavent.perf.readMemorySnapshot
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
-import java.time.Instant
-import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
 
 /** What was measured on this phone; a value not measured yet is null. */
 internal data class PerfBaseline(

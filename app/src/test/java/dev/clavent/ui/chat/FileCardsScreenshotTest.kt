@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
@@ -34,14 +36,14 @@ import java.util.zip.ZipOutputStream
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "w390dp-h844dp",
 )
 class FileCardsScreenshotTest {
     @Composable
     private fun Frame(content: @Composable () -> Unit) {
         ClaventTheme(AppSettings.Theme.DARK) {
-            androidx.compose.material3.Surface(
+            Surface(
                 color = Cp.colors.bgBase,
                 contentColor = Cp.colors.labelPrimary,
             ) {

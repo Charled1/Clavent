@@ -9,16 +9,14 @@ import java.time.LocalDate
 class SuggestionLearningTest {
     private val today = LocalDate.of(2026, 11, 14)
 
-    private fun events(vararg e: Triple<String, LearnEvent, LocalDate>): String? =
-        e.fold(null as String?) { json, (type, ev, day) -> SuggestionLearning.record(json, type, ev, day) }
+    private fun events(vararg e: Triple<String, LearnEvent, LocalDate>): String? = e.fold(null as String?) { json, (type, ev, day) -> SuggestionLearning.record(json, type, ev, day) }
 
     private fun dismiss(
         daysAgo: Long,
         type: String = "MESSAGES",
     ) = Triple(type, LearnEvent.DISMISSED, today.minusDays(daysAgo))
 
-    @Test fun three_dismissals_no_use_suppresses() =
-        assertEquals(setOf("MESSAGES"), SuggestionLearning.suppressed(events(dismiss(3), dismiss(2), dismiss(1)), today))
+    @Test fun three_dismissals_no_use_suppresses() = assertEquals(setOf("MESSAGES"), SuggestionLearning.suppressed(events(dismiss(3), dismiss(2), dismiss(1)), today))
 
     @Test fun a_use_resets() =
         assertTrue(
@@ -28,15 +26,13 @@ class SuggestionLearningTest {
             ).isEmpty(),
         )
 
-    @Test fun old_dismissals_dont_count() =
-        assertTrue(SuggestionLearning.suppressed(events(dismiss(10), dismiss(9), dismiss(8)), today).isEmpty())
+    @Test fun old_dismissals_dont_count() = assertTrue(SuggestionLearning.suppressed(events(dismiss(10), dismiss(9), dismiss(8)), today).isEmpty())
 
     @Test fun suppression_ends_after_7_days() =
         // Three dismissals within a week, the last one 7 days ago: the week of rest is over.
         assertTrue(SuggestionLearning.suppressed(events(dismiss(9), dismiss(8), dismiss(7)), today).isEmpty())
 
-    @Test fun suppression_lasts_week_after_last_dismissal() =
-        assertEquals(setOf("MESSAGES"), SuggestionLearning.suppressed(events(dismiss(8), dismiss(7), dismiss(6)), today))
+    @Test fun suppression_lasts_week_after_last_dismissal() = assertEquals(setOf("MESSAGES"), SuggestionLearning.suppressed(events(dismiss(8), dismiss(7), dismiss(6)), today))
 
     @Test fun bill_and_missed_never_learned() {
         assertNull(SuggestionLearning.typeOf(Suggestion.Rule("bill:x:d", SuggestionKind.BILL, "x")))

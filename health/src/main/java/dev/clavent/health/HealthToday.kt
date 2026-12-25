@@ -19,7 +19,6 @@ object HealthToday {
         repo: HealthRepo,
         prefs: HealthPrefs,
         now: Long,
-        zone: ZoneId,
     ): List<MetricDay> =
         HealthMetric.entries.filter(prefs::tracked).map { m ->
             MetricDay(m, repo.latest(m), repo.between(m, now - WEEK_MS, now))
@@ -39,7 +38,6 @@ object HealthToday {
     suspend fun addWater(
         repo: HealthRepo,
         now: Long,
-        zone: ZoneId,
         ml: Double = GLASS_ML,
         source: String = MANUAL,
     ) {

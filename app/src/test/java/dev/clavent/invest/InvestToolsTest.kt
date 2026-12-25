@@ -182,13 +182,14 @@ class InvestToolsTest {
 
     @Test fun numericPricesKeepTheirDecimalPoint() {
         val repo = FakeRepo(empty)
-        val args = buildJsonObject {
-            put("class", JsonPrimitive("bist"))
-            put("symbol", JsonPrimitive("TEST"))
-            put("side", JsonPrimitive("buy"))
-            put("quantity", JsonPrimitive(1))
-            put("price", JsonPrimitive(1.234))
-        }
+        val args =
+            buildJsonObject {
+                put("class", JsonPrimitive("bist"))
+                put("symbol", JsonPrimitive("TEST"))
+                put("side", JsonPrimitive("buy"))
+                put("quantity", JsonPrimitive(1))
+                put("price", JsonPrimitive(1.234))
+            }
         runBlocking { tools(repo).getValue("portfolio_add_trade").execute(args, noCtx) }
         assertEquals(BigDecimal("1.234"), repo.trades.single()[4])
     }
@@ -229,7 +230,14 @@ class InvestToolsTest {
 
     @Test fun statusNamesTheFundsItLeavesOut() {
         val fund = AssetRow(id = 9, cls = AssetClass.FUND, symbol = "TAR", name = "Örnek Para Piyasası Fonu", currency = "TRY")
-        val view = PortfolioView.build(listOf(fund, fund.copy(id = 10, symbol = "FIL", name = "FIL")), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), today, now, CashFunds("FIL"))
+        val view =
+            PortfolioView.build(
+                listOf(
+                    fund,
+                    fund.copy(id = 10, symbol = "FIL", name = "FIL"),
+                ),
+                emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), today, now, CashFunds("FIL"),
+            )
         val text = run(FakeRepo(view), "portfolio_status").text
         assertTrue(text, text.contains("TAR") && text.contains("bütçede de sayılmıyor") && text.contains("bütçenin cebi"))
     }

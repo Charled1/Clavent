@@ -5,6 +5,7 @@ import dev.clavent.budget.Cycle
 import dev.clavent.budget.Due
 import dev.clavent.budget.Entry
 import dev.clavent.budget.Kind
+import dev.clavent.budget.MainMoney
 import dev.clavent.budget.Paydays
 import dev.clavent.budget.PoolPlan
 import dev.clavent.budget.Recurring
@@ -171,8 +172,13 @@ class MoneyMathTest {
         cycle: Cycle = Paydays.calendar(today),
         expected: List<Due> = emptyList(),
     ) = BudgetPool.compute(
-        YearMonth.from(today), listOf(dev.clavent.budget.MainMoney.Total(Kind.INCOME, lira(carried))),
-        entries.filter { YearMonth.from(it.date) == YearMonth.from(today) }, listOf(rent), 0, today, PoolPlan(cycle, expected = expected),
+        YearMonth.from(today),
+        listOf(MainMoney.Total(Kind.INCOME, lira(carried))),
+        entries.filter { YearMonth.from(it.date) == YearMonth.from(today) },
+        listOf(rent),
+        0,
+        today,
+        PoolPlan(cycle, expected = expected),
     )
 
     @Test fun `the card bill does not count as a day's habit`() {
@@ -236,7 +242,14 @@ class MoneyMathTest {
 
     private fun life(balance: Long) =
         LifeMonth(
-            lira(balance), DaySeries("habit", (1L..60L).associate { today.minusDays(it) to 300.0 }), lira(42_000), 1, d("2027-01-01"), listOf(rent), 8 to lira(5_400), lira(5_000),
+            lira(balance),
+            DaySeries("habit", (1L..60L).associate { today.minusDays(it) to 300.0 }),
+            lira(42_000),
+            1,
+            d("2027-01-01"),
+            listOf(rent),
+            8 to lira(5_400),
+            lira(5_000),
         )
 
     @Test fun `cash that breaks the month loses to instalments that fit`() {

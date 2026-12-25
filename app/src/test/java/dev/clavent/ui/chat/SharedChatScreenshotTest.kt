@@ -112,7 +112,12 @@ class SharedChatScreenshotTest {
         extra: @Composable () -> Unit,
     ) = Box(Modifier.height(720.dp)) {
         SmallChat(false, {}) {
-            QuickHead(if (busy) BubbleMood.THINKING else BubbleMood.IDLE, if (busy) "0:08" else "Chrome üzerinden", false, QuickActions({}, {}, if (busy) ({}) else null, listOf(R.string.quick_open_app to {})))
+            QuickHead(
+                if (busy) BubbleMood.THINKING else BubbleMood.IDLE,
+                if (busy) "0:08" else "Chrome üzerinden",
+                false,
+                QuickActions({}, {}, if (busy) ({}) else null, listOf(R.string.quick_open_app to {})),
+            )
             SmallTalk(items, busy, false, rememberSmallWork(items, false))
             extra()
         }
@@ -143,7 +148,14 @@ class SharedChatScreenshotTest {
         caption: String,
         heard: String = "",
         busy: Boolean = false,
-    ) = SpokenView(items, busy, SmallWork(WorkHead.Thinking, false), if (voice == VoiceState.LISTENING) BubbleMood.LISTENING else BubbleMood.IDLE, if (busy) "0:08" else null, voice, caption, heard, aloud = true)
+    ) = SpokenView(
+        items, busy,
+        SmallWork(
+            WorkHead.Thinking,
+            false,
+        ),
+        if (voice == VoiceState.LISTENING) BubbleMood.LISTENING else BubbleMood.IDLE, if (busy) "0:08" else null, voice, caption, heard, aloud = true,
+    )
 
     @Composable
     private fun Spoken(

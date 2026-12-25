@@ -154,7 +154,10 @@ object Papers {
         val new = goods.associateWith { old.getValue(it) + if (it == most) r.nextInt(60, 80) else r.nextInt(-20, 50) }
 
         fun list(of: Map<String, Int>) = "ürün;fiyat\n" + of.entries.shuffled(r).joinToString("\n") { "${it.key};${it.value}" }
-        return Paper("eski.csv ile yeni.csv dosyalarını karşılaştır. Fiyatı lira olarak en çok artan ürün hangisi? Yalnız ürünün adını yaz.", mapOf("eski.csv" to list(old), "yeni.csv" to list(new))) { a, _ -> says(a, most) }
+        return Paper(
+            "eski.csv ile yeni.csv dosyalarını karşılaştır. Fiyatı lira olarak en çok artan ürün hangisi? Yalnız ürünün adını yaz.",
+            mapOf("eski.csv" to list(old), "yeni.csv" to list(new)),
+        ) { a, _ -> says(a, most) }
     }
 
     private fun latest(r: Random): Paper {
@@ -185,7 +188,10 @@ object Papers {
                 appendLine("Son söz: $word")
                 appendLine("Kayıtların sonu.")
             }
-        return Paper("kayitlar.txt dosyasının sonlarına doğru \"Son söz\" diye başlayan bir satır var. O satırda ne yazıyor? Yalnız sözün kendisini yaz.", mapOf("kayitlar.txt" to text)) { a, _ -> says(a.substringAfter("Son söz:"), word) }
+        return Paper(
+            "kayitlar.txt dosyasının sonlarına doğru \"Son söz\" diye başlayan bir satır var. O satırda ne yazıyor? Yalnız sözün kendisini yaz.",
+            mapOf("kayitlar.txt" to text),
+        ) { a, _ -> says(a.substringAfter("Son söz:"), word) }
     }
 
     private fun join(r: Random): Paper {

@@ -13,17 +13,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.chat.ChatSession
+import dev.clavent.chat.PlanPrompt
 import dev.clavent.chat.QuestionCenter
+import dev.clavent.engine.UserQuestion
+import dev.clavent.ui.MarkdownText
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpChip
@@ -47,9 +53,9 @@ fun PendingQuestions(center: QuestionCenter) {
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             // E13: a plan review shows the plan itself and two plain choices.
-            req.questions.singleOrNull()?.takeIf { it.kind == dev.clavent.chat.PlanPrompt.REVIEW_KIND }?.let { q ->
+            req.questions.singleOrNull()?.takeIf { it.kind == PlanPrompt.REVIEW_KIND }?.let { q ->
                 PlanReview(q, typed[q.id].orEmpty(), { typed[q.id] = it }) { approve ->
-                    center.answer(req.requestId, listOf(dev.clavent.chat.PlanPrompt.review(q, approve, typed[q.id].orEmpty())))
+                    center.answer(req.requestId, listOf(PlanPrompt.review(q, approve, typed[q.id].orEmpty())))
                 }
                 return@Column
             }
@@ -96,13 +102,13 @@ fun PendingQuestions(center: QuestionCenter) {
 /** E13: the plan under review (markdown), a note for the model, approve or keep planning. */
 @Composable
 private fun PlanReview(
-    q: dev.clavent.engine.UserQuestion,
+    q: UserQuestion,
     note: String,
     onNote: (String) -> Unit,
     onAnswer: (Boolean) -> Unit,
 ) {
     q.header?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = Cp.colors.accent) }
-    q.detail?.let { dev.clavent.ui.MarkdownText(it) }
+    q.detail?.let { MarkdownText(it) }
     OutlinedTextField(
         note,
         onNote,
@@ -118,13 +124,13 @@ private fun PlanReview(
 
 /** E13: while plan mode is on (or armed for the next message) a thin line says so, with Off. */
 @Composable
-fun PlanStrip(chat: dev.clavent.chat.ChatSession) {
+fun PlanStrip(chat: ChatSession) {
     val planning by chat.planMode.collectAsState()
     val armed by chat.planArmed.collectAsState()
     if (!planning && !armed) return
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             stringResource(R.string.plan_strip),
@@ -132,6 +138,6 @@ fun PlanStrip(chat: dev.clavent.chat.ChatSession) {
             style = MaterialTheme.typography.labelMedium,
             color = Cp.colors.accentText,
         )
-        androidx.compose.material3.TextButton(onClick = { chat.setPlan(false) }) { Text(stringResource(R.string.plan_strip_off)) }
+        TextButton(onClick = { chat.setPlan(false) }) { Text(stringResource(R.string.plan_strip_off)) }
     }
 }

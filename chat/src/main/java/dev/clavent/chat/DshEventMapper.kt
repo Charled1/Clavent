@@ -91,8 +91,7 @@ object DshEventMapper {
             "llm/retry" -> {
                 // Field names follow the engine's retry event as recorded in fixtures; absent fields fall back to
                 // the first retry of five (the engine's default policy) so the notice never lies blank.
-                fun num(vararg keys: String): Long? =
-                    keys.firstNotNullOfOrNull { data.long(it) } ?: keys.firstNotNullOfOrNull { event.long(it) }
+                fun num(vararg keys: String): Long? = keys.firstNotNullOfOrNull { data.long(it) } ?: keys.firstNotNullOfOrNull { event.long(it) }
                 val attempt =
                     (num("attempt", "attemptNumber", "retry", "retryNumber", "n") ?: 1L).toInt().coerceAtLeast(1)
                 val maxAttempts =

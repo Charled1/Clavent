@@ -11,6 +11,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
@@ -18,11 +19,12 @@ import dev.clavent.R
 import dev.clavent.budget.ui.MoneyText
 import dev.clavent.proactive.ProactiveBudget
 import dev.clavent.proactive.ProactiveEngine
-import dev.clavent.proactive.R as PR
+import dev.clavent.proactive.ProactiveText
 import dev.clavent.proactive.Watchers
 import dev.clavent.ui.theme.searchAnchor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import dev.clavent.proactive.R as PR
 
 /** Neye bakarım (İş 6, spec 2026-11-28-proactive-design §5.7): the apps and areas it looks at; how often and what it makes of them behind two rows. */
 @Composable
@@ -35,8 +37,8 @@ fun ProactivePage(app: ClaventApp) {
     val tasks by app.tasks.tasks.collectAsState()
     var mutedVersion by remember { mutableIntStateOf(0) }
     val muted = remember(mutedVersion) { app.proactiveFeed.muted().sorted() }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val text = remember { dev.clavent.proactive.ProactiveText { id, a -> context.getString(id, *a.toTypedArray()) } }
+    val context = LocalContext.current
+    val text = remember { ProactiveText { id, a -> context.getString(id, *a.toTypedArray()) } }
 
     val apps by s.proactiveApps.collectAsState()
     val cap by s.proactiveDailyRequests.collectAsState()

@@ -1,6 +1,7 @@
 package dev.clavent.futures
 
 import kotlinx.serialization.Serializable
+import java.math.BigDecimal
 import java.util.Locale
 import kotlin.math.abs
 
@@ -95,10 +96,10 @@ private fun priceAligned(
     tickSize: Double,
 ): Boolean {
     if (!value.isFinite() || !tickSize.isFinite() || tickSize <= 0.0) return false
-    val valueDecimal = java.math.BigDecimal.valueOf(value)
-    val tickDecimal = java.math.BigDecimal.valueOf(tickSize)
+    val valueDecimal = BigDecimal.valueOf(value)
+    val tickDecimal = BigDecimal.valueOf(tickSize)
     val remainder = valueDecimal.remainder(tickDecimal).abs()
-    return remainder <= java.math.BigDecimal("1e-8") || tickDecimal.subtract(remainder) <= java.math.BigDecimal("1e-8")
+    return remainder <= BigDecimal("1e-8") || tickDecimal.subtract(remainder) <= BigDecimal("1e-8")
 }
 
 private fun fmt(value: Double): String = String.format(Locale.ROOT, "%.2f", value)
@@ -111,14 +112,24 @@ internal object Liquidation {
         free: Double,
         rules: RuleSet,
     ): Double {
-        val held = if (rules.marginMode == "isolated") 1.0 / rules.leverage else if (notional > 0.0) free / notional else 1.0
+        val held =
+            if (rules.marginMode == "isolated") {
+                1.0 / rules.leverage
+            } else if (notional > 0.0) {
+                free / notional
+            } else {
+                1.0
+            }
         return (held - FuturesCaps.MAINTENANCE_RATE).coerceIn(0.0, 1.0)
     }
 }
 
 object OrderGate {
     /** What today may still lose once every open stop is hit (H4), or null when the day has no usable baseline. */
-    internal fun dailyRoom(account: AccountState, rules: RuleSet): Double? {
+    internal fun dailyRoom(
+        account: AccountState,
+        rules: RuleSet,
+    ): Double? {
         val start = account.dayStartEquity ?: return null
         val equity = account.equity ?: return null
         val room = start * rules.h4DailyLossPct / 100.0 - (start - equity).coerceAtLeast(0.0) - account.openRisk
@@ -126,7 +137,10 @@ object OrderGate {
     }
 
     /** Use the smaller of the remaining daily allowance and the loss-streak fraction. Never increase R6. */
-    internal fun riskAdjusted(account: AccountState, rules: RuleSet): RuleSet {
+    internal fun riskAdjusted(
+        account: AccountState,
+        rules: RuleSet,
+    ): RuleSet {
         val start = account.dayStartEquity ?: return rules
         val equity = account.equity ?: return rules
         val allowance = start * rules.h4DailyLossPct / 100.0

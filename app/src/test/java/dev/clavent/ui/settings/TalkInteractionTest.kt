@@ -2,7 +2,7 @@ package dev.clavent.ui.settings
 
 import android.content.Context
 import dev.clavent.R
-import dev.clavent.proactive.R as PR
+import dev.clavent.notify.NotificationChannels
 import dev.clavent.signal.Area
 import dev.clavent.signal.Share
 import dev.clavent.ui.ComposeRenderHarness
@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import dev.clavent.proactive.R as PR
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h1400dp-xhdpi")
@@ -68,7 +69,7 @@ class TalkInteractionTest {
 
     @Test fun switchedOffKindsAreNamedWithoutOpeningTheGroup() =
         with { harness ->
-            val kinds = dev.clavent.notify.NotificationChannels.kinds.filter { it.task }
+            val kinds = NotificationChannels.kinds.filter { it.task }
             val activity = harness.render { KindsFold(R.string.notify_group_task, kinds, kinds.drop(1).associate { it.id to true }) }
             val name = activity.getString(kinds.first().name)
             harness.assertTextShown(activity, activity.getString(R.string.talk_kinds_off, name))

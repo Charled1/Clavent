@@ -7,6 +7,7 @@ import dev.clavent.futures.TradingDay
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 
 /** Who last set an active rule: the agent (on its own, or with an approval before ADR-0079), the user, or nobody. */
 enum class WhoKind { AGENT, AGENT_APPROVED, USER, DEFAULT }
@@ -39,7 +40,7 @@ private val MULTIPLIER_SETTINGS = setOf(FuturesSetting.R4, FuturesSetting.R7B)
 private fun isWickPerMille(
     setting: FuturesSetting,
     value: Double?,
-): Boolean = setting == FuturesSetting.R7A && value != null && value != 0.0 && kotlin.math.abs(value) < 1.0
+): Boolean = setting == FuturesSetting.R7A && value != null && value != 0.0 && abs(value) < 1.0
 
 /**
  * An active rule's current value as shown on the settings page: localized decimals, a percent sign where the

@@ -3,6 +3,9 @@ package dev.clavent.mcp
 import dev.clavent.policy.Approvals
 import dev.clavent.policy.DeviceGuard
 import dev.clavent.policy.PolicyEngine
+import dev.clavent.policy.TaskCalls
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 
 class FakeGuard(var locked: Boolean = false, var app: Pair<String?, String?> = "com.whatsapp" to "WhatsApp") : DeviceGuard {
     override fun isLocked() = locked
@@ -24,10 +27,10 @@ class FakeApprovals(var answer: Boolean = true) : Approvals {
         detail: String,
     ): Boolean {
         asked += "$tool:$title"
-        val ctx = kotlinx.coroutines.currentCoroutineContext()
-        alwaysAskSeen += ctx[dev.clavent.policy.TaskCalls.AlwaysAsk] != null
-        outwardSeen += ctx[dev.clavent.policy.TaskCalls.Outward] != null
-        if (wait > 0) kotlinx.coroutines.delay(wait)
+        val ctx = currentCoroutineContext()
+        alwaysAskSeen += ctx[TaskCalls.AlwaysAsk] != null
+        outwardSeen += ctx[TaskCalls.Outward] != null
+        if (wait > 0) delay(wait)
         return answer
     }
 }

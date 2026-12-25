@@ -225,11 +225,18 @@ internal fun realizedPerTrade(trades: List<TradeRow>): Map<Long, BigDecimal> {
 }
 
 /** TRY amounts as whole lira; other currencies with their code (a crypto gain is in USD). */
-@androidx.compose.runtime.Composable
+@Composable
 internal fun money(
     v: BigDecimal,
     currency: String,
-): String = if (currency == "TRY") shownTl(v) else if (LocalHideAmounts.current) MainMoneyLabels.MASK else "${InvestFormat.price(v)} $currency"
+): String =
+    if (currency == "TRY") {
+        shownTl(v)
+    } else if (LocalHideAmounts.current) {
+        MainMoneyLabels.MASK
+    } else {
+        "${InvestFormat.price(v)} $currency"
+    }
 
 private fun sourceRes(s: TradeSource): Int =
     when (s) {

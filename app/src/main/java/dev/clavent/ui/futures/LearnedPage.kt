@@ -45,12 +45,12 @@ import dev.clavent.futures.Lesson
 import dev.clavent.futures.Luck
 import dev.clavent.futures.Position
 import dev.clavent.futures.Proposal
+import dev.clavent.futures.RuleChange
 import dev.clavent.futures.RuleMode
 import dev.clavent.futures.Spread
 import dev.clavent.futures.Stats
 import dev.clavent.futures.Trial
 import dev.clavent.futures.Trials
-import dev.clavent.futures.RuleChange
 import dev.clavent.futures.Verdict
 import dev.clavent.futures.displaySummary
 import dev.clavent.ui.theme.Cp

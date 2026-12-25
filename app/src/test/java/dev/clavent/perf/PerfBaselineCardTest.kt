@@ -1,5 +1,6 @@
 package dev.clavent.perf
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -27,7 +28,7 @@ class PerfBaselineCardTest {
     }
 
     @Test fun `every measurement is wired at its single place`() {
-        val app = File("src/main/java/dev/clavent/ClaventApp.kt").readText()
+        val app = sourceText("src/main/java/dev/clavent/ClaventApp.kt")
         assertTrue(!app.contains("PerfColdStart.markStart()"))
         assertTrue(app.contains("perf-baseline.json"))
         assertTrue(app.contains("McpHandler.latencyRecorder"))

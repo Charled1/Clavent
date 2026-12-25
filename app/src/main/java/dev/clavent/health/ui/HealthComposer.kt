@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
+import kotlin.math.abs
 
 /**
  * The Health composer (mockup round 2): "şeker 104", "2 bardak su", "D3'ü aldım" are saved on the phone; anything else
@@ -86,7 +87,7 @@ fun HealthComposer(
                                 context.getString(R.string.health_quick_saved, "$name ${HealthFormat.value(entry.metric, reading)}") to true
                             }
                             is QuickEntry.Water -> {
-                                repeat(entry.glasses) { HealthToday.addWater(app.health, now, zone) }
+                                repeat(entry.glasses) { HealthToday.addWater(app.health, now) }
                                 context.getString(R.string.health_quick_saved, context.resources.getQuantityString(R.plurals.health_quick_glasses, entry.glasses, entry.glasses)) to true
                             }
                             is QuickEntry.Dose -> {
@@ -95,8 +96,8 @@ fun HealthComposer(
                                 val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
                                 val dues = MedSchedule.dues(med, today, today + 86_400_000L, zone)
                                 val logs = app.healthBook.doses(today, today + 86_400_000L)
-                                val due = dues.filter { d -> logs.none { it.medId == med.id && it.dueAt == d } }.minByOrNull { kotlin.math.abs(it - now) } ?: return@runCatching null
-                                app.medNotifier.answer(DoseKey(med.id, due), DoseStatus.TAKEN)
+                                val due = dues.filter { d -> logs.none { it.medId == med.id && it.dueAt == d } }.minByOrNull { abs(it - now) } ?: return@runCatching null
+                                app.healthDesk.medicines.answer(DoseKey(med.id, due), DoseStatus.TAKEN)
                                 context.getString(R.string.health_quick_saved, "${med.name} ${med.dose}") to true
                             }
                         }

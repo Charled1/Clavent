@@ -113,7 +113,8 @@ class HomeDayTest {
     }
 
     @Test fun `Turkish hours take the ending of the last spoken number`() {
-        val to = mapOf("10:00" to "10:00'a", "09:15" to "09:15'e", "07:20" to "07:20'ye", "18:30" to "18:30'a", "06:00" to "06:00'ya", "08:50" to "08:50'ye", "13:00" to "13:00'e", "00:00" to "00:00'a", "12:40" to "12:40'a", "12:09" to "12:09'a")
+        val to =
+            mapOf("10:00" to "10:00'a", "09:15" to "09:15'e", "07:20" to "07:20'ye", "18:30" to "18:30'a", "06:00" to "06:00'ya", "08:50" to "08:50'ye", "13:00" to "13:00'e", "00:00" to "00:00'a", "12:40" to "12:40'a", "12:09" to "12:09'a")
         to.forEach { (clock, word) -> assertEquals(word, hourTo(LocalTime.parse(clock), clock, turkish = true)) }
         val on = mapOf("10:00" to "10:00'da", "09:15" to "09:15'te", "07:20" to "07:20'de", "13:00" to "13:00'te", "12:40" to "12:40'ta", "16:00" to "16:00'da", "08:50" to "08:50'de")
         on.forEach { (clock, word) -> assertEquals(word, hourAt(LocalTime.parse(clock), clock, turkish = true)) }

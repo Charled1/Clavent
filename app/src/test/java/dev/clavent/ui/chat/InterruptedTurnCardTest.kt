@@ -11,8 +11,8 @@ import dev.clavent.chat.StepState
 import dev.clavent.chat.StreamEvent
 import dev.clavent.chat.TurnCheckpoint
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import org.junit.Test
@@ -20,13 +20,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /** The card of a chat whose task was cut off (ADR-0060 golden). Record: -Proborazzi.test.record=true */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "tr-w360dp-h800dp",
     fontScale = 1.3f,
 )
@@ -39,7 +40,7 @@ class InterruptedTurnCardTest {
                 Step("Tutarı geçen ayın faturasıyla karşılaştır ve farkı not et", StepState.ACTIVE),
                 Step("Takvime son ödeme gününü ekle", StepState.PENDING),
             )
-        captureRoboImage(java.io.File("src/test/screenshots/interrupted-turn.png")) {
+        captureRoboImage(File("src/test/screenshots/interrupted-turn.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(Modifier.width(360.dp).page().padding(Space.page)) {
                     InterruptedTurnCard(

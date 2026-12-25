@@ -11,10 +11,16 @@ import org.junit.Test
 class SpokenTurnTest {
     private val user = ChatItem.User("u", "soru")
 
-    private fun said(text: String, key: String = "a") = ChatItem.Assistant(key, text)
+    private fun said(
+        text: String,
+        key: String = "a",
+    ) = ChatItem.Assistant(key, text)
 
-    private fun SpokenTurn.feed(text: String, level: Narration = Narration.RESULT, finished: Boolean = false) =
-        next(listOf(user, said(text)), "u", level, finished)
+    private fun SpokenTurn.feed(
+        text: String,
+        level: Narration = Narration.RESULT,
+        finished: Boolean = false,
+    ) = next(listOf(user, said(text)), "u", level, finished)
 
     @Test fun `a streaming reply is spoken as soon as it is clearly a reply, never twice`() {
         val t = SpokenTurn()

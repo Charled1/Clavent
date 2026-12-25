@@ -2,7 +2,6 @@ package dev.clavent.tools.media
 
 import dev.clavent.mcp.Args
 import dev.clavent.mcp.Effect
-import dev.clavent.mcp.ImageContent
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.SimpleTool
 import dev.clavent.mcp.ToolArgumentException
@@ -24,8 +23,6 @@ import java.util.UUID
  * by the Rust forge behind [ForgeOps]. Inputs and outputs stay inside shared
  * storage ([FileRules]); the result reports the written path and dimensions.
  */
-// Forge limits and the storageNeeded/shownPath/inlineImage helpers live in :tools (MediaLogic.kt, G2/A1).
-
 class ImageTransformTool(
     private val rulesLazy: Lazy<FileRules>,
     private val ops: ForgeOps,
@@ -143,8 +140,7 @@ class ImageTransformTool(
             }
         }
 
-    private fun refused(path: String) =
-        ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
+    private fun refused(path: String) = ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
 }
 
 class ImageChartTool(

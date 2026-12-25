@@ -38,7 +38,6 @@ import dev.clavent.R
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Hairline
-import dev.clavent.ui.theme.LocalSettingsFocus
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.searchAnchor
@@ -73,8 +72,6 @@ private val THUMB_LIGHT_ACCENT = Color(THUMB_LIGHT_ACCENT_VALUE)
 
 /** The words of the page's sentence. */
 internal enum class LookWord { THEME, STYLE }
-
-/** The screens the app can open on, in the order they are offered. */
 
 /**
  * Görünüm ve yedek (maketler-13): the theme and the screen the app opens on as the words of one sentence, whether a

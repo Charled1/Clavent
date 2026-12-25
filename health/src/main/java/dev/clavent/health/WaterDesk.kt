@@ -75,7 +75,7 @@ class WaterDesk(
     suspend fun add(glasses: Int = 1): Boolean =
         lock.withLock {
             if (!prefs.tracked(HealthMetric.WATER)) return@withLock false
-            HealthToday.addWater(repo, clock(), zone(), glasses * HealthToday.GLASS_ML)
+            HealthToday.addWater(repo, clock(), glasses * HealthToday.GLASS_ML)
             true
         }
 
@@ -83,7 +83,7 @@ class WaterDesk(
     suspend fun drank(
         dueAt: Long,
         glasses: Int,
-    ) = answer(dueAt) { if (glasses > 0) HealthToday.addWater(repo, clock(), zone(), glasses * HealthToday.GLASS_ML) }
+    ) = answer(dueAt) { if (glasses > 0) HealthToday.addWater(repo, clock(), glasses * HealthToday.GLASS_ML) }
 
     /** The evening answer: the day had [glasses] in all; null = what is written is right. A lower number removes nothing. */
     suspend fun closeDay(
@@ -92,7 +92,7 @@ class WaterDesk(
     ) = answer(dueAt) {
         val now = clock()
         val missing = (glasses ?: 0) * HealthToday.GLASS_ML - HealthToday.todayTotal(rows(now), now, zone())
-        if (missing > 0 && sameDay(dueAt, now)) HealthToday.addWater(repo, now, zone(), missing, WaterPlan.DAY_FILL)
+        if (missing > 0 && sameDay(dueAt, now)) HealthToday.addWater(repo, now, missing, WaterPlan.DAY_FILL)
     }
 
     /** The evening question as it stands, for the sheet it opens; null when the day is over or already answered. */

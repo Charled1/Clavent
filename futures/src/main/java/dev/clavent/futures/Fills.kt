@@ -27,7 +27,17 @@ internal object Fills {
         val reached = if (long) high >= target else low <= target
         return when {
             open != null && (if (long) open >= target else open <= target) -> Exit(target, true)
-            stopped -> Exit(if (open == null) stop else if (long) minOf(open, stop) else maxOf(open, stop), false)
+            stopped ->
+                Exit(
+                    if (open == null) {
+                        stop
+                    } else if (long) {
+                        minOf(open, stop)
+                    } else {
+                        maxOf(open, stop)
+                    },
+                    false,
+                )
             reached -> Exit(target, true)
             else -> null
         }

@@ -16,6 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 
 /** A plain Application so Robolectric never boots the real ClaventApp graph. */
 class PlainTestApplication : Application()
@@ -46,7 +47,7 @@ class TaskRunnerCancellationTest {
     /** First call dies with CancellationException (engine death); later calls succeed. */
     private val flakyEngine =
         object : DshTaskEngine {
-            private val calls = java.util.concurrent.atomic.AtomicInteger(0)
+            private val calls = AtomicInteger(0)
 
             override suspend fun run(
                 taskId: String,

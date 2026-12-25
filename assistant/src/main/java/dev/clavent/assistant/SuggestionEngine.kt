@@ -14,6 +14,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** What the Haiku layer needs from the app; null in [SuggestionEngine] means rules only. */
@@ -124,7 +125,7 @@ class SuggestionEngine(
         ev: LearnEvent,
     ) {
         val type = SuggestionLearning.typeOf(s) ?: return
-        runCatching { saveLearnEvents(SuggestionLearning.record(learnEvents(), type, ev, java.time.LocalDate.now())) }
+        runCatching { saveLearnEvents(SuggestionLearning.record(learnEvents(), type, ev, LocalDate.now())) }
             .onFailure { DiagLog.error(TAG, "learn", it) }
     }
 
@@ -151,7 +152,7 @@ class SuggestionEngine(
     private suspend fun publish() =
         mutex.withLock {
             runCatching {
-                val resting = SuggestionLearning.suppressed(runCatching(learnEvents).getOrNull(), java.time.LocalDate.now())
+                val resting = SuggestionLearning.suppressed(runCatching(learnEvents).getOrNull(), LocalDate.now())
                 mergeSuggestions(SuggestionRules.evaluate(inputs()), shownClaude(), dismissals::isDismissed).filter {
                     SuggestionLearning.typeOf(it) !in resting
                 }

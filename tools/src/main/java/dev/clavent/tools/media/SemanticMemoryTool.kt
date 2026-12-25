@@ -8,13 +8,13 @@ import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.untrusted
 import dev.clavent.memory.MemoryContentPolicy
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
@@ -23,6 +23,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.sqrt
 
 /** Embedding vectors out of a provider's /embeddings response (OpenAI shape, Gemini values shape tolerated). */
 internal object MediaEmbeddingResponse {
@@ -50,8 +51,7 @@ internal object MediaEmbeddingResponse {
         return null
     }
 
-    private fun toFloatArray(array: JsonArray): FloatArray =
-        FloatArray(array.size) { i -> ((array[i] as? JsonPrimitive)?.doubleOrNull ?: 0.0).toFloat() }
+    private fun toFloatArray(array: JsonArray): FloatArray = FloatArray(array.size) { i -> ((array[i] as? JsonPrimitive)?.doubleOrNull ?: 0.0).toFloat() }
 }
 
 /** The embedding model a provider is assumed to offer when the caller names none. */
@@ -140,8 +140,9 @@ class EmbeddingRanker(
             if (code !in 200..299) {
                 throw IllegalStateException("embedding request failed: HTTP $code: ${text.take(300)}")
             }
-            val vectors = MediaEmbeddingResponse.vectors(text)
-                ?: throw IllegalStateException("embedding response contained no vectors")
+            val vectors =
+                MediaEmbeddingResponse.vectors(text)
+                    ?: throw IllegalStateException("embedding response contained no vectors")
             if (vectors.size != chunk.size) {
                 throw IllegalStateException("embedding count mismatch (${vectors.size} for ${chunk.size} inputs)")
             }
@@ -174,7 +175,7 @@ class EmbeddingRanker(
             normA += (a[i] * a[i]).toDouble()
             normB += (b[i] * b[i]).toDouble()
         }
-        val denom = kotlin.math.sqrt(normA) * kotlin.math.sqrt(normB)
+        val denom = sqrt(normA) * sqrt(normB)
         if (denom == 0.0) return 0.0
         return dot / denom
     }
@@ -234,8 +235,9 @@ class SemanticMemorySearchTool(
                 }
             }.getOrNull()
         val modelArg = (args["model"] as? JsonPrimitive)?.contentOrNull
-        val model = modelArg?.takeIf { it.isNotBlank() }
-            ?: resolved?.let { defaultEmbeddingModel(it) } ?: "default embedding model"
+        val model =
+            modelArg?.takeIf { it.isNotBlank() }
+                ?: resolved?.let { defaultEmbeddingModel(it) } ?: "default embedding model"
         val providerName = resolved?.displayName ?: providerId ?: "default provider"
         val count = runCatching { itemsProvider().size }.getOrDefault(0)
         val shownQuery = MemoryContentPolicy.redact(query).take(160)
@@ -247,9 +249,10 @@ class SemanticMemorySearchTool(
         if (query.length > MAX_QUERY_CHARS) {
             throw ToolArgumentException("query is longer than $MAX_QUERY_CHARS characters")
         }
-        val topK = (args.int("top_k") ?: 5).also {
-            if (it !in 1..20) throw ToolArgumentException("top_k must be within 1..20")
-        }
+        val topK =
+            (args.int("top_k") ?: 5).also {
+                if (it !in 1..20) throw ToolArgumentException("top_k must be within 1..20")
+            }
         val items = itemsProvider()
         if (items.isEmpty()) {
             return ToolResult("No memories to search yet.", Effect.NO_CHANGE)
@@ -285,7 +288,7 @@ class SemanticMemorySearchTool(
                 selected = provider
                 model = providerModel
                 break
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 health.recordFailure(MediaProviderHealth.KIND_EMBEDDINGS, provider.id)
@@ -389,8 +392,9 @@ class ScreenMemorySearchTool(
                 }
             }.getOrNull()
         val modelArg = (args["model"] as? JsonPrimitive)?.contentOrNull
-        val model = modelArg?.takeIf { it.isNotBlank() }
-            ?: resolved?.let { defaultEmbeddingModel(it) } ?: "default embedding model"
+        val model =
+            modelArg?.takeIf { it.isNotBlank() }
+                ?: resolved?.let { defaultEmbeddingModel(it) } ?: "default embedding model"
         val providerName = resolved?.displayName ?: providerId ?: "default provider"
         val count = runCatching { entriesProvider().size }.getOrDefault(0)
         val shownQuery = MemoryContentPolicy.redact(query).take(160)
@@ -402,9 +406,10 @@ class ScreenMemorySearchTool(
         if (query.length > MAX_QUERY_CHARS) {
             throw ToolArgumentException("query is longer than $MAX_QUERY_CHARS characters")
         }
-        val topK = (args.int("top_k") ?: 5).also {
-            if (it !in 1..20) throw ToolArgumentException("top_k must be within 1..20")
-        }
+        val topK =
+            (args.int("top_k") ?: 5).also {
+                if (it !in 1..20) throw ToolArgumentException("top_k must be within 1..20")
+            }
         val entries = entriesProvider()
         if (entries.isEmpty()) {
             return ToolResult(
@@ -445,7 +450,7 @@ class ScreenMemorySearchTool(
                 selected = provider
                 model = providerModel
                 break
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 health.recordFailure(MediaProviderHealth.KIND_EMBEDDINGS, provider.id)

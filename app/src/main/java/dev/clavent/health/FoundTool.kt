@@ -7,6 +7,7 @@ import dev.clavent.mcp.Risk
 import dev.clavent.mcp.SimpleTool
 import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.untrusted
+import dev.clavent.signal.Stats
 import dev.clavent.signal.Twice
 import kotlin.math.roundToInt
 
@@ -52,7 +53,7 @@ class FoundTool(
         return ToolResult(untrusted("health", lines.ifEmpty { listOf("nothing tracked yet") }.joinToString("\n")), Effect.NO_CHANGE)
     }
 
-    private fun List<Double>.middle() = dev.clavent.signal.Stats.median(this).roundToInt()
+    private fun List<Double>.middle() = Stats.median(this).roundToInt()
 }
 
 fun foundTools(

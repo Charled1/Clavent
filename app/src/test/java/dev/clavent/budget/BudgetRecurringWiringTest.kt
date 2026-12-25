@@ -35,8 +35,13 @@ class BudgetRecurringWiringTest {
         val en = File("src/main/res/values/strings_budget.xml").readText()
         val tr = File("src/main/res/values-tr/strings_budget.xml").readText()
         for (k in listOf(
-            "budget_recurring_title", "budget_recurring_add", "budget_recurring_skip",
-            "budget_recurring_approve_title", "budget_recurring_approve_detail", "budget_source_recurring", "budget_repeat_monthly",
+            "budget_recurring_title",
+            "budget_recurring_add",
+            "budget_recurring_skip",
+            "budget_recurring_approve_title",
+            "budget_recurring_approve_detail",
+            "budget_source_recurring",
+            "budget_repeat_monthly",
             "budget_recurring_notif",
         )) {
             assertTrue(k, en.contains("name=\"$k\"") && tr.contains("name=\"$k\""))

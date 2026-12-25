@@ -7,6 +7,7 @@ import android.os.IBinder
 import dev.clavent.diag.DiagLog
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -236,7 +237,7 @@ object ShizukuShell : PrivilegedShell {
         val others = entries.filterNot { isOurService(it, component) }
         if (others.size != entries.size) {
             exec("settings put secure enabled_accessibility_services '${others.joinToString(":").ifEmpty { "null" }}'", 5_000)
-            kotlinx.coroutines.delay(500)
+            delay(500)
         }
         val next = (others + component).joinToString(":")
         exec("settings put secure enabled_accessibility_services '$next'", 5_000)

@@ -22,8 +22,7 @@ private const val SUGGESTION_PARTS = 4
 private val suggestionJson = Json { ignoreUnknownKeys = true }
 
 /** A record's learned-from origin made safe for the pipe-packed suggestion argument. */
-internal fun cleanMemorySource(source: String): String =
-    source.trim().replace("|", "_").replace("\n", " ").replace("\r", " ").take(UserMemoryStore.MAX_SOURCE_CHARS)
+internal fun cleanMemorySource(source: String): String = source.trim().replace("|", "_").replace("\n", " ").replace("\r", " ").take(UserMemoryStore.MAX_SOURCE_CHARS)
 
 /** Packs a candidate into a chat notice's argument, so Kaydet saves exactly what was offered. */
 fun encodeSuggestionArg(candidate: MemoryCandidate): String = SUGGESTION_JSON + suggestionJson.encodeToString(candidate)

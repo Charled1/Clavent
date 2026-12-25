@@ -1,7 +1,7 @@
 package dev.clavent.capture
 
-import dev.clavent.memory.R
 import dev.clavent.memory.MemoryRejection
+import dev.clavent.memory.R
 
 /** D.15: how a selected text is filed (spec 2026-11-28-capture-search-design §1). */
 object Capture {
@@ -9,8 +9,7 @@ object Capture {
     private val LEAD = Regex("""^\s*(?:[-*•·]\s*|\d+[.)]\s*)?(?:\[[ xX]]\s*)?""")
 
     /** Every non-blank line as an unchecked item (`- [ ] text`). */
-    fun toChecklistLines(text: String): List<String> =
-        text.lines().map { it.replace(LEAD, "").trim() }.filter { it.isNotEmpty() }.map { "- [ ] $it" }
+    fun toChecklistLines(text: String): List<String> = text.lines().map { it.replace(LEAD, "").trim() }.filter { it.isNotEmpty() }.map { "- [ ] $it" }
 
     /** A new list's name: its first item's text (no checkbox), at most 40 characters. */
     fun newListTitle(lines: List<String>): String = lines.firstOrNull()?.removePrefix("- [ ] ")?.trim()?.take(40).orEmpty()

@@ -1,16 +1,12 @@
 package dev.clavent.budget
 
 import org.junit.Assert.assertEquals
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import java.time.LocalDate
 import java.time.YearMonth
 
 /** G: a recurring record is due on its day each month (missed months too, at most 12); it is added only when approved. */
 class RecurringCatchUpTest {
-    @get:Rule val tmp = TemporaryFolder()
-
     private fun r(
         day: Int,
         start: String,
@@ -56,8 +52,7 @@ class RecurringCatchUpTest {
 
     @Test
     fun `nothing is added until approved, approving twice adds once, marked recurring`() {
-        val dir = tmp.newFolder("Bütçe")
-        val store = BudgetFile({ dir })
+        val store = MemoryMonths()
         val rules = MemoryRules(store)
         val id = rules.saveRecurring(r(5, "2026-10").copy(id = 0))
         val pending = RecurringCatchUp.pending(rules, d("2026-11-20"))
@@ -72,8 +67,7 @@ class RecurringCatchUpTest {
 
     @Test
     fun `skipping passes the due months without adding records`() {
-        val dir = tmp.newFolder("Bütçe")
-        val store = BudgetFile({ dir })
+        val store = MemoryMonths()
         val rules = MemoryRules(store)
         val id = rules.saveRecurring(r(5, "2026-11").copy(id = 0))
         RecurringCatchUp.skip(rules, id, d("2026-11-20"))
@@ -84,8 +78,7 @@ class RecurringCatchUpTest {
 
     @Test
     fun `a payment made early is written today and closes its month, an overdue one keeps its own day`() {
-        val dir = tmp.newFolder("Bütçe")
-        val store = BudgetFile({ dir })
+        val store = MemoryMonths()
         val rules = MemoryRules(store)
         val id = rules.saveRecurring(r(25, "2026-12").copy(id = 0))
         RecurringCatchUp.paid(rules, rules.recurring().single { it.id == id }, d("2026-12-25"), d("2026-12-22"))

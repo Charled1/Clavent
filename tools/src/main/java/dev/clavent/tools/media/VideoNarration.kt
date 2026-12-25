@@ -41,10 +41,11 @@ class AndroidNarrationSynthesizer(context: Context) : NarrationSynthesizer {
                 files += file
                 synthesizeChunk(engine, chunk, file)
             }
-            val parts = files.map { file ->
-                check(file.isFile && file.length() > 44) { "text-to-speech produced no audio" }
-                VideoAudio.parseWav(file.readBytes())
-            }
+            val parts =
+                files.map { file ->
+                    check(file.isFile && file.length() > 44) { "text-to-speech produced no audio" }
+                    VideoAudio.parseWav(file.readBytes())
+                }
             return VideoAudio.concatMono44100(parts)
         } finally {
             files.forEach { it.delete() }
@@ -112,6 +113,7 @@ class AndroidNarrationSynthesizer(context: Context) : NarrationSynthesizer {
         suspendCancellableCoroutine { cont ->
             var finished = false
             val utteranceId = "clavent-video-narration-${UUID.randomUUID()}"
+
             fun finish(error: Throwable?) {
                 if (finished) return
                 finished = true
@@ -124,8 +126,7 @@ class AndroidNarrationSynthesizer(context: Context) : NarrationSynthesizer {
 
                     override fun onDone(utteranceId: String?) = finish(null)
 
-                    override fun onError(utteranceId: String?) =
-                        finish(IOException("text-to-speech synthesis failed"))
+                    override fun onError(utteranceId: String?) = finish(IOException("text-to-speech synthesis failed"))
 
                     @Deprecated("Deprecated in Java")
                     override fun onError(

@@ -129,8 +129,7 @@ object Dues {
     private val CARD = Regex("""kredi ?kart|kart (odeme|borc|ekstre)""")
 
     /** Paying the card bill is a payment of the month, not a day's habit. */
-    fun isCard(e: Entry): Boolean =
-        (e.kind == Kind.VARIABLE || e.kind == Kind.FIXED) && CARD.containsMatchIn(SuggestionRules.fold("${e.category} ${e.note}"))
+    fun isCard(e: Entry): Boolean = (e.kind == Kind.VARIABLE || e.kind == Kind.FIXED) && CARD.containsMatchIn(SuggestionRules.fold("${e.category} ${e.note}"))
 
     /** Fixed costs that leave before the next payday; one of this month that is overdue leaves tomorrow. */
     fun recurring(

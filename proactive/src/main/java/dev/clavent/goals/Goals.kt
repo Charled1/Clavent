@@ -1,5 +1,6 @@
 package dev.clavent.goals
 
+import dev.clavent.signal.DayValue
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -66,7 +67,7 @@ class Goals(
         id: String,
         value: Double,
     ) = change(id) { g ->
-        g.copy(counted = (g.counted.filter { it.day != today() } + dev.clavent.signal.DayValue(today(), value)).takeLast(MAX_DAYS))
+        g.copy(counted = (g.counted.filter { it.day != today() } + DayValue(today(), value)).takeLast(MAX_DAYS))
     }
 
     /** A plan card. [old] is the draft it replaces; null comes back when [MAX_DRAFTS] wait already or [old] was started meanwhile. */

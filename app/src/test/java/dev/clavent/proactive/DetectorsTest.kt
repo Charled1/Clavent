@@ -3,7 +3,7 @@ package dev.clavent.proactive
 import dev.clavent.budget.Entry
 import dev.clavent.budget.Kind
 import dev.clavent.budget.Month
-import dev.clavent.budget.PlanRow
+import dev.clavent.budget.testPool
 import dev.clavent.tools.notify.NotificationEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -38,11 +38,9 @@ class DetectorsTest {
         assertEquals("com.whatsapp", c.single().pkg)
     }
 
-    @Test fun unread_not_before_three_hours() =
-        assertTrue(Detectors.unread(listOf(n("a", "com.whatsapp", "Ali", minutesAgo = 179)), { true }, noon, today).isEmpty())
+    @Test fun unread_not_before_three_hours() = assertTrue(Detectors.unread(listOf(n("a", "com.whatsapp", "Ali", minutesAgo = 179)), { true }, noon, today).isEmpty())
 
-    @Test fun unread_gone_once_removed() =
-        assertTrue(Detectors.unread(listOf(n("a", "com.whatsapp", "Ali", minutesAgo = 300)), { false }, noon, today).isEmpty())
+    @Test fun unread_gone_once_removed() = assertTrue(Detectors.unread(listOf(n("a", "com.whatsapp", "Ali", minutesAgo = 300)), { false }, noon, today).isEmpty())
 
     @Test fun unread_includes_instagram_and_groups_by_sender() {
         val c =
@@ -103,11 +101,10 @@ class DetectorsTest {
             YearMonth.of(2026, 11),
             emptyList(),
             listOf(Entry(LocalDate.of(2026, 11, 5), spent, Kind.VARIABLE, "Market", "", "")),
-            0,
         )
 
     /** The pool frees 17 000 this month; 5 000 already spent before today; saving share 3 000. */
-    private val pool = dev.clavent.budget.testPool(spendable = 12_000, savingShare = 3_000)
+    private val pool = testPool(spendable = 12_000, savingShare = 3_000)
 
     @Test fun month_saving_not_before_the_10th() = assertNull(Detectors.monthSaving(month(5_000), LocalDate.of(2026, 11, 9), null, pool))
 
@@ -126,7 +123,7 @@ class DetectorsTest {
     }
 
     @Test fun month_saving_needs_a_known_pool() {
-        assertNull(Detectors.monthSaving(month(5_000), LocalDate.of(2026, 11, 20), null, dev.clavent.budget.testPool(known = false)))
+        assertNull(Detectors.monthSaving(month(5_000), LocalDate.of(2026, 11, 20), null, testPool(known = false)))
         assertNull(Detectors.monthSaving(month(5_000), LocalDate.of(2026, 11, 20), null, null))
     }
 

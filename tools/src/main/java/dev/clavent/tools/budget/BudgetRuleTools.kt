@@ -31,7 +31,7 @@ class BudgetLimitTool(
     private val rules: BudgetRules,
     today: () -> LocalDate,
     private val onChange: () -> Unit,
-    writeFailed: (java.io.File?) -> String,
+    writeFailed: () -> String,
 ) : BudgetTool(store, today, writeFailed) {
     override val name = "budget_limit"
     override val description =

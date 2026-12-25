@@ -1,8 +1,12 @@
 package dev.clavent.ui.chat
 
-import dev.clavent.R
 import dev.clavent.chat.ChatItem
+import dev.clavent.chat.StreamParser
+import dev.clavent.memory.MemoryRecall
 import dev.clavent.ui.groupTools
+import dev.clavent.ui.typedText
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -31,8 +35,7 @@ class ChatLookTest {
     }
 
     @Test fun `a series says which steps it did`() {
-        fun line(steps: String) =
-            StepText.arg(dev.clavent.chat.StreamParser.summarize(kotlinx.serialization.json.Json.parseToJsonElement("""{"steps":$steps}""") as kotlinx.serialization.json.JsonObject))
+        fun line(steps: String) = StepText.arg(StreamParser.summarize(Json.parseToJsonElement("""{"steps":$steps}""") as JsonObject))
         assertEquals(
             "Ayarlar › Pil",
             line("""[{"action":"open","app":"Ayarlar"},{"action":"scroll","direction":"down"},{"action":"tap","target":"Pil"},{"action":"collect"}]"""),
@@ -87,9 +90,9 @@ class ChatLookTest {
     }
 
     @Test fun recallIsPromptOnly() {
-        val header = dev.clavent.memory.MemoryRecall.HEADER
-        assertEquals("hello", dev.clavent.ui.typedText("$header\n- private\n\nhello"))
-        assertEquals("say $header", dev.clavent.ui.typedText("say $header"))
+        val header = MemoryRecall.HEADER
+        assertEquals("hello", typedText("$header\n- private\n\nhello"))
+        assertEquals("say $header", typedText("say $header"))
     }
 
     @Test fun structuredArgumentsReadAsPlainWords() {

@@ -9,7 +9,6 @@ package dev.clavent.chat
  * first, without clearing a newer turn that already started. All transitions are
  * synchronized; the sets stay tiny (one entry per stopped-but-unfinished turn).
  */
-// Public since the :chat extraction (G2/A1): ChatSession in :app owns turns through it.
 class TurnGate {
     private var nextId = 0L
     private var currentId = 0L

@@ -31,14 +31,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
-import dev.clavent.proactive.R as PR
 import dev.clavent.proactive.AppChoice
 import dev.clavent.proactive.ProactiveApps
+import dev.clavent.tools.apps.InstalledApps
+import dev.clavent.tools.notify.NotificationStore
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import dev.clavent.proactive.R as PR
 
 private const val WEEK_MS = 7 * 24 * 3600_000L
 private const val SEARCH_FROM = 8
@@ -68,9 +71,9 @@ fun ProactiveConsentSheet(
             withContext(Dispatchers.IO) {
                 val now = System.currentTimeMillis()
                 val entries =
-                    dev.clavent.tools.notify.NotificationStore.shared.recent(200) +
-                        runCatching { app.notificationLog.recent(java.time.Instant.ofEpochMilli(now), 7 * 24) }.getOrDefault(emptyList())
-                val labels = dev.clavent.tools.apps.InstalledApps(context)
+                    NotificationStore.shared.recent(200) +
+                        runCatching { app.notificationLog.recent(Instant.ofEpochMilli(now), 7 * 24) }.getOrDefault(emptyList())
+                val labels = InstalledApps(context)
                 val found = ProactiveApps.suggest(entries, now - WEEK_MS, context.packageName) { labels.label(it) }
                 // Apps chosen earlier stay listed even if they have been quiet this week.
                 val quiet = saved.orEmpty().filter { p -> found.none { it.pkg == p } }.map { AppChoice(it, labels.label(it) ?: it, true) }

@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** Round 4: a card is answered by voice only with one whole word, only unlocked, never for money or lock. */
 class VoiceApprovalTest {
@@ -47,8 +48,8 @@ class VoiceApprovalTest {
     }
 
     @Test fun `the setting is on by default and sits on the talk page`() {
-        val s = java.io.File("../settings/src/main/java/dev/clavent/settings/AppSettings.kt").readText()
+        val s = File("../settings/src/main/java/dev/clavent/settings/AppSettings.kt").readText()
         assertTrue(s.contains("prefs.getBoolean(\"voiceApproval\", true)"))
-        assertTrue(java.io.File("src/main/java/dev/clavent/ui/settings/ConversationPage.kt").readText().contains("R.string.voice_approval_title"))
+        assertTrue(File("src/main/java/dev/clavent/ui/settings/ConversationPage.kt").readText().contains("R.string.voice_approval_title"))
     }
 }

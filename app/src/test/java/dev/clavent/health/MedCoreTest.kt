@@ -61,7 +61,10 @@ class MedCoreTest {
         val every3 = ramipril.copy(frequency = MedFrequency.EveryNDays(3))
         assertEquals(listOf(at(1, 9, 15), at(4, 9, 15), at(7, 9, 15)), MedSchedule.dues(every3, at(1, 0), at(8, 0), zone))
         assertEquals(emptyList<Long>(), MedSchedule.dues(ramipril.copy(start = LocalDate.of(2026, 12, 10)), at(5, 0), at(7, 0), zone))
-        assertEquals(emptyList<Long>(), MedSchedule.dues(d3, LocalDateTime.of(2027, 2, 1, 0, 0).atZone(zone).toInstant().toEpochMilli(), LocalDateTime.of(2027, 2, 9, 0, 0).atZone(zone).toInstant().toEpochMilli(), zone))
+        assertEquals(
+            emptyList<Long>(),
+            MedSchedule.dues(d3, LocalDateTime.of(2027, 2, 1, 0, 0).atZone(zone).toInstant().toEpochMilli(), LocalDateTime.of(2027, 2, 9, 0, 0).atZone(zone).toInstant().toEpochMilli(), zone),
+        )
     }
 
     @Test fun theNextDoseIsTheEarliestUpcomingOne() {

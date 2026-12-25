@@ -1,9 +1,9 @@
 package dev.clavent.ui.settings
 
-import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * App access (Stitch 09): the page is a stateless Stitch content wired by AppAccessPage.
@@ -33,7 +33,7 @@ class AppAccessStitchTest {
         assertTrue(all.contains("AppAccess.DEFAULT_RULE"))
         assertTrue(all.contains("AccessLevel.ASK_OUTWARD"))
         // send ALLOW must never be offered/shown
-        assertTrue(page.contains("AccessLevel.ALLOW) AccessLevel.ASK else eff.send"))
+        assertTrue(Regex("""eff\.send == AccessLevel\.ALLOW\)\s*\{?\s*AccessLevel\.ASK\s*\}?\s*else""").containsMatchIn(page))
         assertTrue(page.contains("listOf(AccessLevel.ASK, AccessLevel.OFF)"))
     }
 
@@ -68,5 +68,4 @@ class AppAccessStitchTest {
             ).forEach { assertTrue("$dir/$it", xml.contains("name=\"$it\"")) }
         }
     }
-
 }

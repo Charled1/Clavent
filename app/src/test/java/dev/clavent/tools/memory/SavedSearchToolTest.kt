@@ -62,11 +62,33 @@ class SavedSearchToolTest {
         runBlocking {
             assertEquals(Risk.READ, tool.risk)
             assertEquals("memory", tool.group)
-            tool.execute(buildJsonObject { put("query", "adres"); put("limit", 30) }, ctx)
+            tool.execute(
+                buildJsonObject {
+                    put("query", "adres")
+                    put("limit", 30)
+                },
+                ctx,
+            )
             assertEquals(30, asked?.second)
-            assertThrows { tool.execute(buildJsonObject { put("query", "adres"); put("limit", 31) }, ctx) }
+            assertThrows {
+                tool.execute(
+                    buildJsonObject {
+                        put("query", "adres")
+                        put("limit", 31)
+                    },
+                    ctx,
+                )
+            }
             assertThrows { tool.execute(buildJsonObject { put("query", " ") }, ctx) }
-            assertThrows { tool.execute(buildJsonObject { put("query", "a"); put("x", 1) }, ctx) }
+            assertThrows {
+                tool.execute(
+                    buildJsonObject {
+                        put("query", "a")
+                        put("x", 1)
+                    },
+                    ctx,
+                )
+            }
         }
 
     private suspend fun assertThrows(block: suspend () -> Unit) {

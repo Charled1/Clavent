@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.util.Locale
 import kotlin.math.abs
 
 /** A strategy the agent wrote down and wants examined. */
@@ -142,21 +143,23 @@ class StrategyLab(
         val trades = sample.practice(sample.trades)
         val stretch = (sample.sealedFrom - sample.from) / PERIODS
         val score = StrategyScore.of(trades)
-        val periods = List(PERIODS) { p ->
-            StrategyScore.of(trades.filter { ((it.entryAt - sample.from) / stretch).toInt().coerceAtMost(PERIODS - 1) == p })
-        }
+        val periods =
+            List(PERIODS) { p ->
+                StrategyScore.of(trades.filter { ((it.entryAt - sample.from) / stretch).toInt().coerceAtMost(PERIODS - 1) == p })
+            }
         val stress = StrategyDiagnostics.stress(trades)
         val other = sample.practice(sample.alternate())
         val fixed = if (code.plan.adaptiveExits) other else trades
         val adaptive = if (code.plan.adaptiveExits) trades else other
         return Practice(
-            diagnostics = StrategyDiagnostics(
-                stress,
-                StrategyDiagnostics.forward(fixed, adaptive, sample.from, sample.sealedFrom),
-                StrategyDiagnostics.links(sample.markets, sample.from, sample.sealedFrom),
-                StrategyDiagnostics.rate(score, periods, stress),
-                ExecutionLab.scenarios(trades, sample.markets, fee()),
-            ),
+            diagnostics =
+                StrategyDiagnostics(
+                    stress,
+                    StrategyDiagnostics.forward(fixed, adaptive, sample.from, sample.sealedFrom),
+                    StrategyDiagnostics.links(sample.markets, sample.from, sample.sealedFrom),
+                    StrategyDiagnostics.rate(score, periods, stress),
+                    ExecutionLab.scenarios(trades, sample.markets, fee()),
+                ),
             code = code,
             symbols = sample.symbols,
             missing = sample.missing,
@@ -282,7 +285,10 @@ class StrategyLab(
         }
     }
 
-    private fun exam(sample: Sample, diagnostics: StrategyDiagnostics): StrategyExam {
+    private fun exam(
+        sample: Sample,
+        diagnostics: StrategyDiagnostics,
+    ): StrategyExam {
         val practice = sample.practice(sample.trades)
         val sealed = sample.sealed(sample.trades)
         return StrategyExam(
@@ -316,7 +322,10 @@ class StrategyLab(
 
     /** Entry lifetime affects future exchange orders only. Keep the examined exits and results intact. */
     @Synchronized
-    internal fun setEntryWait(id: String, minutes: Int): Strategy? {
+    internal fun setEntryWait(
+        id: String,
+        minutes: Int,
+    ): Strategy? {
         require(minutes >= LimitEntry.MIN_WAIT_MINUTES)
         val current = store.strategies().firstOrNull { it.id == id && it.active } ?: return null
         val updated = current.copy(plan = current.plan.copy(waitMinutes = minutes))
@@ -426,7 +435,7 @@ class StrategyLab(
         code: StrategyCode,
         symbols: List<String>,
     ): Sample {
-        val wanted = symbols.map { it.trim().uppercase(java.util.Locale.ROOT) }.filter { it.isNotEmpty() }.distinct()
+        val wanted = symbols.map { it.trim().uppercase(Locale.ROOT) }.filter { it.isNotEmpty() }.distinct()
         if (wanted.isEmpty()) throw StrategyRuleException("no coins to test on; give symbols or fill the watchlist")
         if (wanted.size > MAX_COINS) throw StrategyRuleException("at most $MAX_COINS coins")
         val tf = code.plan.timeframe

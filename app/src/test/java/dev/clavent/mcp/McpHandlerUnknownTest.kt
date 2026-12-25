@@ -7,6 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -157,73 +158,82 @@ class McpHandlerUnknownTest {
         assertTrue(verified.text.startsWith("ran"))
     }
 
-    @Test fun unverifiedWriteRepeatsOnlyAfterAReadAndNeverAsksTheUser() = runBlocking {
-        var calls = 0
-        val h = handler(
-            Tool("w", Risk.WRITE, Verification.UNVERIFIED) { calls++ },
-            Tool("r", Risk.READ),
-            Tool("broken", Risk.READ) { error("offline") },
-        )
-        withContext(TaskCalls.Grant("task", setOf("w", "r", "broken"))) {
-            assertEquals(Effect.CHANGED, h.call("w", args).effect)
-            h.call("broken", args)
-            repeat(3) {
-                val again = h.call("w", args)
-                assertEquals(Effect.FAILED, again.effect)
-                assertTrue(again.text, again.text.contains("Read the current state first"))
+    @Test fun unverifiedWriteRepeatsOnlyAfterAReadAndNeverAsksTheUser() =
+        runBlocking {
+            var calls = 0
+            val h =
+                handler(
+                    Tool("w", Risk.WRITE, Verification.UNVERIFIED) { calls++ },
+                    Tool("r", Risk.READ),
+                    Tool("broken", Risk.READ) { error("offline") },
+                )
+            withContext(TaskCalls.Grant("task", setOf("w", "r", "broken"))) {
+                assertEquals(Effect.CHANGED, h.call("w", args).effect)
+                h.call("broken", args)
+                repeat(3) {
+                    val again = h.call("w", args)
+                    assertEquals(Effect.FAILED, again.effect)
+                    assertTrue(again.text, again.text.contains("Read the current state first"))
+                }
+                assertEquals(1, calls)
+                h.call("r", args)
+                assertEquals(Effect.CHANGED, h.call("w", args).effect)
             }
-            assertEquals(1, calls)
-            h.call("r", args)
-            assertEquals(Effect.CHANGED, h.call("w", args).effect)
+            assertEquals(2, calls)
+            assertTrue(approvals.asked.none { it.contains("Repeat?") })
         }
-        assertEquals(2, calls)
-        assertTrue(approvals.asked.none { it.contains("Repeat?") })
-    }
 
-    @Test fun unrelatedReadsDoNotUnlockOtherActionsAndHintsRespectTheGrant() = runBlocking {
-        val h = handler(
-            Tool("calendar_add", Risk.WRITE, Verification.UNVERIFIED),
-            Tool("budget_add", Risk.WRITE, Verification.UNVERIFIED),
-            Tool("calendar_events", Risk.READ),
-            Tool("budget_status", Risk.READ),
-            Tool("device_info", Risk.READ),
-        )
-        val allowed = setOf("calendar_add", "budget_add", "calendar_events", "device_info")
-        withContext(TaskCalls.Grant("one", allowed)) {
-            val first = h.call("calendar_add", args)
-            h.call("budget_add", args)
-            h.call("device_info", args)
-            assertEquals(Effect.FAILED, h.call("calendar_add", args).effect)
-            assertTrue(first.text.contains("calendar_events"))
-            h.call("calendar_events", args)
-            assertEquals(Effect.CHANGED, h.call("calendar_add", args).effect)
-            val blocked = h.call("budget_add", args)
-            assertEquals(Effect.FAILED, blocked.effect)
-            assertFalse(blocked.text.contains("budget_status"))
-        }
-    }
-
-    @Test fun aReadAlreadyInFlightCannotClearANewerWrite() = runBlocking {
-        val entered = CompletableDeferred<Unit>()
-        val finish = CompletableDeferred<Unit>()
-        val h = handler(
-            Tool("calendar_add", Risk.WRITE, Verification.UNVERIFIED),
-            Tool("calendar_events", Risk.READ) { entered.complete(Unit); finish.await() },
-        )
-        withContext(TaskCalls.Grant("one", setOf("calendar_add", "calendar_events"))) {
-            val read = launch { h.call("calendar_events", args) }
-            try {
-                kotlinx.coroutines.withTimeout(3000) { entered.await() }
-                h.call("calendar_add", args)
-            } finally {
-                finish.complete(Unit)
-                read.join()
+    @Test fun unrelatedReadsDoNotUnlockOtherActionsAndHintsRespectTheGrant() =
+        runBlocking {
+            val h =
+                handler(
+                    Tool("calendar_add", Risk.WRITE, Verification.UNVERIFIED),
+                    Tool("budget_add", Risk.WRITE, Verification.UNVERIFIED),
+                    Tool("calendar_events", Risk.READ),
+                    Tool("budget_status", Risk.READ),
+                    Tool("device_info", Risk.READ),
+                )
+            val allowed = setOf("calendar_add", "budget_add", "calendar_events", "device_info")
+            withContext(TaskCalls.Grant("one", allowed)) {
+                val first = h.call("calendar_add", args)
+                h.call("budget_add", args)
+                h.call("device_info", args)
+                assertEquals(Effect.FAILED, h.call("calendar_add", args).effect)
+                assertTrue(first.text.contains("calendar_events"))
+                h.call("calendar_events", args)
+                assertEquals(Effect.CHANGED, h.call("calendar_add", args).effect)
+                val blocked = h.call("budget_add", args)
+                assertEquals(Effect.FAILED, blocked.effect)
+                assertFalse(blocked.text.contains("budget_status"))
             }
-            assertEquals(Effect.FAILED, h.call("calendar_add", args).effect)
-            h.call("calendar_events", args)
-            assertEquals(Effect.CHANGED, h.call("calendar_add", args).effect)
         }
-    }
+
+    @Test fun aReadAlreadyInFlightCannotClearANewerWrite() =
+        runBlocking {
+            val entered = CompletableDeferred<Unit>()
+            val finish = CompletableDeferred<Unit>()
+            val h =
+                handler(
+                    Tool("calendar_add", Risk.WRITE, Verification.UNVERIFIED),
+                    Tool("calendar_events", Risk.READ) {
+                        entered.complete(Unit)
+                        finish.await()
+                    },
+                )
+            withContext(TaskCalls.Grant("one", setOf("calendar_add", "calendar_events"))) {
+                val read = launch { h.call("calendar_events", args) }
+                try {
+                    withTimeout(3000) { entered.await() }
+                    h.call("calendar_add", args)
+                } finally {
+                    finish.complete(Unit)
+                    read.join()
+                }
+                assertEquals(Effect.FAILED, h.call("calendar_add", args).effect)
+                h.call("calendar_events", args)
+                assertEquals(Effect.CHANGED, h.call("calendar_add", args).effect)
+            }
+        }
 
     @Test fun onlyUsableEvidenceCountsAsAnObservation() {
         for (effect in Effect.entries) {
@@ -236,117 +246,142 @@ class McpHandlerUnknownTest {
     }
 
     /** The engine's self-check (ADR-0082) learns from tools/list which reads can see an action. */
-    @Test fun anActionNamesTheReadsThatCanCheckIt() = runBlocking {
-        val h = handler(Tool("calendar_add", Risk.WRITE), Tool("calendar_events", Risk.READ), Tool("other_read", Risk.READ))
-        val request = Json.parseToJsonElement("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")
-        val tools = h.handle(request)!!.jsonObject["result"]!!.jsonObject["tools"]!!.jsonArray.map { it.jsonObject }
+    @Test fun anActionNamesTheReadsThatCanCheckIt() =
+        runBlocking {
+            val h = handler(Tool("calendar_add", Risk.WRITE), Tool("calendar_events", Risk.READ), Tool("other_read", Risk.READ))
+            val request = Json.parseToJsonElement("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")
+            val tools = h.handle(request)!!.jsonObject["result"]!!.jsonObject["tools"]!!.jsonArray.map { it.jsonObject }
 
-        fun checks(name: String): List<String>? {
-            val meta = tools.first { it["name"]!!.jsonPrimitive.content == name }["_meta"]!!.jsonObject
-            return meta["checks"]?.jsonArray?.map { it.jsonPrimitive.content }
-        }
-        assertEquals(listOf("calendar_events"), checks("calendar_add"))
-        assertEquals("a read needs no check", null, checks("calendar_events"))
-    }
-
-    @Test fun aReadInOneTaskDoesNotReleaseAnother() = runBlocking {
-        var calls = 0
-        val h = handler(Tool("w", Risk.WRITE, Verification.UNVERIFIED) { calls++ }, Tool("r", Risk.READ))
-        withContext(TaskCalls.Grant("one", setOf("w"))) { h.call("w", args) }
-        withContext(TaskCalls.Grant("two", setOf("r"))) { h.call("r", args) }
-        withContext(TaskCalls.Grant("one", setOf("w"))) { assertEquals(Effect.FAILED, h.call("w", args).effect) }
-        assertEquals(1, calls)
-    }
-
-    @Test fun concurrentDuplicateIsNotExecutedAndReservationIsReleased() = runBlocking {
-        val started = CompletableDeferred<Unit>()
-        val finish = CompletableDeferred<Unit>()
-        var calls = 0
-        val h = handler(Tool("w", Risk.WRITE) {
-            calls++
-            started.complete(Unit)
-            finish.await()
-        })
-        withContext(TaskCalls.Grant("run", setOf("w"))) {
-            val first = launch { h.call("w", args) }
-            try {
-                kotlinx.coroutines.withTimeout(3000) { started.await() }
-                assertEquals(Effect.FAILED, kotlinx.coroutines.withTimeout(3000) { h.call("w", args) }.effect)
-                assertEquals(1, calls)
-            } finally {
-                finish.complete(Unit)
-                first.join()
+            fun checks(name: String): List<String>? {
+                val meta = tools.first { it["name"]!!.jsonPrimitive.content == name }["_meta"]!!.jsonObject
+                return meta["checks"]?.jsonArray?.map { it.jsonPrimitive.content }
             }
-            assertEquals(Effect.CHANGED, h.call("w", args).effect)
-            assertEquals(2, calls)
+            assertEquals(listOf("calendar_events"), checks("calendar_add"))
+            assertEquals("a read needs no check", null, checks("calendar_events"))
         }
-    }
 
-    @Test fun badArgumentsDoNotLoopOrBlockACorrectionOrNextTurn() = runBlocking {
-        val turns = ChatTurns()
-        var calls = 0
-        val tool = Tool("r", Risk.READ) { calls++; throw ToolArgumentException("bad") }
-        val h = McpHandler(listOf(tool), testPolicy(), chatTurns = turns)
-        withContext(TaskCalls.ChatTurn(turns.begin("s"), "s")) {
-            repeat(2) { h.call("r", args) }
-            assertTrue(h.call("r", args).text.contains("did not run"))
+    @Test fun aReadInOneTaskDoesNotReleaseAnother() =
+        runBlocking {
+            var calls = 0
+            val h = handler(Tool("w", Risk.WRITE, Verification.UNVERIFIED) { calls++ }, Tool("r", Risk.READ))
+            withContext(TaskCalls.Grant("one", setOf("w"))) { h.call("w", args) }
+            withContext(TaskCalls.Grant("two", setOf("r"))) { h.call("r", args) }
+            withContext(TaskCalls.Grant("one", setOf("w"))) { assertEquals(Effect.FAILED, h.call("w", args).effect) }
+            assertEquals(1, calls)
+        }
+
+    @Test fun concurrentDuplicateIsNotExecutedAndReservationIsReleased() =
+        runBlocking {
+            val started = CompletableDeferred<Unit>()
+            val finish = CompletableDeferred<Unit>()
+            var calls = 0
+            val h =
+                handler(
+                    Tool("w", Risk.WRITE) {
+                        calls++
+                        started.complete(Unit)
+                        finish.await()
+                    },
+                )
+            withContext(TaskCalls.Grant("run", setOf("w"))) {
+                val first = launch { h.call("w", args) }
+                try {
+                    withTimeout(3000) { started.await() }
+                    assertEquals(Effect.FAILED, withTimeout(3000) { h.call("w", args) }.effect)
+                    assertEquals(1, calls)
+                } finally {
+                    finish.complete(Unit)
+                    first.join()
+                }
+                assertEquals(Effect.CHANGED, h.call("w", args).effect)
+                assertEquals(2, calls)
+            }
+        }
+
+    @Test fun badArgumentsDoNotLoopOrBlockACorrectionOrNextTurn() =
+        runBlocking {
+            val turns = ChatTurns()
+            var calls = 0
+            val tool =
+                Tool("r", Risk.READ) {
+                    calls++
+                    throw ToolArgumentException("bad")
+                }
+            val h = McpHandler(listOf(tool), testPolicy(), chatTurns = turns)
+            withContext(TaskCalls.ChatTurn(turns.begin("s"), "s")) {
+                repeat(2) { h.call("r", args) }
+                assertTrue(h.call("r", args).text.contains("did not run"))
+                assertEquals(2, calls)
+                h.call("r", other)
+                assertEquals(3, calls)
+            }
+            withContext(TaskCalls.ChatTurn(turns.begin("s"), "s")) { h.call("r", args) }
+            assertEquals(4, calls)
+        }
+
+    @Test fun badToolNameOffersOnlyGrantedReadTools() =
+        runBlocking {
+            val h = handler(Tool("mail_list", Risk.READ), Tool("mail_find", Risk.READ), Tool("mail_send", Risk.WRITE))
+            val hint =
+                withContext(TaskCalls.Grant("run", setOf("mail_list", "mail_send"))) {
+                    h.call("mail_get", args).text
+                }
+            assertTrue(hint.contains("mail_list"))
+            assertFalse(hint.contains("mail_find"))
+            assertFalse(hint.contains("mail_send"))
+        }
+
+    @Test fun nonObjectArgumentsNeverBecomeAnEmptyWrite() =
+        runBlocking {
+            var calls = 0
+            val h = handler(Tool("w", Risk.WRITE) { calls++ })
+            val request = Json.parseToJsonElement("""{"id":1,"method":"tools/call","params":{"name":"w","arguments":[]}}""")
+            assertTrue(h.handle(request)!!.jsonObject.containsKey("error"))
+            assertEquals(0, calls)
+        }
+
+    @Test fun aFailedLookupMayRunAgainAfterSomethingChanged() =
+        runBlocking {
+            var finds = 0
+            val h =
+                handler(
+                    Tool("find", Risk.READ) {
+                        finds++
+                        throw ToolArgumentException("not there")
+                    },
+                    Tool("scroll", Risk.WRITE),
+                )
+            withContext(TaskCalls.Grant("run", setOf("find", "scroll"))) {
+                repeat(4) {
+                    h.call("find", args)
+                    h.call("scroll", args)
+                }
+                assertEquals(4, finds)
+                repeat(3) { h.call("find", args) }
+                assertEquals(6, finds)
+            }
+        }
+
+    @Test fun cooldownIsBoundedAndRejectedAttemptsDoNotExtendIt() =
+        runBlocking {
+            var now = 1L
+            var calls = 0
+            val gate = CallAttempts { now }
+            val tool = Tool("r", Risk.READ)
+
+            suspend fun attempt() =
+                gate.run("s", tool, args) {
+                    calls++
+                    CallOutcome(ToolResult("bad", Effect.FAILED), false)
+                }
+            repeat(2) { attempt() }
+            now += 29_999L
+            attempt()
             assertEquals(2, calls)
-            h.call("r", other)
+            now++
+            attempt()
             assertEquals(3, calls)
         }
-        withContext(TaskCalls.ChatTurn(turns.begin("s"), "s")) { h.call("r", args) }
-        assertEquals(4, calls)
-    }
-
-    @Test fun badToolNameOffersOnlyGrantedReadTools() = runBlocking {
-        val h = handler(Tool("mail_list", Risk.READ), Tool("mail_find", Risk.READ), Tool("mail_send", Risk.WRITE))
-        val hint = withContext(TaskCalls.Grant("run", setOf("mail_list", "mail_send"))) {
-            h.call("mail_get", args).text
-        }
-        assertTrue(hint.contains("mail_list"))
-        assertFalse(hint.contains("mail_find"))
-        assertFalse(hint.contains("mail_send"))
-    }
-
-    @Test fun nonObjectArgumentsNeverBecomeAnEmptyWrite() = runBlocking {
-        var calls = 0
-        val h = handler(Tool("w", Risk.WRITE) { calls++ })
-        val request = Json.parseToJsonElement("""{"id":1,"method":"tools/call","params":{"name":"w","arguments":[]}}""")
-        assertTrue(h.handle(request)!!.jsonObject.containsKey("error"))
-        assertEquals(0, calls)
-    }
-
-    @Test fun aFailedLookupMayRunAgainAfterSomethingChanged() = runBlocking {
-        var finds = 0
-        val h = handler(Tool("find", Risk.READ) { finds++; throw ToolArgumentException("not there") }, Tool("scroll", Risk.WRITE))
-        withContext(TaskCalls.Grant("run", setOf("find", "scroll"))) {
-            repeat(4) {
-                h.call("find", args)
-                h.call("scroll", args)
-            }
-            assertEquals(4, finds)
-            repeat(3) { h.call("find", args) }
-            assertEquals(6, finds)
-        }
-    }
-
-    @Test fun cooldownIsBoundedAndRejectedAttemptsDoNotExtendIt() = runBlocking {
-        var now = 1L
-        var calls = 0
-        val gate = CallAttempts { now }
-        val tool = Tool("r", Risk.READ)
-        suspend fun attempt() = gate.run("s", tool, args) {
-            calls++
-            CallOutcome(ToolResult("bad", Effect.FAILED), false)
-        }
-        repeat(2) { attempt() }
-        now += 29_999L
-        attempt()
-        assertEquals(2, calls)
-        now++
-        attempt()
-        assertEquals(3, calls)
-    }
 
     private class Tool(
         override val name: String,

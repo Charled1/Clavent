@@ -25,8 +25,7 @@ class GoalRecordsTest {
         life = GoalLife(folder.root)
     }
 
-    private fun goal(meter: Meter) =
-        Goal("g", "x", "x", meter, GoalState.ACTIVE, Plan(1, emptyList()), 1, startedOn = life.today.minusDays(28))
+    private fun goal(meter: Meter) = Goal("g", "x", "x", meter, GoalState.ACTIVE, Plan(1, emptyList()), 1, startedOn = life.today.minusDays(28))
 
     private fun read(meter: Meter) = runBlocking { life.meters.read(goal(meter), life.today) }
 

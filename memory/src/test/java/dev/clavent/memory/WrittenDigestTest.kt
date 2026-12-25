@@ -252,8 +252,9 @@ class WrittenDigestTest {
         val store = FileWrittenDigestStore(dir)
         assertNull(store.latest())
         val morning = WrittenDigestEntry.of(date, DigestSlot.MORNING, 100L, "morning text", usedModel = false)
-        val evening = WrittenDigestEntry.of(date, DigestSlot.EVENING, 200L, "evening text", usedModel = true)
-            .copy(sourceTitles = listOf("Calendar", "Tasks"))
+        val evening =
+            WrittenDigestEntry.of(date, DigestSlot.EVENING, 200L, "evening text", usedModel = true)
+                .copy(sourceTitles = listOf("Calendar", "Tasks"))
         store.write(morning)
         store.write(evening)
         assertEquals(evening, store.latest())

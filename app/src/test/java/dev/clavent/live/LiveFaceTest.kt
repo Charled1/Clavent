@@ -16,11 +16,9 @@ class LiveFaceTest {
         assertTrue(face.mic)
     }
 
-    @Test fun `the enlarged picture offers to bring the app forward`() =
-        assertEquals(listOf(LiveAct.TO_FRONT), liveFace(live.copy(hands = LiveHandsState.WORKING), wide = true).acts)
+    @Test fun `the enlarged picture offers to bring the app forward`() = assertEquals(listOf(LiveAct.TO_FRONT), liveFace(live.copy(hands = LiveHandsState.WORKING), wide = true).acts)
 
-    @Test fun `with the phone in the user's hand it can be given back`() =
-        assertEquals(LiveAct.GIVE_BACK, liveFace(live.copy(hands = LiveHandsState.USER_HAS_IT)).acts.first())
+    @Test fun `with the phone in the user's hand it can be given back`() = assertEquals(LiveAct.GIVE_BACK, liveFace(live.copy(hands = LiveHandsState.USER_HAS_IT)).acts.first())
 
     @Test fun `every pause and every end says what happened and leaves a way on`() {
         LivePause.entries.forEach {

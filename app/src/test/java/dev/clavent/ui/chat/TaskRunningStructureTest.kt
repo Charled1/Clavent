@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsOwner
@@ -15,11 +16,14 @@ import dev.clavent.chat.ChatItem
 import dev.clavent.policy.ApprovalAnswer
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.GrantSpan
+import dev.clavent.policy.Refusal
 import dev.clavent.settings.AppSettings
+import dev.clavent.sourceText
 import dev.clavent.ui.ApprovalSheet
+import dev.clavent.ui.FreshRecomposerHost
 import dev.clavent.ui.NextTime
 import dev.clavent.ui.NextTimeSentence
-import dev.clavent.ui.FreshRecomposerHost
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +42,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.Duration
 
 /**
  * Stitch 22 (task running): the header stop pill, the steps card and the thin progress line,
@@ -50,7 +56,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "w390dp-h844dp",
 )
 class TaskRunningStructureTest {
@@ -58,10 +64,10 @@ class TaskRunningStructureTest {
         // Pump the paused main looper and advance its clock a few frames, so a state change
         // from a click gets its recomposition before the semantics tree is read again.
         val looper = Shadows.shadowOf(Looper.getMainLooper())
-        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+        Snapshot.sendApplyNotifications()
         looper.idle()
         host?.frame()
-        looper.idleFor(java.time.Duration.ofMillis(32))
+        looper.idleFor(Duration.ofMillis(32))
         looper.idle()
     }
 
@@ -265,7 +271,7 @@ class TaskRunningStructureTest {
         val answer = askPending(approvals, "Anne'ye SMS gönderilsin mi?", "Akşam eve erken geleceğim.")
         val activity = render { ApprovalSheet(approvals.pending.value.first(), approvals) }
         clickText(activity, activity.getString(dev.clavent.R.string.ask_no_send))
-        assertEquals(ApprovalAnswer.refused(dev.clavent.policy.Refusal.USER_DENIED), runBlocking { answer.await() })
+        assertEquals(ApprovalAnswer.refused(Refusal.USER_DENIED), runBlocking { answer.await() })
     }
 
     @Test fun nextTime_theWordOpensTheChoicesAndTakesOne() {
@@ -306,11 +312,11 @@ class TaskRunningStructureTest {
     }
 
     @Test fun wiring_headerStopComposerHintAndApprovalResolve() {
-        val chat = java.io.File("src/main/java/dev/clavent/ui/ChatScreen.kt").readText()
+        val chat = sourceText("src/main/java/dev/clavent/ui/ChatScreen.kt")
         assertTrue(chat.contains("TaskRunningStopPill(stop)"))
         assertTrue(chat.contains("R.string.chat_task_running"))
-        assertTrue(java.io.File("src/main/java/dev/clavent/ui/chat/ComposerField.kt").readText().contains("R.string.chat_hint_running"))
-        val sheet = java.io.File("src/main/java/dev/clavent/ui/ApprovalSheet.kt").readText()
+        assertTrue(File("src/main/java/dev/clavent/ui/chat/ComposerField.kt").readText().contains("R.string.chat_hint_running"))
+        val sheet = File("src/main/java/dev/clavent/ui/ApprovalSheet.kt").readText()
         assertTrue(sheet.contains("approvals.resolve(p.id, true, verified = true)"))
         assertTrue(sheet.contains("approvals.resolve(p.id, false)"))
         assertTrue(sheet.contains("approvals.resolve(p.id, true, it.quiet, grantSpan = it.span)"))

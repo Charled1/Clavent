@@ -56,8 +56,11 @@ object ConnectorYaml {
         while (i < s.length) {
             val c = s[i]
             if (quote == '"') {
-                if (c == '\\') i++
-                else if (c == '"') quote = ' '
+                if (c == '\\') {
+                    i++
+                } else if (c == '"') {
+                    quote = ' '
+                }
             } else if (quote == '\'') {
                 if (c == '\'') quote = ' '
             } else if (c == '"' || c == '\'') {
@@ -144,22 +147,30 @@ object ConnectorYaml {
             while (i < s.length) {
                 val c = s[i]
                 if (quote == '"') {
-                    if (c == '\\') i++
-                    else if (c == '"') quote = ' '
+                    if (c == '\\') {
+                        i++
+                    } else if (c == '"') {
+                        quote = ' '
+                    }
                 } else if (quote == '\'') {
                     if (c == '\'') quote = ' '
-                } else when (c) {
-                    '"', '\'' -> quote = c
-                    '{', '[' -> depth++
-                    '}', ']' -> depth--
-                    ':' -> if (depth == 0 && (i == s.length - 1 || s[i + 1] == ' ')) return i
+                } else {
+                    when (c) {
+                        '"', '\'' -> quote = c
+                        '{', '[' -> depth++
+                        '}', ']' -> depth--
+                        ':' -> if (depth == 0 && (i == s.length - 1 || s[i + 1] == ' ')) return i
+                    }
                 }
                 i++
             }
             return -1
         }
 
-        private fun parseInline(s: String, no: Int): YamlValue {
+        private fun parseInline(
+            s: String,
+            no: Int,
+        ): YamlValue {
             val flow = FlowParser(s, no)
             val value = flow.parseValue()
             flow.skipWs()
@@ -167,7 +178,10 @@ object ConnectorYaml {
             return value
         }
 
-        private fun parseScalarToken(s: String, no: Int): String {
+        private fun parseScalarToken(
+            s: String,
+            no: Int,
+        ): String {
             val t = s.trim()
             if (t.isEmpty()) return ""
             return when (t.first()) {

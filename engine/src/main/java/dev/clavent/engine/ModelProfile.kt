@@ -152,8 +152,8 @@ internal fun advertisedProfile(
     ModelFeature.entries.forEach { feature ->
         (caps?.get(feature.name.lowercase()) as? JsonPrimitive)?.booleanOrNull?.let { flags[feature] = it }
     }
-    fun positive(vararg fields: String): Int? =
-        fields.firstNotNullOfOrNull { field -> (item[field] as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 } }
+
+    fun positive(vararg fields: String): Int? = fields.firstNotNullOfOrNull { field -> (item[field] as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 } }
     return ModelProfile(
         advertised = flags,
         contextTokens = positive("context_length", "context_window", "contextWindow", "inputTokenLimit", "max_input_tokens"),

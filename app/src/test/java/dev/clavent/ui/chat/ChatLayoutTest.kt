@@ -11,11 +11,9 @@ import org.junit.Test
  * screen. While the user types, the preview and the strip's open panel give way.
  */
 class ChatLayoutTest {
-    @Test fun `the live preview shows while an app works in the background and nobody types`() =
-        assertTrue(ChatLayout.showLivePeek(occupied = true, displayId = 7, imeVisible = false))
+    @Test fun `the live preview shows while an app works in the background and nobody types`() = assertTrue(ChatLayout.showLivePeek(occupied = true, displayId = 7, imeVisible = false))
 
-    @Test fun `the live preview hides while the keyboard is open`() =
-        assertFalse(ChatLayout.showLivePeek(occupied = true, displayId = 7, imeVisible = true))
+    @Test fun `the live preview hides while the keyboard is open`() = assertFalse(ChatLayout.showLivePeek(occupied = true, displayId = 7, imeVisible = true))
 
     @Test fun `no preview without an app on the background display`() {
         assertFalse(ChatLayout.showLivePeek(occupied = false, displayId = 7, imeVisible = false))
@@ -42,20 +40,15 @@ class ChatLayoutTest {
         assertEquals(112, width)
     }
 
-    @Test fun `the live window never gets too small to read`() =
-        assertEquals(ChatLayout.LIVE_MIN_DP, ChatLayout.liveWindowDp(roomDp = 40).second)
+    @Test fun `the live window never gets too small to read`() = assertEquals(ChatLayout.LIVE_MIN_DP, ChatLayout.liveWindowDp(roomDp = 40).second)
 
     // 2026-12-06: approval, plan, job, background and subagent cards above the composer took the whole screen and the
     // conversation could not be reached. Together they get at most a share of the height and scroll inside it.
-    @Test fun `the cards above the composer get at most 40 percent of the screen`() =
-        org.junit.Assert.assertEquals(320, ChatLayout.trayMaxDp(screenDp = 800, imeVisible = false))
+    @Test fun `the cards above the composer get at most 40 percent of the screen`() = org.junit.Assert.assertEquals(320, ChatLayout.trayMaxDp(screenDp = 800, imeVisible = false))
 
-    @Test fun `an approval gets the room its question needs`() =
-        org.junit.Assert.assertEquals(496, ChatLayout.trayMaxDp(screenDp = 800, imeVisible = false, asking = true))
+    @Test fun `an approval gets the room its question needs`() = org.junit.Assert.assertEquals(496, ChatLayout.trayMaxDp(screenDp = 800, imeVisible = false, asking = true))
 
-    @Test fun `with the keyboard open the cards get less room`() =
-        org.junit.Assert.assertEquals(160, ChatLayout.trayMaxDp(screenDp = 800, imeVisible = true))
+    @Test fun `with the keyboard open the cards get less room`() = org.junit.Assert.assertEquals(160, ChatLayout.trayMaxDp(screenDp = 800, imeVisible = true))
 
-    @Test fun `a very short screen still leaves room for one card`() =
-        assertTrue(ChatLayout.trayMaxDp(screenDp = 300, imeVisible = true) >= ChatLayout.TRAY_MIN_DP)
+    @Test fun `a very short screen still leaves room for one card`() = assertTrue(ChatLayout.trayMaxDp(screenDp = 300, imeVisible = true) >= ChatLayout.TRAY_MIN_DP)
 }

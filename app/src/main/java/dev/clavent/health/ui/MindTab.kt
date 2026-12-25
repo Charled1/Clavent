@@ -137,7 +137,11 @@ fun MindTab(
         GroupCard {
             recent.forEach { e ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.md)) {
-                    Text(stringResource(R.string.health_stress_score, e.score ?: 0) + (if (e.tags.isEmpty()) "" else " · " + e.tags.joinToString()), Modifier.weight(1f), color = Cp.colors.labelPrimary)
+                    Text(
+                        stringResource(R.string.health_stress_score, e.score ?: 0) + (if (e.tags.isEmpty()) "" else " · " + e.tags.joinToString()),
+                        Modifier.weight(1f),
+                        color = Cp.colors.labelPrimary,
+                    )
                     Text(fmt.format(Instant.ofEpochMilli(e.at).atZone(zone)), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelTertiary)
                 }
             }

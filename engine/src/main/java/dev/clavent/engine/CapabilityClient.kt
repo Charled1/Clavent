@@ -11,6 +11,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
@@ -220,7 +221,7 @@ class CapabilityClient {
         }
 
     private fun readBounded(
-        input: java.io.InputStream,
+        input: InputStream,
         limit: Int,
     ): ByteArray {
         val out = ByteArrayOutputStream()

@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.math.BigDecimal
 
 /** v5 keeps amounts in kuruş (spec 2026-12-06): no table changes, every stored amount ×100 (instrumented test runs it). */
 class BudgetSchemaV5Test {
@@ -36,7 +37,7 @@ class BudgetSchemaV5Test {
 
     @Test
     fun `investment value turns into kurus`() {
-        assertEquals(123450L, investKurus(java.math.BigDecimal("1234.5")))
-        assertEquals(0L, investKurus(java.math.BigDecimal("0.004")))
+        assertEquals(123450L, investKurus(BigDecimal("1234.5")))
+        assertEquals(0L, investKurus(BigDecimal("0.004")))
     }
 }

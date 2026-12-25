@@ -9,6 +9,13 @@ import dev.clavent.health.HealthMetric
 import dev.clavent.health.Measurement
 import dev.clavent.health.MetricDay
 import dev.clavent.health.Reading
+import dev.clavent.memory.DigestSlot
+import dev.clavent.memory.WrittenDigestEntry
+import dev.clavent.proactive.CardSource
+import dev.clavent.proactive.HabitDraftSpec
+import dev.clavent.proactive.HabitDrafts
+import dev.clavent.proactive.ProactiveCard
+import dev.clavent.proactive.Route
 import dev.clavent.sports.Game
 import dev.clavent.sports.GameState
 import dev.clavent.sports.Sport
@@ -137,10 +144,14 @@ class TodayAppsLogicTest {
     }
 
     @Test fun noMeasurementIsNotAZeroHourSleep() {
-        val stats = todayHealthStats(
-            listOf(MetricDay(HealthMetric.SLEEP, null, emptyList())),
-            1_000L, zone, Locale.US, TodayHealthLabels("steps", "sleep", "water", "", "", ""),
-        )
+        val stats =
+            todayHealthStats(
+                listOf(MetricDay(HealthMetric.SLEEP, null, emptyList())),
+                1_000L,
+                zone,
+                Locale.US,
+                TodayHealthLabels("steps", "sleep", "water", "", "", ""),
+            )
         assertEquals(emptyList<TodayHealthStat>(), stats)
     }
 
@@ -305,41 +316,41 @@ class TodayAppsLogicTest {
 
     @Test fun digestCard_showsOnlyTodaysEntry_withItsSlotTitle() {
         val morning =
-            dev.clavent.memory.WrittenDigestEntry.of(
+            WrittenDigestEntry.of(
                 today,
-                dev.clavent.memory.DigestSlot.MORNING,
+                DigestSlot.MORNING,
                 1L,
                 "  Sabah metni  ",
                 false,
             )
         val card = todayDigestCard(morning, today) { slot -> "title-$slot" }
-        assertEquals(dev.clavent.ui.home.TodayDigestCard("title-MORNING", "Sabah metni"), card)
+        assertEquals(TodayDigestCard("title-MORNING", "Sabah metni"), card)
         assertNull(todayDigestCard(morning, today.plusDays(1)) { "title-$it" })
         assertNull(todayDigestCard(null, today) { "title-$it" })
     }
 
     @Test fun habitCard_decodesTheDraftPayload_andRejectsOtherCards() {
         val draft =
-            dev.clavent.proactive.HabitDrafts.encode(
-                dev.clavent.proactive.HabitDraftSpec("Check mail", "Open mail", "daily", "08:00"),
+            HabitDrafts.encode(
+                HabitDraftSpec("Check mail", "Open mail", "daily", "08:00"),
             )
         val card =
-            dev.clavent.proactive.ProactiveCard(
+            ProactiveCard(
                 id = "habit:app:com.example.mail:2026-12-13",
-                source = dev.clavent.proactive.CardSource.RULE,
+                source = CardSource.RULE,
                 kind = "habit:app:com.example.mail",
                 title = "You often open Mail around 08:00",
                 body = "Mail · 5 times",
                 prompt = null,
                 createdAt = 1L,
-                route = dev.clavent.proactive.Route.FEED,
+                route = Route.FEED,
                 action = draft,
             )
         val mapped = todayHabitCard(card)
         assertEquals("habit:app:com.example.mail:2026-12-13", mapped?.cardId)
         assertEquals("app:com.example.mail", mapped?.patternKey)
-        val action = dev.clavent.proactive.HabitDrafts.ACTION_PREFIX + (mapped?.draftJson ?: "")
-        val spec = dev.clavent.proactive.HabitDrafts.decode(action)
+        val action = HabitDrafts.ACTION_PREFIX + (mapped?.draftJson ?: "")
+        val spec = HabitDrafts.decode(action)
         assertEquals("Check mail", spec?.name)
         assertNull(todayHabitCard(card.copy(action = "tel:+905551234567")))
         assertNull(todayHabitCard(null))

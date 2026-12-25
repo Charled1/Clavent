@@ -9,7 +9,11 @@ import org.junit.Test
 class StrategySimulatorTest {
     @Test fun exitsDependOnlyOnClosedSignalHistory() {
         val up = List(22) { i -> Candle(i * hour, 99.0 + i, 101.0 + i, 99.0 + i, 100.0 + i, 1.0) }
-        fun play(rows: List<Candle>, adaptive: Boolean): StrategyTrade {
+
+        fun play(
+            rows: List<Candle>,
+            adaptive: Boolean,
+        ): StrategyTrade {
             val bars = Bars("ETHUSDT", rows, Timeframe.H1)
             return StrategySimulator.run("s", plan.copy(adaptiveExits = adaptive), bars, long(20)(bars), 0.0).single()
         }

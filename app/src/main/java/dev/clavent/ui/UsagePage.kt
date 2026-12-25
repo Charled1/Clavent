@@ -48,9 +48,9 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.usage.ModelUse
 import dev.clavent.usage.UsageStore
-import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 /** One day of the drawing; a day without use is there too, so the row is always two whole weeks. */
 internal data class UsageDayUi(

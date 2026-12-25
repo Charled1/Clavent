@@ -15,8 +15,7 @@ class TopSymbolsTest {
 
     private fun perp(symbol: String) = Triple(symbol, "PERPETUAL", "TRADING")
 
-    private fun tickers(vararg rows: Pair<String, String>): String =
-        rows.joinToString(",", "[", "]") { (symbol, volume) -> """{"symbol":"$symbol","quoteVolume":"$volume"}""" }
+    private fun tickers(vararg rows: Pair<String, String>): String = rows.joinToString(",", "[", "]") { (symbol, volume) -> """{"symbol":"$symbol","quoteVolume":"$volume"}""" }
 
     @Test fun ranksByQuoteVolume() {
         val result =

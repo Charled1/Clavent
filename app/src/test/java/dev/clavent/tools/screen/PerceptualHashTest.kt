@@ -28,8 +28,11 @@ class PerceptualHashTest {
             (0xFF shl 24) or (gray shl 16) or (gray shl 8) or gray
         }
 
-    private fun hash(pixels: IntArray, width: Int = 64, height: Int = 64) =
-        PerceptualHash.fromPixels(pixels, width, height)
+    private fun hash(
+        pixels: IntArray,
+        width: Int = 64,
+        height: Int = 64,
+    ) = PerceptualHash.fromPixels(pixels, width, height)
 
     @Test fun `identical images hash equal and are the same`() {
         val a = hash(solid(90))

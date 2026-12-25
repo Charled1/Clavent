@@ -1,11 +1,13 @@
 package dev.clavent.assistant
 
 import dev.clavent.chat.ChatItem
+import dev.clavent.chat.withoutContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** Spec 2026-12-06, round 3: status lines are always written; the level picks which are spoken. */
 class VoiceNarrationTest {
@@ -58,19 +60,19 @@ class VoiceNarrationTest {
     @Test fun `live use tells the model what else was heard and hides it from the bubble`() {
         val p = VoiceNarration.livePrefix("Ayran ekle", listOf("Bayram ekle"))
         assertTrue("\"Bayram ekle\"" in p && "screen_do" in p)
-        assertEquals("Ayran ekle", dev.clavent.chat.withoutContext(p))
+        assertEquals("Ayran ekle", withoutContext(p))
         assertFalse("may also" in VoiceNarration.livePrefix("Ayran ekle"))
     }
 
     @Test fun `the chat bubble shows only the user's words, not the voice instruction`() {
-        assertEquals("Ahmet'e yaz", dev.clavent.chat.withoutContext(VoiceNarration.prefix("Ahmet'e yaz")))
+        assertEquals("Ahmet'e yaz", withoutContext(VoiceNarration.prefix("Ahmet'e yaz")))
     }
 
     @Test fun `settings keep the level and the screen switch`() {
-        val s = java.io.File("../settings/src/main/java/dev/clavent/settings/AppSettings.kt").readText()
-        assertTrue(s.contains("val narration: StateFlow<dev.clavent.assistant.Narration>"))
+        val s = File("../settings/src/main/java/dev/clavent/settings/AppSettings.kt").readText()
+        assertTrue(s.contains("val narration: StateFlow<Narration>"))
         assertTrue(s.contains("val voiceShowScreen: StateFlow<Boolean>"))
-        val page = java.io.File("src/main/java/dev/clavent/ui/settings/ConversationPage.kt").readText()
+        val page = File("src/main/java/dev/clavent/ui/settings/ConversationPage.kt").readText()
         assertTrue(page.contains("R.string.voice_narration_title"))
         assertTrue(page.contains("R.string.voice_show_screen"))
     }

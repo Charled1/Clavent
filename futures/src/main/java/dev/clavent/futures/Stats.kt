@@ -124,9 +124,10 @@ object Stats {
         // One decision per proposal. Never replace an unsettled real result with its simulation.
         val eligible = positions.filter { it.kind == Kind.REAL || it.kind == Kind.PAPER }
         val real = eligible.filter { it.kind == Kind.REAL }.mapNotNull { it.proposalId?.takeIf(String::isNotBlank) }.toSet()
-        val known = eligible.filter {
-            it.hasReviewableOutcome() && (it.kind == Kind.REAL || it.proposalId !in real)
-        }.sortedWith(compareBy<Position> { it.closedAt }.thenBy { it.openedAt }.thenBy { it.id })
+        val known =
+            eligible.filter {
+                it.hasReviewableOutcome() && (it.kind == Kind.REAL || it.proposalId !in real)
+            }.sortedWith(compareBy<Position> { it.closedAt }.thenBy { it.openedAt }.thenBy { it.id })
         return known.distinctDecisions()
     }
 

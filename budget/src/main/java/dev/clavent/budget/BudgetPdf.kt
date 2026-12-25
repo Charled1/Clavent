@@ -6,7 +6,6 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import androidx.core.content.FileProvider
-import dev.clavent.budget.R
 import java.io.File
 import java.time.YearMonth
 
@@ -25,11 +24,35 @@ object BudgetPdf {
         ym: YearMonth,
     ): File {
         val doc = PdfDocument()
-        val title = Paint().apply { textSize = 18f; typeface = Typeface.DEFAULT_BOLD; isAntiAlias = true }
-        val head = Paint().apply { textSize = 13f; typeface = Typeface.DEFAULT_BOLD; isAntiAlias = true }
-        val body = Paint().apply { textSize = 10.5f; isAntiAlias = true }
-        val total = Paint().apply { textSize = 11f; typeface = Typeface.DEFAULT_BOLD; isAntiAlias = true }
-        val small = Paint().apply { textSize = 9f; color = 0xFF666666.toInt(); isAntiAlias = true }
+        val title =
+            Paint().apply {
+                textSize = 18f
+                typeface = Typeface.DEFAULT_BOLD
+                isAntiAlias = true
+            }
+        val head =
+            Paint().apply {
+                textSize = 13f
+                typeface = Typeface.DEFAULT_BOLD
+                isAntiAlias = true
+            }
+        val body =
+            Paint().apply {
+                textSize = 10.5f
+                isAntiAlias = true
+            }
+        val total =
+            Paint().apply {
+                textSize = 11f
+                typeface = Typeface.DEFAULT_BOLD
+                isAntiAlias = true
+            }
+        val small =
+            Paint().apply {
+                textSize = 9f
+                color = 0xFF666666.toInt()
+                isAntiAlias = true
+            }
         var pageNo = 0
         var page: PdfDocument.Page? = null
         var y = 0f

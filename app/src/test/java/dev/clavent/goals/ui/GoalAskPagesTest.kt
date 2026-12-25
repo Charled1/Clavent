@@ -1,5 +1,6 @@
 package dev.clavent.goals.ui
 
+import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -28,8 +29,8 @@ import dev.clavent.goals.Wake
 import dev.clavent.goals.Who
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ComposeRenderHarness
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.page
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -50,14 +51,14 @@ import java.util.Locale
 /** The waiting question, a day that could not be worked and the month's turns (ADR-0106). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = ScreenshotTestApplication::class)
 class GoalAskPagesTest {
     @get:Rule val folder = TemporaryFolder()
 
     private lateinit var life: GoalLife
     private val screen = ComposeRenderHarness()
     private val today get() = life.today
-    private val res get() = ApplicationProvider.getApplicationContext<android.app.Application>().resources
+    private val res get() = ApplicationProvider.getApplicationContext<Application>().resources
 
     @Before
     fun setUp() {

@@ -3,6 +3,7 @@ package dev.clavent.settings
 import dev.clavent.engine.ModelLimits
 import dev.clavent.engine.ModelProfile
 import dev.clavent.engine.ProviderCatalog
+import dev.clavent.ui.ScreenshotTestApplication
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,7 +19,7 @@ import org.robolectric.annotation.Config
  * decryptability is proven when the engine actually launches with the keys.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class DshProvidersHasKeyTest {
     private class FakeSecrets(
         val stored: MutableMap<String, String> = mutableMapOf(),
@@ -74,6 +75,7 @@ class DshProvidersHasKeyTest {
         source.profiles.scanned(id, mapOf("small" to profile, "extra" to profile))
         val reloaded = providers(secrets)
         val tasks = dev.clavent.engine.engineProviders(RuntimeEnvironment.getApplication(), reloaded)
+
         fun limits() = tasks.engineProviders().single { it.id == id }.limitsByModel
         assertEquals(mapOf("small" to ModelLimits(8192, 512)), limits())
         reloaded.profiles.scanned(id, mapOf("small" to ModelProfile()))

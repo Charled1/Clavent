@@ -1,12 +1,13 @@
 package dev.clavent.ui
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.proactive.HabitDrafts
 import dev.clavent.proactive.Kinds
 import dev.clavent.proactive.ProactiveCard
 import dev.clavent.proactive.groupByDay
@@ -38,6 +40,9 @@ import dev.clavent.ui.mind.MindLook
 import dev.clavent.ui.mind.MindReason
 import dev.clavent.ui.mind.MindUi
 import dev.clavent.ui.nav.Destination
+import dev.clavent.ui.settings.LocalOpenSettingsPage
+import dev.clavent.ui.settings.ProactiveConsentSheet
+import dev.clavent.ui.settings.SettingsPage
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
@@ -45,10 +50,10 @@ import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
+import dev.clavent.ui.theme.panelFill
 import java.time.LocalDate
 import java.time.ZoneId
 import dev.clavent.proactive.R as PR
-import dev.clavent.ui.theme.panelFill
 
 private const val WAIT_MS = 48 * 3_600_000L
 private const val WAITING = 4
@@ -73,13 +78,13 @@ fun ProactiveScreen(
     val goalDoc by app.goals.goals.store.state.collectAsState()
     val goalsMenu by app.settings.goals.menu.collectAsState()
     val shelves by app.ownTools.store.shelves.collectAsState()
-    val openPage = dev.clavent.ui.settings.LocalOpenSettingsPage.current
+    val openPage = LocalOpenSettingsPage.current
     val hidden by app.mainMoneyPrefs.hideAmounts.collectAsState()
     var step by rememberSaveable { mutableStateOf(ProactiveStep.MAIN) }
     var reason by rememberSaveable { mutableStateOf<String?>(null) }
     // E6: switching on goes through the consent sheet.
     var consent by remember { mutableStateOf(false) }
-    if (consent) dev.clavent.ui.settings.ProactiveConsentSheet(app, turningOn = true) { consent = false }
+    if (consent) ProactiveConsentSheet(app, turningOn = true) { consent = false }
     LaunchedEffect(cards.size) { feed.markAllSeen() }
     BackHandler(enabled = step != ProactiveStep.MAIN) { step = ProactiveStep.MAIN }
 
@@ -129,7 +134,7 @@ fun ProactiveScreen(
                         onGoals = { onNavigate(Destination.GOALS) },
                         onTool = {
                             app.ownTools.open.offer(it)
-                            openPage(dev.clavent.ui.settings.SettingsPage.OWN_TOOLS)
+                            openPage(SettingsPage.OWN_TOOLS)
                         },
                     ),
                 )
@@ -170,11 +175,12 @@ private fun ProactiveBar(
 
 private fun cardActions(
     app: ClaventApp,
-    context: android.content.Context,
+    context: Context,
     onNavigate: (Destination) -> Unit,
 ): ProactiveCardActions {
     val feed = app.proactiveFeed
-    fun habit(card: ProactiveCard) = card.kind.removePrefix(dev.clavent.proactive.Kinds.HABIT_PREFIX)
+
+    fun habit(card: ProactiveCard) = card.kind.removePrefix(Kinds.HABIT_PREFIX)
     return ProactiveCardActions(
         onOpen = { card ->
             card.prompt?.let { prompt ->
@@ -194,11 +200,11 @@ private fun cardActions(
         },
         onSetupHabit = { card -> setupHabitDraft(app, card).also { onNavigate(Destination.AUTOMATION) } },
         onSnoozeHabit = { card ->
-            app.snoozeHabit(habit(card))
+            app.habits.snooze(habit(card))
             feed.dismiss(card.id)
         },
         onNeverHabit = { card ->
-            app.neverHabit(habit(card))
+            app.habits.never(habit(card))
             feed.mute(card.kind)
             feed.dismiss(card.id)
         },
@@ -215,7 +221,7 @@ internal fun ProactiveHistory(
     val zone = ZoneId.systemDefault()
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Space.page, vertical = Space.sm),
+        contentPadding = PaddingValues(horizontal = Space.page, vertical = Space.sm),
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         if (cards.isEmpty()) {
@@ -258,6 +264,6 @@ private fun setupHabitDraft(
     app: ClaventApp,
     card: ProactiveCard,
 ) {
-    dev.clavent.proactive.HabitDrafts.taskFromAction(card.action)?.let { app.automationDraft.offer(it) }
-    app.acceptHabit(card.kind.removePrefix(dev.clavent.proactive.Kinds.HABIT_PREFIX))
+    HabitDrafts.taskFromAction(card.action)?.let { app.automationDraft.offer(it) }
+    app.habits.accept(card.kind.removePrefix(Kinds.HABIT_PREFIX))
 }

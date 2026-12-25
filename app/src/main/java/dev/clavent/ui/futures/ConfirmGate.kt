@@ -71,17 +71,17 @@ object ConfirmGate {
             cancellation.set(signal)
             val prompt =
                 runCatching {
-                if (Build.VERSION.SDK_INT >= 36) {
-                    val builder = BiometricPrompt.Builder(activity).setTitle(title)
-                    detail?.let { builder.setDescription(it) }
-                    configureAuthenticators(
-                        set = builder::setAllowedAuthenticators,
-                        setDeviceCredential = builder::setDeviceCredentialAllowed,
-                    )
-                    builder.build()
-                } else {
-                    buildWithReflection(activity, title, detail)
-                }
+                    if (Build.VERSION.SDK_INT >= 36) {
+                        val builder = BiometricPrompt.Builder(activity).setTitle(title)
+                        detail?.let { builder.setDescription(it) }
+                        configureAuthenticators(
+                            set = builder::setAllowedAuthenticators,
+                            setDeviceCredential = builder::setDeviceCredentialAllowed,
+                        )
+                        builder.build()
+                    } else {
+                        buildWithReflection(activity, title, detail)
+                    }
                 }.getOrNull()
             if (prompt == null || runCatching { prompt.authenticate(signal, executor, callback) }.isFailure) {
                 if (continuation.isActive) continuation.resume(PROMPT_FAILED)

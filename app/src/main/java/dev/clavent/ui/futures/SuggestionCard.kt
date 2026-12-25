@@ -7,16 +7,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.clavent.R
 import dev.clavent.futures.Card
 import dev.clavent.futures.PositionActionKind
 import dev.clavent.futures.Proposal
 import dev.clavent.futures.ProposalStatus
+import dev.clavent.futures.TradingDay
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Space
 import java.math.BigDecimal
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** A proposal as an assistant message: symbol and side, levels, reasoning, gate findings, Approve/Skip. */
 @Composable
@@ -62,13 +67,13 @@ fun SuggestionCard(
                 color = c.labelTertiary,
             )
         }
-        val expires = java.time.Instant.ofEpochMilli(proposal.expiresAt).atZone(dev.clavent.futures.TradingDay.ZONE)
+        val expires = Instant.ofEpochMilli(proposal.expiresAt).atZone(TradingDay.ZONE)
         Text(
-            stringResource(R.string.futures_expires_at, expires.format(java.time.format.DateTimeFormatter.ofPattern("dd MMM HH:mm"))),
+            stringResource(R.string.futures_expires_at, expires.format(DateTimeFormatter.ofPattern("dd MMM HH:mm"))),
             style = MaterialTheme.typography.bodySmall,
             color = c.labelTertiary,
         )
-        val context = androidx.compose.ui.platform.LocalContext.current
+        val context = LocalContext.current
         proposal.gate.blocks.forEach {
             Text(findingText(context, it), color = c.error, style = MaterialTheme.typography.bodySmall)
         }
@@ -96,7 +101,7 @@ fun DecisionCard(
     loosening: Boolean = false,
 ) {
     val c = Cp.colors
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     AssistantBubble {
         Text(
             when (card) {
@@ -164,5 +169,5 @@ internal fun fmtValue(value: Double): String = BigDecimal.valueOf(value).stripTr
 /** Money and ratios on cards: two decimals with the locale's separator ("0,61"). */
 internal fun fmt2(
     value: Double,
-    locale: java.util.Locale = java.util.Locale.getDefault(),
+    locale: Locale = Locale.getDefault(),
 ): String = String.format(locale, "%.2f", value)

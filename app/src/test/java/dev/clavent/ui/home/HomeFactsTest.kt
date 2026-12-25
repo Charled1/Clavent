@@ -75,7 +75,16 @@ class HomeFactsTest {
         hour: Int,
         home: String = "gs",
         score: Int? = null,
-    ) = Game("$home$hour", "tur.1", Sport.FOOTBALL, LocalDate.of(2026, 12, 23).atTime(hour, 0).toInstant(ZoneOffset.UTC).toEpochMilli(), state, if (score == null) "" else "67'", Side(home, "Galatasaray", "GS", score), Side("fb", "Fenerbahçe", "FB", score))
+    ) = Game(
+        "$home$hour",
+        "tur.1",
+        Sport.FOOTBALL,
+        LocalDate.of(2026, 12, 23).atTime(hour, 0).toInstant(ZoneOffset.UTC).toEpochMilli(),
+        state,
+        if (score == null) "" else "67'",
+        Side(home, "Galatasaray", "GS", score),
+        Side("fb", "Fenerbahçe", "FB", score),
+    )
 
     @Test fun `sports tells the running score, else when a followed team plays`() {
         val later = game(GameState.PRE, 20)

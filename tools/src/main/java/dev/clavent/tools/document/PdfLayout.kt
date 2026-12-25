@@ -86,11 +86,9 @@ object PdfLayout {
             else -> HEADING3_SIZE
         }
 
-    private fun headingGapBefore(level: Int): Float =
-        if (level == DocumentLimits.MIN_HEADING_LEVEL) HEADING1_GAP_BEFORE else HEADING2_GAP_BEFORE
+    private fun headingGapBefore(level: Int): Float = if (level == DocumentLimits.MIN_HEADING_LEVEL) HEADING1_GAP_BEFORE else HEADING2_GAP_BEFORE
 
-    private fun headingGapAfter(level: Int): Float =
-        if (level == DocumentLimits.MIN_HEADING_LEVEL) HEADING1_GAP_AFTER else HEADING2_GAP_AFTER
+    private fun headingGapAfter(level: Int): Float = if (level == DocumentLimits.MIN_HEADING_LEVEL) HEADING1_GAP_AFTER else HEADING2_GAP_AFTER
 
     /** Wraps [text] into lines of at most the estimated character budget, hard-splitting long words. */
     internal fun wrap(

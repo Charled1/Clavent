@@ -1,8 +1,10 @@
 package dev.clavent.ui.futures
 
+import dev.clavent.R
 import dev.clavent.futures.FuturesEnv
 import dev.clavent.futures.KeyCheck
 import dev.clavent.futures.KeyStatus
+import dev.clavent.sourceText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,15 +22,15 @@ class FuturesKeysUiTest {
     }
 
     @Test fun aRejectedKeySaysWhyFromBinancesCode() {
-        assertEquals(dev.clavent.R.string.futures_key_bad_signature, keyCheckText(KeyStatus(KeyCheck.Invalid, rejectCode = -1022)))
-        assertEquals(dev.clavent.R.string.futures_key_not_accepted, keyCheckText(KeyStatus(KeyCheck.Invalid, rejectCode = -2015)))
-        assertEquals(dev.clavent.R.string.futures_key_not_accepted, keyCheckText(KeyStatus(KeyCheck.Invalid, rejectCode = -2008)))
-        assertEquals(dev.clavent.R.string.futures_key_invalid, keyCheckText(KeyStatus(KeyCheck.Invalid)))
-        assertEquals(dev.clavent.R.string.futures_key_ok, keyCheckText(KeyStatus(KeyCheck.Ok)))
+        assertEquals(R.string.futures_key_bad_signature, keyCheckText(KeyStatus(KeyCheck.Invalid, rejectCode = -1022)))
+        assertEquals(R.string.futures_key_not_accepted, keyCheckText(KeyStatus(KeyCheck.Invalid, rejectCode = -2015)))
+        assertEquals(R.string.futures_key_not_accepted, keyCheckText(KeyStatus(KeyCheck.Invalid, rejectCode = -2008)))
+        assertEquals(R.string.futures_key_invalid, keyCheckText(KeyStatus(KeyCheck.Invalid)))
+        assertEquals(R.string.futures_key_ok, keyCheckText(KeyStatus(KeyCheck.Ok)))
     }
 
     @Test fun theSwitchSaysWhatItIsDoingAndNeverWaitsForever() {
-        val src = File("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt").readText()
+        val src = sourceText("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt")
         assertTrue(src.contains("R.string.futures_switch_checking"))
         val gate = File("src/main/java/dev/clavent/ui/futures/ConfirmGate.kt").readText()
         assertTrue(gate.contains("withTimeoutOrNull"))
@@ -36,13 +38,13 @@ class FuturesKeysUiTest {
     }
 
     @Test fun aSwitchStopSaysWhy() {
-        assertEquals(dev.clavent.R.string.futures_confirm_timeout, confirmFailureText(ConfirmGate.TIMEOUT))
-        assertEquals(dev.clavent.R.string.futures_confirm_unavailable, confirmFailureText(ConfirmGate.NO_ACTIVITY))
-        assertEquals(dev.clavent.R.string.futures_confirm_unavailable, confirmFailureText(ConfirmGate.PROMPT_FAILED))
-        assertEquals(dev.clavent.R.string.futures_confirm_no_lock, confirmFailureText(14))
-        assertEquals(dev.clavent.R.string.futures_confirm_cancelled, confirmFailureText(10))
-        assertEquals(dev.clavent.R.string.futures_confirm_cancelled, confirmFailureText(5))
-        assertEquals(dev.clavent.R.string.futures_confirm_failed, confirmFailureText(7))
+        assertEquals(R.string.futures_confirm_timeout, confirmFailureText(ConfirmGate.TIMEOUT))
+        assertEquals(R.string.futures_confirm_unavailable, confirmFailureText(ConfirmGate.NO_ACTIVITY))
+        assertEquals(R.string.futures_confirm_unavailable, confirmFailureText(ConfirmGate.PROMPT_FAILED))
+        assertEquals(R.string.futures_confirm_no_lock, confirmFailureText(14))
+        assertEquals(R.string.futures_confirm_cancelled, confirmFailureText(10))
+        assertEquals(R.string.futures_confirm_cancelled, confirmFailureText(5))
+        assertEquals(R.string.futures_confirm_failed, confirmFailureText(7))
     }
 
     @Test fun eachEnvironmentOpensItsOwnApiManagementPage() {
@@ -51,7 +53,7 @@ class FuturesKeysUiTest {
     }
 
     @Test fun settingsShowRealPaperAndDemoUnderTheirOwnHeadings() {
-        val src = File("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt").readText()
+        val src = sourceText("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt")
         assertTrue(src.contains("R.string.futures_group_paper"))
         val switches = File("src/main/java/dev/clavent/ui/futures/AccountSwitches.kt").readText()
         assertTrue(switches.contains("settings.credentials(FuturesEnv.REAL)"))

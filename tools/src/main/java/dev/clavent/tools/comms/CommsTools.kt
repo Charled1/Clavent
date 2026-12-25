@@ -2,6 +2,7 @@ package dev.clavent.tools.comms
 
 import android.Manifest
 import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
@@ -16,9 +17,13 @@ import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.SchemaBuilder
 import dev.clavent.mcp.SimpleTool
+import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.Verification
 import dev.clavent.mcp.untrusted
+import dev.clavent.tools.R
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -50,8 +55,7 @@ private fun ContentResolver.queryLimited(
 }
 
 /** ADR-0044: read SMS, read the call log, add a calendar event. Each asks its permission on first use. */
-fun commsTools(context: Context): List<PhoneTool> =
-    listOf(SmsReadTool(context), CallLogTool(context), CalendarAddTool(context), CalendarUpdateTool(context), CalendarDeleteTool(context))
+fun commsTools(context: Context): List<PhoneTool> = listOf(SmsReadTool(context), CallLogTool(context), CalendarAddTool(context), CalendarUpdateTool(context), CalendarDeleteTool(context))
 
 private class SmsReadTool(private val context: Context) : SimpleTool(
     "sms_read",
@@ -158,7 +162,7 @@ private fun ownEvent(
 ): Result<OwnEvent> {
     val row =
         context.contentResolver.query(
-            android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id),
+            ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id),
             arrayOf(
                 CalendarContract.Events.TITLE,
                 CalendarContract.Events.DTSTART,
@@ -204,8 +208,7 @@ private class CalendarUpdateTool(private val context: Context) : SimpleTool(
         string("description", "Notes (empty clears them)")
     },
 ) {
-    override fun summarize(args: kotlinx.serialization.json.JsonObject) =
-        "Takvimde değiştir: etkinlik " + ((args["event_id"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "?")
+    override fun summarize(args: JsonObject) = "Takvimde değiştir: etkinlik " + ((args["event_id"] as? JsonPrimitive)?.content ?: "?")
 
     override suspend fun run(args: Args): ToolResult {
         PermissionGate.ensure(context, listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), "the calendar")?.let { return it }
@@ -228,7 +231,7 @@ private class CalendarUpdateTool(private val context: Context) : SimpleTool(
             return ToolResult("Nothing to change in event $id.", Effect.NO_CHANGE)
         }
         val n =
-            runCatching { context.contentResolver.update(android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), values, null, null) }
+            runCatching { context.contentResolver.update(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), values, null, null) }
                 .getOrElse { return ToolResult("Event $id may not have changed (${it.javaClass.simpleName}); read it with calendar_events.", Effect.UNKNOWN) }
         if (n == 0) return ToolResult("The calendar did not change event $id.", Effect.FAILED)
         val back = ownEvent(context, id).getOrNull()?.draft
@@ -249,20 +252,19 @@ private class CalendarDeleteTool(private val context: Context) : SimpleTool(
         "Policy: always asks.",
     { eventIdArg() },
 ) {
-    override fun summarize(args: kotlinx.serialization.json.JsonObject) =
-        "Takvimden sil: etkinlik " + ((args["event_id"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "?")
+    override fun summarize(args: JsonObject) = "Takvimden sil: etkinlik " + ((args["event_id"] as? JsonPrimitive)?.content ?: "?")
 
     override suspend fun run(
         args: Args,
-        ctx: dev.clavent.mcp.ToolContext,
+        ctx: ToolContext,
     ): ToolResult {
         PermissionGate.ensure(context, listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), "the calendar")?.let { return it }
         val id = args.reqInt("event_id").toLong()
         val old = ownEvent(context, id).getOrElse { return ToolResult(it.message ?: "not found", Effect.FAILED) }
-        val title = context.getString(dev.clavent.tools.R.string.calendar_delete_title, old.draft.title)
+        val title = context.getString(R.string.calendar_delete_title, old.draft.title)
         if (!ctx.requestApproval(title, at(old.draft.startMs))) return ToolResult("The user did not delete event $id.", Effect.NEEDS_USER)
         val n =
-            runCatching { context.contentResolver.delete(android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), null, null) }
+            runCatching { context.contentResolver.delete(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), null, null) }
                 .getOrElse { return ToolResult("Event $id may not have been deleted (${it.javaClass.simpleName}); check with calendar_events.", Effect.UNKNOWN) }
         if (n == 0) return ToolResult("The calendar did not delete event $id.", Effect.FAILED)
         val gone = ownEvent(context, id).isFailure
@@ -292,9 +294,9 @@ private class CalendarAddTool(private val context: Context) : SimpleTool(
         integer("reminder_minutes", "Remind this many minutes before (e.g. 30)")
     },
 ) {
-    override fun summarize(args: kotlinx.serialization.json.JsonObject) =
-        "Takvime ekle: " + ((args["title"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "?") + " · " +
-            ((args["start"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "")
+    override fun summarize(args: JsonObject) =
+        "Takvime ekle: " + ((args["title"] as? JsonPrimitive)?.content ?: "?") + " · " +
+            ((args["start"] as? JsonPrimitive)?.content ?: "")
 
     override suspend fun run(args: Args): ToolResult {
         PermissionGate.ensure(context, listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), "the calendar")?.let { return it }
@@ -346,7 +348,7 @@ private class CalendarAddTool(private val context: Context) : SimpleTool(
         val readBack =
             eventId?.let { id ->
                 context.contentResolver.query(
-                    android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id),
+                    ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id),
                     arrayOf(CalendarContract.Events.TITLE),
                     null,
                     null,

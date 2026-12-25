@@ -464,8 +464,7 @@ object StrategyLanguage {
             return a
         }
 
-        private fun negated(): Expr =
-            if (take("not")) nested { made(Expr.Logic("not", condition(negated(), "not"), null)) } else comparison()
+        private fun negated(): Expr = if (take("not")) nested { made(Expr.Logic("not", condition(negated(), "not"), null)) } else comparison()
 
         private fun comparison(): Expr {
             val a = sum()
@@ -492,8 +491,7 @@ object StrategyLanguage {
             }
         }
 
-        private fun signed(): Expr =
-            if (take("-")) nested { made(Expr.Math('-', Expr.Number(0.0), number(signed(), "-"))) } else past()
+        private fun signed(): Expr = if (take("-")) nested { made(Expr.Math('-', Expr.Number(0.0), number(signed(), "-"))) } else past()
 
         private fun past(): Expr {
             val e = value()

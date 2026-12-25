@@ -55,7 +55,7 @@ class NotificationChannelsTest {
         assertTrue("proactive in :proactive", proactiveSrc.readText().contains("= \"proactive\""))
         mapOf(
             "working" to "quick/WorkingNotifier.kt",
-            "replies" to "ClaventApp.kt",
+            "replies" to "quick/ReplyNotifier.kt",
             "suggestions" to "assistant/SuggestionNotifier.kt",
             "futures" to "futures/FuturesNotifier.kt",
             "futures_approval" to "futures/FuturesNotifier.kt",

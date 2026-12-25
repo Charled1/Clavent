@@ -26,6 +26,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.ui.chat.ThreadPhase
@@ -141,7 +142,7 @@ internal fun DayLine(
 @Composable
 private fun Lane(
     spoken: String,
-    height: androidx.compose.ui.unit.Dp,
+    height: Dp,
     onClick: () -> Unit,
 ) {
     Box(

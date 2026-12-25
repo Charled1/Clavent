@@ -12,6 +12,7 @@ import dev.clavent.signal.BalanceForecast
 import dev.clavent.signal.DaySeries
 import dev.clavent.signal.Forecast
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 /** The question behind "what if": nothing in it is ever written. */
 data class Trial(
@@ -92,7 +93,14 @@ object Outlooks {
         // are left to divide what is there; on the last day it is simply what is there.
         val days = cycle.daysLeft(today)
         val share = (left + pool.todaySpent) / days
-        val perDay = if (days <= 1) left else if (pool.todaySpent > share) left / (days - 1) else share
+        val perDay =
+            if (days <= 1) {
+                left
+            } else if (pool.todaySpent > share) {
+                left / (days - 1)
+            } else {
+                share
+            }
         val forecast =
             Forecast.balance(
                 (pool.balance - pool.kept - trial.once) / KURUS,
@@ -154,7 +162,7 @@ object Categories {
         limits: Map<String, Long>,
     ): List<CategoryUse> {
         val spend = entries.filter(::counts)
-        val span = java.time.temporal.ChronoUnit.DAYS.between(cycle.start, today)
+        val span = ChronoUnit.DAYS.between(cycle.start, today)
         val now = spend.filter { it.date in cycle.start..today }.groupBy(::name).mapValues { (_, l) -> l.sumOf { it.amount } }
         val first = spend.minOfOrNull { it.date }
         val windows =

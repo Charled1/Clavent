@@ -3,6 +3,7 @@ package dev.clavent.signal
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlin.math.abs
 
 /** What Proaktif looks at. [setting] is the stored name; the areas are switched one by one (ADR-0100). */
 @Serializable
@@ -97,7 +98,7 @@ data class RulerRow(
     val days: Int = 0,
 ) {
     /** Low only because the day is still running; nothing to judge yet. */
-    val unfinished: Boolean get() = !outside && position != null && kotlin.math.abs(position) >= Deviations.EDGE
+    val unfinished: Boolean get() = !outside && position != null && abs(position) >= Deviations.EDGE
 }
 
 @Serializable

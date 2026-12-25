@@ -2,6 +2,7 @@ package dev.clavent.budget
 
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.PhoneTool
+import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
@@ -88,7 +89,7 @@ class MainMoneyToolsTest {
         data.before += MainMoney.Total(Kind.FIXED, Money.lira(15_000))
         data.month += MainMoney.Dated(Kind.INCOME, Money.lira(45_000), LocalDate.of(2026, 12, 1))
         data.month += MainMoney.Dated(Kind.VARIABLE, Money.lira(1_520), LocalDate.of(2026, 12, 3))
-        org.junit.Assert.assertThrows(dev.clavent.mcp.ToolArgumentException::class.java) { call("budget_balance", "set" to "99.000") }
+        org.junit.Assert.assertThrows(ToolArgumentException::class.java) { call("budget_balance", "set" to "99.000") }
         val r = call("budget_balance")
         assertEquals(Effect.NO_CHANGE, r.effect)
         assertTrue(r.text, r.text.contains("68.480"))

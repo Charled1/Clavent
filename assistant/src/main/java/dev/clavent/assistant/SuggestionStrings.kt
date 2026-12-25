@@ -1,7 +1,5 @@
 package dev.clavent.assistant
 
-import dev.clavent.assistant.R
-
 /** The card line, button label and chat request of each rule kind; shared by the card, the notification and the widget. */
 fun SuggestionKind.textRes(): Int =
     when (this) {

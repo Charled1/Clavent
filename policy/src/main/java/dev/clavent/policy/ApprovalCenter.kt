@@ -1,5 +1,6 @@
 package dev.clavent.policy
 
+import android.app.ActivityManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -7,12 +8,18 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import dev.clavent.mcp.ChatTurns
+import dev.clavent.mcp.PauseGate
+import dev.clavent.tools.screen.ScreenChange
+import dev.clavent.ui.ApprovalKind
+import dev.clavent.ui.ApprovalLook
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 
@@ -24,7 +31,7 @@ class ApprovalCenter(
     private val context: Context,
     private val taskCalls: TaskCalls = TaskCalls.shared,
     private val workMode: () -> WorkMode = { WorkMode.ASK },
-    private val chatTurns: dev.clavent.mcp.ChatTurns = dev.clavent.mcp.ChatTurns.shared,
+    private val chatTurns: ChatTurns = ChatTurns.shared,
     private val nonces: ActionNonce = ActionNonce.shared,
     // G2/A1 seams: the diagnostic log and the notification resources stay app-side; the host
     // app passes its logger and its R ids in, so :policy needs no app classes or resources.
@@ -84,7 +91,7 @@ class ApprovalCenter(
     /** Spec 2026-12-06: the screen changed after the user said yes, so nothing was done; shown in the card area. */
     data class Notice(
         val id: Int,
-        val change: dev.clavent.tools.screen.ScreenChange,
+        val change: ScreenChange,
         val at: Long,
     )
 
@@ -92,7 +99,7 @@ class ApprovalCenter(
     val notice: StateFlow<Notice?> = _notice
 
     fun screenChanged(
-        change: dev.clavent.tools.screen.ScreenChange,
+        change: ScreenChange,
         now: Long = System.currentTimeMillis(),
     ) {
         _notice.value = Notice(ids.incrementAndGet(), change, now)
@@ -191,7 +198,7 @@ class ApprovalCenter(
                 GrantTrial(null, GrantAnswer.NoMatch, GrantAnswer.NoMatch)
             }
         trial.outcome?.let { return it }
-        if (miniApp == null && quietSkips(quiet, dev.clavent.ui.ApprovalLook.kind(tool), alwaysAsk)) {
+        if (miniApp == null && quietSkips(quiet, ApprovalLook.kind(tool), alwaysAsk)) {
             log(TAG, "Allowed $tool in the user's quiet window")
             return ApprovalAnswer.ALLOWED
         }
@@ -289,10 +296,10 @@ class ApprovalCenter(
     }
 
     /** Grants created by a card's scope choice, by pending id; re-checked live before the call runs. */
-    private val createdGrants = java.util.concurrent.ConcurrentHashMap<Int, String>()
+    private val createdGrants = ConcurrentHashMap<Int, String>()
 
     /** Withdrawn by [expire]: answered false, but not by the user. */
-    private val withdrawn = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
+    private val withdrawn = ConcurrentHashMap.newKeySet<Int>()
 
     /**
      * Stop or a new turn (audit C.11): cards of older chat turns are denied and their notifications
@@ -333,11 +340,11 @@ class ApprovalCenter(
         grantSpan: GrantSpan = GrantSpan.ONCE,
     ) {
         val p = _pending.value.firstOrNull { it.id == id } ?: return
-        if (!accepts(dev.clavent.ui.ApprovalLook.kind(p.tool), allow, verified)) {
+        if (!accepts(ApprovalLook.kind(p.tool), allow, verified)) {
             log(TAG, "Approval ignored: needs the fingerprint sheet")
             return
         }
-        if (allow && quietAfter && dev.clavent.ui.ApprovalLook.quietable(dev.clavent.ui.ApprovalLook.kind(p.tool))) quiet.start()
+        if (allow && quietAfter && ApprovalLook.quietable(ApprovalLook.kind(p.tool))) quiet.start()
         if (allow) applyGrantChoice(grants, grantsStore.miniGrants, createdGrants, p, grantSpan)
         p.answer.complete(allow)
     }
@@ -385,7 +392,7 @@ class ApprovalCenter(
                 )
                 .also { b ->
                     // Money and lock need the fingerprint sheet in the app: the shade offers only Deny and opens Clavent.
-                    if (!dev.clavent.ui.ApprovalLook.needsBiometric(dev.clavent.ui.ApprovalLook.kind(p.tool))) {
+                    if (!ApprovalLook.needsBiometric(ApprovalLook.kind(p.tool))) {
                         b.addAction(0, context.getString(allowRes), action(true))
                     }
                 }
@@ -403,10 +410,10 @@ class ApprovalCenter(
 
         /** Deny always counts; money and lock are allowed only with [verified] (fingerprint or PIN sheet). */
         fun accepts(
-            kind: dev.clavent.ui.ApprovalKind,
+            kind: ApprovalKind,
             allow: Boolean,
             verified: Boolean,
-        ): Boolean = !allow || verified || !dev.clavent.ui.ApprovalLook.needsBiometric(kind)
+        ): Boolean = !allow || verified || !ApprovalLook.needsBiometric(kind)
 
         /**
          * Pending cards asked under a chat turn older than [current]. With [session], only that chat's
@@ -452,7 +459,7 @@ class ApprovalCenter(
         /** The quiet window answers this card; a card that must always ask (ADR-0042) still asks. */
         fun quietSkips(
             quiet: ApprovalQuiet,
-            kind: dev.clavent.ui.ApprovalKind,
+            kind: ApprovalKind,
             alwaysAsk: Boolean,
         ): Boolean = !alwaysAsk && quiet.covers(kind)
 
@@ -479,7 +486,7 @@ class ApprovalCenter(
         ) {
             val p = center._pending.value.firstOrNull { it.id == id }
             // Money and lock are never allowed from the shade (fingerprint sheet only); Deny still works.
-            if (p != null && !accepts(dev.clavent.ui.ApprovalLook.kind(p.tool), allow, verified = false)) {
+            if (p != null && !accepts(ApprovalLook.kind(p.tool), allow, verified = false)) {
                 center.log(TAG, "Approval tap ignored: needs the fingerprint sheet")
                 return
             }
@@ -570,9 +577,9 @@ private fun canShowCard(
     channel: String,
 ): Boolean {
     val me =
-        android.app.ActivityManager.RunningAppProcessInfo()
-            .also { android.app.ActivityManager.getMyMemoryState(it) }
-    val foreground = me.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        ActivityManager.RunningAppProcessInfo()
+            .also { ActivityManager.getMyMemoryState(it) }
+    val foreground = me.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
     val channelOk = manager.getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE
     return foreground || (manager.areNotificationsEnabled() && channelOk)
 }
@@ -621,7 +628,7 @@ private fun miniAppAnswers(
 private fun staleTurnAnswer(
     tool: String,
     turn: TaskCalls.ChatTurn?,
-    chatTurns: dev.clavent.mcp.ChatTurns,
+    chatTurns: ChatTurns,
     tag: String,
     log: (String, String) -> Unit,
 ): ApprovalAnswer? {
@@ -658,8 +665,8 @@ class ApprovalReceiver : BroadcastReceiver() {
                 return
             }
             when (name) {
-                ApprovalCenter.WORKING_PAUSE -> dev.clavent.mcp.PauseGate.shared.pause()
-                ApprovalCenter.WORKING_RESUME -> dev.clavent.mcp.PauseGate.shared.resume()
+                ApprovalCenter.WORKING_PAUSE -> PauseGate.shared.pause()
+                ApprovalCenter.WORKING_RESUME -> PauseGate.shared.resume()
                 ApprovalCenter.WORKING_STOP -> host.stopEverything()
             }
             return

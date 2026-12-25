@@ -1,5 +1,6 @@
 package dev.clavent.usage
 
+import dev.clavent.diag.DiagLog
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -42,7 +43,7 @@ class UsageStore(private val file: File) {
         if (!file.exists()) return emptyList()
         return runCatching { json.decodeFromString<List<Entry>>(file.readText()) }.getOrElse {
             runCatching { file.renameTo(File(file.parentFile, file.name + ".bak")) }
-            dev.clavent.diag.DiagLog.error("usage", "${file.name} unreadable; kept as ${file.name}.bak", it)
+            DiagLog.error("usage", "${file.name} unreadable; kept as ${file.name}.bak", it)
             emptyList()
         }
     }

@@ -21,7 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -31,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.clavent.futures.TradingDay
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpFilterChip
 import dev.clavent.ui.theme.CpSwitch
@@ -86,7 +89,19 @@ internal class Cash(
     fun chance(p: Double): String = if (p > 0.99) percent(99.0) + "+" else percent((p * 100).coerceAtLeast(1.0))
 
     /** A price with as many digits as tell its moves apart. */
-    fun price(v: Double): String = number(v, if (v >= 1_000) 0 else if (v >= 1) 2 else if (v >= 0.01) 4 else 6)
+    fun price(v: Double): String =
+        number(
+            v,
+            if (v >= 1_000) {
+                0
+            } else if (v >= 1) {
+                2
+            } else if (v >= 0.01) {
+                4
+            } else {
+                6
+            },
+        )
 
     fun clock(at: Long): String = format(at, "HH:mm")
 
@@ -95,7 +110,7 @@ internal class Cash(
     private fun format(
         at: Long,
         pattern: String,
-    ): String = Instant.ofEpochMilli(at).atZone(dev.clavent.futures.TradingDay.ZONE).format(DateTimeFormatter.ofPattern(pattern, locale))
+    ): String = Instant.ofEpochMilli(at).atZone(TradingDay.ZONE).format(DateTimeFormatter.ofPattern(pattern, locale))
 
     private fun digits(v: Double): Int = if (abs(v) >= 20) 0 else 1
 
@@ -103,7 +118,16 @@ internal class Cash(
         v: Double,
         digits: Int,
         plus: Boolean,
-    ): String = if (round(v, digits) == 0.0) "" else if (v < 0) "\u2212" else if (plus) "+" else ""
+    ): String =
+        if (round(v, digits) == 0.0) {
+            ""
+        } else if (v < 0) {
+            "\u2212"
+        } else if (plus) {
+            "+"
+        } else {
+            ""
+        }
 
     private fun round(
         v: Double,
@@ -234,13 +258,22 @@ internal fun DrawScope.bar(
 ): Path =
     Path().apply {
         addRoundRect(
-            androidx.compose.ui.geometry.RoundRect(left, top, left + width.coerceAtLeast(1f), top + height, androidx.compose.ui.geometry.CornerRadius(round)),
+            RoundRect(left, top, left + width.coerceAtLeast(1f), top + height, CornerRadius(round)),
         )
     }
 
 /** Colour of a result: a gain or a loss, nothing for nothing. */
 @Composable
-internal fun tone(v: Double): Color = Cp.colors.let { if (v > 0.005) it.success else if (v < -0.005) it.warn else it.labelPrimary }
+internal fun tone(v: Double): Color =
+    Cp.colors.let {
+        if (v > 0.005) {
+            it.success
+        } else if (v < -0.005) {
+            it.warn
+        } else {
+            it.labelPrimary
+        }
+    }
 
 /** Labels that keep [gap] between them inside [low]..[high], each as near to its own place as it can be. */
 internal fun spread(

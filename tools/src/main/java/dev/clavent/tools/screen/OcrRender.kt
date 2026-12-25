@@ -1,5 +1,7 @@
 package dev.clavent.tools.screen
 
+import kotlin.math.abs
+
 // OcrLine lives in :mcp (same package, G2/A1).
 
 object OcrRender {
@@ -16,8 +18,8 @@ object OcrRender {
             val duplicate =
                 unique.any { kept ->
                     kept.text == line.text &&
-                        kotlin.math.abs(kept.centerX - line.centerX) <= 10 &&
-                        kotlin.math.abs(kept.centerY - line.centerY) <= 10
+                        abs(kept.centerX - line.centerX) <= 10 &&
+                        abs(kept.centerY - line.centerY) <= 10
                 }
             if (!duplicate) unique.add(line)
         }

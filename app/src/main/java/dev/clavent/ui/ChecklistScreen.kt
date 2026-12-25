@@ -40,10 +40,6 @@ import dev.clavent.checklist.ChecklistDiffer
 import dev.clavent.checklist.ChecklistDrafts
 import dev.clavent.checklist.ChecklistEditDraft
 import dev.clavent.checklist.ChecklistStore
-import dev.clavent.ui.FormDone
-import dev.clavent.ui.FormField
-import dev.clavent.ui.FormPage
-import dev.clavent.ui.FormTrouble
 import dev.clavent.ui.theme.ActionRow
 import dev.clavent.ui.theme.CardNote
 import dev.clavent.ui.theme.Cp
@@ -53,9 +49,9 @@ import dev.clavent.ui.theme.Group
 import dev.clavent.ui.theme.PageNote
 import dev.clavent.ui.theme.RowDivider
 import dev.clavent.ui.theme.Space
+import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
-import kotlinx.coroutines.delay
 
 /** Mika-style reusable checklists with encrypted local storage and version history. */
 @Composable
@@ -65,12 +61,13 @@ fun ChecklistScreen(
 ) {
     val context = LocalContext.current
     var onSpeech by remember { mutableStateOf<((String) -> Unit)?>(null) }
-    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { onSpeech?.invoke(it) }
+    val voice =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { onSpeech?.invoke(it) }
+            }
+            onSpeech = null
         }
-        onSpeech = null
-    }
     val store = app.checklists
     val initial = remember { runCatching { store.all() } }
     var items by remember { mutableStateOf(initial.getOrNull().orEmpty()) }
@@ -147,9 +144,11 @@ fun ChecklistScreen(
             items,
             dictate = { receive ->
                 onSpeech = receive
-                voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true))
+                voice.launch(
+                    Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true),
+                )
             },
             onNew = { editing = Checklist("", "", "", emptyList(), 0) },
             actions = { item ->
@@ -170,9 +169,10 @@ fun ChecklistScreen(
                     editing = list
                     false
                 } else {
-                    val saved = runCatching {
-                        store.upsert(list.title, updated, list.id, source = "manual", expectedUpdatedAt = list.updatedAt)
-                    }.isSuccess
+                    val saved =
+                        runCatching {
+                            store.upsert(list.title, updated, list.id, source = "manual", expectedUpdatedAt = list.updatedAt)
+                        }.isSuccess
                     saveError = !saved
                     reload()
                     saved

@@ -9,6 +9,7 @@ import dev.clavent.signal.Days
 import dev.clavent.signal.Stats
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import kotlin.random.Random
 
 enum class Way { CASH, INSTALMENTS, WAIT }
@@ -84,7 +85,7 @@ object Decisions {
         val cash = run(life, today, MONTHS) { day -> if (day == today.plusDays(1)) price else 0 }
         val part =
             run(life, today, MONTHS) { day ->
-                val i = java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.from(today), YearMonth.from(day)).toInt()
+                val i = ChronoUnit.MONTHS.between(YearMonth.from(today), YearMonth.from(day)).toInt()
                 if (day == RecurringCatchUp.dateIn(YearMonth.from(day), today.dayOfMonth) && i in 1..instalments) each else 0
             }
         val later = run(life, today, MONTHS) { day -> if (day == wait) price else 0 }

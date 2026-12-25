@@ -1,13 +1,22 @@
 package dev.clavent.futures
 
+import kotlinx.coroutines.CancellationException
+
 /** Local execution safety window, independent of the longer proposal lifetime. */
 data class ExecutionMark(val symbol: String, val price: Double, val at: Long) {
-    fun validFor(expected: String, now: Long): Boolean =
+    fun validFor(
+        expected: String,
+        now: Long,
+    ): Boolean =
         symbol.equals(expected, ignoreCase = true) && price.isFinite() && price > 0 &&
             at > 0 && at in (now - 15_000L)..(now + 2_000L)
 }
 
-internal fun validSeries(rows: List<Candle>, timeframe: Timeframe, now: Long): Boolean {
+internal fun validSeries(
+    rows: List<Candle>,
+    timeframe: Timeframe,
+    now: Long,
+): Boolean {
     val last = rows.lastOrNull() ?: return false
     val step = timeframe.millis
     if (last.openTime !in (now - step - 15_000L)..(now + 2_000L)) return false
@@ -71,7 +80,7 @@ suspend fun loadMarketSnapshot(
         atr3d =
             try {
                 Indicators.atr(client.klines(symbol, Timeframe.D1, 60)).lastOrNull()
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 null
@@ -113,9 +122,13 @@ suspend fun loadGateInputData(
     val wickShort = if (h1.isEmpty()) null else Indicators.extremeWick(h1, Side.SHORT)
     val btc = client.ticker24hPct("BTCUSDT")
     val mark = if (entry == null) client.executionMark(symbol) else null
-    if (mark != null && (!validSeries(h1, Timeframe.H1, mark.at) || !validSeries(h4, Timeframe.H4, mark.at) ||
-            !validSeries(d1, Timeframe.D1, mark.at) || !validSeries(m15, Timeframe.M15, mark.at))
-    ) throw BinanceError.BadData()
+    if (mark != null && (
+            !validSeries(h1, Timeframe.H1, mark.at) || !validSeries(h4, Timeframe.H4, mark.at) ||
+                !validSeries(d1, Timeframe.D1, mark.at) || !validSeries(m15, Timeframe.M15, mark.at)
+        )
+    ) {
+        throw BinanceError.BadData()
+    }
     return GateInputData(
         entry = entry ?: requireNotNull(mark).price,
         executionMark = mark,

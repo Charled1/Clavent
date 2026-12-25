@@ -32,6 +32,7 @@ import dev.clavent.sports.SportsHub
 import dev.clavent.sports.SportsPrefs
 import dev.clavent.sports.UnsupportedSource
 import dev.clavent.tools.screen.AccessibilityState
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.search.ArchiveFilesActions
 import dev.clavent.ui.search.ArchiveFilesLines
 import dev.clavent.ui.search.ArchiveFilesUi
@@ -54,7 +55,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "tr-w390dp-h3600dp-xhdpi",
 )
 class RestPagesScreenshotTest {

@@ -4,10 +4,13 @@ import dev.clavent.proactive.CardSource
 import dev.clavent.proactive.Kinds
 import dev.clavent.proactive.ProactiveCard
 import dev.clavent.proactive.Route
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneOffset
 
 /** Stitch 46: notification-derived proactive cards become draft actions; everything else stays out. */
 class DraftsMappingTest {
@@ -93,24 +96,24 @@ class DraftsMappingTest {
     }
 
     @Test fun `a bill draft carries its reminder start and both execute calls`() {
-        val now = java.time.Instant.parse("2026-12-13T10:00:00Z").toEpochMilli()
+        val now = Instant.parse("2026-12-13T10:00:00Z").toEpochMilli()
         val bill =
             draftActionsOf(
                 listOf(base.copy(kind = Kinds.BILL, body = "son ödeme tarihi 20.12.2026, ₺850")),
                 now,
-                java.time.ZoneOffset.UTC,
+                ZoneOffset.UTC,
             ).single()
         assertEquals("2026-12-19 09:00", bill.reminderStart)
         val (tool, args) = bill.executeCall("")!!
         assertEquals("calendar_add", tool)
-        assertEquals("2026-12-19 09:00", (args["start"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals("2026-12-19 09:00", (args["start"] as JsonPrimitive).content)
 
         val reply =
             draftActionsOf(listOf(base.copy(excerpt = "selam", replyKey = "k7"))).single()
         val (replyTool, replyArgs) = reply.executeCall("tamam")!!
         assertEquals("notif_reply", replyTool)
-        assertEquals("k7", (replyArgs["key"] as kotlinx.serialization.json.JsonPrimitive).content)
-        assertEquals("tamam", (replyArgs["text"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals("k7", (replyArgs["key"] as JsonPrimitive).content)
+        assertEquals("tamam", (replyArgs["text"] as JsonPrimitive).content)
 
         // A prompt-only draft has no concrete call: the chat path stays its only way out.
         assertNull(draftActionsOf(listOf(base)).single().executeCall("x"))

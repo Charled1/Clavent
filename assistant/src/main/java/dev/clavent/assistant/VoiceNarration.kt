@@ -1,6 +1,7 @@
 package dev.clavent.assistant
 
 import dev.clavent.chat.ChatItem
+import java.util.Locale
 
 // Narration lives in :settings (dev.clavent.assistant package, G2/A1); same package, no import needed.
 
@@ -59,7 +60,7 @@ object VoiceNarration {
         }
 
     /** A take that is only a stop word ends the job instead of being sent. */
-    fun isStop(heard: String): Boolean = heard.lowercase(java.util.Locale("tr")).replace(Regex("[^\\p{L}\\s]"), "").trim() in STOP
+    fun isStop(heard: String): Boolean = heard.lowercase(Locale("tr")).replace(Regex("[^\\p{L}\\s]"), "").trim() in STOP
 
     /** What a voice-mode message carries for the model: short spoken status lines while it works. */
     fun prefix(text: String): String =

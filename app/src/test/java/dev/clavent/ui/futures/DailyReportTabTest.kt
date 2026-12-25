@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.clavent.R
 import dev.clavent.futures.DailyReport
 import dev.clavent.futures.DailyReportBuilder
 import dev.clavent.futures.DailyReports
@@ -27,8 +28,8 @@ import dev.clavent.futures.SqliteFuturesStore
 import dev.clavent.futures.StrategyStepKind
 import dev.clavent.futures.Weakening
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.page
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -49,7 +50,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "tr-w360dp-h1900dp-xhdpi",
 )
 class DailyReportTabTest {
@@ -167,11 +168,11 @@ class DailyReportTabTest {
         val res = ApplicationProvider.getApplicationContext<Application>().resources
         assertEquals(
             "Based on 1 trade, mean +0.50R. It does not count in the test.",
-            res.getQuantityString(dev.clavent.R.plurals.daily_basis, 1, 1, "+0.50R"),
+            res.getQuantityString(R.plurals.daily_basis, 1, 1, "+0.50R"),
         )
         assertEquals(
             "Based on 10 trades, mean -0.42R. They do not count in the test.",
-            res.getQuantityString(dev.clavent.R.plurals.daily_basis, 10, 10, "-0.42R"),
+            res.getQuantityString(R.plurals.daily_basis, 10, 10, "-0.42R"),
         )
     }
 

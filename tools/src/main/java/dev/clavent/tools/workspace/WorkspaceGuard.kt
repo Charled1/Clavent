@@ -28,8 +28,7 @@ object WorkspaceGuard {
     }
 
     /** A snapshot file name safe to use: a plain "*.zip" name, no separators or traversal. */
-    fun validSnapshotName(name: String): Boolean =
-        name.endsWith(".zip") && name.none { it == '/' || it == '\\' } && !name.startsWith('.') && ".." !in name
+    fun validSnapshotName(name: String): Boolean = name.endsWith(".zip") && name.none { it == '/' || it == '\\' } && !name.startsWith('.') && ".." !in name
 
     /**
      * True when a normalised snapshot entry path must be refused: it lies under a tool-owned

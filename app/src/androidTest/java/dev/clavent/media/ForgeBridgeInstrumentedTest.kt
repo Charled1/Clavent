@@ -1,6 +1,7 @@
 package dev.clavent.media
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,7 +25,7 @@ class ForgeBridgeInstrumentedTest {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         for (x in 0 until width) {
             for (y in 0 until height) {
-                bitmap.setPixel(x, y, android.graphics.Color.rgb(x % 256, y % 256, (x + y) % 256))
+                bitmap.setPixel(x, y, Color.rgb(x % 256, y % 256, (x + y) % 256))
             }
         }
         val out = ByteArrayOutputStream()

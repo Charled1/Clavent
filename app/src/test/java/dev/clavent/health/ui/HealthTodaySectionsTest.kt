@@ -4,6 +4,7 @@ import dev.clavent.health.HealthMetric
 import dev.clavent.health.Measurement
 import dev.clavent.health.MetricDay
 import dev.clavent.health.Reading
+import dev.clavent.sourceText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -63,7 +64,7 @@ class HealthTodaySectionsTest {
 
     @Test
     fun `today keeps every section and feature of the old tab`() {
-        val src = File("src/main/java/dev/clavent/health/ui/HealthScreen.kt").readText()
+        val src = sourceText("src/main/java/dev/clavent/health/ui/HealthScreen.kt")
         listOf(
             "todaySections(",
             "heroGrid(",

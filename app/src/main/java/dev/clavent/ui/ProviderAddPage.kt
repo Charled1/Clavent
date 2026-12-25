@@ -45,6 +45,7 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpFilterChip
 import dev.clavent.ui.theme.CpSwitch
+import dev.clavent.voice.speechPresets
 import kotlinx.coroutines.launch
 
 /** What a failed check tells the user: the kind, plus the status code and the provider's own reason when known. */
@@ -215,9 +216,12 @@ internal fun ProviderAddPage(
                             }
                         }
                     }
-                    val voices = dev.clavent.voice.speechPresets(cleanUrl)
+                    val voices = speechPresets(cleanUrl)
                     if (voices.any { it !in offered }) {
-                        TextButton(onClick = { offered = (offered + voices).distinct(); chosen = chosen + voices }) {
+                        TextButton(onClick = {
+                            offered = (offered + voices).distinct()
+                            chosen = chosen + voices
+                        }) {
                             Text(stringResource(R.string.voice_add_presets))
                         }
                     }

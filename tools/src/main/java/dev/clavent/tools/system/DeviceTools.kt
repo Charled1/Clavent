@@ -4,14 +4,21 @@ import android.Manifest
 import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.media.MediaMetadata
 import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
@@ -36,13 +43,20 @@ import dev.clavent.mcp.Verification
 import dev.clavent.mcp.untrusted
 import dev.clavent.shizuku.ShizukuShell
 import dev.clavent.shizuku.ShizukuState
+import dev.clavent.tools.notify.PhoneNotificationListener
+import dev.clavent.tools.screen.A11Y_SUSPENDED_HINT
 import dev.clavent.tools.screen.PhoneAccessibilityService
-import kotlinx.serialization.json.JsonObject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
+import java.time.Instant
+import java.util.TimeZone
 
 /**
  * Device diagnostics and system controls (tool set, PLAN §2, 2026-12-05). System APIs first; Shizuku (shell user)
@@ -90,8 +104,7 @@ private suspend fun shell(vararg commands: String): ToolResult? {
     return null
 }
 
-private suspend fun shellRead(command: String): String? =
-    runCatching { ShizukuShell.exec(command, 5_000).takeIf { it.code == 0 }?.output?.trim() }.getOrNull()
+private suspend fun shellRead(command: String): String? = runCatching { ShizukuShell.exec(command, 5_000).takeIf { it.code == 0 }?.output?.trim() }.getOrNull()
 
 private class DeviceInfoTool(private val context: Context) : SimpleTool(
     "device_info",
@@ -114,7 +127,7 @@ private class DeviceInfoTool(private val context: Context) : SimpleTool(
         val caps = cm.getNetworkCapabilities(cm.activeNetwork)
         val ownPackage = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
         val temp =
-            context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+            context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
                 ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)?.takeIf { it > 0 }?.let { it / 10.0 }
         val payload =
             buildJsonObject {
@@ -173,7 +186,7 @@ private class DeviceInfoTool(private val context: Context) : SimpleTool(
                         else -> "unknown"
                     },
                 )
-                put("timeZone", java.util.TimeZone.getDefault().id)
+                put("timeZone", TimeZone.getDefault().id)
                 put("uptimeHours", SystemClock.elapsedRealtime() / 3_600_000.0)
             }
         return read(payload.toString())
@@ -256,7 +269,7 @@ private class DoctorTool(private val context: Context) : SimpleTool(
         val payload =
             buildJsonObject {
                 put("healthy", problems.isEmpty())
-                putJsonArray("problems") { problems.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } }
+                putJsonArray("problems") { problems.forEach { add(JsonPrimitive(it)) } }
                 putJsonObject("shell") {
                     put("engine_bash", "runs without asking in Autonomous mode, asks in Ask mode")
                     put("hardline", "refuses single dangerous commands (reboot, wipe, system rm...); scope: call; nothing to unlock")
@@ -303,7 +316,7 @@ private class ToolCatalogTool(
                     putJsonObject(group) {
                         put("enabled", group !in off)
                         putJsonArray("tools") {
-                            tools.sortedBy { it.name }.forEach { t -> add(kotlinx.serialization.json.JsonPrimitive("${t.name} (${t.risk.name.lowercase()})")) }
+                            tools.sortedBy { it.name }.forEach { t -> add(JsonPrimitive("${t.name} (${t.risk.name.lowercase()})")) }
                         }
                     }
                 }
@@ -332,17 +345,17 @@ private class AppInfoTool(private val context: Context) : SimpleTool(
                 put("package", pkg)
                 app?.let { put("label", pm.getApplicationLabel(it).toString()) }
                 put("version", info.versionName ?: "?")
-                put("installedAt", java.time.Instant.ofEpochMilli(info.firstInstallTime).toString())
-                put("updatedAt", java.time.Instant.ofEpochMilli(info.lastUpdateTime).toString())
+                put("installedAt", Instant.ofEpochMilli(info.firstInstallTime).toString())
+                put("updatedAt", Instant.ofEpochMilli(info.lastUpdateTime).toString())
                 app?.let {
                     put("targetSdk", it.targetSdkVersion)
                     put("enabled", it.enabled)
-                    put("system", it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0)
+                    put("system", it.flags and ApplicationInfo.FLAG_SYSTEM != 0)
                 }
                 putJsonArray("grantedPermissions") {
                     info.requestedPermissions?.forEachIndexed { i, p ->
-                        val granted = (info.requestedPermissionsFlags?.getOrNull(i) ?: 0) and android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED != 0
-                        if (granted && p.startsWith("android.permission.")) add(kotlinx.serialization.json.JsonPrimitive(p.removePrefix("android.permission.")))
+                        val granted = (info.requestedPermissionsFlags?.getOrNull(i) ?: 0) and PackageInfo.REQUESTED_PERMISSION_GRANTED != 0
+                        if (granted && p.startsWith("android.permission.")) add(JsonPrimitive(p.removePrefix("android.permission.")))
                     }
                 }
             }
@@ -439,7 +452,7 @@ private class RadioSetTool : SimpleTool(
         val radio = args.reqOneOf("radio", DeviceCommands.RADIOS)
         val on = args.bool("on") ?: throw ToolArgumentException("on is required")
         shell(DeviceCommands.radio(radio, on))?.let { return it }
-        kotlinx.coroutines.delay(1_500)
+        delay(1_500)
         val verification =
             DeviceCommands.radioReadBack(radio)?.let { (cmd, onValue) ->
                 val got = shellRead(cmd) ?: return@let Verification.UNVERIFIED
@@ -519,7 +532,7 @@ private class MediaStatusTool(private val context: Context) : SimpleTool(
 ) {
     override suspend fun run(args: Args): ToolResult {
         val msm = context.getSystemService(MediaSessionManager::class.java)
-        val listener = ComponentName(context, dev.clavent.tools.notify.PhoneNotificationListener::class.java)
+        val listener = ComponentName(context, PhoneNotificationListener::class.java)
         val sessions =
             try {
                 msm.getActiveSessions(listener)
@@ -534,9 +547,9 @@ private class MediaStatusTool(private val context: Context) : SimpleTool(
                         add(
                             buildJsonObject {
                                 put("package", c.packageName)
-                                put("state", if (c.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING) "playing" else "paused")
-                                meta?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)?.let { put("title", it) }
-                                meta?.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST)?.let { put("artist", it) }
+                                put("state", if (c.playbackState?.state == PlaybackState.STATE_PLAYING) "playing" else "paused")
+                                meta?.getString(MediaMetadata.METADATA_KEY_TITLE)?.let { put("title", it) }
+                                meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)?.let { put("artist", it) }
                             },
                         )
                     }
@@ -557,7 +570,7 @@ private class ClipboardWriteTool(private val context: Context) : SimpleTool(
     override suspend fun run(args: Args): ToolResult {
         val text = args.reqStr("text").take(20_000)
         val cm = context.getSystemService(ClipboardManager::class.java)
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { cm.setPrimaryClip(ClipData.newPlainText("Clavent", text)) }
+        withContext(Dispatchers.Main) { cm.setPrimaryClip(ClipData.newPlainText("Clavent", text)) }
         return ToolResult("Copied ${text.length} characters to the clipboard", Effect.CHANGED)
     }
 }
@@ -567,7 +580,6 @@ private class ClipboardWriteTool(private val context: Context) : SimpleTool(
  * keys inside the text are masked (MemoryContentPolicy). [text] null = empty, or Android refused (only the app in front
  * may read the clipboard since Android 10).
  */
-// Public since the :tools extraction (G2/A1): ClipboardViewTest in :app exercises it.
 fun clipboardView(
     text: String?,
     sensitive: Boolean,
@@ -597,12 +609,12 @@ private class ClipboardReadTool(private val context: Context) : SimpleTool(
     override suspend fun run(args: Args): ToolResult {
         val cm = context.getSystemService(ClipboardManager::class.java)
         val (text, sensitive) =
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+            withContext(Dispatchers.Main) {
                 val clip = runCatching { cm.primaryClip }.getOrNull()
                 val desc = clip?.description
                 val marked =
                     Build.VERSION.SDK_INT >= 33 &&
-                        desc?.extras?.getBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE) == true
+                        desc?.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true
                 val first = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
                 first to marked
             }
@@ -619,7 +631,7 @@ private fun a11yCheck(): Check {
     val suspended = !bound && PhoneAccessibilityService.enabledInSettings()
     val fix =
         if (suspended) {
-            dev.clavent.tools.screen.A11Y_SUSPENDED_HINT
+            A11Y_SUSPENDED_HINT
         } else {
             "Settings > Accessibility > Clavent: turn on (screen tools)"
         }

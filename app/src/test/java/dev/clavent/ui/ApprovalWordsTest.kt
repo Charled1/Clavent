@@ -1,9 +1,11 @@
 package dev.clavent.ui
 
+import androidx.compose.ui.graphics.Color
 import dev.clavent.R
-import dev.clavent.policy.TaskCalls
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.GrantSpan
+import dev.clavent.policy.TaskCalls
+import dev.clavent.sourceText
 import dev.clavent.ui.theme.SentenceWord
 import dev.clavent.ui.theme.sentence
 import kotlinx.coroutines.CompletableDeferred
@@ -94,7 +96,7 @@ class ApprovalWordsTest {
     }
 
     @Test fun `words of a sentence know where they stand`() {
-        val (text, ranges) = sentence("Bundan sonra %1\$s, sonra %2\$s.", listOf(SentenceWord("yine sor") {}, SentenceWord("dur") {}), androidx.compose.ui.graphics.Color.Red)
+        val (text, ranges) = sentence("Bundan sonra %1\$s, sonra %2\$s.", listOf(SentenceWord("yine sor") {}, SentenceWord("dur") {}), Color.Red)
         assertEquals("Bundan sonra yine sor, sonra dur.", text.text)
         assertEquals(listOf("yine sor", "dur"), ranges.map { text.text.substring(it.first, it.last + 1) })
     }
@@ -119,6 +121,6 @@ class ApprovalWordsTest {
         val why = src("ui/ApprovalWhy.kt")
         assertTrue("ApprovalWhyLink {" in why)
         assertTrue("ApprovalWhySection(" in why)
-        assertTrue("ChatModePill(app)" in src("ui/ChatScreen.kt"))
+        assertTrue("ChatModePill(app)" in sourceText("src/main/java/dev/clavent/ui/ChatScreen.kt"))
     }
 }

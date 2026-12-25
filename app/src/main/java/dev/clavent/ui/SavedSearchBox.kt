@@ -17,9 +17,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.memory.HitAction
+import dev.clavent.memory.SavedHit
+import dev.clavent.memory.SavedKind
+import dev.clavent.memory.hitAction
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpSearchField
 import dev.clavent.ui.theme.PageNote
@@ -34,13 +39,13 @@ import kotlinx.coroutines.withContext
 internal fun SavedSearchBox(
     app: ClaventApp,
     /** E1: the composer's "+" sheet picks a hit into the draft. */
-    onPick: ((dev.clavent.memory.SavedHit) -> Unit)? = null,
+    onPick: ((SavedHit) -> Unit)? = null,
     /** D.15: without [onPick], a tap opens the hit (memory editor, list) or shows its full text. */
-    onOpen: (dev.clavent.memory.HitAction) -> Unit = {},
+    onOpen: (HitAction) -> Unit = {},
 ) {
-    var expanded by remember { mutableStateOf(emptySet<dev.clavent.memory.SavedHit>()) }
+    var expanded by remember { mutableStateOf(emptySet<SavedHit>()) }
     var query by rememberSaveable { mutableStateOf("") }
-    var hits by remember { mutableStateOf<List<dev.clavent.memory.SavedHit>?>(null) }
+    var hits by remember { mutableStateOf<List<SavedHit>?>(null) }
     LaunchedEffect(query) {
         if (query.isBlank()) {
             hits = null
@@ -57,20 +62,20 @@ internal fun SavedSearchBox(
                 val kind =
                     stringResource(
                         when (h.kind) {
-                            dev.clavent.memory.SavedKind.MEMORY -> R.string.saved_kind_memory
-                            dev.clavent.memory.SavedKind.LIST -> R.string.saved_kind_list
-                            dev.clavent.memory.SavedKind.SCREEN -> R.string.saved_kind_screen
-                            dev.clavent.memory.SavedKind.SUMMARY -> R.string.saved_kind_summary
+                            SavedKind.MEMORY -> R.string.saved_kind_memory
+                            SavedKind.LIST -> R.string.saved_kind_list
+                            SavedKind.SCREEN -> R.string.saved_kind_screen
+                            SavedKind.SUMMARY -> R.string.saved_kind_summary
                         },
                     )
                 val open = h in expanded
                 Column(
-                    Modifier.fillMaxWidth().clip(Radius.md).clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                    Modifier.fillMaxWidth().clip(Radius.md).clickable(role = Role.Button) {
                         if (onPick != null) {
                             onPick(h)
                         } else {
-                            val action = dev.clavent.memory.hitAction(h)
-                            if (action == dev.clavent.memory.HitAction.Expand) expanded = if (open) expanded - h else expanded + h
+                            val action = hitAction(h)
+                            if (action == HitAction.Expand) expanded = if (open) expanded - h else expanded + h
                             onOpen(action)
                         }
                     }.padding(horizontal = Space.lg, vertical = Space.sm),

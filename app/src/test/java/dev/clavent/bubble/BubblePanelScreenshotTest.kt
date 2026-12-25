@@ -19,6 +19,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.chat.StepState
 import dev.clavent.policy.GrantSpan
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Space
 import org.junit.Assert.assertTrue
@@ -28,6 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import java.util.Locale
 
 /**
@@ -39,7 +41,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "w390dp-h844dp",
 )
 class BubblePanelScreenshotTest {
@@ -81,7 +83,7 @@ class BubblePanelScreenshotTest {
                     ),
                 stoppable = true,
             )
-        captureRoboImage(java.io.File("src/test/screenshots/bubble-panel-working.png")) {
+        captureRoboImage(File("src/test/screenshots/bubble-panel-working.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(Modifier.width(390.dp).background(Color(0xFF0F0E16)).padding(Space.lg)) {
                     BubblePanel(ui, actions)
@@ -101,7 +103,7 @@ class BubblePanelScreenshotTest {
                 compact = true,
                 display = BubbleSideDisplay.DONE,
             )
-        captureRoboImage(java.io.File("src/test/screenshots/bubble-panel-done.png")) {
+        captureRoboImage(File("src/test/screenshots/bubble-panel-done.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Column(Modifier.width(390.dp).background(Color(0xFF0F0E16)).padding(Space.lg)) {
                     BubblePanel(ui, actions)
@@ -144,7 +146,7 @@ class BubblePanelScreenshotTest {
         try {
             Locale.setDefault(Locale.forLanguageTag("tr-TR"))
             app.resources.updateConfiguration(turkishConfig, app.resources.displayMetrics)
-            captureRoboImage(java.io.File("src/test/screenshots/bubble-panel-approval-tr-large.png")) {
+            captureRoboImage(File("src/test/screenshots/bubble-panel-approval-tr-large.png")) {
                 CompositionLocalProvider(
                     LocalConfiguration provides turkishConfig,
                     LocalDensity provides Density(LocalDensity.current.density, LARGE_FONT_SCALE),
@@ -184,7 +186,7 @@ class BubblePanelScreenshotTest {
                 approval = null,
                 stoppable = true,
             )
-        captureRoboImage(java.io.File("src/test/screenshots/bubble-panel-working-compact.png")) {
+        captureRoboImage(File("src/test/screenshots/bubble-panel-working-compact.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(Modifier.width(390.dp).background(Color(0xFF0F0E16)).padding(Space.lg)) {
                     BubblePanel(
@@ -220,7 +222,7 @@ class BubblePanelScreenshotTest {
                 stoppable = true,
                 display = BubbleSideDisplay.PILL,
             )
-        captureRoboImage(java.io.File("src/test/screenshots/bubble-panel-pill.png")) {
+        captureRoboImage(File("src/test/screenshots/bubble-panel-pill.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(Modifier.width(390.dp).background(Color(0xFF0F0E16)).padding(Space.lg)) {
                     BubblePanel(ui, actions)
@@ -248,7 +250,7 @@ class BubblePanelScreenshotTest {
                 stoppable = true,
                 display = BubbleSideDisplay.APPROVAL_STRIP,
             )
-        captureRoboImage(java.io.File("src/test/screenshots/bubble-panel-approval-strip.png")) {
+        captureRoboImage(File("src/test/screenshots/bubble-panel-approval-strip.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(Modifier.width(390.dp).background(Color(0xFF0F0E16)).padding(Space.lg)) {
                     BubblePanel(ui, actions)
@@ -268,7 +270,7 @@ class BubblePanelScreenshotTest {
                 stoppable = true,
                 display = BubbleSideDisplay.EXPANDED,
             )
-        captureRoboImage(java.io.File("src/test/screenshots/bubble-panel-expanded.png")) {
+        captureRoboImage(File("src/test/screenshots/bubble-panel-expanded.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(Modifier.width(390.dp).background(Color(0xFF0F0E16)).padding(Space.lg)) {
                     BubblePanel(

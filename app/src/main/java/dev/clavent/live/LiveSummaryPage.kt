@@ -53,8 +53,13 @@ internal fun LiveSummaryView(
         )
         if (summary.tape.isNotEmpty()) {
             LiveStrip(
-                summary.tape, summary.tape.first().from, summary.tape.maxOf { it.to ?: it.from },
-                stringResource(R.string.live_strip), Modifier.padding(top = Space.xl), picked = picked, onPick = { picked = it },
+                summary.tape,
+                summary.tape.first().from,
+                summary.tape.maxOf { it.to ?: it.from },
+                stringResource(R.string.live_strip),
+                Modifier.padding(top = Space.xl),
+                picked = picked,
+                onPick = { picked = it },
             )
             Column(Modifier.heightIn(min = 48.dp).padding(top = Space.sm)) {
                 picked?.let { span ->

@@ -5,8 +5,10 @@ import dev.clavent.R
 import dev.clavent.diag.DiagLog
 import dev.clavent.engine.DshClient
 import dev.clavent.engine.DshEngine
+import dev.clavent.engine.DshRoute
 import dev.clavent.engine.EngineStoppedException
 import dev.clavent.engine.EngineUpdate
+import dev.clavent.engine.FailoverReason
 import dev.clavent.engine.JsonRpcException
 import dev.clavent.engine.JsonRpcPeer
 import kotlinx.coroutines.CancellationException
@@ -14,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -108,14 +111,14 @@ class ChatDshRun(
          * text (never a key). The sink records the failed attempt's outcome and shows the switch note.
          */
         fun fallback(
-            to: dev.clavent.engine.DshRoute,
-            reason: dev.clavent.engine.FailoverReason,
+            to: DshRoute,
+            reason: FailoverReason,
             error: String?,
         ) {}
     }
 
     /** The user changed this chat's model during a turn (D.13): the engine uses it from the turn's next step. */
-    suspend fun applyRoute(route: dev.clavent.engine.DshRoute) {
+    suspend fun applyRoute(route: DshRoute) {
         val client = onClient ?: return
         val sid = sessionId ?: return
         client.setSessionModel(sid, route)
@@ -290,9 +293,9 @@ class ChatDshRun(
     fun send(
         text: String,
         images: List<Pair<String, String>>,
-        mode: kotlinx.serialization.json.JsonObject? = null,
+        mode: JsonObject? = null,
         /** The chat's model route for the turn this message starts (D.13); ignored for a steer. */
-        route: dev.clavent.engine.DshRoute? = null,
+        route: DshRoute? = null,
     ) {
         val msg = Outgoing(text, images, mode, route)
         // One atomic transition: steer-or-new, the pending lists and the busy/parked flags move together,
@@ -674,7 +677,7 @@ class ChatDshRun(
 
     /** Backup chain (3b-1): the runner decides and attempts; this run only lends it the turn's starter. */
     private fun startFailover(
-        reason: dev.clavent.engine.FailoverReason,
+        reason: FailoverReason,
         error: String?,
         onExhausted: () -> Unit,
     ): Boolean = failoverSource?.let { failoverRunner.start(it, reason, error, onExhausted) } ?: false
@@ -688,7 +691,7 @@ class ChatDshRun(
     /** The chain found a candidate: re-run the starter on it, like the marker escape (no second user row). */
     private fun rerunOnBackup(
         starter: FailoverStarter,
-        candidate: dev.clavent.engine.DshRoute,
+        candidate: DshRoute,
     ) {
         val rerun = Outgoing(starter.text, starter.images, starter.mode, candidate, rerun = true)
         replaceTurn(rerun)
@@ -796,7 +799,7 @@ class ChatDshRun(
         watchdog?.cancel()
         watchdog =
             scope.launch {
-                kotlinx.coroutines.delay(noReplyMs)
+                delay(noReplyMs)
                 if (busy) noReply()
             }
     }
@@ -823,7 +826,7 @@ class ChatDshRun(
         if (offlineJob?.isActive == true) return
         offlineJob =
             scope.launch {
-                kotlinx.coroutines.delay(offlineGraceMs)
+                delay(offlineGraceMs)
                 if (busy && !isParked() && !network.isOnline()) {
                     if (paused()) {
                         activity.offlinePending = true
@@ -862,7 +865,7 @@ class ChatDshRun(
         watchdog?.cancel()
         watchdog =
             scope.launch {
-                kotlinx.coroutines.delay(silenceMs)
+                delay(silenceMs)
                 if (busy && activity.producedOutput && !paused()) silenceTimeout()
             }
     }
@@ -891,7 +894,7 @@ class ChatDshRun(
         // Backup chain (3b-1): nothing was produced yet, so this timeout is the retryable kind and the engine
         // stays up for the backup attempt; only an exhausted chain ends the turn as before.
         val timeoutStarted =
-            startFailover(dev.clavent.engine.FailoverReason.TIMEOUT_BEFORE_OUTPUT, null) { noReplyExhausted() }
+            startFailover(FailoverReason.TIMEOUT_BEFORE_OUTPUT, null) { noReplyExhausted() }
         if (timeoutStarted) return
         noReplyExhausted()
     }

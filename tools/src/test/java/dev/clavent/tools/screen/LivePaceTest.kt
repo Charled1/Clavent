@@ -9,8 +9,7 @@ import org.junit.Test
  * preview drew a frame every 1.5 s and only a tap asked for one sooner.
  */
 class LivePaceTest {
-    @Test fun `a change is drawn at once when the last frame is old, after a moment for the app to paint`() =
-        assertEquals(LivePace.PAINT_MS, LivePace.wait(sinceFrame = 5_000))
+    @Test fun `a change is drawn at once when the last frame is old, after a moment for the app to paint`() = assertEquals(LivePace.PAINT_MS, LivePace.wait(sinceFrame = 5_000))
 
     @Test fun `a burst of changes is held to four frames a second`() {
         assertEquals(LivePace.GAP_MS, LivePace.wait(sinceFrame = 0))
@@ -18,6 +17,5 @@ class LivePaceTest {
         assertTrue(1_000 / LivePace.GAP_MS >= 4)
     }
 
-    @Test fun `a clock that went backwards never stops the preview`() =
-        assertEquals(LivePace.GAP_MS, LivePace.wait(sinceFrame = -9_000))
+    @Test fun `a clock that went backwards never stops the preview`() = assertEquals(LivePace.GAP_MS, LivePace.wait(sinceFrame = -9_000))
 }

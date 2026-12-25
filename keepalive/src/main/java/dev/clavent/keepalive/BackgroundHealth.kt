@@ -36,8 +36,7 @@ data class BackgroundHealthRow(
 
 object BackgroundHealth {
     /** Every check, in card order, with exactly one fix on each non-OK row. */
-    fun decide(i: BackgroundHealthInputs): List<BackgroundHealthRow> =
-        listOf(battery(i), autostart(i), keepAliveService(i), phantomKiller(i), lastRun(i))
+    fun decide(i: BackgroundHealthInputs): List<BackgroundHealthRow> = listOf(battery(i), autostart(i), keepAliveService(i), phantomKiller(i), lastRun(i))
 
     private fun battery(i: BackgroundHealthInputs): BackgroundHealthRow {
         val ok = i.batteryUnrestricted

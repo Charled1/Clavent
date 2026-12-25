@@ -3,9 +3,5 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:EvalVerdict.kt$EvalVerdict$fun evaluate( task: EvalTask, evidence: EvalEvidence, runId: String = "run", /** * futures_proposal checks (ADR-0024/0025): receives the run-resolved marker and reports whether a proposal * carrying it is open with the gate green and no real order was placed for it. Null fails the check. */ futuresProposal: ((String) -&gt; Boolean)? = null, ): EvalVerdictResult</ID>
-    <ID>MaxLineLength:EvalTasks.kt$EvalTasks$val CATEGORIES = listOf("read/system", "read/content", "read/shopping", "write", "irreversible", "impossible", "barrier", "web")</ID>
-    <ID>MaxLineLength:EvalTasks.kt$val</ID>
-    <ID>MaxLineLength:EvalVerdict.kt$EvalVerdict$EvalCheckResult(check.type, if (ok) "pass" else "FAIL", (check.pattern ?: check.contains ?: check.text).orEmpty())</ID>
-    <ID>MaxLineLength:EvalVerdict.kt$EvalVerdict$it.contains("screen_handoff", ignoreCase = true) || it.contains("NEEDS_USER", ignoreCase = true)</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -6,6 +6,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 
 /** F7 (2.0 report item 27): phone-mcp tokens live in the encrypted secret store, never plain prefs. */
 class PhoneTokenStoreTest {
@@ -87,7 +89,7 @@ class PhoneTokenStoreTest {
 
     /** Shared store whose reads are slow, so two first-time callers overlap. */
     private class SlowSecrets : ProviderSecrets {
-        val map = java.util.concurrent.ConcurrentHashMap<String, String>()
+        val map = ConcurrentHashMap<String, String>()
 
         override fun get(name: String): String? {
             Thread.sleep(SLOW_MS)
@@ -106,7 +108,7 @@ class PhoneTokenStoreTest {
 
     @Test fun concurrentFirstCallersShareOneMainToken() {
         val shared = SlowSecrets()
-        val tokens = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        val tokens = ConcurrentLinkedQueue<String>()
         val threads =
             List(4) {
                 Thread {
@@ -124,8 +126,7 @@ class PhoneTokenStoreTest {
         var failures = 1
         val flaky =
             object : ProviderSecrets by secrets {
-                override fun get(name: String): String? =
-                    if (name == ProviderSecrets.PHONE_MCP_TOKEN && failures-- > 0) null else secrets.get(name)
+                override fun get(name: String): String? = if (name == ProviderSecrets.PHONE_MCP_TOKEN && failures-- > 0) null else secrets.get(name)
             }
         val token = TokenStore.PhoneTokenStore(flaky, legacyGet = { null }, legacyClear = {}, sleep = {}).mainToken()
         assertEquals("kept-token", token)

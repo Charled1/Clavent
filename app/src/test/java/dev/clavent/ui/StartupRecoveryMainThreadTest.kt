@@ -1,5 +1,6 @@
 package dev.clavent.ui
 
+import dev.clavent.diag.DiagLog
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -7,7 +8,7 @@ import java.io.File
 
 /**
  * Same ANR shape as the 2026-12-14 Diagnostics freeze: the export button's click handler ran on the
- * main thread and called [dev.clavent.diag.DiagLog.read], which waits up to 5 s for the log writer
+ * main thread and called [DiagLog.read], which waits up to 5 s for the log writer
  * to flush. The report must be built on Dispatchers.IO (FeedbackPage pattern) and only the share
  * intent launched back on the main thread.
  */

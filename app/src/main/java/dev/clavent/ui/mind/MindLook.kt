@@ -10,6 +10,7 @@ import dev.clavent.signal.MindWords
 import dev.clavent.signal.Prediction
 import dev.clavent.signal.Stats
 import dev.clavent.signal.Track
+import java.time.LocalDate
 
 /** The suggestion as it stands on a screen: the model's checked words where there are any, the fixed ones otherwise. */
 internal data class MindSaying(
@@ -26,8 +27,7 @@ internal class MindLook(
     val words: MindWords,
     private val hidden: Boolean,
 ) {
-    fun show(text: String): String =
-        if (hidden) MONEY.replace(text) { "${MainMoneyLabels.MASK} ${it.groupValues[1]}" } else text
+    fun show(text: String): String = if (hidden) MONEY.replace(text) { "${MainMoneyLabels.MASK} ${it.groupValues[1]}" } else text
 
     fun amount(
         v: Double,
@@ -59,7 +59,7 @@ internal class MindLook(
 internal data class HitView(
     val marks: List<Boolean>,
     val weak: Area?,
-    val firstDue: java.time.LocalDate?,
+    val firstDue: LocalDate?,
 ) {
     companion object {
         private const val SHOWN = 14

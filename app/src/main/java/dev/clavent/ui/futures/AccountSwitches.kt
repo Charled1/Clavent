@@ -11,7 +11,7 @@ import dev.clavent.futures.KeyCheck
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The switches only the user has, each behind the phone's own lock; Settings and the Vadeli page share them. */
+// The switches only the user has, each behind the phone's own lock; Settings and the Vadeli page share them.
 
 /** Lets the app open real trades by itself on the account in use now. Turning it off needs nothing. */
 internal suspend fun turnOnAutoEntry(

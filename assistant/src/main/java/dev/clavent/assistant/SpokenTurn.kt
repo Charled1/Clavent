@@ -1,6 +1,7 @@
 package dev.clavent.assistant
 
 import dev.clavent.chat.ChatItem
+import java.util.Locale
 
 /**
  * What to say next of a running turn. Text is taken from the raw reply by offset, so every sentence is handed out once
@@ -116,7 +117,7 @@ class SpokenTurn {
         dot: Int,
     ): Boolean {
         val word = text.substring(sentence, dot).takeLastWhile { !it.isWhitespace() }
-        return word.lastOrNull()?.isDigit() == true || word.lowercase(java.util.Locale.ROOT) in SHORT_FORMS
+        return word.lastOrNull()?.isDigit() == true || word.lowercase(Locale.ROOT) in SHORT_FORMS
     }
 
     companion object {

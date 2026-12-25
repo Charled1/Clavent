@@ -65,7 +65,11 @@ class FuturesStoreMigrationTest {
         store.saveStrategy(strategy)
         val file = context.getDatabasePath("futures.db")
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
-            val saved = db.rawQuery("SELECT json FROM strategy", null).use { it.moveToFirst(); it.getString(0) }
+            val saved =
+                db.rawQuery("SELECT json FROM strategy", null).use {
+                    it.moveToFirst()
+                    it.getString(0)
+                }
             val old = saved.replace(",\"lineage\":null", "").replace(",\"regimes\":[]", "")
             assertTrue(old.length < saved.length - 25)
             db.execSQL("UPDATE strategy SET json = ?", arrayOf(old))

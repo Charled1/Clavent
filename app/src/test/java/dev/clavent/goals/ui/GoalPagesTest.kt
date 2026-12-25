@@ -1,5 +1,6 @@
 package dev.clavent.goals.ui
 
+import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -25,8 +26,8 @@ import dev.clavent.goals.Verdict
 import dev.clavent.goals.Who
 import dev.clavent.health.HealthMetric
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.page
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -48,7 +49,7 @@ import java.util.Locale
 /** The goal pages (ADR-0106) over invented records, measured by the same meters the app uses. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = ScreenshotTestApplication::class)
 class GoalPagesTest {
     @get:Rule val folder = TemporaryFolder()
 
@@ -114,7 +115,17 @@ class GoalPagesTest {
                     ),
             )
 
-    private val sleep get() = Goal("uyku", "Uyku", "Haftada 5 gece 7 saat uyumak istiyorum", Meter(MeterKind.DAYS_PER_WEEK, "sleep", 5), GoalState.ACTIVE, Plan(1, emptyList(), approvedOn = today.minusDays(35)), 2, startedOn = today.minusDays(35))
+    private val sleep get() =
+        Goal(
+            "uyku",
+            "Uyku",
+            "Haftada 5 gece 7 saat uyumak istiyorum",
+            Meter(MeterKind.DAYS_PER_WEEK, "sleep", 5),
+            GoalState.ACTIVE,
+            Plan(1, emptyList(), approvedOn = today.minusDays(35)),
+            2,
+            startedOn = today.minusDays(35),
+        )
 
     private val licence
         get() =
@@ -138,9 +149,19 @@ class GoalPagesTest {
                 startedOn = today.minusDays(3),
             )
 
-    private val food get() = Goal("yemek", "Dışarıda yemek", "Yemeği sınırın altında tut", Meter(MeterKind.CATEGORY_LIMIT, "Yemek"), GoalState.ACTIVE, Plan(1, emptyList()), 4, startedOn = today.minusDays(20))
+    private val food get() =
+        Goal(
+            "yemek",
+            "Dışarıda yemek",
+            "Yemeği sınırın altında tut",
+            Meter(MeterKind.CATEGORY_LIMIT, "Yemek"),
+            GoalState.ACTIVE,
+            Plan(1, emptyList()),
+            4,
+            startedOn = today.minusDays(20),
+        )
 
-    private val res get() = ApplicationProvider.getApplicationContext<android.app.Application>().resources
+    private val res get() = ApplicationProvider.getApplicationContext<Application>().resources
 
     private fun ui(
         goals: List<Goal>,
@@ -174,8 +195,7 @@ class GoalPagesTest {
     fun overviewLargeNarrow() = shot("goals-overview-large", 1250, wide = 320) { GoalsOverview(ui(listOf(holiday, sleep, licence, food), hidden = true), GoalActions()) }
 
     @Test
-    fun emptyDark() =
-        shot("goals-empty-dark", 700) { GoalsOverview(ui(emptyList(), hints = listOf(GoalHint.Saving("Bilgisayar"), GoalHint.Photos(6_200))), GoalActions()) }
+    fun emptyDark() = shot("goals-empty-dark", 700) { GoalsOverview(ui(emptyList(), hints = listOf(GoalHint.Saving("Bilgisayar"), GoalHint.Photos(6_200))), GoalActions()) }
 
     @Test
     fun emptyLight() = shot("goals-empty-light", 520, AppSettings.Theme.LIGHT) { GoalsOverview(ui(emptyList()), GoalActions()) }

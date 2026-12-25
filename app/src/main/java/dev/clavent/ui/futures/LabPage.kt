@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -119,7 +120,15 @@ private fun Band(
     )
     MoneyText(
         pluralStringResource(R.plurals.vd_luck_avg, count, count, cash.ten(spread.avg)) + " " +
-            stringResource(if (none) R.string.vd_luck_loses_text else if (good) R.string.vd_luck_out else R.string.vd_luck_in),
+            stringResource(
+                if (none) {
+                    R.string.vd_luck_loses_text
+                } else if (good) {
+                    R.string.vd_luck_out
+                } else {
+                    R.string.vd_luck_in
+                },
+            ),
     )
     val totals = seen.runningFold(0.0) { a, b -> a + b }
     val everything = rs.runningFold(0.0) { a, b -> a + b }
@@ -210,8 +219,15 @@ private fun Regimes(
                     label(measurer, little, small, Offset(left + 8.dp.toPx(), y))
                     return@forEachIndexed
                 }
-                val color = if (s.low(z) > 0) c.success else if (s.high(z) < 0) c.warn else c.labelSecondary
-                drawLine(c.labelTertiary, Offset(x(s.low(z)), y), Offset(x(s.high(z)), y), 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+                val color =
+                    if (s.low(z) > 0) {
+                        c.success
+                    } else if (s.high(z) < 0) {
+                        c.warn
+                    } else {
+                        c.labelSecondary
+                    }
+                drawLine(c.labelTertiary, Offset(x(s.low(z)), y), Offset(x(s.high(z)), y), 3.dp.toPx(), StrokeCap.Round)
                 drawCircle(color, 6.dp.toPx(), Offset(x(s.avg), y))
                 // An empty dot: the range holds zero, so nothing is known yet.
                 if (s.low(z) <= 0 && s.high(z) >= 0) drawCircle(c.bgBase, 4.dp.toPx(), Offset(x(s.avg), y))

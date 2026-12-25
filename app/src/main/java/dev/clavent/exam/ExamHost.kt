@@ -220,8 +220,7 @@ internal class ExamDesk(private val root: File) {
     }
 
     /** What lies there now. Anything larger than the longest paper was not asked for and is not read. */
-    fun read(id: String): Map<String, String> =
-        File(root, id).listFiles().orEmpty().filter { it.isFile }.associate { it.name to if (it.length() <= MOST) it.readText() else "" }
+    fun read(id: String): Map<String, String> = File(root, id).listFiles().orEmpty().filter { it.isFile }.associate { it.name to if (it.length() <= MOST) it.readText() else "" }
 
     fun clear(id: String) {
         if (id.isBlank()) return

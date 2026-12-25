@@ -12,6 +12,5 @@ object MemoryExport {
 
     fun serialize(memories: List<UserMemory>): String = json.encodeToString(memories)
 
-    fun parse(text: String): List<UserMemory>? =
-        runCatching { json.decodeFromString<List<UserMemory>>(text) }.getOrNull()
+    fun parse(text: String): List<UserMemory>? = runCatching { json.decodeFromString<List<UserMemory>>(text) }.getOrNull()
 }

@@ -1,5 +1,6 @@
 package dev.clavent.automation
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -27,7 +28,7 @@ class AutomationDraftTest {
     }
 
     @Test fun chat_no_longer_stores_a_task_from_the_message_menu() {
-        val chat = java.io.File("src/main/java/dev/clavent/ui/ChatScreen.kt").readText()
+        val chat = sourceText("src/main/java/dev/clavent/ui/ChatScreen.kt")
         assertEquals(false, chat.contains("tasks?.upsert"))
     }
 

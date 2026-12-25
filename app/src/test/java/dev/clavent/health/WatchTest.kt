@@ -1,5 +1,7 @@
 package dev.clavent.health
 
+import android.app.Application
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.ToolArgumentException
@@ -21,12 +23,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** ADR-0113 slice 5 against a made-up watch app. No real app, no real value. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = android.app.Application::class)
+@Config(sdk = [34], application = Application::class)
 class WatchTest {
     private val zone = ZoneId.of("Europe/Istanbul")
     private var now = ms("2026-12-24T16:00")
@@ -253,7 +256,7 @@ class WatchTest {
         runBlocking {
             desk.allow(true)
             call(way())
-            val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+            val context = ApplicationProvider.getApplicationContext<Context>()
             var sealed = ""
             val cipher =
                 object : FieldCipher {
@@ -275,7 +278,7 @@ class WatchTest {
         fun r(
             m: HealthMetric,
             t: String,
-        ) = WatchEye.reading(m, t)?.let { if (it.v2 != null) "${it.v1.toInt()}/${it.v2!!.toInt()}" else java.math.BigDecimal("${it.v1}").stripTrailingZeros().toPlainString() }
+        ) = WatchEye.reading(m, t)?.let { if (it.v2 != null) "${it.v1.toInt()}/${it.v2!!.toInt()}" else BigDecimal("${it.v1}").stripTrailingZeros().toPlainString() }
         assertEquals("118/76", r(HealthMetric.BLOOD_PRESSURE, "118 / 76 mmHg 15:42"))
         assertNull("a date", r(HealthMetric.BLOOD_PRESSURE, "24/12"))
         assertNull("a full date", r(HealthMetric.BLOOD_PRESSURE, "24/12/2026"))

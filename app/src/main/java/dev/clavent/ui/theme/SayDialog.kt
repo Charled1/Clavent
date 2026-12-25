@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import dev.clavent.R
 
 /** What a one-word question asks: [hint] stands in the box, [note] above it, [done] is the button. */
 class SayAsk(
@@ -58,6 +59,6 @@ fun SayDialog(
             }
         },
         confirmButton = { TextButton(onClick = { wrong = onDone(text) }, enabled = ready(text)) { Text(ask.done) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(dev.clavent.R.string.dialog_cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
     )
 }

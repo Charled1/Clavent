@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkRequest
+import dev.clavent.ClaventApp
 import dev.clavent.taskMemoryHook
 import dev.clavent.tools.screen.PhoneAccessibilityService
 import kotlinx.coroutines.channels.awaitClose
@@ -20,7 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** B6/B7 app wiring: the shared audit log, the master-switch setting and the device edges. */
 internal fun bindSelfScheduling(
     runner: TaskRunner,
-    app: dev.clavent.ClaventApp,
+    app: ClaventApp,
 ) {
     runner.wireSelfScheduling(app.audit::write, { app.settings.agentJobsEnabled.value }, DeviceEventSource.events(app))
     runner.memoryHook = app.taskMemoryHook()

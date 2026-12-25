@@ -1,8 +1,11 @@
 package dev.clavent.tools.approve
 
+import dev.clavent.mcp.McpHandler
 import dev.clavent.mcp.ToolContext
+import dev.clavent.mcp.testPolicy
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -39,7 +42,7 @@ class ApproveToolTest {
 
     /** Regression: an "effect:" footer made Claude Code reject the result ("invalid permission result"). */
     @Test fun `result reaches Claude Code as bare JSON`() {
-        val handler = dev.clavent.mcp.McpHandler(listOf(ApproveTool { _, _ -> "" }), dev.clavent.mcp.testPolicy())
+        val handler = McpHandler(listOf(ApproveTool { _, _ -> "" }), testPolicy())
         val res =
             runBlocking {
                 handler.handle(
@@ -49,7 +52,7 @@ class ApproveToolTest {
                     ),
                 )
             }!!.jsonObject["result"]!!.jsonObject["content"]!!.let {
-                it as kotlinx.serialization.json.JsonArray
+                it as JsonArray
             }[0].jsonObject["text"]!!.jsonPrimitive.content
         val parsed = Json.parseToJsonElement(res).jsonObject
         assertEquals("allow", parsed["behavior"]!!.jsonPrimitive.content)

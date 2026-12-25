@@ -1,5 +1,6 @@
 package dev.clavent.ui.futures
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -42,7 +43,7 @@ class ApproveOnceTest {
     /** A hanging order must not hold the emergency stop back. */
     @Test
     fun the_emergency_stop_does_not_wait_for_another_action() {
-        val settings = File("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt").readText()
+        val settings = sourceText("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt")
         val stop = settings.substringAfter("stopAll = {").substringBefore("part = onPart")
         assertTrue(stop.contains("scope.launch"))
         assertTrue(stop.contains("emergencyStop()"))

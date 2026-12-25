@@ -2,7 +2,6 @@ package dev.clavent.siteapi
 
 import dev.clavent.apivault.HostResolver
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -14,6 +13,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.IOException
 import java.net.InetAddress
+import java.net.UnknownHostException
 import java.time.ZoneId
 
 /** The facade end to end, on invented pages and a scripted network: nothing real is ever called. */
@@ -54,8 +54,7 @@ class SiteApiFlowTest {
         override suspend fun load(pageUrl: String): ProbeOutcome = outcome
     }
 
-    private fun resource(name: String): String =
-        checkNotNull(javaClass.classLoader.getResource("siteapi/$name")) { "missing fixture $name" }.readText()
+    private fun resource(name: String): String = checkNotNull(javaClass.classLoader.getResource("siteapi/$name")) { "missing fixture $name" }.readText()
 
     private fun loaded(
         html: String,
@@ -92,11 +91,12 @@ class SiteApiFlowTest {
             request = RecipeRequest("api.example-sports.test", "/v1/fixtures", mapOf("league" to "{league}", "day" to "{day}")),
             params = listOf(RecipeParam("league", ParamType.ENUM, values = listOf("tr1", "tr2")), RecipeParam("day", ParamType.DATE)),
             rowsPath = "data.matches",
-            fields = listOf(
-                RecipeField("home", "home.name", FieldType.TEXT, FieldCheck(CheckKind.NON_BLANK)),
-                RecipeField("goalsHome", "score.home", FieldType.NUMBER, FieldCheck(CheckKind.RANGE, min = 0.0, max = 30.0)),
-                RecipeField("kickoff", "date", FieldType.DATE, FieldCheck(CheckKind.DATE_ISO)),
-            ),
+            fields =
+                listOf(
+                    RecipeField("home", "home.name", FieldType.TEXT, FieldCheck(CheckKind.NON_BLANK)),
+                    RecipeField("goalsHome", "score.home", FieldType.NUMBER, FieldCheck(CheckKind.RANGE, min = 0.0, max = 30.0)),
+                    RecipeField("kickoff", "date", FieldType.DATE, FieldCheck(CheckKind.DATE_ISO)),
+                ),
             dailyCap = dailyCap,
         )
 
@@ -201,10 +201,11 @@ class SiteApiFlowTest {
                 pageUrl = prices,
                 request = RecipeRequest("example-sports.test", "/fon", mapOf("code" to "{code}"), part = "table:1"),
                 params = listOf(RecipeParam("code", ParamType.TEXT, pattern = "[A-Z]{3}")),
-                fields = listOf(
-                    RecipeField("day", "tarih", FieldType.DATE, FieldCheck(CheckKind.DATE_ISO)),
-                    RecipeField("price", "fiyat", FieldType.NUMBER, FieldCheck(CheckKind.RANGE, min = 0.0, max = 100.0)),
-                ),
+                fields =
+                    listOf(
+                        RecipeField("day", "tarih", FieldType.DATE, FieldCheck(CheckKind.DATE_ISO)),
+                        RecipeField("price", "fiyat", FieldType.NUMBER, FieldCheck(CheckKind.RANGE, min = 0.0, max = 100.0)),
+                    ),
             )
         val saved = runBlocking { r.api.save(table, mapOf("code" to "ZQX")) }
         assertTrue("$saved", saved is SaveOutcome.Saved)
@@ -270,7 +271,7 @@ class SiteApiFlowTest {
         val r = savedRig()
         assertTrue(r.call() is CallOutcome.Rows)
         r.clock.now += 25 * hour
-        val offline = SiteFetcher(r.net.transport, { throw java.net.UnknownHostException(it) }, r.clock::now) { r.clock.now += it }
+        val offline = SiteFetcher(r.net.transport, { throw UnknownHostException(it) }, r.clock::now) { r.clock.now += it }
         val api = SiteApi(r.store, offline, Scripted(ProbeOutcome.Failed("no network")), r.clock::now)
         repeat(4) { assertTrue(runBlocking { api.call(id, sample) } is CallOutcome.RetryLater) }
         assertEquals(RecipeStatus.OK, r.saved().status)

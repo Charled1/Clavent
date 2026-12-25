@@ -1,35 +1,22 @@
 package dev.clavent.buildgate
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/**
- * G2/A2 foundation: the ktlint gate in CI was red on thousands of pre-existing violations, so it
- * caught nothing. The existing violations are frozen in a baseline (new ones still fail), and
- * this test keeps the gate wired: baseline configured, baseline file present, CI runs ktlintCheck.
- */
+/** The checks a change must pass stay wired: style, the weekly exam, and what lives in which module. */
 class BuildGateTest {
-    @Test fun `the ktlint baseline is configured, present and exercised by CI`() {
-        val gradle = File("build.gradle.kts").readText()
-        assertTrue(gradle, gradle.contains("baseline.set(file(\"config/ktlint/baseline.xml\"))"))
-        val baseline = File("config/ktlint/baseline.xml")
-        assertTrue("baseline missing: ${baseline.path}", baseline.isFile && baseline.length() > 0)
-        assertTrue(baseline.readText(), baseline.readText().contains("<baseline"))
-        assertTrue(ciText(), ciText().contains("ktlintCheck"))
-    }
-
-    @Test fun `detekt is wired with a baseline, an ADR and a CI step`() {
-        val gradle = File("build.gradle.kts").readText()
-        assertTrue(gradle, gradle.contains("libs.plugins.detekt"))
-        assertTrue(gradle, gradle.contains("config/detekt/baseline.xml"))
-        val baseline = File("config/detekt/baseline.xml")
-        assertTrue("detekt baseline missing: ${baseline.path}", baseline.isFile && baseline.length() > 0)
-        assertTrue(baseline.readText(), baseline.readText().contains("<SmellBaseline"))
-        val adr = File("../docs/adr/0058-detekt.md")
-        assertTrue("ADR-0058 missing: ${adr.path}", adr.isFile)
-        assertTrue(ciText(), ciText().contains("detekt"))
+    @Test fun `every module is formatted without exceptions and detekt has one set of rules`() {
+        val root = rootText("build.gradle.kts")
+        assertTrue(root, root.contains("rootProject.file(\"config/detekt.yml\")"))
+        assertTrue(rootFile("config/detekt.yml").isFile)
+        val modules = File("..").listFiles().orEmpty().filter { File(it, "build.gradle.kts").isFile }
+        assertTrue(modules.size > 20)
+        modules.forEach { assertFalse("${it.name} hides formatting", File(it, "config/ktlint/baseline.xml").exists()) }
+        assertTrue(ciText(), ciText().contains("ktlintCheck detekt"))
+        assertTrue("style is asked for by main", ciText().contains("needs: [tests, apk, style]"))
     }
 
     @Test fun `the weekly golden-task smoke workflow runs the structural set and uploads coverage`() {
@@ -98,7 +85,7 @@ class BuildGateTest {
         assertTrue("ApprovalHost.kt should live in :policy", host.isFile)
         val manifest = rootText("policy/src/main/AndroidManifest.xml")
         assertTrue(manifest, manifest.contains("ApprovalReceiver"))
-        val app = File("src/main/java/dev/clavent/ClaventApp.kt").readText()
+        val app = sourceText("src/main/java/dev/clavent/ClaventApp.kt")
         assertTrue(app, app.contains("ApprovalHosts.current"))
     }
 
@@ -689,9 +676,7 @@ class BuildGateTest {
     @Test fun `budget reports live in the budget module`() {
         val files =
             listOf(
-                "ActualLeftovers.kt",
                 "BudgetReport.kt",
-                "NotesMigrationStore.kt",
             )
         for (f in files) {
             val moved = rootFile("budget/src/main/java/dev/clavent/budget/$f")

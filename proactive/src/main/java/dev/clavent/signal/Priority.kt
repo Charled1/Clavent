@@ -126,8 +126,7 @@ data class Track(
         private val JSON = Json { ignoreUnknownKeys = true }
         private val LIST = ListSerializer(Prediction.serializer())
 
-        fun decode(text: String?): Track =
-            Track(runCatching { JSON.decodeFromString(LIST, text.orEmpty()) }.getOrDefault(emptyList()))
+        fun decode(text: String?): Track = Track(runCatching { JSON.decodeFromString(LIST, text.orEmpty()) }.getOrDefault(emptyList()))
     }
 }
 

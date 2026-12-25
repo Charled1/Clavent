@@ -140,8 +140,7 @@ class ClaventMascotView(context: Context) : View(context) {
         canvas.restore()
     }
 
-    private fun looking(pose: FacePose): FacePose =
-        if (lookX == 0f && lookY == 0f) pose else pose.copy(gazeX = LOOK_X * lookX, gazeY = LOOK_Y * lookY, tilt = pose.tilt + LOOK_TILT * lookX)
+    private fun looking(pose: FacePose): FacePose = if (lookX == 0f && lookY == 0f) pose else pose.copy(gazeX = LOOK_X * lookX, gazeY = LOOK_Y * lookY, tilt = pose.tilt + LOOK_TILT * lookX)
 
     private fun disc(canvas: Canvas) {
         fill.shader = null

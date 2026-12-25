@@ -1,5 +1,6 @@
 package dev.clavent.ui.settings
 
+import dev.clavent.engine.CapabilityPick
 import dev.clavent.engine.CapabilityPicks
 import dev.clavent.engine.cleanCapabilityPick
 
@@ -41,5 +42,4 @@ fun privacyStatus(snapshot: PrivacySnapshot): PrivacyStatus =
         embedding = capabilityValue(snapshot.picks.embedding),
     )
 
-private fun capabilityValue(pick: dev.clavent.engine.CapabilityPick?): String? =
-    cleanCapabilityPick(pick)?.let { "${it.provider} · ${it.model}" }
+private fun capabilityValue(pick: CapabilityPick?): String? = cleanCapabilityPick(pick)?.let { "${it.provider} · ${it.model}" }

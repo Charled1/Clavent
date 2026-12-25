@@ -29,7 +29,7 @@ private const val MAX_SLUG_LENGTH = 30
 
 /**
  * `document_create`: native PDF/DOCX/XLSX writer with no forge library (ROADMAP: belge oluşturucu).
- * PDF goes through android.graphics.pdf.PdfDocument ([PdfLayout] + [PdfDocumentRenderer]); DOCX and
+ * PDF goes through PdfDocument ([PdfLayout] + [PdfDocumentRenderer]); DOCX and
  * XLSX are Office Open XML built with java.util.zip ([DocxBuilder], [XlsxBuilder]). Files land in the
  * same Download/Clavent folder as the forge media tools, so the chat file card opens them like doc_create.
  */

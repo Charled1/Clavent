@@ -126,12 +126,12 @@ class NotificationDraftsTest {
                     zone,
                 )!!
             var seenTool: String? = null
-            var seenArgs: kotlinx.serialization.json.JsonObject? = null
+            var seenArgs: JsonObject? = null
             val r =
                 d.execute("Evet, yarın 10'da") { tool, args ->
                     seenTool = tool
                     seenArgs = args
-                    dev.clavent.mcp.ToolResult("sent", Effect.CHANGED)
+                    ToolResult("sent", Effect.CHANGED)
                 }
             assertEquals(Effect.CHANGED, r.effect)
             assertEquals("notif_reply", seenTool)
@@ -166,10 +166,10 @@ class NotificationDraftsTest {
                     now,
                     zone,
                 )!!
-            var seenArgs: kotlinx.serialization.json.JsonObject? = null
+            var seenArgs: JsonObject? = null
             d.execute("") { _, args ->
                 seenArgs = args
-                dev.clavent.mcp.ToolResult("added", Effect.CHANGED)
+                ToolResult("added", Effect.CHANGED)
             }
             assertEquals("2026-12-19 09:00", (seenArgs!!["start"] as JsonPrimitive).content)
             assertTrue(seenArgs!!["title"]!!.toString().contains("Elektrik"))

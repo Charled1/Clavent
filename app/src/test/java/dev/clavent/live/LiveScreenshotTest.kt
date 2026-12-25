@@ -9,6 +9,7 @@ import dev.clavent.R
 import dev.clavent.mcp.Effect
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.ui.ComposeRenderHarness
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.settings.SettingsShots
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -21,18 +22,24 @@ import org.robolectric.annotation.GraphicsMode
 /** The strip, its faces, and the summary of a talk (maketler-6-canli). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h2000dp-xhdpi")
+@Config(sdk = [35], application = ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h2000dp-xhdpi")
 class LiveScreenshotTest {
     private val tape =
         listOf(
-            LiveSpan(LiveLane.YOU, 1_000, 3_600), LiveSpan(LiveLane.CLAVENT, 4_200, 6_400), LiveSpan(LiveLane.HANDS, 4_600, 6_600, "Menüyü okuyor"),
-            LiveSpan(LiveLane.HANDS, 7_200, 9_400, "Lahmacun ekliyor"), LiveSpan(LiveLane.YOU, 11_000, 12_800),
-            LiveSpan(LiveLane.CLAVENT, 13_400, null), LiveSpan(LiveLane.HANDS, 14_000, null, "Ayran ekliyor"),
+            LiveSpan(LiveLane.YOU, 1_000, 3_600),
+            LiveSpan(LiveLane.CLAVENT, 4_200, 6_400),
+            LiveSpan(LiveLane.HANDS, 4_600, 6_600, "Menüyü okuyor"),
+            LiveSpan(LiveLane.HANDS, 7_200, 9_400, "Lahmacun ekliyor"),
+            LiveSpan(LiveLane.YOU, 11_000, 12_800),
+            LiveSpan(LiveLane.CLAVENT, 13_400, null),
+            LiveSpan(LiveLane.HANDS, 14_000, null, "Ayran ekliyor"),
         )
     private val live = LiveView(LivePhase.LIVE, tape = tape, at = 16_000)
     private val working =
         live.copy(
-            voice = LiveVoice.SPEAKING, hands = LiveHandsState.WORKING, said = "Tamam, o da giriyor.",
+            voice = LiveVoice.SPEAKING,
+            hands = LiveHandsState.WORKING,
+            said = "Tamam, o da giriyor.",
             job = LiveJob("clavent", "Ayran ekliyor", 14_000),
         )
     private val pay = card(1, "money_transfer", "Siparişi vereyim mi?", "2 lahmacun, 1 ayran\nToplam 255 ₺, kapıda kart")
@@ -88,9 +95,12 @@ class LiveScreenshotTest {
         SettingsShots.shots("live-summary") {
             LiveSummaryView(
                 LiveSummary(
-                    LiveEnd.USER, 252_000, null,
+                    LiveEnd.USER,
+                    252_000,
+                    null,
                     listOf(
-                        LiveDone("clavent", "İki lahmacun ekle, adres ev olsun", Effect.CHANGED), LiveDone("clavent", "Bir de ayran", Effect.CHANGED),
+                        LiveDone("clavent", "İki lahmacun ekle, adres ev olsun", Effect.CHANGED),
+                        LiveDone("clavent", "Bir de ayran", Effect.CHANGED),
                         LiveDone("clavent", "Kuponu kullan", Effect.FAILED),
                     ),
                     tape.map { it.copy(to = it.to ?: 16_000) },

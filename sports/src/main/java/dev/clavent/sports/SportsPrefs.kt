@@ -54,10 +54,12 @@ class SportsPrefs(
     private val clock: () -> Long = System::currentTimeMillis,
     private val onFeedNotice: (League, Boolean) -> Unit = { _, _ -> },
 ) {
-    fun rules(leagueId: String): LeagueRules? =
-        kv.get("rules_$leagueId")?.let { runCatching { Json.decodeFromString<LeagueRules>(it) }.getOrNull() }?.takeIf { it.valid() }
+    fun rules(leagueId: String): LeagueRules? = kv.get("rules_$leagueId")?.let { runCatching { Json.decodeFromString<LeagueRules>(it) }.getOrNull() }?.takeIf { it.valid() }
 
-    fun setRules(leagueId: String, rules: LeagueRules?) {
+    fun setRules(
+        leagueId: String,
+        rules: LeagueRules?,
+    ) {
         require(rules == null || rules.valid())
         kv.put("rules_$leagueId", rules?.let { Json.encodeToString(it) })
         changed()
@@ -69,13 +71,11 @@ class SportsPrefs(
         return kv.get("feed_${league.id}")?.substringBefore('|') ?: default
     }
 
-    fun espnCode(league: League): String? =
-        if (feed(league) == "espn") kv.get("feed_${league.id}")?.substringAfter('|') ?: league.id else null
+    fun espnCode(league: League): String? = if (feed(league) == "espn") kv.get("feed_${league.id}")?.substringAfter('|') ?: league.id else null
 
     fun refreshMinutes(): Int = kv.get("feed_interval")?.toIntOrNull()?.takeIf { it in 1..30 } ?: 2
 
-    fun feedKey(league: League): String =
-        if (personal) "${feed(league)}:${espnCode(league)}:${refreshMinutes()}" else ""
+    fun feedKey(league: League): String = if (personal) "${feed(league)}:${espnCode(league)}:${refreshMinutes()}" else ""
 
     @Synchronized
     fun setFeed(
@@ -116,7 +116,10 @@ class SportsPrefs(
     }
 
     @Synchronized
-    internal fun recordFeed(league: League, failed: Boolean) {
+    internal fun recordFeed(
+        league: League,
+        failed: Boolean,
+    ) {
         if (!personal) return
         val key = "feed_failed_${league.id}"
         val old = kv.get(key)
@@ -212,8 +215,7 @@ class SportsPrefs(
         changed()
     }
 
-    fun favorite(s: Sport): FavTeam? =
-        kv.get("fav_${s.key}")?.split('|', limit = 3)?.takeIf { it.size == 3 && it[0].isNotEmpty() }?.let { FavTeam(it[0], it[2], it[1]) }
+    fun favorite(s: Sport): FavTeam? = kv.get("fav_${s.key}")?.split('|', limit = 3)?.takeIf { it.size == 3 && it[0].isNotEmpty() }?.let { FavTeam(it[0], it[2], it[1]) }
 
     fun setFavorite(
         s: Sport,
@@ -224,13 +226,18 @@ class SportsPrefs(
     }
 
     fun teams(s: Sport): List<FavTeam> {
-        val more = kv.get("teams_${s.key}")?.let { raw ->
-            runCatching { Json.decodeFromString<List<FavTeam>>(raw) }.getOrNull()
-        }.orEmpty()
+        val more =
+            kv.get("teams_${s.key}")?.let { raw ->
+                runCatching { Json.decodeFromString<List<FavTeam>>(raw) }.getOrNull()
+            }.orEmpty()
         return (listOfNotNull(favorite(s)) + more).distinctBy { it.leagueId to it.id }
     }
 
-    fun followTeam(s: Sport, team: FavTeam, on: Boolean) {
+    fun followTeam(
+        s: Sport,
+        team: FavTeam,
+        on: Boolean,
+    ) {
         val rest = teams(s).filterNot { it.id == team.id && it.leagueId == team.leagueId }
         val next = if (on) (teams(s) + team).distinctBy { it.leagueId to it.id } else rest
         kv.put("teams_${s.key}", Json.encodeToString(next.drop(1)))
@@ -245,7 +252,11 @@ class SportsPrefs(
 
     fun watchedLeagues() = watches().mapNotNull { kv.get("watch_league_$it") }
 
-    fun watchMoments(gameId: String, selected: Set<Moment>, leagueId: String) {
+    fun watchMoments(
+        gameId: String,
+        selected: Set<Moment>,
+        leagueId: String,
+    ) {
         kv.put("moments_$gameId", selected.joinToString(",") { it.name })
         kv.put("watch_league_$gameId", leagueId)
         setWatch(gameId, selected.isNotEmpty())

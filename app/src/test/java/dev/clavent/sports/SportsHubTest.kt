@@ -1,5 +1,6 @@
 package dev.clavent.sports
 
+import dev.clavent.apivault.UsageSnapshot
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,8 +39,7 @@ class SportsHubTest {
 
         override suspend fun standings(league: League) = Result.success(Standings(league.id, emptyList()))
 
-        override suspend fun teams(league: League) =
-            Result.success(listOf(Team("432", "Galatasaray", "GAL", league.id), Team("436", "Fenerbahçe", "FEN", league.id)))
+        override suspend fun teams(league: League) = Result.success(listOf(Team("432", "Galatasaray", "GAL", league.id), Team("436", "Fenerbahçe", "FEN", league.id)))
     }
 
     private fun hub(
@@ -65,7 +65,11 @@ class SportsHubTest {
     @Test
     fun `followed leagues of switched-on sports, the favourite team's league too, broken ones reported`() =
         runBlocking {
-            val src = Fake(mapOf("tur.1" to listOf(game("1", "tur.1", "432", "9")), "eng.1" to listOf(game("2", "eng.1", "a", "b")), "ger.1" to listOf(game("3", "ger.1", "x", "y"))), broken = setOf("uefa.champions"))
+            val src =
+                Fake(
+                    mapOf("tur.1" to listOf(game("1", "tur.1", "432", "9")), "eng.1" to listOf(game("2", "eng.1", "a", "b")), "ger.1" to listOf(game("3", "ger.1", "x", "y"))),
+                    broken = setOf("uefa.champions"),
+                )
             val prefs = SportsPrefs(MemoryKv()).apply { setFavorite(Sport.FOOTBALL, FavTeam("x", "Bayern", "ger.1")) }
             val board = hub(src, prefs).board(day)
             assertEquals(listOf("3", "1"), board.games.map { it.id })
@@ -139,7 +143,7 @@ class SportsHubTest {
     /** A source whose vault counters the test moves: the hub paces live polls by what is left. */
     private class BudgetedFake(
         games: Map<String, List<Game>>,
-        var usage: dev.clavent.apivault.UsageSnapshot?,
+        var usage: UsageSnapshot?,
     ) : Fake(games), BudgetedSportsSource {
         override fun usageFor(league: League) = usage
     }
@@ -147,8 +151,8 @@ class SportsHubTest {
     private fun usage(
         count: Int,
         limit: Int = 20,
-    ): dev.clavent.apivault.UsageSnapshot {
-        return dev.clavent.apivault.UsageSnapshot(dailyCount = count, dailyLimit = limit)
+    ): UsageSnapshot {
+        return UsageSnapshot(dailyCount = count, dailyLimit = limit)
     }
 
     @Test

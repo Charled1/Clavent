@@ -2,6 +2,7 @@ package dev.clavent.ui.settings
 
 import dev.clavent.apivault.ApiStatus
 import dev.clavent.apivault.ServiceDefinitions
+import dev.clavent.ui.ScreenshotTestApplication
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,35 +20,35 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "tr-w390dp-h3200dp-xhdpi",
 )
 class ApiKeysScreenshotTest {
     @Test fun apiKeysList() {
         SettingsShots.shots("settings-api-keys") {
-                ApiKeysListContent(
-                    state = fixtureListState(),
-                    editState = ApiKeyEditState(),
-                    editActions = ApiKeyEditActions(onDraftChange = {}, onEdit = {}, onSave = {}, onCancel = {}),
-                    listActions =
-                        ApiKeysListActions(onDeleteService = {}, onViewPending = {}, onAddService = {}),
-                )
+            ApiKeysListContent(
+                state = fixtureListState(),
+                editState = ApiKeyEditState(),
+                editActions = ApiKeyEditActions(onDraftChange = {}, onEdit = {}, onSave = {}, onCancel = {}),
+                listActions =
+                    ApiKeysListActions(onDeleteService = {}, onViewPending = {}, onAddService = {}),
+            )
         }
     }
 
     @Test fun apiServiceDefinition() {
         val form = formStateFrom(ServiceDefinitions.parse(FIXTURE_JSON).getOrThrow())
         SettingsShots.shots("settings-api-service") {
-                ApiServiceDefinitionContent(
-                    uiState = ApiServiceFormUiState(form = form),
-                    actions =
-                        ApiServiceFormActions(
-                            onFormChange = {},
-                            onKeyChange = {},
-                            onReject = {},
-                            onApprove = {},
-                        ),
-                )
+            ApiServiceDefinitionContent(
+                uiState = ApiServiceFormUiState(form = form),
+                actions =
+                    ApiServiceFormActions(
+                        onFormChange = {},
+                        onKeyChange = {},
+                        onReject = {},
+                        onApprove = {},
+                    ),
+            )
         }
     }
 

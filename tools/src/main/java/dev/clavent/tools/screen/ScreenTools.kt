@@ -9,11 +9,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Base64
+import android.view.Display
 import android.view.accessibility.AccessibilityNodeInfo
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import dev.clavent.tools.R
 import dev.clavent.mcp.Args
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.ImageContent
@@ -22,85 +19,16 @@ import dev.clavent.mcp.Risk
 import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
-import dev.clavent.mcp.schema
+import dev.clavent.mcp.Verification
+import dev.clavent.mcp.Verify
 import dev.clavent.mcp.untrusted
 import dev.clavent.policy.Hardline
+import dev.clavent.shizuku.ShizukuShell
+import dev.clavent.shizuku.ShizukuState
+import dev.clavent.tools.R
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.serialization.json.JsonObject
 import java.io.ByteArrayOutputStream
-
-internal const val ENABLE_HINT =
-    A11Y_OFF_HINT
-
-/** Wired by the app (G2/A1 seam): marks Clavent's own action so it does not look like the user (ADR-0042). */
-var agentActionHook: () -> Unit = {}
-
-abstract class ScreenTool(
-    final override val name: String,
-    final override val risk: Risk,
-    description: String,
-    build: dev.clavent.mcp.SchemaBuilder.() -> Unit = {},
-    /** The background screen, so the tool can check where it should act before running. */
-    private val agent: AgentScreen? = null,
-) : PhoneTool {
-    private val built = schema(build)
-    final override val inputSchema: JsonObject = built.first
-    private val keys = built.second
-    final override val needsUnlock = true
-    final override val group = "screen"
-    final override val description =
-        description + "\nPolicy: " +
-            when (risk) {
-                Risk.READ -> "read runs directly; needs unlock."
-                else -> "may ask on the phone for taps that send, pay or delete; needs unlock; blocked in banking/finance apps."
-            }
-
-    final override suspend fun execute(
-        args: JsonObject,
-        ctx: ToolContext,
-    ): ToolResult {
-        // Clavent's own actions echo back as accessibility events; around each one they must not look like the user
-        // (re-lock after Clavent's unlock, ADR-0042).
-        if (risk == Risk.READ) return executeOn(args, ctx)
-        agentActionHook()
-        try {
-            return executeOn(args, ctx)
-        } finally {
-            agentActionHook()
-        }
-    }
-
-    private suspend fun executeOn(
-        args: JsonObject,
-        ctx: ToolContext,
-    ): ToolResult {
-        val parsed = Args(args, keys)
-        val service = PhoneAccessibilityService.instance ?: return ToolResult(a11yUnavailableText(), Effect.NEEDS_USER)
-        val bg = agent ?: return budgeted(risk) { run(parsed, ctx, service) }
-        bg.refresh()
-        if ("screen" !in keys) return budgeted(risk) { run(parsed, ctx, service) }
-        if (parsed.str("screen") == "user") return bg.onUserScreen { budgeted(risk) { run(parsed, ctx, service) } }
-        val result = budgeted(risk) { run(parsed, ctx, service) }
-        if (!bg.onBackground) return result
-        // Say which screen this was, so a question about the user's own screen is answered from the right one.
-        val userApp =
-            (bg.userApp() ?: service.foregroundPackage)?.let { pkg ->
-                runCatching { service.packageManager.getApplicationLabel(service.packageManager.getApplicationInfo(pkg, 0)).toString() }
-                    .getOrDefault(pkg)
-            } ?: "?"
-        val note =
-            "[Background screen: the user does not see this. The user's own screen shows: $userApp. " +
-                "If they asked about their screen, call again with screen=user.]\n"
-        return result.copy(text = note + result.text)
-    }
-
-    protected abstract suspend fun run(
-        args: Args,
-        ctx: ToolContext,
-        service: PhoneAccessibilityService,
-    ): ToolResult
-}
+import kotlin.math.abs
 
 private const val SCREEN_ARG_DESC =
     "auto (default): the background screen while an app runs there, else the user's screen. " +
@@ -230,8 +158,8 @@ fun screenTools(
                 val visualLabel =
                     if (coordinateTap) {
                         session.visualFor(before)?.lines?.firstOrNull {
-                            kotlin.math.abs(it.centerX - x!!) <= VISUAL_HIT_RADIUS &&
-                                kotlin.math.abs(it.centerY - y!!) <= VISUAL_HIT_RADIUS
+                            abs(it.centerX - x!!) <= VISUAL_HIT_RADIUS &&
+                                abs(it.centerY - y!!) <= VISUAL_HIT_RADIUS
                         }?.text
                     } else {
                         null
@@ -398,10 +326,10 @@ fun screenTools(
                 // Read the field back (audit C.12); the text itself is never logged. A password field is not read.
                 val typed =
                     if (info.isPassword) {
-                        dev.clavent.mcp.Verification.UNVERIFIED
+                        Verification.UNVERIFIED
                     } else {
                         info.refresh()
-                        dev.clavent.mcp.Verify.typed(value, info.text?.toString(), false)
+                        Verify.typed(value, info.text?.toString(), false)
                     }
                 // Route recording marks the typing step only; the text itself never leaves this call.
                 val routeNode =
@@ -692,17 +620,17 @@ fun screenTools(
                 val key = args.reqOneOf("key", KEYS.keys.toList())
                 val before = session.read(service)
                 val display = service.display
-                if (display != android.view.Display.DEFAULT_DISPLAY) {
+                if (display != Display.DEFAULT_DISPLAY) {
                     // Global actions only reach the user's screen; on the background display send key events through Shizuku.
                     val code = SHELL_KEYS[key] ?: return ToolResult("$key is not available on the background screen.", Effect.FAILED)
-                    val r = dev.clavent.shizuku.ShizukuShell.exec("input -d $display keyevent $code", 5_000)
+                    val r = ShizukuShell.exec("input -d $display keyevent $code", 5_000)
                     if (r.code != 0) return ToolResult("Key $key failed: ${r.output.take(200)}", Effect.FAILED)
                     return session.after(service, before, "Pressed $key (background screen)")
                 }
                 if (!service.performGlobalAction(KEYS.getValue(key))) return ToolResult("Key $key was not performed", Effect.FAILED)
                 if (key == "lock_screen") return ToolResult("Screen locked", Effect.CHANGED)
                 val result = session.after(service, before, "Pressed $key")
-                val ready = dev.clavent.shizuku.ShizukuShell.refresh() == dev.clavent.shizuku.ShizukuState.READY
+                val ready = ShizukuShell.refresh() == ShizukuState.READY
                 if (KeyFallback.retryCode(key, result.effect, ready) == null) return result
                 // Orion t10 A2: a slow screen can change after the read; look again before sending a second key.
                 service.settle(quietMs = KeyFallback.LATE_QUIET_MS, maxMs = KeyFallback.LATE_MAX_MS)
@@ -710,7 +638,7 @@ fun screenTools(
                 val changedLate = before == null || late.packageName != before.packageName || late.fingerprint != before.fingerprint
                 if (changedLate) return session.after(service, before, "Pressed $key")
                 val code = KeyFallback.retryCode(key, result.effect, ready, changedLate) ?: return result
-                val r = runCatching { dev.clavent.shizuku.ShizukuShell.exec("input keyevent $code", 5_000) }.getOrNull()
+                val r = runCatching { ShizukuShell.exec("input keyevent $code", 5_000) }.getOrNull()
                 if (r?.code != 0) return result
                 return session.after(service, before, "Pressed $key (key event)")
             }
@@ -804,8 +732,9 @@ fun screenTools(
                     val jpeg =
                         agent.frame(MAX_SIDE) ?: return ToolResult("No frame from the background screen yet; try again.", Effect.FAILED)
                     if (asText) {
-                        val frame = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
-                            ?: return ToolResult("Could not decode the background screen frame.", Effect.FAILED)
+                        val frame =
+                            BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
+                                ?: return ToolResult("Could not decode the background screen frame.", Effect.FAILED)
                         return readCaptureText(frame, session, before, service, args)
                     }
                     val marksNote =
@@ -1017,58 +946,8 @@ fun screenTools(
     ).map { tool -> AuditedScreenTool(tool, session) }
 }
 
-/**
- * Bundled on-device OCR (ADR-0021). A failed recognition is reported as no text, not as a model call.
- * Public since the :tools extraction (G2/A1): LabReader/MediaTools in :app OCR through it.
- */
-suspend fun recognize(bitmap: Bitmap): List<OcrLine> {
-    val client = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-    return try {
-        suspendCancellableCoroutine { cont ->
-            client.process(InputImage.fromBitmap(bitmap, 0))
-                .addOnSuccessListener { text ->
-                    if (!cont.isActive) return@addOnSuccessListener
-                    val lines =
-                        text.textBlocks.flatMap { it.lines }.mapNotNull { line ->
-                            val box = line.boundingBox ?: return@mapNotNull null
-                            OcrLine(line.text.trim(), box.centerX(), box.centerY())
-                        }
-                    cont.resume(lines) { _ -> }
-                }
-                .addOnFailureListener { if (cont.isActive) cont.resume(emptyList()) { _ -> } }
-        }
-    } finally {
-        client.close()
-    }
-}
-
 /** KEYCODE_* for `input keyevent` on the background display. */
 private val SHELL_KEYS = KeyFallback.CODES
-
-private suspend fun readCaptureText(
-    frame: Bitmap,
-    session: ScreenSession,
-    before: ScreenSession.Read,
-    service: PhoneAccessibilityService,
-    args: Args?,
-): ToolResult {
-    val displayId = service.display
-    val display = service.getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(displayId)
-    val size = android.graphics.Point(frame.width, frame.height)
-    @Suppress("DEPRECATION")
-    display?.getRealSize(size)
-    val crop = args?.let { Crop.of(it.int("x"), it.int("y"), it.int("width"), it.int("height"), size.x, size.y) }
-    if (crop == null && args != null && listOf("x", "y", "width", "height").any { args.int(it) != null }) {
-        return ToolResult("The requested region is outside the screen.", Effect.FAILED)
-    }
-    val lines = ScreenOcrFallback.scaled(recognize(frame), frame.width, frame.height, size.x, size.y)
-    if (displayId != service.display || session.isSecureLatched(before.packageName)) {
-        return ToolResult("Screen changed while reading. Use screen_read again.", Effect.NO_CHANGE)
-    }
-    val visible = ScreenOcrFallback.inRegion(lines, crop)
-    session.recordVisual(before, visible)
-    return ScreenOcrFallback.textResult(visible)
-}
 
 private const val JSON_MAX_NODES = 200
 private const val MAX_SIDE = 1280

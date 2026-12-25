@@ -30,12 +30,12 @@ import dev.clavent.ui.FormPage
 import dev.clavent.ui.FormTrouble
 import dev.clavent.ui.chat.formatFileSize
 import dev.clavent.ui.theme.Space
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 private const val MIN_PASSWORD_LENGTH = 8
 

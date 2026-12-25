@@ -91,11 +91,12 @@ object PaperEngine {
         repeat(4) {
             val decision = plan.decision(current, bars, now, fee) ?: return current
             val candle = bars.last()
-            val sized = current.copy(
-                originalQty = current.originalQty ?: current.qty,
-                initialRisk = current.initialRisk ?: current.qty * abs(current.entry - current.stop),
-                lastCandleTime = maxOf(current.lastCandleTime, candle.openTime),
-            )
+            val sized =
+                current.copy(
+                    originalQty = current.originalQty ?: current.qty,
+                    initialRisk = current.initialRisk ?: current.qty * abs(current.entry - current.stop),
+                    lastCandleTime = maxOf(current.lastCandleTime, candle.openTime),
+                )
             when (decision) {
                 is Management.Stop -> current = sized.copy(stop = decision.price)
                 is Management.Exit -> return settle(sized, candle.close, now, decision.reason, fee)
@@ -103,12 +104,13 @@ object PaperEngine {
                     val qty = sized.qty * decision.fraction
                     val part = simulate(sized.entry, candle.close, qty, sized.side, fee)
                     val costs = carry(sized, now) * decision.fraction
-                    current = sized.copy(
-                        planStep = decision.step,
-                        qty = sized.qty - qty,
-                        margin = sized.margin?.times(1 - decision.fraction),
-                        realizedPnl = sized.realizedPnl + part.pnl - costs,
-                    )
+                    current =
+                        sized.copy(
+                            planStep = decision.step,
+                            qty = sized.qty - qty,
+                            margin = sized.margin?.times(1 - decision.fraction),
+                            realizedPnl = sized.realizedPnl + part.pnl - costs,
+                        )
                 }
             }
         }
@@ -117,7 +119,13 @@ object PaperEngine {
 
     internal data class Fill(val exit: Double, val pnl: Double)
 
-    internal fun simulate(entry: Double, exit: Double, qty: Double, side: Side, feeRoundTrip: Double): Fill {
+    internal fun simulate(
+        entry: Double,
+        exit: Double,
+        qty: Double,
+        side: Side,
+        feeRoundTrip: Double,
+    ): Fill {
         val direction = if (side == Side.LONG) 1.0 else -1.0
         val entryFill = entry * (1.0 + direction * SLIPPAGE)
         val exitFill = exit * (1.0 - direction * SLIPPAGE)
@@ -151,7 +159,13 @@ object PaperEngine {
         val usual = PositionPlan.DEFAULT_FUNDING_BPS / 10_000 * (until - since) / FUNDING_PERIOD_MS
         val share =
             rates?.paid(after.side, since, until)
-                ?: if (after.closedAt == null) return after else if (after.side == Side.LONG) usual else 0.0
+                ?: if (after.closedAt == null) {
+                    return after
+                } else if (after.side == Side.LONG) {
+                    usual
+                } else {
+                    0.0
+                }
         val paid = before.entry * before.qty * share
         val pnl = after.pnl?.minus(paid)
         val risk = after.initialRisk ?: before.initialRisk ?: (before.qty * abs(before.entry - before.stop))
@@ -164,7 +178,13 @@ object PaperEngine {
         )
     }
 
-    private fun settle(p: Position, rawExit: Double, at: Long, reason: ExitReason, fee: Double): Position {
+    private fun settle(
+        p: Position,
+        rawExit: Double,
+        at: Long,
+        reason: ExitReason,
+        fee: Double,
+    ): Position {
         val (exitFill, lastPnl) = simulate(p.entry, rawExit, p.qty, p.side, fee)
         val pnl = p.realizedPnl + lastPnl - carry(p, at)
         val initialRisk = p.initialRisk ?: (p.qty * abs(p.entry - p.stop))

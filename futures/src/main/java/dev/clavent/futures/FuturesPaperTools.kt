@@ -2,23 +2,26 @@ package dev.clavent.futures
 
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.Risk
+import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolContext
+import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.Verification
+import dev.clavent.mcp.untrusted
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.putJsonObject
-import dev.clavent.mcp.ToolArgumentException
-import dev.clavent.mcp.ToolResult
-import dev.clavent.mcp.untrusted
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Locale
 
 /** Virtual (paper) trades, one position's details and the closed-trade history for the agent (A5, A7, 2026-12-05). */
@@ -282,7 +285,7 @@ private class FuturesHistoryTool(f: Futures) : FuturesTool(f) {
 
     private fun time(s: String): Long =
         runCatching {
-            if (s.length == 10) java.time.LocalDate.parse(s).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() else Instant.parse(s).toEpochMilli()
+            if (s.length == 10) LocalDate.parse(s).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() else Instant.parse(s).toEpochMilli()
         }.getOrElse { throw ToolArgumentException("from/to must be an ISO date (2026-12-05) or time (2026-12-05T10:00:00Z)") }
 
     private companion object {
@@ -354,12 +357,11 @@ private class FuturesLessonsForgetTool(f: Futures) : FuturesTool(f) {
 
     override suspend fun run(args: JsonObject): ToolResult = throw UnsupportedOperationException()
 
-    private fun JsonObject.list(name: String): List<String> =
-        (this[name] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotEmpty) }.orEmpty()
+    private fun JsonObject.list(name: String): List<String> = (this[name] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotEmpty) }.orEmpty()
 
     private fun time(s: String): Long =
         runCatching {
-            if (s.length == 10) java.time.LocalDate.parse(s).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() else Instant.parse(s).toEpochMilli()
+            if (s.length == 10) LocalDate.parse(s).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() else Instant.parse(s).toEpochMilli()
         }.getOrElse { throw ToolArgumentException("from/to must be an ISO date (2026-12-05) or time (2026-12-05T10:00:00Z)") }
 
     private companion object {

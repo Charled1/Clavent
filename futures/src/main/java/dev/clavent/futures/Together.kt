@@ -106,8 +106,7 @@ object Together {
         moves: Moves,
         percent: Double,
         gap: Boolean,
-    ): List<Double?> =
-        trades.map { t -> moves.bitcoin[t.position.symbol]?.let { change(t, t.now * (1 + it * percent / 100), gap) } }
+    ): List<Double?> = trades.map { t -> moves.bitcoin[t.position.symbol]?.let { change(t, t.now * (1 + it * percent / 100), gap) } }
 
     private fun change(
         t: PlanPlay,
@@ -166,7 +165,14 @@ object Together {
         val out = Array(n) { DoubleArray(n) }
         for (i in 0 until n) {
             for (j in 0..i) {
-                var left = if (i == j) 1.0 else if (apart) 0.0 else link(trades[i], trades[j], moves)
+                var left =
+                    if (i == j) {
+                        1.0
+                    } else if (apart) {
+                        0.0
+                    } else {
+                        link(trades[i], trades[j], moves)
+                    }
                 for (k in 0 until j) left -= out[i][k] * out[j][k]
                 out[i][j] = if (i == j) sqrt(left.coerceAtLeast(1e-9)) else left / out[j][j]
             }

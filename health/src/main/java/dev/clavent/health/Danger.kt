@@ -50,7 +50,14 @@ object Danger {
         when (metric) {
             HealthMetric.BLOOD_PRESSURE -> if (r.v1 >= SYSTOLIC || (r.v2 ?: 0.0) >= DIASTOLIC) 1 else null
             HealthMetric.SPO2 -> if (r.v1 <= OXYGEN) -1 else null
-            HealthMetric.GLUCOSE -> if (r.v1 < SUGAR_LOW) -1 else if (r.v1 > SUGAR_HIGH) 1 else null
+            HealthMetric.GLUCOSE ->
+                if (r.v1 < SUGAR_LOW) {
+                    -1
+                } else if (r.v1 > SUGAR_HIGH) {
+                    1
+                } else {
+                    null
+                }
             else -> null
         }
 

@@ -3,18 +3,22 @@ package dev.clavent.ui.chat
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,22 +26,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
-import kotlinx.coroutines.flow.first
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -50,6 +50,7 @@ import dev.clavent.ui.theme.panelFill
 import dev.clavent.ui.theme.panelLine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** Rows of example prompts that drift slowly sideways (still when the system turns animations off). A tap only prefills. */
@@ -117,7 +118,9 @@ private fun IdeaChip(
 ) {
     val c = Cp.colors
     Row(
-        Modifier.heightIn(min = Space.touch).clip(androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)).panelFill().panelLine(androidx.compose.foundation.shape.RoundedCornerShape(percent = 50))
+        Modifier.heightIn(
+            min = Space.touch,
+        ).clip(RoundedCornerShape(percent = 50)).panelFill().panelLine(RoundedCornerShape(percent = 50))
             .clickable(role = Role.Button, onClickLabel = idea.text) { onPick(idea.text) }
             .padding(horizontal = Space.md, vertical = Space.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -127,7 +130,7 @@ private fun IdeaChip(
         if (icon != null) {
             Image(icon, null, Modifier.size(20.dp).clip(Radius.sm))
         } else if (idea.packageName != null) {
-            androidx.compose.foundation.layout.Spacer(Modifier.size(20.dp)) // the app icon is still loading
+            Spacer(Modifier.size(20.dp)) // the app icon is still loading
         } else {
             Icon(CpIcons.Sliders, null, Modifier.size(20.dp), tint = c.labelSecondary)
         }
@@ -156,5 +159,4 @@ internal fun driftDelta(
     frameNanos: Long,
 ): Float = speedPxPerSec * frameNanos.coerceAtMost(100_000_000L) / 1_000_000_000f
 
-private fun animationsOn(context: Context): Boolean =
-    Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
+private fun animationsOn(context: Context): Boolean = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f

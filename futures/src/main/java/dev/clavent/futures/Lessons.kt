@@ -1,6 +1,9 @@
 package dev.clavent.futures
 
 import kotlinx.serialization.Serializable
+import java.math.BigDecimal
+import java.math.RoundingMode
+import kotlin.math.abs
 import kotlin.math.pow
 
 @Serializable
@@ -61,12 +64,12 @@ object LessonText {
         val value = text.toDoubleOrNull() ?: return text
         val scale =
             when {
-                kotlin.math.abs(value) >= 1.0 -> 2
-                kotlin.math.abs(value) >= SMALL_PRICE_MIN -> MEDIUM_SCALE
+                abs(value) >= 1.0 -> 2
+                abs(value) >= SMALL_PRICE_MIN -> MEDIUM_SCALE
                 else -> TINY_SCALE
             }
-        return java.math.BigDecimal.valueOf(value)
-            .setScale(scale, java.math.RoundingMode.HALF_UP)
+        return BigDecimal.valueOf(value)
+            .setScale(scale, RoundingMode.HALF_UP)
             .stripTrailingZeros()
             .toPlainString()
     }

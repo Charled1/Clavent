@@ -37,27 +37,36 @@ class ProactiveFeed(
     }
 
     @Synchronized
-    internal fun recentlyNotified(kind: String, now: Long): Boolean =
-        all.any { it.kind == kind && it.route == Route.NOTIFY && now - it.createdAt in 0L until 15 * 60_000L }
+    internal fun recentlyNotified(
+        kind: String,
+        now: Long,
+    ): Boolean = all.any { it.kind == kind && it.route == Route.NOTIFY && now - it.createdAt in 0L until 15 * 60_000L }
 
     @Synchronized
-    internal fun deliveryFailed(id: String) = save(all.map {
-        if (it.id == id) it.copy(route = Route.FEED, deliveryReason = "unavailable") else it
-    })
+    internal fun deliveryFailed(id: String) =
+        save(
+            all.map {
+                if (it.id == id) it.copy(route = Route.FEED, deliveryReason = "unavailable") else it
+            },
+        )
 
     @Synchronized
-    fun dismiss(id: String, explicit: Boolean = false) = save(all.map {
-        when {
-            it.id != id || it.dismissed -> it
-            explicit && it.kind == Kinds.CAMPAIGN -> it.copy(dismissed = true, campaignDismissedAt = clock())
-            else -> it.copy(dismissed = true)
-        }
-    })
+    fun dismiss(
+        id: String,
+        explicit: Boolean = false,
+    ) = save(
+        all.map {
+            when {
+                it.id != id || it.dismissed -> it
+                explicit && it.kind == Kinds.CAMPAIGN -> it.copy(dismissed = true, campaignDismissedAt = clock())
+                else -> it.copy(dismissed = true)
+            }
+        },
+    )
 
     /** Only deliberate dismissals in the feed count, never housekeeping or muting. */
     @Synchronized
-    internal fun campaignsPaused(now: Long): Boolean =
-        all.count { card -> card.campaignDismissedAt?.let { now - it in 0L until DAY_MS } == true } >= 2
+    internal fun campaignsPaused(now: Long): Boolean = all.count { card -> card.campaignDismissedAt?.let { now - it in 0L until DAY_MS } == true } >= 2
 
     @Synchronized
     fun markAllSeen() {
@@ -68,8 +77,7 @@ class ProactiveFeed(
     fun unseenCount(): Int = all.count { !it.seen && !it.dismissed }
 
     @Synchronized
-    fun muted(): Set<String> =
-        runCatching { json.decodeFromString(SetSerializer(String.serializer()), mutedFile.readText()) }.getOrDefault(emptySet())
+    fun muted(): Set<String> = runCatching { json.decodeFromString(SetSerializer(String.serializer()), mutedFile.readText()) }.getOrDefault(emptySet())
 
     @Synchronized
     fun mute(kind: String) = writeMuted(muted() + kind)

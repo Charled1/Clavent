@@ -2,6 +2,7 @@ package dev.clavent.ui.home
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
 import dev.clavent.R
@@ -40,7 +42,7 @@ internal fun MiniAppRunner(
     onAbout: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val approvals = (context.applicationContext as ClaventApp).approvals
     val root = remember(entry) { File(context.filesDir, "apps/${entry.id}") }
     val bridge = remember(entry) { MiniAppBridge(entry.manifest, root) }
@@ -68,7 +70,7 @@ private fun MiniAppDecision(
     request: ApprovalCenter.Pending,
     approvals: ApprovalCenter,
 ) {
-    val activity = androidx.activity.compose.LocalActivity.current as? ComponentActivity
+    val activity = LocalActivity.current as? ComponentActivity
     val title = stringResource(R.string.approval_fingerprint_title)
     val scope = rememberCoroutineScope()
     val verify = ApprovalLook.needsBiometric(ApprovalLook.kind(request.tool))

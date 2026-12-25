@@ -1,5 +1,6 @@
 package dev.clavent.budget
 
+import java.math.BigDecimal
 import java.math.RoundingMode
 
 /**
@@ -37,15 +38,14 @@ object Money {
     }
 
     /** Text fields show lira without grouping so edits keep the decimal separator unambiguous. */
-    fun input(kurus: Long): String =
-        java.math.BigDecimal.valueOf(kurus, 2).stripTrailingZeros().toPlainString().replace('.', ',')
+    fun input(kurus: Long): String = BigDecimal.valueOf(kurus, 2).stripTrailingZeros().toPlainString().replace('.', ',')
 
     /** Quick-entry field filter (G1/D8): keep digits and both separators so `12,50` parses as typed. */
     fun quickInputFilter(v: String): String = v.filter { it.isDigit() || it == '.' || it == ',' }.take(12)
 
     /** `48.947,50`; the kuruş part only when there is one (`12.000`). */
     fun format(v: Long): String {
-        val parts = java.math.BigDecimal.valueOf(v, 2).abs().toPlainString().split('.')
+        val parts = BigDecimal.valueOf(v, 2).abs().toPlainString().split('.')
         val digits = parts[0].reversed().chunked(3).joinToString(".").reversed()
         val text = if (parts[1] == "00") digits else "$digits,${parts[1]}"
         return if (v < 0) "−$text" else text

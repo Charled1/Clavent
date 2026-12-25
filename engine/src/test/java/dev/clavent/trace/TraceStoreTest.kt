@@ -8,6 +8,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class TraceStoreTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -93,9 +96,9 @@ class TraceStoreTest {
         val threads = 16
         val perThread = 25
         val total = threads * perThread
-        val start = java.util.concurrent.CountDownLatch(1)
-        val done = java.util.concurrent.CountDownLatch(threads)
-        val pool = java.util.concurrent.Executors.newFixedThreadPool(threads)
+        val start = CountDownLatch(1)
+        val done = CountDownLatch(threads)
+        val pool = Executors.newFixedThreadPool(threads)
         repeat(threads) { t ->
             pool.submit {
                 start.await()
@@ -106,7 +109,7 @@ class TraceStoreTest {
             }
         }
         start.countDown()
-        assertTrue(done.await(30, java.util.concurrent.TimeUnit.SECONDS))
+        assertTrue(done.await(30, TimeUnit.SECONDS))
         pool.shutdown()
         val live = recorder.runs.value.single { it.id == runId }
         assertEquals(total, live.steps.size)

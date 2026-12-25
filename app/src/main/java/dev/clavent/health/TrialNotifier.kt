@@ -32,7 +32,11 @@ class TrialNotifier(
         try {
             val manager = context.getSystemService(NotificationManager::class.java)
             val ask = desk.look()
-            if (ask == null) manager?.cancel(ID) else if (ask != shown) manager?.notify(ID, notification(ask))
+            if (ask == null) {
+                manager?.cancel(ID)
+            } else if (ask != shown) {
+                manager?.notify(ID, notification(ask))
+            }
             shown = ask
             val alarm = context.getSystemService(AlarmManager::class.java) ?: return
             val wake = desk.nextWake()
@@ -111,7 +115,7 @@ class TrialReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        val notifier = (context.applicationContext as? ClaventApp)?.trialNotifier ?: return
+        val notifier = (context.applicationContext as? ClaventApp)?.healthDesk?.trials ?: return
         val pending = goAsync()
         thread(name = "health-trial") {
             try {

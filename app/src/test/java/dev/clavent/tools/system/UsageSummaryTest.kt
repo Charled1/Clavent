@@ -10,7 +10,11 @@ import java.time.ZonedDateTime
 class UsageSummaryTest {
     private val zone = ZoneId.of("Europe/Istanbul")
     private val now = ZonedDateTime.of(2026, 12, 5, 21, 30, 0, 0, zone)
-    private fun at(h: Int, d: Int = 5) = ZonedDateTime.of(2026, 12, d, h, 0, 0, 0, zone).toInstant().toEpochMilli()
+
+    private fun at(
+        h: Int,
+        d: Int = 5,
+    ) = ZonedDateTime.of(2026, 12, d, h, 0, 0, 0, zone).toInstant().toEpochMilli()
 
     @Test
     fun `today runs from local midnight to now`() {

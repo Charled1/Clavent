@@ -4,93 +4,9 @@
   <CurrentIssues>
     <ID>ComplexCondition:Money.kt$Money$t.isEmpty() || !t.all { it.isDigit() || it == '.' || it == ',' }</ID>
     <ID>CyclomaticComplexMethod:BudgetPdf.kt$BudgetPdf$fun write( context: Context, lines: List&lt;ReportLine&gt;, ym: YearMonth, ): File</ID>
-    <ID>CyclomaticComplexMethod:BudgetReport.kt$BudgetReport$fun lines( monthLabel: String, pool: Pool, month: Month, recurring: List&lt;Recurring&gt;, made: LocalDateTime, t: ReportLabels, ): List&lt;ReportLine&gt;</ID>
+    <ID>CyclomaticComplexMethod:Money.kt$Money$fun parse(s: String): Long?</ID>
     <ID>CyclomaticComplexMethod:SuggestionRules.kt$SuggestionRules$fun evaluate(i: RuleInputs): List&lt;Suggestion.Rule&gt;</ID>
-    <ID>LongParameterList:BudgetFile.kt$BudgetFile.Companion$( text: String, heading: String, head: List&lt;String&gt;, items: List&lt;T&gt;, parse: (String) -&gt; T?, render: (T) -&gt; String, )</ID>
-    <ID>LongParameterList:BudgetPool.kt$BudgetPool$( ym: YearMonth, carried: List&lt;MainMoney.Total&gt;, entries: List&lt;Entry&gt;, recurring: List&lt;Recurring&gt;, savingShare: Long, today: LocalDate, )</ID>
+    <ID>LongParameterList:BudgetPool.kt$BudgetPool$( ym: YearMonth, carried: List&lt;MainMoney.Total&gt;, entries: List&lt;Entry&gt;, recurring: List&lt;Recurring&gt;, savingShare: Long, today: LocalDate, /** Everything the pay cycle adds; the calendar month without it. */ plan: PoolPlan = PoolPlan(Paydays.calendar(today)), )</ID>
     <ID>LongParameterList:BudgetReport.kt$BudgetReport$( monthLabel: String, pool: Pool, month: Month, recurring: List&lt;Recurring&gt;, made: LocalDateTime, t: ReportLabels, )</ID>
-    <ID>LoopWithTooManyJumpStatements:BudgetFile.kt$BudgetFile.Companion$for</ID>
-    <ID>LoopWithTooManyJumpStatements:NotesMigrationStore.kt$NotesMigrationStore$for</ID>
-    <ID>MagicNumber:BudgetFile.kt$BudgetFile.Companion$3</ID>
-    <ID>MagicNumber:BudgetFile.kt$BudgetFile.Companion$4</ID>
-    <ID>MagicNumber:BudgetFile.kt$BudgetFile.Companion$5</ID>
-    <ID>MagicNumber:BudgetInsights.kt$BudgetInsights$3</ID>
-    <ID>MagicNumber:BudgetPdf.kt$BudgetPdf$1.35f</ID>
-    <ID>MagicNumber:BudgetPdf.kt$BudgetPdf$10.5f</ID>
-    <ID>MagicNumber:BudgetPdf.kt$BudgetPdf$11f</ID>
-    <ID>MagicNumber:BudgetPdf.kt$BudgetPdf$12f</ID>
-    <ID>MagicNumber:BudgetPdf.kt$BudgetPdf$13f</ID>
-    <ID>MagicNumber:BudgetPdf.kt$BudgetPdf$18f</ID>
-    <ID>MagicNumber:BudgetPdf.kt$BudgetPdf$9f</ID>
-    <ID>MagicNumber:LimitAlerts.kt$LimitAlerts$0.9</ID>
-    <ID>MagicNumber:LimitAlerts.kt$LimitAlerts$100</ID>
-    <ID>MagicNumber:LimitAlerts.kt$LimitAlerts$3</ID>
-    <ID>MagicNumber:LimitAlerts.kt$LimitAlerts$80</ID>
-    <ID>MagicNumber:MainMoney.kt$GoalMath$100</ID>
-    <ID>MagicNumber:Money.kt$Money$100</ID>
-    <ID>MagicNumber:Money.kt$Money$12</ID>
-    <ID>MagicNumber:Money.kt$Money$3</ID>
-    <ID>MagicNumber:SuggestionRules.kt$SuggestionRules$20</ID>
-    <ID>MagicNumber:SuggestionRules.kt$SuggestionRules$22</ID>
-    <ID>MagicNumber:SuggestionRules.kt$SuggestionRules$3</ID>
-    <ID>MagicNumber:SuggestionRules.kt$SuggestionRules$6</ID>
-    <ID>MagicNumber:SuggestionRules.kt$SuggestionRules$9</ID>
-    <ID>MaxLineLength:BudgetExport.kt$BudgetExport$)</ID>
-    <ID>MaxLineLength:BudgetExport.kt$BudgetExport$val lines = BudgetReport.lines(monthLabel(ym, locale), pool.read(ym, LocalDate.now()), month(ym), recurring(), LocalDateTime.now(), labels(c))</ID>
-    <ID>MaxLineLength:BudgetFile.kt$BudgetFile$*</ID>
-    <ID>MaxLineLength:BudgetFile.kt$BudgetFile$/** A month without a note yet reads as last month's plan (what its note will open with), so today's number shows at once. */</ID>
-    <ID>MaxLineLength:BudgetFile.kt$BudgetFile$/** Re-reads the note, applies [change], writes back only our two tables. A new month starts with last month's plan. */</ID>
-    <ID>MaxLineLength:BudgetFile.kt$BudgetFile$val current = if (isNew &amp;&amp; exists(ym.minusMonths(1))) parsed.copy(plan = read(ym.minusMonths(1)).plan) else parsed</ID>
-    <ID>MaxLineLength:BudgetFile.kt$BudgetFile$val plan = if (previous.isFile) parse(ym, runCatching { previous.readText() }.getOrDefault("")).plan else emptyList()</ID>
-    <ID>MaxLineLength:BudgetFile.kt$BudgetFile.Companion$*</ID>
-    <ID>MaxLineLength:BudgetFile.kt$BudgetFile.Companion$private fun cells(line: String): List&lt;String&gt;</ID>
-    <ID>MaxLineLength:BudgetFile.kt$BudgetFile.Companion$private fun entryCells(e: Entry)</ID>
-    <ID>MaxLineLength:BudgetFile.kt$BudgetFile.Companion$private val ENTRY_HEAD = listOf("| Tarih | Tutar | Tür | Kategori | Açıklama | Ödeme |", "|---|---|---|---|---|---|")</ID>
-    <ID>MaxLineLength:BudgetInsights.kt$BudgetInsights$*</ID>
-    <ID>MaxLineLength:BudgetInsights.kt$BudgetInsights$.</ID>
-    <ID>MaxLineLength:BudgetInsights.kt$BudgetInsights$/** Active recurring records next due from [today] through [days] days ahead, soonest first. Overdue ones are in the inbox. */</ID>
-    <ID>MaxLineLength:BudgetInsights.kt$BudgetInsights$/** Day of month → 0 nothing · 1 within the even daily share · 2 up to double · 3 above double, for days up to [today]. */</ID>
-    <ID>MaxLineLength:BudgetInsights.kt$BudgetInsights$/** Variable spending per category with its limit and where the limit should be by [today]; limited categories show even at zero. */</ID>
-    <ID>MaxLineLength:BudgetPdf.kt$BudgetPdf$*</ID>
-    <ID>MaxLineLength:BudgetPdf.kt$BudgetPdf$context.startActivity(Intent.createChooser(send, context.getString(R.string.budget_pdf_share)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))</ID>
-    <ID>MaxLineLength:BudgetPool.kt$BudgetPool$return Pool(split.carried, split.income, split.out, 0, 0, savingShare, moved, split.balance.coerceAtLeast(0), 0, 0, 0, 0, 0, known)</ID>
-    <ID>MaxLineLength:BudgetPool.kt$Pool$/** What is free until month end right now (today spent taken out); the bar part, so the parts add up to [balance]. */</ID>
-    <ID>MaxLineLength:BudgetReport.kt$BudgetReport$out += ReportLine(ReportLine.Style.ROW, r.note.ifBlank { r.category }, "${Money.format(r.amount)} · ${if (r in waiting) t.waiting else t.paid}")</ID>
-    <ID>MaxLineLength:BudgetRules.kt$Recurring$/** G: a record repeated every month on [day] (1..31; a shorter month uses its last day). [lastPosted] is the last month added. */</ID>
-    <ID>MaxLineLength:CategoryMatch.kt$CategoryMatch$.</ID>
-    <ID>MaxLineLength:Entities.kt$CategoryLimitRow$ForeignKey(entity = CategoryRow::class, parentColumns = ["id"], childColumns = ["category_id"], onDelete = ForeignKey.CASCADE)</ID>
-    <ID>MaxLineLength:Entities.kt$RecurringRow$ForeignKey(entity = CategoryRow::class, parentColumns = ["id"], childColumns = ["category_id"], onDelete = ForeignKey.CASCADE)</ID>
-    <ID>MaxLineLength:LimitAlerts.kt$LimitAlerts$return m.entries.filter { it.kind != Kind.INCOME &amp;&amp; SuggestionRules.fold(it.category.trim()) == key }.sumOf { it.amount }</ID>
-    <ID>MaxLineLength:LimitAlerts.kt$LimitAlerts$val avg = past.filter { it.kind != Kind.INCOME &amp;&amp; SuggestionRules.fold(it.category.trim()) == key }.sumOf { it.amount } / 3</ID>
-    <ID>MaxLineLength:LimitAlerts.kt$LimitAlerts$val done = kept.mapNotNull { mark -&gt; mark.removePrefix(prefix).takeIf { it.startsWith("$key|") }?.substringAfterLast('|')?.toIntOrNull() }</ID>
-    <ID>MaxLineLength:MainMoney.kt$MainMoney$*</ID>
-    <ID>MaxLineLength:Money.kt$Money$*</ID>
-    <ID>MaxLineLength:Money.kt$Money$fun</ID>
-    <ID>MaxLineLength:Money.kt$Money$val kurus = (plain.toBigDecimalOrNull() ?: return null).setScale(2, RoundingMode.HALF_UP).movePointRight(2).toLong()</ID>
-    <ID>MaxLineLength:MonthCompare.kt$MonthCompare$MonthTotal(ym, list.filter { it.kind == Kind.INCOME }.sumOf { it.amount }, list.filter { isSpending(it.kind) }.sumOf { it.amount })</ID>
-    <ID>MaxLineLength:MonthCompare.kt$MonthCompare$inc.joinToString(", ") { "${it.category} +${Money.format(it.now - it.before)} (${Money.format(it.before)}→${Money.format(it.now)})" }</ID>
-    <ID>MaxLineLength:MonthCompare.kt$MonthCompare$val t = totals(entries, now).joinToString(" · ") { "${it.ym} ${Money.format(it.income)}/${Money.format(it.expense)}" }</ID>
-    <ID>MaxLineLength:PoolReader.kt$PoolReader$)</ID>
-    <ID>MaxLineLength:PoolReader.kt$PoolReader$/** Feeds [BudgetPool.compute] from the stores: earlier months' totals, the month's records, fixed costs and the share. */</ID>
-    <ID>MaxLineLength:PoolReader.kt$PoolReader.Companion$fun</ID>
-    <ID>MaxLineLength:PoolReader.kt$SavingShareStore$/** The monthly saving share (spec 2026-12-06): one amount in kuruş the agent sets; null = not told yet (counts as 0). */</ID>
-    <ID>MaxLineLength:RecurringCatchUp.kt$RecurringCatchUp$)</ID>
-    <ID>MaxLineLength:RecurringCatchUp.kt$RecurringCatchUp$val months = generateSequence(first) { it.plusMonths(1) }.takeWhile { !it.isAfter(last) }.toList().takeLast(MAX_MONTHS)</ID>
-    <ID>MaxLineLength:Suggestion.kt$SuggestionKind$enum</ID>
-    <ID>MaxLineLength:SuggestionRules.kt$SuggestionRules$/** A bare "ödeme" is not here: "Ödeme fırsatı" campaigns matched it (İş 6, spec 2026-11-28-proactive-design §5.5). */</ID>
-    <ID>MaxLineLength:SuggestionRules.kt$SuggestionRules$if (hour in 20..22 &amp;&amp; i.hasTodayNotes &amp;&amp; !i.digestDoneToday) out += Suggestion.Rule("day:$date", SuggestionKind.DAY_SUMMARY, null)</ID>
-    <ID>MaxLineLength:SuggestionRules.kt$SuggestionRules$recent.filter { it.packageName in i.dialerPackages &amp;&amp; fold(it.title + " " + it.text).let { t -&gt; MISSED_WORDS.any { w -&gt; w in t } } }</ID>
-    <ID>MaxLineLength:SuggestionRules.kt$SuggestionRules$val DIALER_PACKAGES = setOf("com.google.android.dialer", "com.android.incallui", "com.miui.voip", "com.android.phone")</ID>
-    <ID>MaxLineLength:SuggestionRules.kt$SuggestionRules$val MESSAGING_PACKAGES = setOf("com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "com.google.android.apps.messaging")</ID>
-    <ID>NestedBlockDepth:BudgetFile.kt$BudgetFile.Companion$private fun &lt;T&gt; writeTable( text: String, heading: String, head: List&lt;String&gt;, items: List&lt;T&gt;, parse: (String) -&gt; T?, render: (T) -&gt; String, ): String</ID>
-    <ID>ReturnCount:BudgetFile.kt$BudgetFile.Companion$internal fun parseEntry(line: String): Entry?</ID>
-    <ID>ReturnCount:BudgetFile.kt$BudgetFile.Companion$internal fun parsePlan(line: String): PlanRow?</ID>
-    <ID>ReturnCount:BudgetFile.kt$BudgetFile.Companion$private fun tableRange( lines: List&lt;String&gt;, heading: String, ): IntRange?</ID>
-    <ID>ReturnCount:CategoryMatch.kt$CategoryMatch$fun find( name: String, categories: List&lt;CategoryRow&gt;, ): CategoryRow?</ID>
-    <ID>ReturnCount:LimitAlerts.kt$LimitAlerts$fun due( spent: Long, limit: Long, sent: Set&lt;Int&gt;, ): Int?</ID>
-    <ID>ReturnCount:Money.kt$Money$fun parse(s: String): Long?</ID>
-    <ID>ReturnCount:RecurringCatchUp.kt$RecurringCatchUp$fun approve( rules: BudgetRules, id: Long, today: LocalDate, ): Int</ID>
-    <ID>ReturnCount:RecurringCatchUp.kt$RecurringCatchUp$fun due( r: Recurring, today: LocalDate, ): List&lt;LocalDate&gt;</ID>
-    <ID>TooManyFunctions:BudgetFile.kt$BudgetFile$Companion</ID>
   </CurrentIssues>
 </SmellBaseline>

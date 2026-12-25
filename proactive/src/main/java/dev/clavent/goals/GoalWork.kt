@@ -244,7 +244,14 @@ class GoalWork(
             val next =
                 logged.copy(
                     // A question moves nothing yet, and it is no failure either.
-                    empty = if (moved(t, g, now)) 0 else if (t.asked || calm) g.empty else g.empty + 1,
+                    empty =
+                        if (moved(t, g, now)) {
+                            0
+                        } else if (t.asked || calm) {
+                            g.empty
+                        } else {
+                            g.empty + 1
+                        },
                     // The answer was handed over; a turn that broke down gets it once more.
                     reply = if (t.wake == Wake.ANSWER && end.ok) null else g.reply,
                 )

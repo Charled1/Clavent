@@ -169,7 +169,11 @@ private class MailFileTool(
                 desk.mkdirs()
                 val out = generateSequence(0) { it + 1 }.map { File(desk, if (it == 0) name else numbered(name, it)) }.first { it.createNewFile() }
                 out.writeBytes(file.bytes)
-                ToolResult("Saved ${out.absolutePath} (${file.bytes.size} bytes).", Effect.CHANGED, verification = if (out.length() == file.bytes.size.toLong()) Verification.VERIFIED else Verification.UNVERIFIED)
+                ToolResult(
+                    "Saved ${out.absolutePath} (${file.bytes.size} bytes).",
+                    Effect.CHANGED,
+                    verification = if (out.length() == file.bytes.size.toLong()) Verification.VERIFIED else Verification.UNVERIFIED,
+                )
             }
         }
 

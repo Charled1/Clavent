@@ -1,5 +1,6 @@
 package dev.clavent.decision
 
+import dev.clavent.chat.ChatItem
 import dev.clavent.policy.Hardline
 import dev.clavent.tools.screen.UiNode
 
@@ -101,9 +102,9 @@ object DecisionRules {
      * The last turn used a tool, so the next message is likely a short reply in a running phone task ("devam et",
      * "tamam"): it must keep the phone tools even when it reads as conversation (A2).
      */
-    fun midTask(items: List<dev.clavent.chat.ChatItem>): Boolean {
-        val lastUser = items.indexOfLast { it is dev.clavent.chat.ChatItem.User }
-        return lastUser >= 0 && items.drop(lastUser + 1).any { it is dev.clavent.chat.ChatItem.Tool }
+    fun midTask(items: List<ChatItem>): Boolean {
+        val lastUser = items.indexOfLast { it is ChatItem.User }
+        return lastUser >= 0 && items.drop(lastUser + 1).any { it is ChatItem.Tool }
     }
 
     fun sensitive(

@@ -1,6 +1,7 @@
 package dev.clavent.chat
 
 import dev.clavent.diag.DiagLog
+import dev.clavent.engine.DshRoute
 
 /** ADR-0071: one new chat turn exactly as `send` built it; forwarded unchanged to the dsh turn. */
 internal data class ChatTurnArgs(
@@ -8,12 +9,12 @@ internal data class ChatTurnArgs(
     val images: List<Pair<String, String>>,
     val text: String,
     val previousReply: String?,
-    val route: dev.clavent.engine.DshRoute,
+    val route: DshRoute,
     val midTask: Boolean,
 )
 
 /**
- * The offline fallback of a new chat turn (ADR-0071, extracted from ChatSession.ChatRun): a plain
+ * The offline fallback of a new chat turn (ADR-0071, extracted from ChatRun): a plain
  * text turn goes to the on-device model only when it answered offline; otherwise the dsh turn runs
  * exactly as before (cloud route and backups, park notice when offline). The host supplies the
  * runner (read fresh: the setting applies at once) and the turn's own finishing.
@@ -77,7 +78,7 @@ internal class ChatOfflineTurn(
                 null
             }
         val answered = reply != null && sink.isTurnCurrent(myTurn)
-        if (answered && reply != null) {
+        if (answered) {
             DiagLog.log(TAG, "offline fallback answered a chat turn")
             sink.addAssistantReply(reply)
             sink.emitReply(reply)

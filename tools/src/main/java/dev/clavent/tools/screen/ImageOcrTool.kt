@@ -1,5 +1,6 @@
 package dev.clavent.tools.screen
 
+import android.graphics.ImageDecoder
 import dev.clavent.mcp.Args
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.PhoneTool
@@ -51,13 +52,13 @@ private const val OCR_MAX_SIDE = 2048
 /** Decodes [file] (longest side at most 2048 px, software bitmap for ML Kit) and runs the bundled OCR on it. */
 suspend fun ocrImageFile(file: File): List<OcrLine> {
     val bitmap =
-        android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(file)) { decoder, info, _ ->
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
             val longest = maxOf(info.size.width, info.size.height)
             if (longest > OCR_MAX_SIDE) {
                 val scale = OCR_MAX_SIDE.toFloat() / longest
                 decoder.setTargetSize((info.size.width * scale).toInt(), (info.size.height * scale).toInt())
             }
-            decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
     return try {
         recognize(bitmap)

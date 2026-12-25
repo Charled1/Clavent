@@ -4,7 +4,6 @@ import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.Process
-import dev.clavent.tools.R
 import dev.clavent.mcp.Args
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.Risk
@@ -14,6 +13,7 @@ import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.untrusted
 import dev.clavent.shizuku.ShizukuShell
 import dev.clavent.shizuku.ShizukuState
+import dev.clavent.tools.R
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -43,6 +43,7 @@ object UsageSummary {
     ): Map<String, Pair<Long, Long>> {
         val out = HashMap<String, Pair<Long, Long>>()
         val seen = HashSet<String>()
+
         fun add(
             pkg: String,
             from: Long,

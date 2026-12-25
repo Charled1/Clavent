@@ -8,13 +8,14 @@ import java.io.DataInputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLSocket
 
 /** Client pairing against a fake adbd pairing endpoint over a real TLS 1.3 socket on loopback. */
 class PairingFlowTest {
     private val fixedExporter = KeyingMaterialExporter { _, _, length -> ByteArray(length) { 0x5a } }
 
-    private val serverError = java.util.concurrent.atomic.AtomicReference<Throwable?>()
+    private val serverError = AtomicReference<Throwable?>()
 
     private fun runFakeDevice(
         deviceCode: String,

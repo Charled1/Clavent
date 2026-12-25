@@ -62,8 +62,7 @@ private fun stateLabelRes(state: SkillLibraryState): Int =
 
 /** Where a skill came from and the most it may touch, for its line in a list. */
 @Composable
-internal fun skillOrigin(item: SkillLibraryItem): String =
-    "${stringResource(sourceLabelRes(item.source))}, ${stringResource(riskLabelRes(item.risk)).lowercase()}"
+internal fun skillOrigin(item: SkillLibraryItem): String = "${stringResource(sourceLabelRes(item.source))}, ${stringResource(riskLabelRes(item.risk)).lowercase()}"
 
 /** The preview's callbacks, bundled so the content stays under the parameter limit. */
 internal data class SkillPreviewActions(

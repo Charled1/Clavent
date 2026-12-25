@@ -2,6 +2,8 @@ package dev.clavent.sports.ui
 
 import androidx.annotation.StringRes
 import dev.clavent.R
+import dev.clavent.sports.Game
+import dev.clavent.sports.GameState
 import dev.clavent.sports.NotifyLevel
 import dev.clavent.sports.Sport
 
@@ -10,10 +12,10 @@ import dev.clavent.sports.Sport
  * football and finished games keep the source's own clock.
  */
 fun periodClock(
-    g: dev.clavent.sports.Game,
+    g: Game,
     text: (Int, Array<Any>) -> String,
 ): String {
-    if (g.sport == Sport.FOOTBALL || g.state != dev.clavent.sports.GameState.LIVE || g.period == 0) return g.clock
+    if (g.sport == Sport.FOOTBALL || g.state != GameState.LIVE || g.period == 0) return g.clock
     if (g.sport == Sport.VOLLEYBALL) return text(if (g.breakAfter) R.string.sports_set_end else R.string.sports_set, arrayOf(g.period))
     return when {
         g.breakAfter && g.period <= 4 -> text(R.string.sports_quarter_end, arrayOf(g.period))

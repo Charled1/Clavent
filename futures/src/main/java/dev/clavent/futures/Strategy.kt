@@ -186,8 +186,7 @@ data class StrategyScore(
         }
 
         /** Exits on the same candle have no known order. Book their net result together. */
-        private fun realized(trades: List<StrategyTrade>) =
-            trades.filter { it.counts }.groupBy { it.exitAt!! }.toSortedMap().values.map { rows -> rows.sumOf { it.r } }
+        private fun realized(trades: List<StrategyTrade>) = trades.filter { it.counts }.groupBy { it.exitAt!! }.toSortedMap().values.map { rows -> rows.sumOf { it.r } }
 
         private fun drawdown(closed: List<StrategyTrade>): Double {
             var total = 0.0
@@ -364,8 +363,7 @@ object StrategyJudge {
     }
 
     /** The deepest fall from its best a strategy may take: clearly more than it ever showed in its tests. */
-    fun dropLimit(exam: StrategyExam): Double =
-        maxOf(MIN_DROP_R, DROP_MARGIN * maxOf(exam.practice.maxDrawdownR, exam.sealed.maxDrawdownR))
+    fun dropLimit(exam: StrategyExam): Double = maxOf(MIN_DROP_R, DROP_MARGIN * maxOf(exam.practice.maxDrawdownR, exam.sealed.maxDrawdownR))
 
     /** Whether the live trades of [strategy] earn the full proof. */
     fun proves(

@@ -16,9 +16,9 @@ class FundLedger(
     val daily: Double? by lazy {
         val last = prices.lastOrNull()
         val first = last?.let { l -> prices.firstOrNull { it.day >= l.day.minusDays(RATE_DAYS) } }
-        val span = if (first == null || last == null) 0 else ChronoUnit.DAYS.between(first.day, last.day)
+        val span = if (first == null) 0 else ChronoUnit.DAYS.between(first.day, last.day)
         val gross =
-            if (first != null && last != null && span >= MIN_SPAN) {
+            if (first != null && span >= MIN_SPAN) {
                 (last.price / first.price).pow(1.0 / span) - 1
             } else {
                 facts.yearly?.let { (1 + it.value / PERCENT).pow(1.0 / YEAR) - 1 }

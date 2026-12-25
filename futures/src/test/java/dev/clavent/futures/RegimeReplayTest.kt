@@ -6,10 +6,11 @@ import org.junit.Test
 
 class RegimeReplayTest {
     private val step = Timeframe.H1.millis
-    private val bars = List(62) { i ->
-        val price = 100.0 + i
-        Candle(i * step, price, price + 1, price - 1, price + 0.5, 1.0)
-    }
+    private val bars =
+        List(62) { i ->
+            val price = 100.0 + i
+            Candle(i * step, price, price + 1, price - 1, price + 0.5, 1.0)
+        }
 
     @Test fun ignoresFormingCandleAndUsesNextOpenWithoutOverlapping() {
         val changed = bars + bars.last().copy(openTime = 62 * step, close = 0.01)
@@ -24,7 +25,11 @@ class RegimeReplayTest {
         val replay = requireNotNull(RegimeReplay.study(bars, Timeframe.H1, 62 * step))
         val long = requireNotNull(replay.scenario(Side.LONG, 0.001))
         val short = requireNotNull(replay.scenario(Side.SHORT, 0.001))
-        fun expected(delay: Int, sign: Int) = (22..58 step 4).map {
+
+        fun expected(
+            delay: Int,
+            sign: Int,
+        ) = (22..58 step 4).map {
             val entry = bars[it + delay].open
             val exit = bars[it + 3].close
             ((exit - entry) * sign - (exit + entry) * 0.001) / entry * 100

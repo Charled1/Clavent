@@ -96,6 +96,7 @@ private fun DecisionOpening(
     actions: DecisionActions,
 ) {
     var open by remember { mutableStateOf<DecisionWord?>(null) }
+
     fun toggle(word: DecisionWord) {
         open = if (open == word) null else word
     }
@@ -129,7 +130,10 @@ private fun DecisionOpening(
     }
 }
 
-internal fun applyMasterToggle(config: DecisionConfig, on: Boolean): DecisionConfig =
+internal fun applyMasterToggle(
+    config: DecisionConfig,
+    on: Boolean,
+): DecisionConfig =
     if (on) {
         config.copy(
             enabled = true,

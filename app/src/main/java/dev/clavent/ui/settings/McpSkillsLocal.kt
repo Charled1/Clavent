@@ -30,10 +30,10 @@ import dev.clavent.ui.FormPage
 import dev.clavent.ui.FormTrouble
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
-import java.net.URI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.net.URI
 
 private const val LOCAL_DEFAULT_PORT = "8800"
 private const val LOCAL_DEFAULT_PATH = "/mcp"

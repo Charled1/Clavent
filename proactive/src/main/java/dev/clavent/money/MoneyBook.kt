@@ -1,9 +1,10 @@
 package dev.clavent.money
 
+import dev.clavent.assistant.SuggestionRules
 import dev.clavent.budget.BudgetPool
 import dev.clavent.budget.Cycle
-import dev.clavent.budget.DuplicateEntry
 import dev.clavent.budget.Dues
+import dev.clavent.budget.DuplicateEntry
 import dev.clavent.budget.Entry
 import dev.clavent.budget.EntrySource
 import dev.clavent.budget.Kind
@@ -15,6 +16,7 @@ import dev.clavent.budget.Recurring
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 /** What the budget's second half needs from the app; everything blocking runs off the main thread. */
 interface MoneyPorts {
@@ -263,7 +265,7 @@ class MoneyBook(
                 // A fund kept only by its code says nothing about itself, but how it is used does.
                 val parts = ports.soldInParts()
                 val held = ports.funds()
-                (held.firstOrNull { (_, name) -> MARKET.containsMatchIn(dev.clavent.assistant.SuggestionRules.fold(name)) } ?: held.firstOrNull { it.first in parts })
+                (held.firstOrNull { (_, name) -> MARKET.containsMatchIn(SuggestionRules.fold(name)) } ?: held.firstOrNull { it.first in parts })
                     ?.let { add(MoneyQuestion.FundCode(it.first, it.second)) }
             }
             doc.banks.filterValues { it == BankSay.ASK }.keys.forEach { app ->
@@ -356,8 +358,7 @@ class MoneyBook(
             write { it.copy(payday = day) }
         }
 
-    fun setKept(amount: Long): MoneyDone =
-        if (amount < 0) MoneyDone.No("kept must not be negative") else write { it.copy(kept = amount) }
+    fun setKept(amount: Long): MoneyDone = if (amount < 0) MoneyDone.No("kept must not be negative") else write { it.copy(kept = amount) }
 
     fun setFacts(change: (Facts) -> Facts): MoneyDone = write { it.copy(facts = change(it.facts)) }
 
@@ -366,7 +367,7 @@ class MoneyBook(
         code: String,
         today: LocalDate,
     ): MoneyDone {
-        val clean = code.trim().uppercase(java.util.Locale.ROOT)
+        val clean = code.trim().uppercase(Locale.ROOT)
         if (!CODE.matches(clean)) return MoneyDone.No("fund_code is a short fund code like the ones on TEFAS")
         return write { d ->
             val old = d.fund

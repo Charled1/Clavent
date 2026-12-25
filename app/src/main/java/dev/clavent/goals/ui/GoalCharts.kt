@@ -32,6 +32,7 @@ import dev.clavent.budget.ui.linePath
 import dev.clavent.budget.ui.lineStroke
 import dev.clavent.goals.DayMark
 import dev.clavent.goals.Goal
+import dev.clavent.goals.MeterKind
 import dev.clavent.goals.Reading
 import dev.clavent.goals.Step
 import dev.clavent.goals.Who
@@ -247,7 +248,7 @@ internal fun GoalChart(
     val now = MaterialTheme.typography.labelMedium.copy(color = c.labelPrimary)
     val word = stringResource(R.string.money_today)
     val band = stringResource(R.string.goals_chart_band)
-    val money = goal.meter.kind != dev.clavent.goals.MeterKind.PHONE_LEFT
+    val money = goal.meter.kind != MeterKind.PHONE_LEFT
     val say: (Double) -> String = { if (money) words.look.lira(it.toLong()) else words.number(it) }
     val span = Span.of(listOf(goal), mapOf(goal.id to reading), today)
     val spoken = words.headline(goal, reading) + ". " + words.sentence(goal, reading)

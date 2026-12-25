@@ -7,6 +7,7 @@ import dev.clavent.mcp.SimpleTool
 import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.Verification
+import java.net.URI
 
 /**
  * Screens any caller (deep link or [AppOpenScreenTool]) may navigate to, by lowercase id.
@@ -84,7 +85,7 @@ class AppOpenScreenTool(
 
 /** The first path segment of an `clavent://open/<screen>` link, or null when [data] is not one. */
 fun deepLinkSegment(data: String?): String? {
-    val uri = data?.takeIf { it.isNotBlank() }?.let { runCatching { java.net.URI(it) }.getOrNull() }
+    val uri = data?.takeIf { it.isNotBlank() }?.let { runCatching { URI(it) }.getOrNull() }
     return uri
         ?.takeIf {
             "clavent".equals(it.scheme, ignoreCase = true) &&

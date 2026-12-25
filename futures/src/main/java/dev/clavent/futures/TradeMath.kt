@@ -11,8 +11,9 @@ data class Excursion(val maeR: Double, val mfeR: Double)
 /** Gross price distances. A moved stop or partial exit must never rescale past observations. */
 internal fun Position.observe(price: Double?): Position {
     if (price == null || !price.isFinite() || price <= 0 || closedAt != null || pendingUntil != null || unfilled) return this
-    val unit = initialRisk?.let { it / (originalQty ?: qty) }
-        ?: if (kind != Kind.REAL && stopKnown) abs(entry - stop) else return this
+    val unit =
+        initialRisk?.let { it / (originalQty ?: qty) }
+            ?: if (kind != Kind.REAL && stopKnown) abs(entry - stop) else return this
     if (!unit.isFinite() || unit <= 0 || entry <= 0) return this
     val move = (price - entry) / unit * if (side == Side.LONG) 1 else -1
     if (!move.isFinite()) return this
@@ -41,16 +42,25 @@ data class TradeMath(
     val medianMfeR: Double?,
 ) {
     companion object {
-        fun latest(positions: List<Position>, now: Long): Pair<Position, TradeMath>? {
-            val anchor = positions.filter {
-                it.hasReviewableOutcome() && it.closedAt!! <= now && !it.contextId.isNullOrBlank() && !it.setup.isNullOrBlank()
-            }.maxWithOrNull(compareBy<Position> { it.closedAt }.thenBy { it.openedAt }.thenBy { it.id }) ?: return null
+        fun latest(
+            positions: List<Position>,
+            now: Long,
+        ): Pair<Position, TradeMath>? {
+            val anchor =
+                positions.filter {
+                    it.hasReviewableOutcome() && it.closedAt!! <= now && !it.contextId.isNullOrBlank() && !it.setup.isNullOrBlank()
+                }.maxWithOrNull(compareBy<Position> { it.closedAt }.thenBy { it.openedAt }.thenBy { it.id }) ?: return null
             return anchor to forTrade(positions, anchor, now)
         }
 
-        fun forTrade(positions: List<Position>, anchor: Position, now: Long): TradeMath {
-            val rows = positions.filter { it.hasReviewableOutcome() && it.closedAt!! <= now && it.comparableTo(anchor) }
-                .sortedWith(compareBy<Position> { it.closedAt }.thenBy { it.openedAt }.thenBy { it.id }).distinctDecisions()
+        fun forTrade(
+            positions: List<Position>,
+            anchor: Position,
+            now: Long,
+        ): TradeMath {
+            val rows =
+                positions.filter { it.hasReviewableOutcome() && it.closedAt!! <= now && it.comparableTo(anchor) }
+                    .sortedWith(compareBy<Position> { it.closedAt }.thenBy { it.openedAt }.thenBy { it.id }).distinctDecisions()
             require(rows.isNotEmpty())
             val rs = rows.map { it.r!! }.sorted()
             val losses = rs.filter { it < 0 }

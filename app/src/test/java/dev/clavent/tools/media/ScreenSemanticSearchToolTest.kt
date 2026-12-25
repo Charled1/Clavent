@@ -5,7 +5,6 @@ import dev.clavent.mcp.ToolContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -106,8 +105,7 @@ class ScreenSemanticSearchToolTest {
         providers: List<MediaProvider> = listOf(openRouter),
     ) = ScreenMemorySearchTool({ screenEntries }, { providers }, http, MediaProviderHealth())
 
-    private fun queryArgs() =
-        buildJsonObject { put("query", "where do pandas live") }
+    private fun queryArgs() = buildJsonObject { put("query", "where do pandas live") }
 
     @Test
     fun ranksRelevantScreenEntryFirstWithMetadata() =

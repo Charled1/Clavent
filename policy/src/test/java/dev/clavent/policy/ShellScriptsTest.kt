@@ -61,8 +61,14 @@ class ShellScriptsTest {
     @Test fun `commands on the fixed list are still refused, also behind a comment or a redirection`() =
         listOf(false, true).forEach { sandbox ->
             listOf(
-                "reboot", "sh -c 'reboot'", "while true; do\nreboot; done", "pm uninstall com.example",
-                "ls # it's\nreboot", ">/sdcard/x reboot", "2>/sdcard/x reboot", "reb\\\noot",
+                "reboot",
+                "sh -c 'reboot'",
+                "while true; do\nreboot; done",
+                "pm uninstall com.example",
+                "ls # it's\nreboot",
+                ">/sdcard/x reboot",
+                "2>/sdcard/x reboot",
+                "reb\\\noot",
             ).forEach { assertNotNull(it, Hardline.blockedShell(it, allowVariables = sandbox)) }
         }
 

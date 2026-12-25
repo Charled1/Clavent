@@ -2,6 +2,7 @@ package dev.clavent.policy
 
 import android.content.Context
 import dev.clavent.mcp.ChatTurns
+import dev.clavent.ui.ScreenshotTestApplication
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -22,7 +23,7 @@ import org.robolectric.annotation.Config
  * beats a remembered tool, and money tools can never be remembered.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class MiniAppApprovalTest {
     private fun center(): ApprovalCenter {
         val ctx: Context = RuntimeEnvironment.getApplication()
@@ -42,8 +43,7 @@ class MiniAppApprovalTest {
         return c.pending.value.single()
     }
 
-    private fun miniScope(tool: String) =
-        TaskCalls.ApprovalScope(tool, "com.whatsapp", "WhatsApp", TaskCalls.ApprovalScope.Kind.MESSAGE, "SEND", null)
+    private fun miniScope(tool: String) = TaskCalls.ApprovalScope(tool, "com.whatsapp", "WhatsApp", TaskCalls.ApprovalScope.Kind.MESSAGE, "SEND", null)
 
     @Test fun alwaysRemembersOnlyThatAppAndTool() =
         runBlocking {

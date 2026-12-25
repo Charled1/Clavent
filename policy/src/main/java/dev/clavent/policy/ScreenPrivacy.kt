@@ -2,6 +2,7 @@ package dev.clavent.policy
 
 import dev.clavent.memory.MemoryContentPolicy
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.regex.Pattern
 
 /** Why a screen look was refused before anything was sent to the model. */
 enum class ScreenRefusal { APP_ACCESS_OFF, SECURE_WINDOW, LOCKED }
@@ -97,11 +98,11 @@ object ScreenPrivacy {
      * a password field's entered line). The label part may carry words between keyword and `:`/`=`.
      */
     private val SENSITIVE_LINE =
-        java.util.regex.Pattern.compile(
+        Pattern.compile(
             """\b(?:api[\s_-]*key|api anahtarı|access[\s_-]*token|secret|token|""" +
                 """parola|şifre|sifre|password|passwd|backup|yedek|pin)\b[^:=\n]*[:=]\s*\S+""",
-            java.util.regex.Pattern.CASE_INSENSITIVE or
-                java.util.regex.Pattern.UNICODE_CASE or
-                java.util.regex.Pattern.UNICODE_CHARACTER_CLASS,
+            Pattern.CASE_INSENSITIVE or
+                Pattern.UNICODE_CASE or
+                Pattern.UNICODE_CHARACTER_CLASS,
         ).toRegex()
 }

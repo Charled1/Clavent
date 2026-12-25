@@ -133,7 +133,7 @@ private fun ZipOutputStream.putEntry(
     name: String,
     data: ByteArray,
 ) {
-    putNextEntry(java.util.zip.ZipEntry(name))
+    putNextEntry(ZipEntry(name))
     write(data)
     closeEntry()
 }

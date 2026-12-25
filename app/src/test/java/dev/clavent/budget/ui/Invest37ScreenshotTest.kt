@@ -15,15 +15,17 @@ import dev.clavent.invest.db.AssetRow
 import dev.clavent.invest.db.PriceOrigin
 import dev.clavent.invest.db.PriceRow
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -34,20 +36,21 @@ import java.time.LocalDateTime
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "tr-rTR-w390dp-h860dp", sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(qualifiers = "tr-rTR-w390dp-h860dp", sdk = [35], application = ScreenshotTestApplication::class)
 class Invest37ScreenshotTest {
     @Test
     fun invest37HubDark() {
-        captureRoboImage(java.io.File("src/test/screenshots/invest37.png")) {
+        captureRoboImage(File("src/test/screenshots/invest37.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(Modifier.width(360.dp).height(800.dp).page()) {
                     investContent(
                         view = invest37View(),
                         period = InvestPeriod.W1,
                         onPeriod = {},
-                        chartPoints = chartPoints().mapIndexed { index, value ->
-                            InvestmentPoint(java.time.LocalDate.of(2026, 12, index + 1), BigDecimal(181000), value)
-                        },
+                        chartPoints =
+                            chartPoints().mapIndexed { index, value ->
+                                InvestmentPoint(LocalDate.of(2026, 12, index + 1), BigDecimal(181000), value)
+                            },
                         actions =
                             InvestActions(
                                 onAddAsset = {},

@@ -56,9 +56,9 @@ import dev.clavent.ui.settings.shizukuLayerStatus
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.PageScaffold
 import dev.clavent.ui.theme.Space
-import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 private const val REPORT_CHUNK_LINES = 25
 

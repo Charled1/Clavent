@@ -32,6 +32,7 @@ import dev.clavent.ui.ChatRow
 import dev.clavent.ui.chat.WorkHead
 import dev.clavent.ui.chat.workNow
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 
@@ -53,7 +54,7 @@ internal fun SmallChat(
     ) {
         Surface(
             Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) {}.imePadding().navigationBarsPadding(),
-            shape = dev.clavent.ui.theme.Radius.sheet,
+            shape = Radius.sheet,
             color = if (blurred) ground.copy(alpha = blurredAlpha(Cp.colors.isDark)) else ground,
             contentColor = Cp.colors.labelPrimary,
         ) {

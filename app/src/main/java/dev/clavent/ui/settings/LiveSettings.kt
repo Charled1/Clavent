@@ -38,7 +38,7 @@ internal fun liveSettings(app: ClaventApp): Map<Int, LiveSetting> {
         R.string.mm_hide_title to
             LiveSetting(R.string.mm_hide_body, app.mainMoneyPrefs.hideAmounts) {
                 app.mainMoneyPrefs.setHideAmounts(it)
-                app.budgetChanged()
+                app.budgetDesk.changed()
             },
     )
 }

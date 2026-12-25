@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import dev.clavent.ClaventApp
 import dev.clavent.diag.DiagLog
 import kotlinx.coroutines.CancellationException
@@ -111,7 +112,7 @@ class PendingEntryReceiver : BroadcastReceiver() {
             alarm: Alarm,
         ) {
             val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-            val at = android.os.SystemClock.elapsedRealtime() + alarm.everyMs
+            val at = SystemClock.elapsedRealtime() + alarm.everyMs
             val operation = intent(context, alarm)
             try {
                 alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, operation)

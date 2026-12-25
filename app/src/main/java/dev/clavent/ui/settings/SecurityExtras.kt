@@ -10,6 +10,8 @@ import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyText
+import dev.clavent.policy.Hardline
+import dev.clavent.tools.apps.InstalledApps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -31,11 +33,11 @@ internal fun FinanceExemptions(app: ClaventApp) {
     val context = LocalContext.current
     val exempt by app.settings.financeExempt.collectAsState()
     // Listing apps reads every label: off the main thread so the Security page opens without a stutter.
-    val flagged by produceState(emptyList<dev.clavent.tools.apps.InstalledApps.App>()) {
+    val flagged by produceState(emptyList<InstalledApps.App>()) {
         value =
             withContext(Dispatchers.IO) {
-                dev.clavent.tools.apps.InstalledApps(context).launchable()
-                    .filter { dev.clavent.policy.Hardline.isFinancialApp(it.packageName, it.label) }
+                InstalledApps(context).launchable()
+                    .filter { Hardline.isFinancialApp(it.packageName, it.label) }
             }
     }
     if (flagged.isEmpty()) return

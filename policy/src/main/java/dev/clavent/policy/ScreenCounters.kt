@@ -132,8 +132,7 @@ object ScreenCounters {
     }
 
     /** A copy of [day]'s counters (all zeros when nothing was recorded that day). */
-    fun snapshot(day: LocalDate = LocalDate.now()): ScreenDayCounters =
-        synchronized(lock) { data.days[day.toString()]?.copy() ?: ScreenDayCounters() }
+    fun snapshot(day: LocalDate = LocalDate.now()): ScreenDayCounters = synchronized(lock) { data.days[day.toString()]?.copy() ?: ScreenDayCounters() }
 
     /** Test seam: forgets the file and every count so the next attach starts clean. */
     internal fun resetForTest() {

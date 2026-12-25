@@ -44,8 +44,7 @@ class DailyReportTest {
         at, at + hour, GateResult(blocks.isEmpty(), blocks, warnings, emptyList(), null), status, "A",
     )
 
-    private fun ownClose(p: Position) =
-        JournalLine("c", p.closedAt!!, JournalEvent.CLOSE, Kind.REAL, REAL_CLOSE_TEXT, p.id, contextId = "A")
+    private fun ownClose(p: Position) = JournalLine("c", p.closedAt!!, JournalEvent.CLOSE, Kind.REAL, REAL_CLOSE_TEXT, p.id, contextId = "A")
 
     private val account = ReportAccount("A", demo = false)
 

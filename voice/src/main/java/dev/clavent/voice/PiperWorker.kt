@@ -11,13 +11,14 @@ internal class PiperWorker(
     private val unload: () -> Unit,
     private val idleMs: Long = PIPER_IDLE_MS,
 ) {
-    private val executor = lazy {
-        ScheduledThreadPoolExecutor(1) { Thread(it, "piper-tts") }.apply {
-            removeOnCancelPolicy = true
-            setKeepAliveTime(idleMs + 1_000L, TimeUnit.MILLISECONDS)
-            allowCoreThreadTimeOut(true)
+    private val executor =
+        lazy {
+            ScheduledThreadPoolExecutor(1) { Thread(it, "piper-tts") }.apply {
+                removeOnCancelPolicy = true
+                setKeepAliveTime(idleMs + 1_000L, TimeUnit.MILLISECONDS)
+                allowCoreThreadTimeOut(true)
+            }
         }
-    }
     private var expiry: ScheduledFuture<*>? = null
 
     fun execute(work: () -> Unit) {

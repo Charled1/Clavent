@@ -1,7 +1,6 @@
 package dev.clavent.health.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -96,19 +95,27 @@ internal fun MetricPage(
     BackHandler(onBack = onBack)
     val repo = app.health
     val prefs = app.healthPrefs
-    val desk = app.weekNotifier.desk
+    val desk = app.healthDesk.week.desk
     val scope = rememberCoroutineScope()
     val tick by repo.changes().collectAsState(0L)
     val version by prefs.version.collectAsState()
     var again by remember { mutableStateOf(0) }
     val plan by desk.version.collectAsState()
     val week by produceState<WeekState?>(null, tick, plan) {
-        if (metric == HealthMetric.BLOOD_PRESSURE) value = withContext(Dispatchers.IO) { runCatching { desk.seen(); desk.state() }.getOrNull() }
+        if (metric == HealthMetric.BLOOD_PRESSURE) {
+            value =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        desk.seen()
+                        desk.state()
+                    }.getOrNull()
+                }
+        }
     }
     val change = { what: () -> Unit ->
         scope.launch(Dispatchers.IO) {
             what()
-            app.weekNotifier.refresh()
+            app.healthDesk.week.refresh()
         }
         Unit
     }

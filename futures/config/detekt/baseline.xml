@@ -2,442 +2,136 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:AccountSync.kt$AccountSync$entryChanged || exchange.qty &gt; current.qty || ( exchange.qty == current.qty &amp;&amp; newIncome.isNotEmpty() &amp;&amp; !localClosePending &amp;&amp; newIncome.any { it.incomeType != "COMMISSION" } )</ID>
+    <ID>ComplexCondition:AccountSync.kt$AccountSync$entryChanged || exchange.qty &gt; current.qty || ( exchange.qty == current.qty &amp;&amp; newIncome.isNotEmpty() &amp;&amp; !localClosePending &amp;&amp; newIncome.any { it.incomeType == "REALIZED_PNL" } )</ID>
     <ID>ComplexCondition:BinanceFutures.kt$BinanceFutures$!info.qtyStep.isFinite() || info.qtyStep &lt;= 0.0 || !info.tickSize.isFinite() || info.tickSize &lt;= 0.0 || !info.minNotional.isFinite() || info.minNotional &lt; 0.0</ID>
-    <ID>ComplexCondition:Cockpit.kt$Cockpit$dayStart == null || equity == null || !dayStart.isFinite() || dayStart &lt;= 0.0 || limitPct &lt;= 0.0</ID>
-    <ID>ComplexCondition:FuturesTools.kt$FuturesProposeTool$paper != null &amp;&amp; !prepared.gate.go &amp;&amp; parsed.source == Source.SCAN &amp;&amp; prepared.gate.countOnly</ID>
-    <ID>ComplexCondition:LearningLoop.kt$LearningLoop$key == null || cards.any { it is Card.Threshold &amp;&amp; it.key == key &amp;&amp; it.contextId == contextId } || wasRejected("threshold", key.name, contextId)</ID>
+    <ID>ComplexCondition:DailyReport.kt$DailyReportBuilder.Costs$!real &amp;&amp; p.overFunding() &amp;&amp; (carry == null || total == null)</ID>
+    <ID>ComplexCondition:ExecutionLab.kt$ExecutionLab$!price.isFinite() || !available.isFinite() || price &lt;= 0 || available &lt;= 0 || (price - previous) * direction &lt; 0</ID>
+    <ID>ComplexCondition:ExecutionLab.kt$ExecutionLab$!price.isFinite() || !qty.isFinite() || price &lt;= 0 || qty &lt;= 0</ID>
+    <ID>ComplexCondition:ExecutionLab.kt$ExecutionLab$!trade.counts || trade.exit == null || i &lt;= 0 || trade.entry == trade.stop</ID>
+    <ID>ComplexCondition:FuturesLabTool.kt$FuturesLabTool$book == null || !Regex("[A-Z0-9]{1,24}USDT").matches(book) || size !in 1.0..10000000.0 || args.keys.any { it != "book_symbol" &amp;&amp; it != "book_usdt" }</ID>
+    <ID>ComplexCondition:FuturesProposals.kt$paper != null &amp;&amp; !prepared.gate.go &amp;&amp; parsed.source == Source.SCAN &amp;&amp; prepared.gate.countOnly</ID>
+    <ID>ComplexCondition:FuturesUiState.kt$rows.isEmpty() || rows.any { it.reconciliationUnknown || it.openedAt &gt; now || (it.closedAt != null &amp;&amp; (it.closedAt !in it.openedAt..now || it.pnl?.isFinite() != true)) }</ID>
+    <ID>ComplexCondition:LearningLoop.kt$LearningLoop$position.kind == Kind.PAPER &amp;&amp; position.pendingUntil != null &amp;&amp; entered.pendingUntil == null &amp;&amp; !entered.unfilled</ID>
+    <ID>ComplexCondition:MarketSnapshot.kt$mark != null &amp;&amp; ( !validSeries(h1, Timeframe.H1, mark.at) || !validSeries(h4, Timeframe.H4, mark.at) || !validSeries(d1, Timeframe.D1, mark.at) || !validSeries(m15, Timeframe.M15, mark.at) )</ID>
+    <ID>ComplexCondition:MissedOpportunities.kt$MissedOpportunities$!stopped &amp;&amp; target &amp;&amp; !partial &amp;&amp; (if (long) bar.open &gt; price else bar.open &lt; price)</ID>
+    <ID>ComplexCondition:MissedOpportunities.kt$MissedOpportunities$bars.isEmpty() || bars.withIndex().any { (i, b) -&gt; b.openTime != start + i * MINUTE || b.low &lt;= 0 || !b.high.isFinite() || b.open !in b.low..b.high || b.close !in b.low..b.high }</ID>
+    <ID>ComplexCondition:OpportunityRanking.kt$OpportunityRanking$!p.gate.go || p.source != Source.SCAN || p.status != ProposalStatus.SKIPPED || p.strategyId != null || p.contextId.isNullOrBlank() || p.setup.isBlank() || p.createdAt &gt; now</ID>
+    <ID>ComplexCondition:OpportunityRanking.kt$OpportunityRanking$quote == null || quote.symbol != p.symbol || now - quote.snapshotAt !in 0..60_000L || quote.requestedUsdt &lt; size.notional || minOf(quote.buy.filledShare, quote.sell.filledShare) &lt; 0.999999</ID>
+    <ID>ComplexCondition:OpportunityRanking.kt$OpportunityRanking$size.risk &lt;= 0 || size.notional &lt;= 0 || !size.netRr.isFinite() || size.netRr &lt;= 0</ID>
+    <ID>ComplexCondition:OpportunityRanking.kt$size != null &amp;&amp; size &gt; 0 &amp;&amp; clock() &lt; p.expiresAt &amp;&amp; stillScanning()</ID>
+    <ID>ComplexCondition:OrderExecutor.kt$OrderExecutor$proposal.source != Source.SCAN || !proposal.gate.go || proposal.contextId != contextId || !enabled(contextId)</ID>
+    <ID>ComplexCondition:OrderExecutor.kt$duration &lt;= 0 || now - openedAt &lt; duration || pendingUntil != null || closedAt != null || reconciliationUnknown || unfilled</ID>
+    <ID>ComplexCondition:OrderGate.kt$OrderGate$!allowance.isFinite() || allowance &lt;= 0 || !equity.isFinite() || equity &lt;= 0</ID>
+    <ID>ComplexCondition:OrderGate.kt$OrderGate$account.openRisk &gt; 0.0 &amp;&amp; room != null &amp;&amp; room &lt;= EPSILON &amp;&amp; room + account.openRisk &gt; EPSILON</ID>
+    <ID>ComplexCondition:OrderGate.kt$OrderGate$canSize &amp;&amp; shared &gt; 0.0 &amp;&amp; betRoom &gt; EPSILON &amp;&amp; equity != null &amp;&amp; equity &gt; 0.0</ID>
+    <ID>ComplexCondition:OrderGate.kt$OrderGate$equity != null &amp;&amp; equity.isFinite() &amp;&amp; equity &gt; 0.0 &amp;&amp; blocks.none { it.rule == "H1" }</ID>
     <ID>ComplexCondition:OrderGate.kt$OrderGate$input.symbol.isBlank() || !input.entry.isFinite() || input.entry &lt;= 0.0 || !input.stop.isFinite() || input.stop &lt;= 0.0 || !input.tp.isFinite() || input.tp &lt;= 0.0 || !input.qtyStep.isFinite() || input.qtyStep &lt;= 0.0</ID>
-    <ID>ComplexCondition:OrderGate.kt$OrderGate$rules.leverage !in 1..125 || rules.r8aTradesPerDay &lt;= 0 || rules.r5Losses &lt;= 0 || rules.r5PauseHours &lt;= 0 || (rules.marginMode != "cross" &amp;&amp; rules.marginMode != "isolated") || !rules.r1BtcMinPct.isFinite() || !rules.r2BufferPct.isFinite() || rules.r2BufferPct !in 0.0..100.0 || !rules.r4TpAtr3dMult.isFinite() || rules.r4TpAtr3dMult &lt; 0.0 || !rules.r6RiskPct.isFinite() || rules.r6RiskPct &lt; 0.0 || !rules.r7aWickMult.isFinite() || rules.r7aWickMult &lt; 0.0 || !rules.r7bAtrMult.isFinite() || rules.r7bAtrMult &lt; 0.0 || !rules.r8bMinRr.isFinite() || rules.r8bMinRr &lt; 0.0 || !rules.feeRoundTrip.isFinite() || rules.feeRoundTrip &lt; 0.0 || !rules.r9BreakevenRoi.isFinite() || rules.r9BreakevenRoi &lt; 0.0 || !rules.r9BreakevenPricePct.isFinite() || rules.r9BreakevenPricePct &lt; 0.0 || !rules.r9PartialRoi.isFinite() || rules.r9PartialRoi &lt; 0.0 || !rules.h3MarginPct.isFinite() || rules.h3MarginPct !in 0.0..100.0 || !rules.h4DailyLossPct.isFinite() || rules.h4DailyLossPct !in 0.0..100.0 || !rules.h5MinNotional.isFinite() || rules.h5MinNotional &lt; 0.0</ID>
+    <ID>ComplexCondition:OrderLedger.kt$position.closedAt != null || order.status !in OrderExecutor.ENDED || order.qty &lt;= 0.0 || order.avgPrice &lt;= 0.0</ID>
+    <ID>ComplexCondition:PaperEngine.kt$PaperEngine$p.kind == Kind.REAL || p.pendingUntil != null || p.closedAt != null || p.planStep &gt; 0 || p.realizedPnl != 0.0</ID>
+    <ID>ComplexCondition:PositionPlan.kt$PositionPlan$p.closedAt != null || p.pendingUntil != null || p.unfilled || p.reconciliationUnknown</ID>
+    <ID>ComplexCondition:RegimeReplay.kt$RegimeReplay.Companion$closed.any { !it.open.isFinite() || !it.close.isFinite() || it.open &lt;= 0 || it.close &lt;= 0 }</ID>
+    <ID>ComplexCondition:Scanner.kt$Scanner$offers.isNotEmpty() &amp;&amp; enabled() &amp;&amp; contextId() == activeContext &amp;&amp; pause() == null</ID>
     <ID>ComplexCondition:SqliteFuturesStore.kt$SqliteFuturesStore$line.contextId == contextId &amp;&amp; TradingDay.dayOf(line.at) == day &amp;&amp; (line.text == PAPER_RESERVATION_TEXT || line.text == SCAN_ANALYSIS_TEXT)</ID>
     <ID>ComplexCondition:SqliteFuturesStore.kt$SqliteFuturesStore$position.contextId == contextId &amp;&amp; !position.auto &amp;&amp; (position.kind == Kind.PAPER || position.kind == Kind.EXPERIMENT) &amp;&amp; TradingDay.dayOf(position.openedAt) == day</ID>
+    <ID>ComplexCondition:StrategyRace.kt$stopAtr != parent.stopAtr || targetR != parent.targetR || maxBars != parent.maxBars || adaptiveExits != parent.adaptiveExits</ID>
+    <ID>ComplexCondition:TradeMath.kt$price == null || !price.isFinite() || price &lt;= 0 || closedAt != null || pendingUntil != null || unfilled</ID>
     <ID>ConstructorParameterNaming:MarketSnapshot.kt$MarketSnapshot$val ema20_4h: Double</ID>
     <ID>CyclomaticComplexMethod:AccountSync.kt$AccountSync$private suspend fun syncOnce( client: BinanceFutures, contextId: String, ): AccountState</ID>
-    <ID>CyclomaticComplexMethod:ChartPayload.kt$ChartPayload$fun build( candles: List&lt;Candle&gt;, drawings: List&lt;Drawing&gt;, positions: List&lt;Position&gt;, ): String</ID>
+    <ID>CyclomaticComplexMethod:BinanceFutures.kt$BinanceFutures$fun income( sinceMs: Long, incomeTypes: List&lt;String&gt; = listOf("REALIZED_PNL"), ): List&lt;RealizedPnl&gt;</ID>
+    <ID>CyclomaticComplexMethod:ChartPayload.kt$ChartPayload$fun build( candles: List&lt;Candle&gt;, drawings: List&lt;Drawing&gt;, positions: List&lt;Position&gt;, caption: String? = null, ): String</ID>
+    <ID>CyclomaticComplexMethod:DailyReport.kt$DailyReportBuilder.Costs$private fun paper(p: Position): DayCosts</ID>
+    <ID>CyclomaticComplexMethod:DecisionReport.kt$DecisionReport.Companion$fun build( positions: List&lt;Position&gt;, proposals: List&lt;Proposal&gt;, lessons: List&lt;Lesson&gt;, kind: Kind, now: Long, ): DecisionReport?</ID>
+    <ID>CyclomaticComplexMethod:ExecutionLab.kt$ExecutionLab$fun quote( symbol: String, at: Long, size: Double, bids: List&lt;Pair&lt;Double, Double&gt;&gt;, asks: List&lt;Pair&lt;Double, Double&gt;&gt;, funding: Double?, ): BookQuote</ID>
+    <ID>CyclomaticComplexMethod:ExecutionLab.kt$ExecutionLab$fun scenarios( trades: List&lt;StrategyTrade&gt;, markets: List&lt;Bars&gt;, fee: Double, ): List&lt;ExecutionScenario&gt;</ID>
+    <ID>CyclomaticComplexMethod:FuturesLabTool.kt$FuturesLabTool$override suspend fun run(args: JsonObject): ToolResult</ID>
+    <ID>CyclomaticComplexMethod:FuturesLearningTools.kt$FuturesLessonsTool$override suspend fun run(args: JsonObject): ToolResult</ID>
     <ID>CyclomaticComplexMethod:FuturesPaperTools.kt$FuturesHistoryTool$override suspend fun run(args: JsonObject): ToolResult</ID>
     <ID>CyclomaticComplexMethod:FuturesPaperTools.kt$FuturesLessonsForgetTool$override suspend fun execute( args: JsonObject, ctx: ToolContext, ): ToolResult</ID>
+    <ID>CyclomaticComplexMethod:FuturesPositionTools.kt$FuturesActionProposeTool$override suspend fun run(args: JsonObject): ToolResult</ID>
+    <ID>CyclomaticComplexMethod:FuturesProposals.kt$FuturesPaperOpenTool$override suspend fun run(args: JsonObject): ToolResult</ID>
+    <ID>CyclomaticComplexMethod:FuturesProposals.kt$internal suspend fun fileProposal( f: Futures, client: BinanceFutures, written: ProposalArgs, contextId: String, strategyId: String? = null, analysisId: String? = null, maxHoldMs: Long? = null, signalId: String? = null, ): FiledProposal</ID>
     <ID>CyclomaticComplexMethod:FuturesTools.kt$FuturesAccountTool$override suspend fun run(args: JsonObject): ToolResult</ID>
-    <ID>CyclomaticComplexMethod:FuturesTools.kt$FuturesActionProposeTool$override suspend fun run(args: JsonObject): ToolResult</ID>
-    <ID>CyclomaticComplexMethod:FuturesTools.kt$FuturesLessonsTool$override suspend fun run(args: JsonObject): ToolResult</ID>
-    <ID>CyclomaticComplexMethod:FuturesTools.kt$FuturesProposeTool$override suspend fun run(args: JsonObject): ToolResult</ID>
-    <ID>CyclomaticComplexMethod:FuturesTools.kt$FuturesRuleProposeTool$private suspend fun threshold(args: JsonObject): ToolResult</ID>
     <ID>CyclomaticComplexMethod:FuturesTools.kt$MarketDataTool$override suspend fun run(args: JsonObject): ToolResult</ID>
-    <ID>CyclomaticComplexMethod:FuturesUiState.kt$fun futuresUiState( proposals: List&lt;Proposal&gt;, positions: List&lt;Position&gt;, cards: List&lt;Card&gt;, watchlist: List&lt;MarketSnapshot&gt;, now: Long, month: YearMonth = YearMonth.from(TradingDay.dayOf(now)), contextId: String? = null, ): FuturesUiState</ID>
+    <ID>CyclomaticComplexMethod:FuturesUiState.kt$fun futuresUiState( proposals: List&lt;Proposal&gt;, positions: List&lt;Position&gt;, cards: List&lt;Card&gt;, watchlist: List&lt;MarketSnapshot&gt;, now: Long, month: YearMonth = YearMonth.from(TradingDay.dayOf(now)), contextId: String? = null, paperResetAt: Long? = null, ): FuturesUiState</ID>
     <ID>CyclomaticComplexMethod:LearnedRule.kt$LearnedRules$private fun Cond.match(ctx: ProposalContext): Match</ID>
-    <ID>CyclomaticComplexMethod:LearningLoop.kt$LearningLoop$private fun createExperimentCards(contextId: String?)</ID>
-    <ID>CyclomaticComplexMethod:LearningLoop.kt$LearningLoop$private fun createPromotionCards(contextId: String?)</ID>
     <ID>CyclomaticComplexMethod:LearningLoop.kt$LearningLoop$private fun createR9Advice( positions: List&lt;Position&gt;, candles: Map&lt;String, List&lt;Candle&gt;&gt;, )</ID>
-    <ID>CyclomaticComplexMethod:OrderExecutor.kt$OrderExecutor$private suspend fun executeLocked( tap: ConfirmedTap, client: BinanceFutures, contextId: String, ): ExecResult</ID>
-    <ID>CyclomaticComplexMethod:OrderExecutor.kt$OrderExecutor$private suspend fun partialCloseLocked( tap: ConfirmedTap, positionId: String, fraction: Double, cardId: String, client: BinanceFutures, contextId: String, ): ExecResult</ID>
-    <ID>CyclomaticComplexMethod:OrderExecutor.kt$OrderExecutor$private suspend fun setTakeProfitLocked( tap: ConfirmedTap, positionId: String, price: Double, cardId: String, client: BinanceFutures, contextId: String, ): ExecResult</ID>
-    <ID>CyclomaticComplexMethod:OrderExecutor.kt$OrderExecutor$private suspend fun tightenStopLocked( tap: ConfirmedTap, positionId: String, newStop: Double, cardId: String, client: BinanceFutures, contextId: String, ): ExecResult</ID>
+    <ID>CyclomaticComplexMethod:LearningLoop.kt$LearningLoop$private fun createShadows( now: Long, contextId: String?, ): List&lt;Proposal&gt;</ID>
+    <ID>CyclomaticComplexMethod:LearningLoop.kt$LearningLoop$private suspend fun requestNotes( now: Long, contextId: String?, )</ID>
+    <ID>CyclomaticComplexMethod:LearningLoop.kt$LearningLoop$suspend fun tick()</ID>
+    <ID>CyclomaticComplexMethod:MarketIntelligence.kt$LiquidationTape$@Synchronized fun accept( message: String, now: Long, )</ID>
+    <ID>CyclomaticComplexMethod:MarketSnapshot.kt$suspend fun loadGateInputData( client: BinanceFutures, symbol: String, side: Side, entry: Double? = null, ): GateInputData</ID>
+    <ID>CyclomaticComplexMethod:MissedOpportunities.kt$MissedOpportunities$fun compare( p: Proposal, minutes: List&lt;Candle&gt;, now: Long, fee: Double, ): EntryComparison?</ID>
+    <ID>CyclomaticComplexMethod:MissedOpportunities.kt$MissedOpportunities$fun report( positions: List&lt;Position&gt;, proposals: List&lt;Proposal&gt;, context: String, now: Long, portfolio: Long? = null, ): MissedReport?</ID>
+    <ID>CyclomaticComplexMethod:OpportunityRanking.kt$OpportunityRanking$fun score( offer: ScanOffer, history: List&lt;Position&gt;, portfolio: Long, quote: BookQuote?, now: Long, ): OpportunityScore</ID>
+    <ID>CyclomaticComplexMethod:OpportunityRanking.kt$internal suspend fun Futures.rankScan( offers: List&lt;ScanOffer&gt;, stillScanning: () -&gt; Boolean, ): Map&lt;String, OpportunityScore&gt;</ID>
+    <ID>CyclomaticComplexMethod:OrderExecutor.kt$OrderExecutor$private suspend fun executeLocked( proposalId: String, actionKey: String?, client: BinanceFutures, contextId: String, stillEnabled: () -&gt; Boolean = { true }, ): ExecResult</ID>
+    <ID>CyclomaticComplexMethod:OrderExecutor.kt$OrderExecutor$private suspend fun unwind( client: BinanceFutures, proposal: Proposal, stored: Position, ): ExecResult</ID>
     <ID>CyclomaticComplexMethod:OrderGate.kt$OrderGate$fun check( input: GateInput, account: AccountState, rules: RuleSet, mode: GateMode = GateMode.REAL, now: Long = System.currentTimeMillis(), learned: List&lt;Finding&gt; = emptyList(), ): GateResult</ID>
-    <ID>CyclomaticComplexMethod:Scanner.kt$Scanner$private suspend fun scan( now: Long, counts: IntArray, coins: MutableList&lt;ScanCoin&gt;, )</ID>
+    <ID>CyclomaticComplexMethod:PaperEngine.kt$PaperEngine$fun fill( p: Position, minutes: List&lt;Candle&gt;, now: Long, ): Position</ID>
+    <ID>CyclomaticComplexMethod:PositionPlan.kt$PositionPlan$internal fun decision( p: Position, bars: List&lt;Candle&gt;, now: Long, fee: Double, tick: Double = 0.0, ): Management?</ID>
+    <ID>CyclomaticComplexMethod:PositionSteps.kt$internal suspend fun OrderExecutor.follow( client: BinanceFutures, contextId: String, positionId: String, goOn: () -&gt; Boolean, )</ID>
+    <ID>CyclomaticComplexMethod:PositionSteps.kt$internal suspend fun OrderExecutor.take( client: BinanceFutures, contextId: String, position: Position, step: Management, info: SymbolInfo, ): Boolean</ID>
+    <ID>CyclomaticComplexMethod:Scanner.kt$Scanner$private suspend fun scan( now: Long, counts: IntArray, coins: MutableList&lt;ScanCoin&gt;, offers: MutableList&lt;ScanOffer&gt;, )</ID>
+    <ID>CyclomaticComplexMethod:Scanner.kt$Scanner$suspend fun tick()</ID>
+    <ID>CyclomaticComplexMethod:StrategyDiagnostics.kt$StrategyDiagnostics.Companion$internal fun links( markets: List&lt;Bars&gt;, from: Long, until: Long, ): List&lt;CoinLink&gt;</ID>
+    <ID>CyclomaticComplexMethod:StrategyExpr.kt$private fun adx( bars: Bars, n: Int, ): DoubleArray</ID>
+    <ID>CyclomaticComplexMethod:StrategyRunner.kt$StrategyRunner$private suspend fun follow(strategy: Strategy)</ID>
+    <ID>CyclomaticComplexMethod:StrategySimulator.kt$StrategySimulator$private fun open( strategyId: String, plan: StrategyPlan, bars: Bars, i: Int, side: Side, forming: Candle?, ): StrategyTrade?</ID>
+    <ID>CyclomaticComplexMethod:TradeMath.kt$internal fun Position.observe(price: Double?): Position</ID>
+    <ID>CyclomaticComplexMethod:TradeReview.kt$TradeReview$fun followUp( lesson: Lesson, positions: List&lt;Position&gt;, ): Summary?</ID>
+    <ID>CyclomaticComplexMethod:TradeReview.kt$TradeReview$internal fun reviewEvidence( p: Position, proposal: Proposal?, ): String</ID>
     <ID>InstanceOfCheckForException:OrderExecutor.kt$OrderExecutor$error !is BinanceError.Rejected</ID>
     <ID>InstanceOfCheckForException:OrderExecutor.kt$OrderExecutor$error is BinanceError.ClockSkew</ID>
     <ID>InstanceOfCheckForException:OrderExecutor.kt$OrderExecutor$error is BinanceError.Rejected</ID>
+    <ID>LargeClass:BinanceFutures.kt$BinanceFutures</ID>
     <ID>LargeClass:OrderExecutor.kt$OrderExecutor</ID>
     <ID>LongMethod:AccountSync.kt$AccountSync$private suspend fun syncOnce( client: BinanceFutures, contextId: String, ): AccountState</ID>
-    <ID>LongMethod:ChartPayload.kt$ChartPayload$fun build( candles: List&lt;Candle&gt;, drawings: List&lt;Drawing&gt;, positions: List&lt;Position&gt;, ): String</ID>
-    <ID>LongMethod:FuturesTools.kt$FuturesLessonsTool$override suspend fun run(args: JsonObject): ToolResult</ID>
+    <ID>LongMethod:AutomaticEntryTest.kt$AutomaticEntryTest$@Test fun oneLimitOnlyAfterFreshChecks()</ID>
+    <ID>LongMethod:ChartPayload.kt$ChartPayload$fun build( candles: List&lt;Candle&gt;, drawings: List&lt;Drawing&gt;, positions: List&lt;Position&gt;, caption: String? = null, ): String</ID>
+    <ID>LongMethod:FuturesLearningTools.kt$FuturesLessonsTool$override suspend fun run(args: JsonObject): ToolResult</ID>
+    <ID>LongMethod:FuturesPositionTools.kt$FuturesActionProposeTool$override suspend fun run(args: JsonObject): ToolResult</ID>
+    <ID>LongMethod:FuturesTools.kt$MarketDataTool$override suspend fun run(args: JsonObject): ToolResult</ID>
     <ID>LongMethod:LearningLoop.kt$LearningLoop$private fun createR9Advice( positions: List&lt;Position&gt;, candles: Map&lt;String, List&lt;Candle&gt;&gt;, )</ID>
-    <ID>LongMethod:OrderExecutor.kt$OrderExecutor$private suspend fun executeLocked( tap: ConfirmedTap, client: BinanceFutures, contextId: String, ): ExecResult</ID>
-    <ID>LongMethod:OrderExecutor.kt$OrderExecutor$private suspend fun partialCloseLocked( tap: ConfirmedTap, positionId: String, fraction: Double, cardId: String, client: BinanceFutures, contextId: String, ): ExecResult</ID>
-    <ID>LongMethod:OrderExecutor.kt$OrderExecutor$private suspend fun tightenStopLocked( tap: ConfirmedTap, positionId: String, newStop: Double, cardId: String, client: BinanceFutures, contextId: String, ): ExecResult</ID>
+    <ID>LongMethod:LearningLoop.kt$LearningLoop$private suspend fun requestNotes( now: Long, contextId: String?, )</ID>
+    <ID>LongMethod:OpportunityRanking.kt$OpportunityRanking$fun score( offer: ScanOffer, history: List&lt;Position&gt;, portfolio: Long, quote: BookQuote?, now: Long, ): OpportunityScore</ID>
+    <ID>LongMethod:OrderExecutor.kt$OrderExecutor$private suspend fun executeLocked( proposalId: String, actionKey: String?, client: BinanceFutures, contextId: String, stillEnabled: () -&gt; Boolean = { true }, ): ExecResult</ID>
     <ID>LongMethod:OrderGate.kt$OrderGate$fun check( input: GateInput, account: AccountState, rules: RuleSet, mode: GateMode = GateMode.REAL, now: Long = System.currentTimeMillis(), learned: List&lt;Finding&gt; = emptyList(), ): GateResult</ID>
-    <ID>LongMethod:Scanner.kt$Scanner$private suspend fun scan( now: Long, counts: IntArray, coins: MutableList&lt;ScanCoin&gt;, )</ID>
-    <ID>LongParameterList:BinanceFutures.kt$BinanceFutures$( method: String, requestUrl: String, headers: Map&lt;String, String&gt; = emptyMap(), body: String? = null, accepted: () -&gt; Unit = {}, parse: (String) -&gt; T, )</ID>
-    <ID>LongParameterList:BinanceFutures.kt$BinanceFutures$( private val http: Http, private val baseUrl: () -&gt; String, private val key: () -&gt; Pair&lt;String, String&gt;?, private val clock: () -&gt; Long = System::currentTimeMillis, private val contextMutex: Mutex = Mutex(), private val health: KeyHealth? = null, private val onKeyAlert: (KeyAlert) -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:Scanner.kt$Scanner$private suspend fun scan( now: Long, counts: IntArray, coins: MutableList&lt;ScanCoin&gt;, offers: MutableList&lt;ScanOffer&gt;, )</ID>
     <ID>LongParameterList:BinanceFutures.kt$BinanceFutures$( symbol: String, side: Side, qty: Double, price: Double, goodTill: Long, clientOrderId: String, )</ID>
+    <ID>LongParameterList:BinanceFutures.kt$BinanceFutures$( type: String, symbol: String, side: Side, trigger: Double, clientAlgoId: String?, qty: Double?, )</ID>
+    <ID>LongParameterList:ExecutionLab.kt$ExecutionLab$( symbol: String, at: Long, size: Double, bids: List&lt;Pair&lt;Double, Double&gt;&gt;, asks: List&lt;Pair&lt;Double, Double&gt;&gt;, funding: Double?, )</ID>
+    <ID>LongParameterList:Fills.kt$Fills$( side: Side, stop: Double, target: Double, open: Double?, low: Double, high: Double, )</ID>
     <ID>LongParameterList:Futures.kt$Futures$( val store: FuturesStore, val client: BinanceFutures, val sync: AccountSync, val executor: OrderExecutor, val rules: () -&gt; RuleSet, val paperLimit: () -&gt; Int, val onProposal: (Proposal) -&gt; Unit, val clock: () -&gt; Long, /** A proposal no longer waits for the user (its notice goes away). */ val onProposalSettled: (String) -&gt; Unit = {}, /** The virtual portfolio: its limit and when it was last reset. */ val paperStart: () -&gt; Double = { PAPER_START_DEFAULT }, val paperResetAt: () -&gt; Long = { 0L }, /** A stop-tighten or partial-close card waits for the user (A4): the app posts it as a notification. */ val onStopAdvice: (String, Card.StopAdvice) -&gt; Unit = { _, _ -&gt; }, /** ADR-0043: a close / take-profit / cancel card waits on the Futures screen. */ val onActionAdvice: (String, Card.PositionAction) -&gt; Unit = { _, _ -&gt; }, )</ID>
-    <ID>LongParameterList:FuturesSettings.kt$FuturesSettings$( key: String, old: Double?, value: Double?, reason: String, by: String = "user", ruleKey: String? = null, oldText: String? = null, newText: String? = null, )</ID>
-    <ID>LongParameterList:FuturesSettings.kt$FuturesSettings$( updated: RuleSet, key: String, old: Double?, value: Double?, reason: String, oldText: String? = null, newText: String? = null, )</ID>
-    <ID>LongParameterList:FuturesTools.kt$( f: Futures, args: ProposalArgs, mode: GateMode, rules: RuleSet, client: BinanceFutures, contextId: String, )</ID>
-    <ID>LongParameterList:FuturesTools.kt$( f: Futures, proposalId: String?, args: ProposalArgs, gate: GateResult, experiment: Experiment?, contextId: String?, reservationId: String, qtyStep: Double, )</ID>
-    <ID>LongParameterList:FuturesUiState.kt$( proposals: List&lt;Proposal&gt;, positions: List&lt;Position&gt;, cards: List&lt;Card&gt;, watchlist: List&lt;MarketSnapshot&gt;, now: Long, month: YearMonth = YearMonth.from(TradingDay.dayOf(now)), contextId: String? = null, )</ID>
-    <ID>LongParameterList:LearningLoop.kt$LearningLoop$( private val store: FuturesStore, private val market: suspend (String) -&gt; List&lt;Candle&gt;, private val run: suspend (String) -&gt; RunResult, private val rules: () -&gt; RuleSet, private val clock: () -&gt; Long, private val contextId: suspend () -&gt; String? = { null }, /** 1-minute candles of a symbol from a start time, so a waiting virtual limit fills only on a real touch (PaperEngine.fill). */ private val minutes: suspend (String, Long) -&gt; List&lt;Candle&gt; = { _, _ -&gt; emptyList() }, )</ID>
+    <ID>LongParameterList:FuturesProposals.kt$( f: Futures, args: ProposalArgs, mode: GateMode, rules: RuleSet, client: BinanceFutures, contextId: String, )</ID>
+    <ID>LongParameterList:FuturesProposals.kt$( f: Futures, proposalId: String?, args: ProposalArgs, gate: GateResult, experiment: Experiment?, contextId: String?, reservationId: String, qtyStep: Double, )</ID>
     <ID>LongParameterList:LessonPurge.kt$LessonPurge$( positions: List&lt;Position&gt;, lessons: List&lt;Lesson&gt;, contextId: String?, from: Long?, to: Long?, kinds: Set&lt;Kind&gt;, lessonIds: Set&lt;String&gt;, )</ID>
-    <ID>LongParameterList:Lessons.kt$Lessons$( all: List&lt;Lesson&gt;, symbol: String, setup: String, tags: Set&lt;String&gt;, now: Long, limit: Int = 5, )</ID>
-    <ID>LongParameterList:OrderExecutor.kt$OrderExecutor$( private val client: BinanceFutures, private val store: FuturesStore, private val rules: () -&gt; RuleSet, private val account: suspend (BinanceFutures) -&gt; AccountState, private val market: suspend (String) -&gt; GateInputData, private val audit: (String) -&gt; Unit, private val notify: (OrderEvent) -&gt; Unit, private val latchEmergency: () -&gt; Unit = {}, private val clock: () -&gt; Long, )</ID>
-    <ID>LongParameterList:OrderExecutor.kt$OrderExecutor$( tap: ConfirmedTap, positionId: String, fraction: Double, cardId: String, client: BinanceFutures, contextId: String, )</ID>
-    <ID>LongParameterList:OrderExecutor.kt$OrderExecutor$( tap: ConfirmedTap, positionId: String, newStop: Double, cardId: String, client: BinanceFutures, contextId: String, )</ID>
-    <ID>LongParameterList:OrderExecutor.kt$OrderExecutor$( tap: ConfirmedTap, positionId: String, price: Double, cardId: String, client: BinanceFutures, contextId: String, )</ID>
-    <ID>LongParameterList:OrderGate.kt$OrderGate$( input: GateInput, account: AccountState, rules: RuleSet, mode: GateMode = GateMode.REAL, now: Long = System.currentTimeMillis(), learned: List&lt;Finding&gt; = emptyList(), )</ID>
-    <ID>LongParameterList:Scanner.kt$Scanner$( private val market: suspend (String) -&gt; MarketSnapshot?, private val enabled: () -&gt; Boolean, private val watchlist: () -&gt; List&lt;String&gt;, private val intervalMin: () -&gt; Int, private val limit: () -&gt; Int, private val store: FuturesStore, private val run: suspend (String) -&gt; RunResult, private val clock: () -&gt; Long, private val contextId: suspend () -&gt; String? = { null }, private val beforeTick: suspend () -&gt; Unit = {}, /** Asked each tick; non-null skips the pass without spending its slot (4b). */ private val pause: suspend () -&gt; ScanPause? = { null }, private val onPause: (ScanPause?) -&gt; Unit = {}, /** The scan's model run failed (A3): told once per failure streak, so the user hears it without spam. */ private val onRunFailed: (String) -&gt; Unit = {}, )</ID>
-    <ID>LongParameterList:ScannerTest.kt$ScannerTest$( store: FuturesStore, market: suspend (String) -&gt; MarketSnapshot?, symbols: List&lt;String&gt;, enabled: Boolean = true, limit: Int = 24, beforeTick: suspend () -&gt; Unit = {}, )</ID>
-    <ID>LongParameterList:Sizing.kt$Sizing.Companion$( entry: Double, stop: Double, tp: Double, equity: Double, rules: RuleSet, qtyStep: Double, )</ID>
-    <ID>LoopWithTooManyJumpStatements:AccountSync.kt$AccountSync$for</ID>
-    <ID>LoopWithTooManyJumpStatements:BinanceFutures.kt$BinanceFutures$while</ID>
-    <ID>LoopWithTooManyJumpStatements:FuturesTools.kt$FuturesRuleProposeTool$for</ID>
-    <ID>LoopWithTooManyJumpStatements:LearningLoop.kt$LearningLoop$for</ID>
-    <ID>LoopWithTooManyJumpStatements:PaperEngine.kt$PaperEngine$for</ID>
-    <ID>LoopWithTooManyJumpStatements:Scanner.kt$Scanner$for</ID>
-    <ID>MagicNumber:AccountSync.kt$AccountSync$100.0</ID>
-    <ID>MagicNumber:AccountSync.kt$AccountSync$1_000L</ID>
-    <ID>MagicNumber:AccountSync.kt$AccountSync$1e-8</ID>
-    <ID>MagicNumber:AccountSync.kt$AccountSync$5_000L</ID>
-    <ID>MagicNumber:AccountSync.kt$AccountSync$60</ID>
-    <ID>MagicNumber:BinanceFutures.kt$BinanceError.Rejected$400</ID>
-    <ID>MagicNumber:BinanceFutures.kt$BinanceError.Rejected$499</ID>
-    <ID>MagicNumber:BinanceFutures.kt$BinanceFutures$1000</ID>
-    <ID>MagicNumber:BinanceFutures.kt$BinanceFutures$1021</ID>
-    <ID>MagicNumber:BinanceFutures.kt$BinanceFutures$1_000</ID>
-    <ID>MagicNumber:BinanceFutures.kt$BinanceFutures$200</ID>
-    <ID>MagicNumber:BinanceFutures.kt$BinanceFutures$240</ID>
-    <ID>MagicNumber:BinanceFutures.kt$BinanceFutures$299</ID>
-    <ID>MagicNumber:BinanceFutures.kt$BinanceFutures$418</ID>
-    <ID>MagicNumber:BinanceFutures.kt$BinanceFutures$429</ID>
-    <ID>MagicNumber:Candle.kt$Timeframe.D1$24</ID>
-    <ID>MagicNumber:Candle.kt$Timeframe.D1$60</ID>
-    <ID>MagicNumber:Candle.kt$Timeframe.D1$60_000L</ID>
-    <ID>MagicNumber:Candle.kt$Timeframe.H1$60</ID>
-    <ID>MagicNumber:Candle.kt$Timeframe.H1$60_000L</ID>
-    <ID>MagicNumber:Candle.kt$Timeframe.H4$4</ID>
-    <ID>MagicNumber:Candle.kt$Timeframe.H4$60</ID>
-    <ID>MagicNumber:Candle.kt$Timeframe.H4$60_000L</ID>
-    <ID>MagicNumber:Candle.kt$Timeframe.M15$15</ID>
-    <ID>MagicNumber:Candle.kt$Timeframe.M15$60_000L</ID>
-    <ID>MagicNumber:ChartPayload.kt$ChartPayload$1000L</ID>
-    <ID>MagicNumber:Cockpit.kt$Cockpit$100.0</ID>
-    <ID>MagicNumber:Cockpit.kt$Cockpit$3</ID>
-    <ID>MagicNumber:Cockpit.kt$Cockpit$4</ID>
-    <ID>MagicNumber:Cockpit.kt$Cockpit$59_999</ID>
-    <ID>MagicNumber:Cockpit.kt$Cockpit$60_000</ID>
-    <ID>MagicNumber:Cockpit.kt$Cockpit$60_000L</ID>
-    <ID>MagicNumber:FuturesPaperTools.kt$FuturesHistoryTool$10</ID>
-    <ID>MagicNumber:FuturesPaperTools.kt$FuturesHistoryTool$20</ID>
-    <ID>MagicNumber:FuturesPaperTools.kt$FuturesHistoryTool$200</ID>
-    <ID>MagicNumber:FuturesPaperTools.kt$FuturesLessonsForgetTool$10</ID>
-    <ID>MagicNumber:FuturesPaperTools.kt$FuturesPaperListTool$200</ID>
-    <ID>MagicNumber:FuturesPaperTools.kt$FuturesPaperListTool$50</ID>
-    <ID>MagicNumber:FuturesSettings.kt$FuturesSettings$125</ID>
-    <ID>MagicNumber:FuturesSettings.kt$FuturesSettings$1_000</ID>
-    <ID>MagicNumber:FuturesSettings.kt$FuturesSettings$24</ID>
-    <ID>MagicNumber:FuturesSettings.kt$FuturesSettings$60</ID>
-    <ID>MagicNumber:FuturesTools.kt$FuturesLessonsTool$20</ID>
-    <ID>MagicNumber:FuturesTools.kt$FuturesLessonsTool$5</ID>
-    <ID>MagicNumber:FuturesTools.kt$FuturesLessonsTool$50</ID>
-    <ID>MagicNumber:FuturesTools.kt$FuturesRuleProposeTool$10</ID>
-    <ID>MagicNumber:FuturesTools.kt$FuturesStopProposeTool$0.25</ID>
-    <ID>MagicNumber:FuturesTools.kt$FuturesStopProposeTool$0.50</ID>
-    <ID>MagicNumber:FuturesTools.kt$MarketDataTool$100</ID>
-    <ID>MagicNumber:FuturesTools.kt$MarketDataTool$20</ID>
-    <ID>MagicNumber:FuturesTools.kt$MarketDataTool$500</ID>
-    <ID>MagicNumber:Http.kt$UrlConnectionHttp$10_000</ID>
-    <ID>MagicNumber:Http.kt$UrlConnectionHttp$200</ID>
-    <ID>MagicNumber:Http.kt$UrlConnectionHttp$299</ID>
-    <ID>MagicNumber:Indicators.kt$Indicators$100.0</ID>
-    <ID>MagicNumber:Indicators.kt$Indicators$1e-6</ID>
-    <ID>MagicNumber:Indicators.kt$Indicators$20</ID>
-    <ID>MagicNumber:Indicators.kt$Indicators$22</ID>
-    <ID>MagicNumber:Indicators.kt$Indicators$3</ID>
-    <ID>MagicNumber:Indicators.kt$Indicators$50.0</ID>
-    <ID>MagicNumber:LearnedRule.kt$LearnedRules$23</ID>
-    <ID>MagicNumber:LearnedRule.kt$LearnedRules$4</ID>
-    <ID>MagicNumber:LearningLoop.kt$LearningLoop$10</ID>
-    <ID>MagicNumber:LearningLoop.kt$LearningLoop$100.0</ID>
-    <ID>MagicNumber:LearningLoop.kt$LearningLoop$20</ID>
-    <ID>MagicNumber:LearningLoop.kt$LearningLoop$5</ID>
-    <ID>MagicNumber:LearningLoop.kt$LearningLoop$60_000L</ID>
-    <ID>MagicNumber:Lessons.kt$Lessons$1.5</ID>
-    <ID>MagicNumber:LimitEntry.kt$LimitEntry$100.0</ID>
-    <ID>MagicNumber:MarketSnapshot.kt$100</ID>
-    <ID>MagicNumber:MarketSnapshot.kt$100.0</ID>
-    <ID>MagicNumber:MarketSnapshot.kt$168</ID>
-    <ID>MagicNumber:MarketSnapshot.kt$20</ID>
-    <ID>MagicNumber:MarketSnapshot.kt$60</ID>
-    <ID>MagicNumber:OrderExecutor.kt$OrderExecutor$1e-8</ID>
-    <ID>MagicNumber:OrderExecutor.kt$OrderExecutor$1e-9</ID>
-    <ID>MagicNumber:OrderExecutor.kt$OrderExecutor$20</ID>
-    <ID>MagicNumber:OrderExecutor.kt$OrderExecutor$3</ID>
-    <ID>MagicNumber:OrderExecutor.kt$OrderExecutor$31</ID>
-    <ID>MagicNumber:OrderExecutor.kt$OrderExecutor$32</ID>
-    <ID>MagicNumber:OrderGate.kt$OrderGate$1.001</ID>
-    <ID>MagicNumber:OrderGate.kt$OrderGate$100.0</ID>
-    <ID>MagicNumber:OrderGate.kt$OrderGate$125</ID>
-    <ID>MagicNumber:PositionLive.kt$100</ID>
-    <ID>MagicNumber:PriceAlerts.kt$&lt;no name provided&gt;$8</ID>
-    <ID>MagicNumber:Scanner.kt$ScanSummary$60_000L</ID>
-    <ID>MagicNumber:Scanner.kt$Scanner$100.0</ID>
-    <ID>MagicNumber:Scanner.kt$Scanner$200</ID>
-    <ID>MagicNumber:Scanner.kt$Scanner$60_000L</ID>
-    <ID>MagicNumber:Sizing.kt$Sizing.Companion$100.0</ID>
-    <ID>MagicNumber:Wallet.kt$PaperPortfolio$100.0</ID>
-    <ID>MagicNumber:Wallet.kt$PaperPortfolio$1e-9</ID>
-    <ID>MatchingDeclarationName:FuturesFeed.kt$FeedItem</ID>
-    <ID>MatchingDeclarationName:FuturesStatusLine.kt$FuturesStatus</ID>
-    <ID>MaxLineLength:AccountSync.kt$AccountSync$)</ID>
-    <ID>MaxLineLength:AccountSync.kt$AccountSync$// A limit entry sent by this app holds a slot and a daily trade until it fills or ends; its fill belongs to the executor.</ID>
-    <ID>MaxLineLength:AccountSync.kt$AccountSync$if</ID>
-    <ID>MaxLineLength:AccountSync.kt$AccountSync$if (current == null &amp;&amp; liveWaiting.any { it.symbol.equals(exchange.symbol, ignoreCase = true) &amp;&amp; it.side == exchange.side }) continue</ID>
-    <ID>MaxLineLength:AccountSync.kt$AccountSync$it.closedAt == null &amp;&amp; it.symbol.equals(exchange.symbol, ignoreCase = true) &amp;&amp; it.side == exchange.side</ID>
-    <ID>MaxLineLength:AccountSync.kt$AccountSync$liveWaiting.count { p -&gt; exchangePositions.none { it.symbol.equals(p.symbol, ignoreCase = true) &amp;&amp; it.side == p.side } }</ID>
-    <ID>MaxLineLength:AccountSync.kt$AccountSync$realizedPnl = if (positionIncome.isEmpty()) current.realizedPnl else positionIncome.sumOf { it.income }</ID>
-    <ID>MaxLineLength:AccountSync.kt$AccountSync$symbolsTradedToday = (entries.mapNotNull { it.symbol } + waitingToday.map { it.symbol }).map { it.uppercase() }.toSet()</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$(type !in setOf("STOP_MARKET", "STOP", "TAKE_PROFIT_MARKET", "TAKE_PROFIT") || stopPrice &gt; 0.0)</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$/** 1-minute candles from [startTime] (at most [limit]); only for checking whether a waiting virtual limit was touched. */</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$/** [baseUrl]'s account balances with [credentials] (read only), for the wallet card. Only the active key reports to [KeyHealth]. */</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$KeyStatus(check, (root["ipRestrict"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull == "true")</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$if (credentials == null || credentials.first.isBlank() || credentials.second.isBlank()) return KeyStatus(KeyCheck.Invalid)</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$listOf("symbol" to symbol, "interval" to "1m", "startTime" to startTime.toString(), "limit" to limit.toString())</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$private fun JsonObject.requiredArray(name: String): JsonArray</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$private fun JsonObject.requiredDouble(name: String): Double</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$private fun JsonObject.requiredLong(name: String): Long</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$private fun JsonObject.requiredString(name: String): String</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$private fun isTestnetUrl(url: String)</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$request(method, "$requestUrl?$query&amp;signature=$signature", mapOf("X-MBX-APIKEY" to apiKey), accepted = accepted, parse = parse)</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$request(method, requestUrl, mapOf("X-MBX-APIKEY" to apiKey), "$query&amp;signature=$signature", accepted, parse)</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$scoped</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$BinanceFutures$val scoped = BinanceFutures(http, { baseUrl }, { credentials }, clock, health = if (own) health else null, onKeyAlert = if (own) onKeyAlert else { _ -&gt; })</ID>
-    <ID>MaxLineLength:BinanceFutures.kt$KeyStatus$/** Binance's error code when it refused the key (-1022 bad signature, -2015/-2008 unknown key, IP or permission). */</ID>
-    <ID>MaxLineLength:BinanceFuturesTest.kt$BinanceFuturesTest$"""{"orderId":123,"symbol":"BTCUSDT","side":"BUY","executedQty":"0.5","avgPrice":"100.2","status":"FILLED"}"""</ID>
-    <ID>MaxLineLength:BinanceFuturesTest.kt$BinanceFuturesTest$"""{"orderId":124,"symbol":"BTCUSDT","side":"SELL","executedQty":"0.5","avgPrice":"101.0","status":"FILLED"}"""</ID>
-    <ID>MaxLineLength:BinanceFuturesTest.kt$BinanceFuturesTest$"""{"totalMarginBalance":"6.76","totalWalletBalance":"6.5","availableBalance":"5","totalUnrealizedProfit":"0"}"""</ID>
-    <ID>MaxLineLength:BinanceFuturesTest.kt$BinanceFuturesTest$"symbol=LTCBTC&amp;side=BUY&amp;type=LIMIT&amp;timeInForce=GTC&amp;quantity=1&amp;price=0.1&amp;recvWindow=5000&amp;timestamp=1499827319559"</ID>
-    <ID>MaxLineLength:BinanceFuturesTest.kt$BinanceFuturesTest$assertTrue(marketHttp.sent.single().body!!.contains("type=LIMIT&amp;timeInForce=GTD&amp;price=100.25&amp;quantity=0.5&amp;goodTillDate=1700014400000"))</ID>
-    <ID>MaxLineLength:BinanceFuturesTest.kt$BinanceFuturesTest$client(FakeHttp(HttpResponse(400, """{"code":-1021,"msg":"timestamp"}"""))).klines("BTCUSDT", Timeframe.H1, 10)</ID>
-    <ID>MaxLineLength:BinanceFuturesTest.kt$BinanceFuturesTest$client(FakeHttp(HttpResponse(400, """{"code":-2019,"msg":"margin is insufficient"}"""))).klines("BTCUSDT", Timeframe.H1, 10)</ID>
-    <ID>MaxLineLength:Cockpit.kt$Cockpit$/** 0 no data · 1 trend/BTC dropped it · 2 EMA/ATR dropped it · 3 candidate without a trade · 4 proposed or paper. */</ID>
-    <ID>MaxLineLength:Cockpit.kt$Cockpit$/** The day's loss against the daily loss limit ([limitPct] of the day's starting equity). Null without a baseline. */</ID>
-    <ID>MaxLineLength:Cockpit.kt$Cockpit$else -&gt; listOf(Check.TREND to (latest.outcome != ScanOutcome.TREND_FLAT), Check.BTC to (latest.outcome != ScanOutcome.BTC_DOWN))</ID>
-    <ID>MaxLineLength:Cockpit.kt$Cockpit$if (dayStart == null || equity == null || !dayStart.isFinite() || dayStart &lt;= 0.0 || limitPct &lt;= 0.0) return null</ID>
-    <ID>MaxLineLength:Cockpit.kt$Cockpit$if (e is Event.Quiet &amp;&amp; last is Event.Quiet) out[out.lastIndex] = last.copy(count = last.count + 1) else out += e</ID>
-    <ID>MaxLineLength:Cockpit.kt$Cockpit$latest == null || latest.outcome == ScanOutcome.NO_DATA || latest.outcome == ScanOutcome.LIMIT -&gt; emptyList()</ID>
-    <ID>MaxLineLength:Cockpit.kt$Cockpit$return Funnel(c.size, c.count { stage(it.outcome) &gt;= 2 }, c.count { stage(it.outcome) &gt;= 3 }, c.count { stage(it.outcome) &gt;= 4 })</ID>
-    <ID>MaxLineLength:Cockpit.kt$Cockpit$return Scorecard(closed.size, pnls.count { it &gt; 0 }.toDouble() / closed.size, if (rs.isEmpty()) 0.0 else rs.average(), curve)</ID>
-    <ID>MaxLineLength:Futures.kt$Futures$PaperPortfolio.of(store.positions().filter { it.contextId == contextId }, paperStart(), paperResetAt(), rules().leverage)</ID>
-    <ID>MaxLineLength:FuturesFeed.kt$ScanSummary.parse(line)?.let { (scanned, candidates) -&gt; FeedItem.Scan(line.at, scanned, candidates, line.id, ScanSummary.details(line).orEmpty()) }</ID>
-    <ID>MaxLineLength:FuturesFeed.kt$proposals.filter { it.status == ProposalStatus.OPEN || it.status == ProposalStatus.PENDING }.map { it.symbol }.toSet()</ID>
-    <ID>MaxLineLength:FuturesFeed.kt$val pinned = items.filter { (it is FeedItem.ProposalItem &amp;&amp; it.proposal.status == ProposalStatus.OPEN) || it is FeedItem.PositionItem }</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesHistoryTool$if (s.length == 10) java.time.LocalDate.parse(s).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() else Instant.parse(s).toEpochMilli()</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesHistoryTool$}</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesLessonsForgetTool$(this[name] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotEmpty) }.orEmpty()</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesLessonsForgetTool$*</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesLessonsForgetTool$?:</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesLessonsForgetTool$if</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesLessonsForgetTool$if ((args["dry_run"] as? JsonPrimitive)?.booleanOrNull == true) return ToolResult("Would delete $count. Nothing was deleted.", Effect.NO_CHANGE)</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesLessonsForgetTool$if (purge.positionIds.isEmpty() &amp;&amp; purge.lessonIds.isEmpty()) return ToolResult("NO_CHANGE: nothing matches; nothing was deleted.", Effect.NO_CHANGE)</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesLessonsForgetTool$if (s.length == 10) java.time.LocalDate.parse(s).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() else Instant.parse(s).toEpochMilli()</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesLessonsForgetTool$val left = withContext(Dispatchers.IO) { f.store.lessons().count { it.id in purge.lessonIds } + f.store.positions().count { it.id in purge.positionIds } }</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesLessonsForgetTool$val purge = withContext(Dispatchers.IO) { LessonPurge.plan(f.store.positions(), f.store.lessons(), contextId, from, to, kinds, ids) }</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesLessonsForgetTool$val window = listOfNotNull(from?.let { "from ${FuturesReadModel.iso(it)}" }, to?.let { "to ${FuturesReadModel.iso(it)}" }).joinToString(" ")</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesLessonsForgetTool$}</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesPaperCancelTool$"REAL_NOT_PAPER: $id is a REAL position. futures_paper_cancel only cancels waiting virtual entries; a real one closes from the Futures screen with confirmation."</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesPaperCancelTool$return ToolResult("NOT_CANCELLABLE: virtual trade $id is already open; it runs to its stop or take-profit", Effect.FAILED)</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesPaperListTool$f.store.positions().filter { it.kind in VIRTUAL &amp;&amp; it.contextId == contextId &amp;&amp; !it.unfilled &amp;&amp; (all || it.closedAt == null) }</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesPaperListTool$putJsonArray("trades") { rows.forEach { add(positionJson(it, leverage, live[it.id] ?: it.unrealizedPnl)) } }</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$FuturesPositionDetailTool$val payload = positionJson(p, f.rules().leverage, live ?: p.unrealizedPnl, buildJsonObject { put("realizedPnl", p.realizedPnl) })</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$listOf(FuturesPaperListTool(f), FuturesPaperCancelTool(f), FuturesPositionDetailTool(f), FuturesHistoryTool(f), FuturesLessonsForgetTool(f))</ID>
-    <ID>MaxLineLength:FuturesPaperTools.kt$val mark = marks.getOrPut(p.symbol) { runCatching { f.client.markPrice(p.symbol) }.getOrNull() } ?: return@mapNotNull null</ID>
-    <ID>MaxLineLength:FuturesReadModel.kt$FuturesReadModel$"R9" to "move stop to breakeven at ${r.r9BreakevenRoi}% ROI or ${r.r9BreakevenPricePct}% price; partial close at ${r.r9PartialRoi}% ROI"</ID>
-    <ID>MaxLineLength:FuturesReadModel.kt$FuturesReadModel$/** The user's fixed R/H gate rules with today's thresholds, so the agent can quote them (they are not learned rules). */</ID>
-    <ID>MaxLineLength:FuturesSettings.kt$FuturesSettings$if (value &gt; current.leverage &amp;&amp; !confirmed) throw IllegalStateException("increasing leverage requires device confirmation")</ID>
-    <ID>MaxLineLength:FuturesSettings.kt$FuturesSettings$prefs.edit().putString(KEY_AUTO_WATCHLIST, normalized.joinToString(",")).putLong(KEY_AUTO_WATCHLIST_AT, at).apply()</ID>
-    <ID>MaxLineLength:FuturesSettings.kt$FuturesSettings$updateRules(current.copy(leverage = value), "leverage", current.leverage.toDouble(), value.toDouble(), "settings")</ID>
-    <ID>MaxLineLength:FuturesStore.kt$FuturesStore$fun</ID>
-    <ID>MaxLineLength:FuturesStore.kt$InMemoryFuturesStore$it.contextId == position.contextId</ID>
-    <ID>MaxLineLength:FuturesStore.kt$InMemoryFuturesStore$override fun proposals(limit: Int): List&lt;Proposal&gt;</ID>
-    <ID>MaxLineLength:FuturesStore.kt$InMemoryFuturesStore$return positionRows.filter { !it.unfilled &amp;&amp; it.closedAt != null &amp;&amp; it.id !in noted }.sortedByDescending { it.closedAt }</ID>
-    <ID>MaxLineLength:FuturesStore.kt$internal fun List&lt;Position&gt;.followed(): Set&lt;String&gt;</ID>
-    <ID>MaxLineLength:FuturesTools.kt$/** A scan already owns one analysis reservation; its result must use futures_propose, not open a second paper analysis. */</ID>
-    <ID>MaxLineLength:FuturesTools.kt$/** The live price is past the stop or target: a trade opened at the limit price would close at once with a made-up result. */</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesAccountTool$// ISO time plus why (2026-12-05): the agent could not tell when or why trading was paused from raw epoch ms.</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesAccountTool$f.store.positions(Kind.REAL, true).filter { it.contextId == contextId &amp;&amp; it.closedAt == null &amp;&amp; !it.unfilled }</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesAccountTool$put("liquidationPrice", live?.liquidationPrice?.let { JsonPrimitive(it) } ?: JsonNull)</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesAccountTool$putJsonArray("symbolsTradedToday") { account.symbolsTradedToday.sorted().forEach { add(JsonPrimitive(it)) } }</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesAccountTool$val live = exchange.firstOrNull { it.symbol.equals(p.symbol, ignoreCase = true) &amp;&amp; it.side == p.side }</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesActionProposeTool$/** ADR-0043: close / take-profit / cancel-entry advice cards. The tool only files a card; the order waits for the user. */</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesActionProposeTool$card = Card.PositionAction("card-${UUID.randomUUID()}", action, positionId = position.id, price = price.takeIf { action == PositionActionKind.TAKE_PROFIT }, reason = reason, contextId = contextId)</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesActionProposeTool$card = Card.PositionAction("card-${UUID.randomUUID()}", action, proposalId = p.id, reason = reason, contextId = contextId)</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesActionProposeTool$if (!profitSide) return ToolResult("REFUSED: a take-profit must be on the profit side of the entry ${position.entry}", Effect.FAILED)</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesActionProposeTool$if (price == null || !price.isFinite() || price &lt;= 0.0) throw ToolArgumentException("take_profit needs a positive price")</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesActionProposeTool$return ToolResult("${action.name.lowercase()} card=${card.id} $symbol: waiting for the user on the Futures screen; no order was sent.", Effect.CHANGED)</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesActionProposeTool$val id = args.text("position_id") ?: throw ToolArgumentException("${action.name.lowercase()} needs position_id")</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesLessonsTool$Lessons.rank(matching, symbol, setup, tags.filterNot { it.uppercase(Locale.ROOT) in kindNames }.toSet(), f.clock(), matching.size)</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesLessonsTool$it.contextId == contextId &amp;&amp; it.closedAt != null &amp;&amp; !it.unfilled &amp;&amp; it.id !in noted &amp;&amp; (kinds.isEmpty() || it.kind in kinds)</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesLessonsTool$put("closeReason", FuturesReadModel.closeReason(p)?.let { JsonPrimitive(it) } ?: JsonNull)</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesLessonsTool$put("filter_applied", symbol.isNotEmpty() || setup.isNotEmpty() || tags.isNotEmpty() || kinds.isNotEmpty())</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesLessonsTool$}</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesNoteTool$setup = position.setup ?: position.proposalId?.let { f.store.proposal(it)?.setup } ?: args.text("setup").orEmpty()</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesPaperOpenTool$?:</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesPaperOpenTool$return@withSnapshot ToolResult("The price is already past the stop or target of this setup", Effect.FAILED)</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesPaperOpenTool$return@withSnapshot ToolResult("The virtual portfolio has no room; the user can reset it", Effect.FAILED)</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesPaperOpenTool$runCatching { RuleKey.valueOf(it) }.getOrNull() ?: throw ToolArgumentException("unknown experiment RuleKey")</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesProposeTool$else -&gt; "\npaper not opened: invalid levels, the price is already past the stop or target, or this coin and side already run on paper"</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesProposeTool$portfolio.exhausted -&gt; "\npaper not opened: the virtual portfolio has no room; the user can reset it"</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesProposeTool$val paper = if (portfolio.exhausted || priceRanThrough(client, parsed)) null else autoPaper(f, proposal, prepared, portfolio)</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesProposeTool$val parsed = written.copy(entry = LimitEntry.toTick(written.entry, client.symbolInfo(written.symbol).tickSize))</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesRuleProposeTool$it.closedAt != null &amp;&amp; it.contextId == contextId &amp;&amp; it.experiment?.key == key &amp;&amp; it.experiment.value == new</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesRuleProposeTool$val cond = LearnedRules.validate(json).getOrElse { return ToolResult("Invalid learned rule: ${it.message}", Effect.FAILED) }</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesRuleProposeTool$val normal = f.store.positions(Kind.PAPER).filter { it.closedAt != null &amp;&amp; it.contextId == contextId &amp;&amp; it.experiment == null &amp;&amp; !it.ruleBlocked }</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesStopProposeTool$if ((newStop == null) == (fraction == null)) throw ToolArgumentException("Provide exactly one of new_stop or partial_fraction")</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesStopProposeTool$if (fraction != null &amp;&amp; fraction !in 0.25..0.50) return ToolResult("Partial fraction must be between 0.25 and 0.50", Effect.FAILED)</ID>
-    <ID>MaxLineLength:FuturesTools.kt$FuturesTool$internal fun JsonObject.requiredNumber(name: String): Double</ID>
-    <ID>MaxLineLength:FuturesTools.kt$MarketDataTool$runCatching { Timeframe.valueOf(it) }.getOrNull() ?: throw ToolArgumentException("tf must be M15, H1, H4 or D1")</ID>
-    <ID>MaxLineLength:FuturesTools.kt$add("Not allowed: $n ${if (n == 1) "rule blocks" else "rules block"} this trade ($rules). Tell the user in one sentence; the details are below.")</ID>
-    <ID>MaxLineLength:FuturesTools.kt$it.contextId == proposal.contextId &amp;&amp; it.symbol == proposal.symbol &amp;&amp; it.side == proposal.side &amp;&amp; it.portfolio == f.paperResetAt()</ID>
-    <ID>MaxLineLength:FuturesTools.kt$text = "paper trade opened for a found setup; real gate: ${prepared.gate.blocks.joinToString { it.rule }.ifEmpty { "go" }}"</ID>
-    <ID>MaxLineLength:FuturesTools.kt$val (learnedBlocks, learnedWarnings) = LearnedRules.evaluate(f.store.rules().filter { it.contextId == contextId }, context)</ID>
-    <ID>MaxLineLength:FuturesUiState.kt$it.kind == Kind.REAL &amp;&amp; !it.reconciliationUnknown &amp;&amp; it.r != null &amp;&amp; YearMonth.from(TradingDay.dayOf(it.closedAt!!)) == month</ID>
-    <ID>MaxLineLength:FuturesUiState.kt$val realMonth = pnlClosed.filter { it.kind == Kind.REAL &amp;&amp; YearMonth.from(TradingDay.dayOf(it.closedAt!!)) == month }</ID>
-    <ID>MaxLineLength:GateTextTest.kt$GateTextTest$/** Orion report 2026-12-05 C2: `go=false blocks=R1: …; R7b: …` in one line was hard to relay; a summary first, then one finding per line. */</ID>
-    <ID>MaxLineLength:GateTextTest.kt$GateTextTest$assertEquals("Not allowed: 2 rules block this trade (R1, R7b). Tell the user in one sentence; the details are below.", lines[0])</ID>
-    <ID>MaxLineLength:GateTextTest.kt$GateTextTest$assertTrue(gateText(gate(blocks = listOf(Finding("R4", "take-profit too far")))).startsWith("Not allowed: 1 rule blocks this trade (R4)."))</ID>
-    <ID>MaxLineLength:GateTextTest.kt$GateTextTest$blocks = listOf(Finding("R1", "risk above 1% of equity"), Finding("R7b", "stop distance makes the size too small"))</ID>
-    <ID>MaxLineLength:InMemoryFuturesStoreTest.kt$InMemoryFuturesStoreTest$Position("paper", Kind.PAPER, null, "BTCUSDT", Side.LONG, 100.0, 1.0, 95.0, 110.0, 1L, 1L, contextId = "ctx")</ID>
-    <ID>MaxLineLength:InMemoryFuturesStoreTest.kt$InMemoryFuturesStoreTest$store.appendJournal(JournalLine("other", 1L, JournalEvent.SYSTEM, Kind.PAPER, SCAN_ANALYSIS_TEXT, contextId = "other"))</ID>
-    <ID>MaxLineLength:InMemoryFuturesStoreTest.kt$InMemoryFuturesStoreTest$store.appendJournal(JournalLine("scan", 1L, JournalEvent.SYSTEM, Kind.PAPER, SCAN_ANALYSIS_TEXT, contextId = "ctx"))</ID>
-    <ID>MaxLineLength:Indicators.kt$Indicators$/** The extreme 1h wick of the last [hours] candles: the highest high for a short's stop, the lowest low for a long's. */</ID>
-    <ID>MaxLineLength:KeyHealth.kt$KeyHealth$*</ID>
-    <ID>MaxLineLength:LearnedRule.kt$LearnedRules$Match.UNKNOWN -&gt; warnings += Finding(rule.id, "${rule.id} değerlendirilemedi: gerekli gösterge verisi yok")</ID>
-    <ID>MaxLineLength:LearnedRule.kt$LearnedRules$private fun Cond.IndicatorAbove.indicator(ctx: ProposalContext): Double?</ID>
-    <ID>MaxLineLength:LearnedRule.kt$LearnedRules$private fun Cond.IndicatorBelow.indicator(ctx: ProposalContext): Double?</ID>
-    <ID>MaxLineLength:LearningLoop.kt$LearningLoop$"${it.id} (${it.kind} ${it.symbol} ${it.side} setup=${it.setup.orEmpty()} exit=${it.exitReason} pnl=${it.pnl} r=${it.r}$rules)"</ID>
-    <ID>MaxLineLength:LearningLoop.kt$LearningLoop$"Write futures_note for these closed trades, losses first. Each lesson names the coin, what to repeat or avoid next time, "</ID>
-    <ID>MaxLineLength:LearningLoop.kt$LearningLoop$(contextId == null || it.contextId == contextId) &amp;&amp; it.closedAt != null &amp;&amp; it.experiment == null &amp;&amp; !it.ruleBlocked</ID>
-    <ID>MaxLineLength:LearningLoop.kt$LearningLoop$/** 1-minute candles of a symbol from a start time, so a waiting virtual limit fills only on a real touch (PaperEngine.fill). */</ID>
-    <ID>MaxLineLength:LearningLoop.kt$LearningLoop$for</ID>
-    <ID>MaxLineLength:LearningLoop.kt$LearningLoop$if (cards.any { it is Card.Promote &amp;&amp; it.ruleId == rule.id } || wasRejected("promote", rule.id, contextId)) continue</ID>
-    <ID>MaxLineLength:LearningLoop.kt$LearningLoop$it is Card.StopAdvice &amp;&amp; it.positionId == position.id &amp;&amp; it.newStop == position.entry &amp;&amp; it.partialFraction == null</ID>
-    <ID>MaxLineLength:LearningLoop.kt$LearningLoop$it.setup == setup &amp;&amp; it.openedAt &gt;= group.minOf { p -&gt; p.openedAt } &amp;&amp; it.openedAt &lt;= group.maxOf { p -&gt; p.openedAt }</ID>
-    <ID>MaxLineLength:LearningLoop.kt$LearningLoop$val openReal = store.positions(Kind.REAL, true).filter { activeContext == null || it.contextId == activeContext }</ID>
-    <ID>MaxLineLength:LearningLoop.kt$LearningLoop$val result = run("Run the weekly futures review: summarize REAL/PAPER/EXPERIMENT performance and propose restrictions only.")</ID>
-    <ID>MaxLineLength:LearningLoop.kt$LearningLoop$val waitingFrom = openPaper.filter { it.pendingUntil != null }.groupBy { it.symbol }.mapValues { (_, ps) -&gt; ps.minOf { it.openedAt } }</ID>
-    <ID>MaxLineLength:LearningLoop.kt$LearningLoop$}</ID>
-    <ID>MaxLineLength:LessonPurge.kt$LessonPurge$*</ID>
-    <ID>MaxLineLength:LessonPurge.kt$LessonPurge$it.contextId == contextId &amp;&amp; it.kind in kinds &amp;&amp; (from == null || it.openedAt &gt;= from) &amp;&amp; (to == null || it.openedAt &lt;= to)</ID>
-    <ID>MaxLineLength:LessonPurge.kt$LessonPurge$require(kinds.all { it in ALLOWED_KINDS }) { "only virtual trades (PAPER, EXPERIMENT, SHADOW) can be forgotten" }</ID>
-    <ID>MaxLineLength:LimitEntry.kt$LimitEntry$/** Entries are limit orders at the setup's price; the exchange drops an unfilled one after [WAIT_MS] (user choice 2026-11-30). */</ID>
-    <ID>MaxLineLength:MarketSnapshot.kt$Indicators.atr(candles).lastOrNull()?.takeIf { last.close != 0.0 }?.let { indicators[Ind.ATR_PCT to tf] = it / last.close * 100.0 }</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$/** Withdraws a waiting entry (it only lowers risk, so no confirmation); a fill that came first is protected instead. */</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$// State first: a queued second approval of a proposal the first attempt blocked shows that block, not a mismatch.</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$client.limitOrder(proposal.symbol, proposal.side, orderQty, proposal.entry, now + LimitEntry.WAIT_MS, entryOrderId(proposal))</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$client.positions().firstOrNull { it.qty &gt; 0.0 &amp;&amp; it.symbol.equals(position.symbol, ignoreCase = true) &amp;&amp; it.side == position.side }</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$for</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$if (!client.isTestnet &amp;&amp; client.checkKey() != KeyCheck.Ok) return blocked("KEY", "real endpoint key is not validated", "key_unvalidated")</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$if (exchange.side == Side.LONG) roundedStop &gt;= exchange.entryPrice else roundedStop &lt;= exchange.entryPrice</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$if (fraction &lt;= 0.0 || fraction &gt;= 1.0) return ExecResult.Failed("partial fraction must be between zero and one")</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$if (local.contextId != contextId) return ExecResult.Blocked(blocked("KEY", "position belongs to a different account context"))</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$if (order.algo) client.cancelAlgoOrder(order.orderId) else client.cancelOrder(order.symbol, order.orderId)</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$if (position.reconciliationUnknown) runCatching { client.cancelOrderByClientOrderId(proposal.symbol, entryOrderId(proposal)) }</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$if (position.stopKnown) notify(OrderEvent.StopFailed(position.id, error.message ?: "stop placement failed"))</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$if (stored.status == ProposalStatus.FAILED &amp;&amp; stored.failure == null) store.saveProposal(stored.copy(failure = result.reason))</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$it.symbol.equals(current.symbol, ignoreCase = true) &amp;&amp; it.side == current.side &amp;&amp; it.qty &gt; 0.0</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$return blocked("ACCOUNT", "could not set exchange leverage or margin mode: ${error.message}", "account_set_failed")</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$return protect(client, proposal, position, orders.none { it.isStopFor(exchange) }, orders.none { it.isTakeProfitFor(exchange) })</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$store.positions(Kind.REAL).firstOrNull { it.proposalId == proposal.id }?.let { return protectAgain(client, proposal, it) }</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$text = "emergency stop: scan disabled; cancelled=${entryOrders.size - failures}; failures=$failures"</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$val (learnedBlocks, learnedWarnings) = LearnedRules.evaluate(store.rules().filter { it.contextId == contextId }, context)</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$val args = listOf(orderNotional, minimumNotional).map { String.format(java.util.Locale.ROOT, "%.2f", it) }</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$val fill = client.closeMarket(current.symbol, current.side, current.qty, "cp-e-${position.id.take(20)}-$attempt")</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$val orders = (client.openOrders() + client.openAlgoOrders()).filter { it.symbol.equals(position.symbol, ignoreCase = true) }</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$val pending = proposal.copy(gate = gate, status = ProposalStatus.PENDING, pendingUntil = now + LimitEntry.WAIT_MS)</ID>
-    <ID>MaxLineLength:OrderExecutor.kt$OrderExecutor$val profitSide = if (exchange.side == Side.LONG) roundedPrice &gt; exchange.entryPrice else roundedPrice &lt; exchange.entryPrice</ID>
-    <ID>MaxLineLength:OrderGate.kt$Finding$/** Screen sentence key (`gate_&lt;code&gt;` in strings.xml); null for findings without one (learned rules, old records). */</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("H3", "margin ${fmt(sizing.margin)} exceeds ${fmt(marginCap)} USDT", "h3_high", listOf(fmt(sizing.margin), fmt(marginCap)))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("H4", "daily loss ${fmt(lossPct)}% reached ${fmt(rules.h4DailyLossPct)}%", "h4_loss", listOf(fmt(lossPct), fmt(rules.h4DailyLossPct)))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("H5", "notional ${fmt(sizing.notional)} is below ${fmt(minimumNotional)} USDT", "h5_low", listOf(fmt(sizing.notional), fmt(minimumNotional)))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("H6", "${input.symbol} was already attempted today", "h6_attempted", listOf(input.symbol))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("R1", "4h trend ${input.trend4h} conflicts with ${input.side}", "r1_trend_conflict", listOf(input.trend4h.name, input.side.name))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("R1", "BTC 24h ${fmt(btc)}% is below ${fmt(rules.r1BtcMinPct)}%; LONG blocked", "r1_btc_low", listOf(fmt(btc), fmt(rules.r1BtcMinPct)))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("R2", "stop is inside the invalidation buffer; required ${fmt(required)}", "r2_inside", listOf(fmt(required)))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("R4", "TP ${fmt(tpDistance)} exceeds 3-day ATR×${rules.r4TpAtr3dMult} (${fmt(maximum)})", "r4_far", listOf(fmt(tpDistance), rules.r4TpAtr3dMult.toString(), fmt(maximum)))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("R5", "${rules.r5PauseHours}-hour pause is active", "r5_pause", listOf(rules.r5PauseHours.toString()))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("R6", "risk ${fmt(sizing.risk)} exceeds ${fmt(budget)} USDT", "r6_high", listOf(fmt(sizing.risk), fmt(budget)))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("R7a", "stop is inside the wick; minimum ${fmt(required)}", "r7a_inside", listOf(fmt(required)))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("R7b", "stop ${fmt(stopDistance)} is below 1h ATR×${rules.r7bAtrMult} (${fmt(minimum)})", "r7b_low", listOf(fmt(stopDistance), rules.r7bAtrMult.toString(), fmt(minimum)))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("R8a", "daily trade limit ${account.tradesToday}/${rules.r8aTradesPerDay} is full", "r8a_full", listOf(account.tradesToday.toString(), rules.r8aTradesPerDay.toString()))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$blocks += Finding("R8b", "net R/R ${fmt(sizing.netRr)} is below ${rules.r8bMinRr}", "r8b_low", listOf(fmt(sizing.netRr), rules.r8bMinRr.toString()))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$if</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$listOf(Finding("INPUT", "symbol, entry, stop, TP and quantity step must be valid", "input_invalid", listOf()))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$listOf(Finding("LEVEL", "stop/TP level order is invalid for ${input.side}", "level_invalid", listOf(input.side.name)))</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$oks += Finding("R4", "TP ${fmt(tpDistance)} is within 3-day ATR×${rules.r4TpAtr3dMult} (${fmt(maximum)})")</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$oks += Finding("R7b", "stop ${fmt(stopDistance)} is at least 1h ATR×${rules.r7bAtrMult} (${fmt(minimum)})")</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$return GateResult(false, listOf(Finding("RULE", "rule thresholds are invalid", "rule_invalid", listOf())), emptyList(), emptyList(), null)</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$return GateResult(false, listOf(Finding("SYMBOL", "symbol is not trading", "symbol_not_trading", listOf())), emptyList(), emptyList(), null)</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$val valid = if (input.side == Side.SHORT) input.stop + EPSILON &gt;= required else input.stop &lt;= required + EPSILON</ID>
-    <ID>MaxLineLength:OrderGate.kt$OrderGate$warnings += Finding("R2", "invalidation is missing; structural buffer could not be checked", "r2_missing", listOf())</ID>
-    <ID>MaxLineLength:PaperEngine.kt$PaperEngine$*</ID>
-    <ID>MaxLineLength:Position.kt$Position$/** A quality rule of the real gate refused this setup; kept out of the normal baseline experiments are compared with. */</ID>
-    <ID>MaxLineLength:PriceAlerts.kt$&lt;no name provided&gt;$"- ${a.id}: ${a.symbol} ${if (a.above) "≥" else "≤"} ${fmt(a.level)}" + (a.note?.let { " ($it)" } ?: "")</ID>
-    <ID>MaxLineLength:PriceAlerts.kt$&lt;no name provided&gt;$"taken from the current mark price; the alert is removed after it fires. Works without an API key and "</ID>
-    <ID>MaxLineLength:PriceAlerts.kt$&lt;no name provided&gt;$"without the model (checked once a minute). At most ${PriceAlertStore.MAX} alerts.\nPolicy: runs directly."</ID>
-    <ID>MaxLineLength:PriceAlerts.kt$&lt;no name provided&gt;$if (!store.add(alert)) return ToolResult("There are already ${PriceAlertStore.MAX} price alerts; delete one first.", Effect.FAILED)</ID>
-    <ID>MaxLineLength:PriceAlerts.kt$&lt;no name provided&gt;$if (now == level) return ToolResult("$symbol is at ${fmt(now)} already; pick a level above or below it.", Effect.FAILED)</ID>
-    <ID>MaxLineLength:PriceAlerts.kt$&lt;no name provided&gt;$return ToolResult("Alert ${alert.id}: notify when $symbol $way ${fmt(level)} (now ${fmt(now)}).", Effect.CHANGED)</ID>
-    <ID>MaxLineLength:PriceAlerts.kt$&lt;no name provided&gt;$return ToolResult("There are already ${PriceAlertStore.MAX} price alerts; delete one first.", Effect.FAILED)</ID>
-    <ID>MaxLineLength:PriceAlerts.kt$PriceAlertStore$fun</ID>
-    <ID>MaxLineLength:PriceAlerts.kt$PriceAlertStore$private fun save(list: List&lt;PriceAlert&gt;)</ID>
-    <ID>MaxLineLength:Proposal.kt$Card.PositionAction$*</ID>
-    <ID>MaxLineLength:ScanPause.kt$ScanPause.Companion$/** [real] = the active key's status on the real endpoint; null on the demo endpoint or when it could not be read. */</ID>
-    <ID>MaxLineLength:Scanner.kt$ScanOutcome$enum</ID>
-    <ID>MaxLineLength:Scanner.kt$ScanSummary$/** One row per context and minute of day: a new summary replaces the one from the same minute yesterday, so the table stays bounded. */</ID>
-    <ID>MaxLineLength:Scanner.kt$ScanSummary$fun detailSuffix(coins: List&lt;ScanCoin&gt;): String</ID>
-    <ID>MaxLineLength:Scanner.kt$Scanner$ProposalStatus.OPEN, ProposalStatus.PENDING, ProposalStatus.APPROVED -&gt; ScanCoin(symbol, ScanOutcome.PROPOSED)</ID>
-    <ID>MaxLineLength:Scanner.kt$Scanner$return Screened.Rejected(ScanOutcome.FAR_FROM_EMA, listOf(fmt(distancePct), MAX_EMA_DISTANCE_PCT.toInt().toString()))</ID>
-    <ID>MaxLineLength:Scanner.kt$Scanner$text = "scan-summary scanned=${counts[0]} candidates=${counts[1]}" + ScanSummary.detailSuffix(coins)</ID>
-    <ID>MaxLineLength:ScannerTest.kt$ScannerTest$scanner(InMemoryFuturesStore(), { snapshot(it) }, listOf("BTCUSDT"), enabled = false, beforeTick = { calls++ }).tick()</ID>
-    <ID>MaxLineLength:SecretShape.kt$/** Binance's "System generated" keys have a 64-character letters-and-digits secret; Ed25519/RSA keys paste as a key file. */</ID>
-    <ID>MaxLineLength:Sizing.kt$Sizing.Companion$require(rules.leverage &gt; 0 &amp;&amp; rules.r6RiskPct &gt;= 0.0 &amp;&amp; rules.h3MarginPct &gt;= 0.0 &amp;&amp; rules.feeRoundTrip &gt;= 0.0)</ID>
-    <ID>MaxLineLength:Sizing.kt$Sizing.Companion$val rawQty = java.math.BigDecimal.valueOf(notionalCap).divide(java.math.BigDecimal.valueOf(entry), MathContext.DECIMAL128)</ID>
-    <ID>MaxLineLength:SqliteFuturesStore.kt$SqliteFuturesStore$override fun lessons(): List&lt;Lesson&gt;</ID>
-    <ID>MaxLineLength:SqliteFuturesStore.kt$SqliteFuturesStore$override fun proposals(limit: Int): List&lt;Proposal&gt;</ID>
-    <ID>MaxLineLength:SqliteFuturesStore.kt$SqliteFuturesStore$override fun saveCard(card: Card)</ID>
-    <ID>MaxLineLength:SqliteFuturesStore.kt$SqliteFuturesStore$override fun savePosition(position: Position)</ID>
-    <ID>MaxLineLength:SqliteFuturesStore.kt$SqliteFuturesStore$override fun saveProposal(proposal: Proposal)</ID>
-    <ID>MaxLineLength:Stats.kt$Stats$return summarizeKnown(closed.sortedWith(compareBy&lt;Position&gt; { it.closedAt }.thenBy { it.openedAt }.thenBy { it.id }))</ID>
-    <ID>MaxLineLength:TopSymbols.kt$TopSymbols$val volume = row.str("quoteVolume")?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return@mapNotNull null</ID>
-    <ID>MaxLineLength:Wallet.kt$PaperPortfolio.Companion$val own = positions.filter { (it.kind == Kind.PAPER || it.kind == Kind.EXPERIMENT) &amp;&amp; it.portfolio == resetAt }</ID>
+    <ID>LongParameterList:MarketIntelligence.kt$MarketIntelligence$( symbol: String, tf: Timeframe, candles: List&lt;Candle&gt;, now: Long, interest: List&lt;Pair&lt;Long, Double&gt;&gt;, funding: Double?, book: BookQuote?, liquidations: Liquidations?, global: GlobalMarket?, btc: Double?, barsAsOf: Long = now, )</ID>
+    <ID>LongParameterList:OrderExecutor.kt$OrderExecutor$( internal val client: BinanceFutures, internal val store: FuturesStore, rules: () -&gt; RuleSet, internal val account: suspend (BinanceFutures) -&gt; AccountState, private val market: suspend (String) -&gt; GateInputData, internal val audit: (String) -&gt; Unit, internal val notify: (OrderEvent) -&gt; Unit, private val latchEmergency: () -&gt; Unit = {}, /** The user leaves trading on this account to the agent: its steps on open positions need no card. */ private val autonomous: (String) -&gt; Boolean = { false }, internal val clock: () -&gt; Long, )</ID>
+    <ID>LongParameterList:PositionPlan.kt$PositionPlan$( p: Position, closed: List&lt;Candle&gt;, current: Candle, now: Long, d: Int, breakeven: Double, )</ID>
+    <ID>LongParameterList:PositionSteps.kt$( client: BinanceFutures, position: Position, qty: Double, old: List&lt;ExchangeOrder&gt;, id: String, place: (Double?, String) -&gt; String, )</ID>
+    <ID>LongParameterList:Scanner.kt$Scanner$( private val market: suspend (String) -&gt; MarketSnapshot?, private val enabled: () -&gt; Boolean, private val watchlist: () -&gt; List&lt;String&gt;, private val intervalMin: () -&gt; Int, private val limit: () -&gt; Int, private val store: FuturesStore, private val run: suspend (String) -&gt; RunResult, private val clock: () -&gt; Long, private val contextId: suspend () -&gt; String? = { null }, private val beforeTick: suspend () -&gt; Unit = {}, /** Asked each tick; non-null skips the pass without spending its slot (4b). */ private val pause: suspend () -&gt; ScanPause? = { null }, private val onPause: (ScanPause?) -&gt; Unit = {}, private val entries: ScanEntries = ScanEntries(), private val futures: Futures? = null, /** The scan's model run failed (A3): told once per failure streak, so the user hears it without spam. */ private val onRunFailed: (String) -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:Sizing.kt$Sizing.Companion$( entry: Double, stop: Double, tp: Double, equity: Double, rules: RuleSet, qtyStep: Double, plan: PositionPlan? = null, )</ID>
+    <ID>LongParameterList:SqliteFuturesStore.kt$SqliteFuturesStore$( db: SQLiteDatabase, table: String, id: String, kind: String, createdAt: Long, body: String, )</ID>
+    <ID>LongParameterList:StrategyLab.kt$StrategyLab.Practice$( val code: StrategyCode, val symbols: List&lt;String&gt;, /** Coins left out because they are unknown to the exchange or too young. */ val missing: List&lt;String&gt;, val from: Long, val sealedFrom: Long, val score: StrategyScore, val anyEntryR: Double, /** The practice part in three equal stretches, oldest first. */ val periods: List&lt;StrategyScore&gt;, val sides: Map&lt;Side, StrategyScore&gt;, val regimes: Map&lt;MarketRegime, StrategyScore&gt;, val coins: Map&lt;String, StrategyScore&gt;, val exits: Map&lt;StrategyExit, Int&gt;, val diagnostics: StrategyDiagnostics, val versus: Versus? = null, )</ID>
+    <ID>LongParameterList:StrategyLab.kt$StrategyLab.Sample$( val trades: List&lt;StrategyTrade&gt;, val always: Map&lt;Side, List&lt;StrategyTrade&gt;&gt;, val symbols: List&lt;String&gt;, val missing: List&lt;String&gt;, val from: Long, val sealedFrom: Long, val to: Long, val markets: List&lt;Bars&gt; = emptyList(), val alternate: () -&gt; List&lt;StrategyTrade&gt; = { emptyList() }, )</ID>
+    <ID>LongParameterList:StrategyRace.kt$StrategyRace.Companion$( variant: Strategy, incumbent: Strategy, trades: List&lt;StrategyTrade&gt;, incumbentTrades: List&lt;StrategyTrade&gt;, exams: Int, now: Long, )</ID>
+    <ID>LongParameterList:StrategySimulator.kt$StrategySimulator$( strategyId: String, plan: StrategyPlan, bars: Bars, i: Int, side: Side, forming: Candle?, )</ID>
+    <ID>LongParameterList:StrategyWorkshop.kt$StrategyWorkshop$( private val store: FuturesStore, private val lab: StrategyLab, private val enabled: () -&gt; Boolean, private val lastRun: () -&gt; Long, private val setLastRun: (Long) -&gt; Unit, private val clock: () -&gt; Long, private val run: suspend (String) -&gt; RunResult, )</ID>
     <ID>NestedBlockDepth:AccountSync.kt$AccountSync$private suspend fun syncOnce( client: BinanceFutures, contextId: String, ): AccountState</ID>
     <ID>NestedBlockDepth:BinanceFutures.kt$BinanceFutures$fun income( sinceMs: Long, incomeTypes: List&lt;String&gt; = listOf("REALIZED_PNL"), ): List&lt;RealizedPnl&gt;</ID>
+    <ID>NestedBlockDepth:MissedOpportunities.kt$MissedOpportunities$fun compare( p: Proposal, minutes: List&lt;Candle&gt;, now: Long, fee: Double, ): EntryComparison?</ID>
     <ID>NestedBlockDepth:OrderExecutor.kt$OrderExecutor$private suspend fun emergencyStopLocked( client: BinanceFutures, contextId: String, ): ExecResult</ID>
-    <ID>ReturnCount:BinanceFutures.kt$BinanceFutures$fun checkKey(baseUrl: String = this.baseUrl()): KeyCheck</ID>
-    <ID>ReturnCount:FuturesPaperTools.kt$FuturesLessonsForgetTool$override suspend fun execute( args: JsonObject, ctx: ToolContext, ): ToolResult</ID>
-    <ID>ReturnCount:FuturesPaperTools.kt$FuturesPaperCancelTool$override suspend fun run(args: JsonObject): ToolResult</ID>
-    <ID>ReturnCount:FuturesTools.kt$FuturesActionProposeTool$override suspend fun run(args: JsonObject): ToolResult</ID>
-    <ID>ReturnCount:FuturesTools.kt$FuturesNoteTool$override suspend fun run(args: JsonObject): ToolResult</ID>
-    <ID>ReturnCount:FuturesTools.kt$FuturesRuleProposeTool$private suspend fun promote(args: JsonObject): ToolResult</ID>
-    <ID>ReturnCount:FuturesTools.kt$FuturesStopProposeTool$override suspend fun run(args: JsonObject): ToolResult</ID>
-    <ID>ReturnCount:FuturesTools.kt$private fun autoPaper( f: Futures, proposal: Proposal, prepared: Prepared, portfolio: PaperPortfolio, ): Position?</ID>
-    <ID>ReturnCount:LearningLoop.kt$LearningLoop$private suspend fun runWeeklyReview( now: Long, contextId: String?, )</ID>
-    <ID>ReturnCount:MarketSnapshot.kt$suspend fun loadMarketSnapshot( client: BinanceFutures, symbol: String, ): MarketSnapshot?</ID>
-    <ID>ReturnCount:OrderExecutor.kt$OrderExecutor$private fun applyCloseFill( position: Position, fill: Fill, now: Long, ): Position</ID>
-    <ID>ReturnCount:OrderExecutor.kt$OrderExecutor$private fun overdue( client: BinanceFutures, proposal: Proposal, ): Boolean</ID>
-    <ID>ReturnCount:OrderExecutor.kt$OrderExecutor$private suspend fun closeFully( client: BinanceFutures, position: Position, ): Position</ID>
-    <ID>ReturnCount:OrderExecutor.kt$OrderExecutor$private suspend fun closePositionLocked( tap: ConfirmedTap, positionId: String, client: BinanceFutures, contextId: String, ): ExecResult</ID>
-    <ID>ReturnCount:OrderExecutor.kt$OrderExecutor$private suspend fun emergencyStopLocked( client: BinanceFutures, contextId: String, ): ExecResult</ID>
-    <ID>ReturnCount:OrderExecutor.kt$OrderExecutor$private suspend fun executeLocked( tap: ConfirmedTap, client: BinanceFutures, contextId: String, ): ExecResult</ID>
-    <ID>ReturnCount:OrderExecutor.kt$OrderExecutor$private suspend fun partialCloseLocked( tap: ConfirmedTap, positionId: String, fraction: Double, cardId: String, client: BinanceFutures, contextId: String, ): ExecResult</ID>
-    <ID>ReturnCount:OrderExecutor.kt$OrderExecutor$private suspend fun protect( client: BinanceFutures, proposal: Proposal, position: Position, needStop: Boolean, needTp: Boolean, ): ExecResult</ID>
-    <ID>ReturnCount:OrderExecutor.kt$OrderExecutor$private suspend fun setTakeProfitLocked( tap: ConfirmedTap, positionId: String, price: Double, cardId: String, client: BinanceFutures, contextId: String, ): ExecResult</ID>
-    <ID>ReturnCount:OrderExecutor.kt$OrderExecutor$private suspend fun settingsBlock( client: BinanceFutures, symbol: String, currentRules: RuleSet, validateTradingSettings: Boolean = true, ): GateResult?</ID>
-    <ID>ReturnCount:OrderExecutor.kt$OrderExecutor$private suspend fun settle( client: BinanceFutures, proposal: Proposal, ): ExecResult</ID>
-    <ID>ReturnCount:OrderExecutor.kt$OrderExecutor$private suspend fun tightenStopLocked( tap: ConfirmedTap, positionId: String, newStop: Double, cardId: String, client: BinanceFutures, contextId: String, ): ExecResult</ID>
-    <ID>ReturnCount:OrderGate.kt$OrderGate$fun check( input: GateInput, account: AccountState, rules: RuleSet, mode: GateMode = GateMode.REAL, now: Long = System.currentTimeMillis(), learned: List&lt;Finding&gt; = emptyList(), ): GateResult</ID>
-    <ID>ReturnCount:PaperEngine.kt$PaperEngine$fun advance( p: Position, candles: List&lt;Candle&gt;, feeRoundTrip: Double, ): Position</ID>
-    <ID>ReturnCount:PaperEngine.kt$PaperEngine$fun fill( p: Position, minutes: List&lt;Candle&gt;, now: Long, ): Position</ID>
-    <ID>ReturnCount:PriceAlerts.kt$&lt;no name provided&gt;$override suspend fun run( args: Args, ctx: ToolContext, ): ToolResult</ID>
-    <ID>ReturnCount:Scanner.kt$ScanSummary$fun details(line: JournalLine): List&lt;ScanCoin&gt;?</ID>
-    <ID>ReturnCount:Scanner.kt$ScanSummary$fun parse(line: JournalLine): Pair&lt;Int, Int&gt;?</ID>
-    <ID>ReturnCount:Scanner.kt$Scanner$fun screen(s: MarketSnapshot): Screened</ID>
-    <ID>ReturnCount:Scanner.kt$Scanner$suspend fun tick()</ID>
-    <ID>ReturnCount:Stats.kt$Stats$fun experimentVerdict( experiment: List&lt;Position&gt;, normal: List&lt;Position&gt;, ): Verdict</ID>
-    <ID>ReturnCount:TopSymbolsRefresher.kt$TopSymbolsRefresher$suspend fun refreshIfStale(): Boolean</ID>
+    <ID>NestedBlockDepth:Scanner.kt$Scanner$suspend fun tick()</ID>
+    <ID>SwallowedException:FuturesTools.kt$FuturesTool$error: IllegalArgumentException</ID>
     <ID>SwallowedException:OrderExecutor.kt$OrderExecutor$error: BinanceError</ID>
-    <ID>ThrowsCount:BinanceFutures.kt$BinanceFutures$private fun &lt;T&gt; request( method: String, requestUrl: String, headers: Map&lt;String, String&gt; = emptyMap(), body: String? = null, accepted: () -&gt; Unit = {}, parse: (String) -&gt; T, ): T</ID>
+    <ID>SwallowedException:Strategy.kt$StrategyCode.Companion$e: StrategyRuleException</ID>
     <ID>TooGenericExceptionCaught:LearningLoop.kt$LearningLoop$error: Exception</ID>
     <ID>TooGenericExceptionCaught:Scanner.kt$Scanner$error: Exception</ID>
-    <ID>TooManyFunctions:BinanceFutures.kt$BinanceFutures</ID>
-    <ID>TooManyFunctions:FuturesSettings.kt$FuturesSettings</ID>
-    <ID>TooManyFunctions:FuturesStore.kt$FuturesStore</ID>
-    <ID>TooManyFunctions:FuturesStore.kt$InMemoryFuturesStore : FuturesStore</ID>
-    <ID>TooManyFunctions:FuturesTools.kt$FuturesTool : PhoneTool</ID>
-    <ID>TooManyFunctions:OrderExecutor.kt$OrderExecutor</ID>
-    <ID>TooManyFunctions:SqliteFuturesStore.kt$SqliteFuturesStore : FuturesStore</ID>
-    <ID>UnusedParameter:Cockpit.kt$Cockpit$side: Side</ID>
-    <ID>UnusedPrivateProperty:FuturesTools.kt$MarketDataTool$val last = candles.lastOrNull() ?: return ToolResult("No candles returned for $symbol", Effect.FAILED)</ID>
-    <ID>UnusedPrivateProperty:OrderExecutor.kt$OrderExecutor$val newOrderId = client.stopMarketClose(position.symbol, position.side, roundedStop, "s-${cardId.take(32)}")</ID>
+    <ID>TooGenericExceptionCaught:StrategyWorkshop.kt$StrategyWorkshop$error: Exception</ID>
+    <ID>UnusedPrivateProperty:Luck.kt$Luck$i</ID>
     <ID>UseCheckOrError:FuturesSettings.kt$FuturesSettings$throw IllegalStateException( "increasing the daily limit requires device confirmation", )</ID>
+    <ID>UseCheckOrError:FuturesSettings.kt$FuturesSettings$throw IllegalStateException("a wider loss limit requires device confirmation")</ID>
+    <ID>UseCheckOrError:FuturesSettings.kt$FuturesSettings$throw IllegalStateException("allowing more open positions requires device confirmation")</ID>
     <ID>UseCheckOrError:FuturesSettings.kt$FuturesSettings$throw IllegalStateException("card change must tighten the rule")</ID>
     <ID>UseCheckOrError:FuturesSettings.kt$FuturesSettings$throw IllegalStateException("increasing leverage requires device confirmation")</ID>
     <ID>UseCheckOrError:FuturesSettings.kt$FuturesSettings$throw IllegalStateException("loosening a rule requires device confirmation")</ID>

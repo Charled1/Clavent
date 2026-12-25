@@ -28,8 +28,7 @@ object SecretNames {
 
     fun isSecretKeyName(name: String): Boolean = segments(name).any { it in SECRET_SEGMENTS }
 
-    private fun segments(name: String): List<String> =
-        name.split(Regex("[^A-Za-z0-9]+")).filter { it.isNotEmpty() }.flatMap { camelSplit(it) }
+    private fun segments(name: String): List<String> = name.split(Regex("[^A-Za-z0-9]+")).filter { it.isNotEmpty() }.flatMap { camelSplit(it) }
 
     private fun camelSplit(chunk: String): List<String> {
         val out = mutableListOf<String>()

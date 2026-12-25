@@ -1,10 +1,12 @@
 package dev.clavent.policy
 
 import dev.clavent.engine.ApprovalRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
@@ -12,6 +14,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.Paths
 
 /** Task 7: every dsh engine approval goes through hardline, task allow-lists, the approval center and audit. */
 class DshApprovalsTest {
@@ -162,20 +167,20 @@ class DshApprovalsTest {
     }
 
     @Test fun symlinkIntoEngineFilesIsResolved() {
-        val tmp = java.nio.file.Files.createTempDirectory("dshguard").toFile()
+        val tmp = Files.createTempDirectory("dshguard").toFile()
         try {
-            val filesDir = java.io.File(tmp, "files")
-            val home = java.io.File(filesDir, "home").apply { mkdirs() }
-            java.io.File(filesDir, "engine/abc").mkdirs()
-            java.io.File(filesDir, "dsh-home/android").mkdirs()
+            val filesDir = File(tmp, "files")
+            val home = File(filesDir, "home").apply { mkdirs() }
+            File(filesDir, "engine/abc").mkdirs()
+            File(filesDir, "dsh-home/android").mkdirs()
             val linked =
                 try {
-                    java.nio.file.Files.createSymbolicLink(java.io.File(home, "up").toPath(), java.nio.file.Paths.get(".."))
+                    Files.createSymbolicLink(File(home, "up").toPath(), Paths.get(".."))
                     true
                 } catch (e: Exception) {
                     // Windows without symlink privilege: a directory junction needs none and is followed the same way.
                     System.getProperty("os.name").startsWith("Windows") &&
-                        ProcessBuilder("cmd", "/c", "mklink", "/J", java.io.File(home, "up").path, filesDir.path)
+                        ProcessBuilder("cmd", "/c", "mklink", "/J", File(home, "up").path, filesDir.path)
                             .redirectErrorStream(true).start().waitFor() == 0
                 }
             org.junit.Assume.assumeTrue("host file system cannot create symlinks", linked)
@@ -186,11 +191,11 @@ class DshApprovalsTest {
                     audit = { auditLines += it },
                     taskAllow = { null },
                     strings = { _, _ -> "t" },
-                    dshHome = java.io.File(filesDir, "dsh-home").path,
-                    engineRoot = java.io.File(filesDir, "engine").path,
+                    dshHome = File(filesDir, "dsh-home").path,
+                    engineRoot = File(filesDir, "engine").path,
                 )
             assertFalse(decide(d, req("write", "path" to "up/engine/abc/main.mjs", "cwd" to home.path)))
-            assertFalse(decide(d, req("write", "path" to java.io.File(home, "up/dsh-home/android/new.yml").path)))
+            assertFalse(decide(d, req("write", "path" to File(home, "up/dsh-home/android/new.yml").path)))
             assertTrue(approvals.asked.isEmpty())
         } finally {
             tmp.deleteRecursively()
@@ -322,15 +327,15 @@ class DshApprovalsTest {
                 launch {
                     try {
                         d.decide(req("bash", "command" to "ls"))
-                    } catch (e: kotlinx.coroutines.CancellationException) {
+                    } catch (e: CancellationException) {
                         outcome = e
                         throw e
                     }
                 }
-            while (approvals.asked.isEmpty()) kotlinx.coroutines.yield()
+            while (approvals.asked.isEmpty()) yield()
             job.cancel() // the engine channel closed while the card was up
             job.join()
-            assertTrue("cancellation is not turned into an answer", outcome is kotlinx.coroutines.CancellationException)
+            assertTrue("cancellation is not turned into an answer", outcome is CancellationException)
             assertTrue(auditLines.last(), auditLines.last().contains("DENY via=cancelled"))
         }
 

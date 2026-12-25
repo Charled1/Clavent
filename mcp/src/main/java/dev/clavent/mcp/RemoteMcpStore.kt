@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.net.URI
 import java.util.UUID
 
 @Serializable
@@ -123,7 +124,7 @@ class RemoteMcpStore(dir: File) {
      * is marked invalid here (kept on disk, but not usable).
      */
     private fun invalidReason(server: RemoteMcpServer): String? {
-        val uri = runCatching { java.net.URI(server.url) }.getOrNull()
+        val uri = runCatching { URI(server.url) }.getOrNull()
         return when {
             uri == null -> "invalid MCP URL: cannot parse"
             uri.rawQuery != null -> "invalid MCP URL: query parameters are not allowed"

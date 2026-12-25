@@ -20,6 +20,7 @@ import dev.clavent.health.MINUTE_MS
 import dev.clavent.health.Measurement
 import dev.clavent.health.Reading
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -147,7 +148,7 @@ class RoomHealthRepo(
     }
 
     // Its own tick: an update of the same reading leaves the row count alone, so a table query would not change.
-    private val tick = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    private val tick = MutableStateFlow(0L)
 
     override fun changes(): Flow<Long> = tick
 }

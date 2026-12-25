@@ -44,6 +44,7 @@ import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.voice.VoiceState
+import kotlinx.coroutines.flow.StateFlow
 
 internal fun voiceDraftText(
     typed: String,
@@ -57,7 +58,7 @@ internal fun voiceDraftText(
 @Composable
 internal fun ThreadVoice(
     state: VoiceState,
-    levels: kotlinx.coroutines.flow.StateFlow<Float>,
+    levels: StateFlow<Float>,
     draft: String,
     onKeyboard: () -> Unit,
     onMic: () -> Unit,
@@ -140,7 +141,7 @@ private fun RoundButton(
 @Composable
 private fun VoiceWave(
     state: VoiceState,
-    levels: kotlinx.coroutines.flow.StateFlow<Float>,
+    levels: StateFlow<Float>,
 ) {
     var heard by remember { mutableStateOf(List(BARS) { 0f }) }
     val live = state == VoiceState.LISTENING || state == VoiceState.SPEAKING

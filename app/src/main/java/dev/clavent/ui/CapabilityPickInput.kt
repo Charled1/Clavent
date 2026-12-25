@@ -7,12 +7,12 @@ import dev.clavent.engine.CapabilityFailure
 import dev.clavent.engine.CapabilityPick
 import dev.clavent.engine.CapabilityResult
 import dev.clavent.engine.ProviderSpec
-import dev.clavent.voice.speechPresets
 import dev.clavent.keepalive.modelsForCapability
 import dev.clavent.keepalive.needsChatApi
+import dev.clavent.voice.speechPresets
 import java.net.URI
 
-/**
+/*
  * Stitch 53: the capability picks are made in the shared sheet now; this file keeps the facts
  * that sheet and the capability rows need — which providers/models a capability may use, how a
  * probe result reads, and each capability's title/desc/local-path words.
@@ -41,11 +41,11 @@ internal fun offersCapabilityModel(
     capability: Capability,
     model: String,
     listed: List<String>,
-): Boolean = model in listed || (model == capability.defaultModel && spec.isOpenAiHost()) ||
-    (capability == Capability.TEXT_TO_SPEECH && model in speechPresets(spec.baseUrl))
+): Boolean =
+    model in listed || (model == capability.defaultModel && spec.isOpenAiHost()) ||
+        (capability == Capability.TEXT_TO_SPEECH && model in speechPresets(spec.baseUrl))
 
-private fun ProviderSpec.isOpenAiHost(): Boolean =
-    runCatching { URI(baseUrl.trim()).host }.getOrNull()?.lowercase() == OPENAI_HOST
+private fun ProviderSpec.isOpenAiHost(): Boolean = runCatching { URI(baseUrl.trim()).host }.getOrNull()?.lowercase() == OPENAI_HOST
 
 private const val OPENAI_HOST = "api.openai.com"
 

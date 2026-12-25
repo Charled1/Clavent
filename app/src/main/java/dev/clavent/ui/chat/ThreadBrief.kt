@@ -1,5 +1,6 @@
 package dev.clavent.ui.chat
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,8 +31,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
@@ -42,6 +45,7 @@ import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Space
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.Date
 
 @Composable
 internal fun ThreadInserts(
@@ -105,7 +109,7 @@ private fun Hint(
 ) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Cp.colors.accentSoft)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen).heightIn(min = 56.dp)
+            .clickable(role = Role.Button, onClick = onOpen).heightIn(min = 56.dp)
             .padding(horizontal = Space.lg, vertical = Space.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
@@ -226,13 +230,13 @@ private fun EventRow(
     val highlight = event.phase == ThreadPhase.ATTENTION
     val opacity = if (event.phase == ThreadPhase.PLANNED) PLANNED_ALPHA else 1f
     val backdrop = if (highlight) Modifier.background(Cp.colors.accentSoft, RoundedCornerShape(12.dp)) else Modifier
-    val clock = android.text.format.DateFormat.getTimeFormat(androidx.compose.ui.platform.LocalContext.current)
+    val clock = DateFormat.getTimeFormat(LocalContext.current)
     Row(
         Modifier.fillMaxWidth().alpha(opacity).then(backdrop).padding(Space.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
-        Text(clock.format(java.util.Date(event.time)), style = MaterialTheme.typography.labelMedium)
+        Text(clock.format(Date(event.time)), style = MaterialTheme.typography.labelMedium)
         if (event.phase == ThreadPhase.RUNNING) ThreadPulse(green = true)
         Text(event.name, Modifier.weight(1f))
         when (event.phase) {

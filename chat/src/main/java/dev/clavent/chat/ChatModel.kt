@@ -1,7 +1,9 @@
 package dev.clavent.chat
 
+import android.webkit.MimeTypeMap
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -93,12 +95,13 @@ sealed interface ChatItem {
         /** What it could not confirm, in its own words. */
         val unconfirmed: String? = null,
     ) : ChatItem {
-        val kind: SummaryKind get() = when {
-            stopped -> SummaryKind.STOPPED
-            needsCheck -> SummaryKind.CHECK
-            done < total -> SummaryKind.PARTIAL
-            else -> SummaryKind.DONE
-        }
+        val kind: SummaryKind get() =
+            when {
+                stopped -> SummaryKind.STOPPED
+                needsCheck -> SummaryKind.CHECK
+                done < total -> SummaryKind.PARTIAL
+                else -> SummaryKind.DONE
+            }
     }
 }
 
@@ -137,6 +140,7 @@ fun markRepliesInterim(items: List<ChatItem>): List<ChatItem> {
 fun markInterimReplies(items: List<ChatItem>): List<ChatItem> {
     val interimIndexes = HashSet<Int>()
     var segment: MutableList<Int> = mutableListOf()
+
     fun flush() {
         segment.dropLast(1).forEach(interimIndexes::add)
         segment = mutableListOf()
@@ -159,7 +163,7 @@ fun markInterimReplies(items: List<ChatItem>): List<ChatItem> {
  * The file a tool result reports ("Wrote /sdcard/…" is the forge tools'
  * format), as path to mime type; null when the text names no known file.
  * Common media/document/text extensions resolve from the built-in table;
- * anything else falls back to the system-wide [android.webkit.MimeTypeMap]
+ * anything else falls back to the system-wide [MimeTypeMap]
  * so new file kinds get a tappable card without editing this list.
  */
 fun toolFileFromText(text: String): Pair<String, String>? {
@@ -169,7 +173,7 @@ fun toolFileFromText(text: String): Pair<String, String>? {
     if (ext.isEmpty() || ext == path) return null
     val mime =
         BUILTIN_FILE_MIME[ext]
-            ?: runCatching { android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) }.getOrNull()
+            ?: runCatching { MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) }.getOrNull()
             ?: return null
     return path to mime
 }
@@ -198,7 +202,6 @@ private val BUILTIN_FILE_MIME =
     )
 
 /** Tools whose result writes a file worth opening from chat (others mention paths in prose). */
-// Public since the :chat extraction (G2/A1): ChatSession in :app gates file cards on it.
 val MEDIA_FILE_TOOLS =
     setOf(
         "image_transform",
@@ -558,10 +561,9 @@ object StreamParser {
     /** Transcripts also hold command echoes and system reminders that the user never typed. */
     private fun isTypedText(text: String) = text.isNotBlank() && !text.startsWith("<") && !text.startsWith("Caveat:")
 
-    private fun content(obj: JsonObject): List<JsonObject> =
-        ((obj["message"] as? JsonObject)?.get("content") as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
+    private fun content(obj: JsonObject): List<JsonObject> = ((obj["message"] as? JsonObject)?.get("content") as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
 
-    private fun resultText(content: kotlinx.serialization.json.JsonElement?): String =
+    private fun resultText(content: JsonElement?): String =
         when (content) {
             is JsonPrimitive -> content.contentOrNull.orEmpty()
             is JsonArray ->
@@ -609,8 +611,7 @@ object StreamParser {
 }
 
 /** The steps the bubble shows: those of the first working chat that has a list. Pairs are (busy, steps). */
-fun activeSteps(runs: List<Pair<Boolean, StreamEvent.Steps?>>): StreamEvent.Steps? =
-    runs.firstOrNull { (busy, steps) -> busy && steps != null }?.second
+fun activeSteps(runs: List<Pair<Boolean, StreamEvent.Steps?>>): StreamEvent.Steps? = runs.firstOrNull { (busy, steps) -> busy && steps != null }?.second
 
 /**
  * Whether a stopped turn gets the M-10 one-line wrap-up turn. Not on dsh (OpenCode audit P0.1): Stop there ends the

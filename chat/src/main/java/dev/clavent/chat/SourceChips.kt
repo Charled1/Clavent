@@ -1,7 +1,6 @@
 package dev.clavent.chat
 
 import androidx.annotation.StringRes
-import dev.clavent.chat.R
 
 /** Where a reply's facts came from, as the user would name it (Tasarım 5 güven · kaynak satırı). */
 enum class Source(

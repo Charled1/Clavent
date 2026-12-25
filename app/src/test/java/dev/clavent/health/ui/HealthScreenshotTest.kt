@@ -13,8 +13,8 @@ import dev.clavent.health.MetricDay
 import dev.clavent.health.Reading
 import dev.clavent.settings.AppSettings
 import dev.clavent.signal.Usual
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import org.junit.Test
@@ -22,6 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -34,7 +35,7 @@ import java.time.ZoneId
 @Config(
     sdk = [35],
     qualifiers = "w411dp-h1800dp-mdpi",
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
 )
 class HealthScreenshotTest {
     private val zone: ZoneId = ZoneId.of("Europe/Istanbul")
@@ -85,7 +86,7 @@ class HealthScreenshotTest {
         days: List<MetricDay>,
         pressure: List<Usual>,
     ) {
-        captureRoboImage(java.io.File("src/test/screenshots/$name.png")) {
+        captureRoboImage(File("src/test/screenshots/$name.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Column(
                     Modifier

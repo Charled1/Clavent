@@ -41,8 +41,12 @@ class CockpitTest {
         val f =
             Cockpit.funnel(
                 listOf(
-                    coin("A", ScanOutcome.NO_DATA), coin("B", ScanOutcome.TREND_FLAT), coin("C", ScanOutcome.FAR_FROM_EMA),
-                    coin("D", ScanOutcome.NO_SETUP), coin("E", ScanOutcome.PROPOSED), coin("", ScanOutcome.LIMIT),
+                    coin("A", ScanOutcome.NO_DATA),
+                    coin("B", ScanOutcome.TREND_FLAT),
+                    coin("C", ScanOutcome.FAR_FROM_EMA),
+                    coin("D", ScanOutcome.NO_SETUP),
+                    coin("E", ScanOutcome.PROPOSED),
+                    coin("", ScanOutcome.LIMIT),
                 ),
             )
         assertEquals(Cockpit.Funnel(total = 5, trend = 3, candidates = 2, proposals = 1), f)
@@ -58,7 +62,9 @@ class CockpitTest {
     fun timeline_is_newest_first_and_folds_quiet_scans() {
         val scans =
             listOf(
-                FeedItem.Scan(10, 20, 0, "s1"), FeedItem.Scan(20, 20, 0, "s2"), FeedItem.Scan(30, 20, 1, "s3"),
+                FeedItem.Scan(10, 20, 0, "s1"),
+                FeedItem.Scan(20, 20, 0, "s2"),
+                FeedItem.Scan(30, 20, 1, "s3"),
                 FeedItem.Scan(40, 20, 0, "s4"),
             )
         val opened = pos("p1", openedAt = 25)
@@ -85,9 +91,9 @@ class CockpitTest {
 
     @Test
     fun price_bar_places_stop_at_zero_and_take_profit_at_one_for_both_sides() {
-        assertEquals(0.5, Cockpit.barFraction(Side.LONG, stop = 90.0, tp = 110.0, price = 100.0), 1e-9)
-        assertEquals(0.25, Cockpit.barFraction(Side.SHORT, stop = 110.0, tp = 90.0, price = 105.0), 1e-9)
-        assertEquals(1.0, Cockpit.barFraction(Side.LONG, stop = 90.0, tp = 110.0, price = 130.0), 1e-9)
+        assertEquals(0.5, Cockpit.barFraction(stop = 90.0, tp = 110.0, price = 100.0), 1e-9)
+        assertEquals(0.25, Cockpit.barFraction(stop = 110.0, tp = 90.0, price = 105.0), 1e-9)
+        assertEquals(1.0, Cockpit.barFraction(stop = 90.0, tp = 110.0, price = 130.0), 1e-9)
     }
 
     @Test

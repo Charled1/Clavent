@@ -190,8 +190,7 @@ class ArchiveIndexUpdater(
     private fun sameFingerprint(
         old: ArchiveFileEntry,
         candidate: ArchiveCandidate,
-    ): Boolean =
-        old.modifiedMs == candidate.modifiedMs && old.sizeBytes == candidate.sizeBytes && old.title == candidate.title
+    ): Boolean = old.modifiedMs == candidate.modifiedMs && old.sizeBytes == candidate.sizeBytes && old.title == candidate.title
 }
 
 /**
@@ -238,11 +237,12 @@ object ArchiveFileSearch {
         val textWords = words(entry.text)
         var keyword = 0.0
         for (word in queryWords) {
-            keyword += when {
-                titleWords.any { it.startsWith(word) } -> TITLE_WEIGHT
-                textWords.any { it.startsWith(word) } -> TEXT_WEIGHT
-                else -> 0.0
-            }
+            keyword +=
+                when {
+                    titleWords.any { it.startsWith(word) } -> TITLE_WEIGHT
+                    textWords.any { it.startsWith(word) } -> TEXT_WEIGHT
+                    else -> 0.0
+                }
         }
         val cosine =
             if (queryEmbedding == null) {

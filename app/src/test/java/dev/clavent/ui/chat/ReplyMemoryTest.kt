@@ -1,9 +1,12 @@
 package dev.clavent.ui.chat
 
 import dev.clavent.chat.ChatItem
+import dev.clavent.chat.displayPrompt
+import dev.clavent.chat.retryPrompt
 import dev.clavent.memory.MemoryKind
 import dev.clavent.memory.MemoryRecall
 import dev.clavent.memory.UserMemory
+import dev.clavent.ui.screenContextPrefix
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,21 +25,21 @@ class ReplyMemoryTest {
         )
 
     @Test fun memoryAndScreenContextDoNotLeakIntoTheJobTitle() {
-        val screen = dev.clavent.ui.screenContextPrefix("Maps")
+        val screen = screenContextPrefix("Maps")
         val request = "/plan " + context + "\n\n" + screen + "where?"
-        assertEquals("/plan where?", dev.clavent.chat.displayPrompt(request))
+        assertEquals("/plan where?", displayPrompt(request))
     }
 
     @Test fun retriesPeelNestedRecallAndKeepTheOriginalMultilineRequest() {
-        val screen = dev.clavent.ui.screenContextPrefix("Maps")
+        val screen = screenContextPrefix("Maps")
         val request = "https://example.org/\n\ncompare these"
         val wrapped = (context + "\n\n").repeat(3) + screen + request
         assertEquals(request, displayText(wrapped) { it })
-        assertEquals(screen + request, dev.clavent.chat.retryPrompt(wrapped))
-        assertEquals("/plan $request", dev.clavent.chat.displayPrompt("/plan $wrapped"))
-        assertEquals(request, dev.clavent.chat.displayPrompt(screen + wrapped))
-        assertEquals("", dev.clavent.chat.retryPrompt(context))
-        assertEquals("quote\n$context", dev.clavent.chat.displayPrompt("quote\n$context"))
+        assertEquals(screen + request, retryPrompt(wrapped))
+        assertEquals("/plan $request", displayPrompt("/plan $wrapped"))
+        assertEquals(request, displayPrompt(screen + wrapped))
+        assertEquals("", retryPrompt(context))
+        assertEquals("quote\n$context", displayPrompt("quote\n$context"))
     }
 
     @Test fun onlyTheAnswerForThatTurnLinksToCurrentMatchingEntries() {
@@ -56,6 +59,6 @@ class ReplyMemoryTest {
         val visible = visibleChatItems(turn + ChatItem.Tool("read", "memory_list", "query"))
         assertEquals(listOf("u", "progress", "answer", "next", "other", "read"), visible.map { it.key })
         assertEquals(context, (turn[1] as ChatItem.Tool).summary)
-        assertEquals("/plan where?", dev.clavent.chat.displayPrompt((turn.first() as ChatItem.User).text))
+        assertEquals("/plan where?", displayPrompt((turn.first() as ChatItem.User).text))
     }
 }

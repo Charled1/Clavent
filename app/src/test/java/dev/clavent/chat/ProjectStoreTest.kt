@@ -1,5 +1,6 @@
 package dev.clavent.chat
 
+import dev.clavent.ui.typedText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -56,6 +57,6 @@ class ProjectStoreTest {
         assertTrue(line.endsWith("]\n"))
         assertTrue(line.contains("\"Tatil\"") && line.contains(s.folder(p).path))
         val sent = line + "[Bağlam: kullanıcı şu an X uygulamasında.]\n" + "otel bak"
-        assertEquals("otel bak", dev.clavent.ui.typedText(sent))
+        assertEquals("otel bak", typedText(sent))
     }
 }

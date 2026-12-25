@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -106,7 +107,7 @@ internal fun LabRoute(
         value =
             withContext(Dispatchers.IO) {
                 runCatching {
-                    val line = LabHistory.lines(book.labs(), app.labAnswers.read()).firstOrNull { it.address == address }
+                    val line = LabHistory.lines(book.labs(), app.healthDesk.labAnswers.read()).firstOrNull { it.address == address }
                     line to book.entries(EntryType.QUESTION, 0, Long.MAX_VALUE).filter { it.endedAt == null }.reversed()
                 }.getOrElse { null to emptyList() }
             }
@@ -114,7 +115,7 @@ internal fun LabRoute(
     val (line, open) = data ?: return loadingBlock()
     if (line == null) {
         // The test was deleted or joined another one meanwhile.
-        androidx.compose.runtime.LaunchedEffect(address) { onBack() }
+        LaunchedEffect(address) { onBack() }
         return
     }
     LabPage(line, zone, open.map { it.title }, { text, want ->

@@ -105,8 +105,7 @@ object IdeaRules {
         }
 
     /** Enough independent askers are left. */
-    fun standing(askers: List<Proof>): Boolean =
-        askers.size >= ASKERS && askers.map { it.kind }.distinct().size >= TWO && askers.map { Pages.host(it.url) }.distinct().size >= TWO
+    fun standing(askers: List<Proof>): Boolean = askers.size >= ASKERS && askers.map { it.kind }.distinct().size >= TWO && askers.map { Pages.host(it.url) }.distinct().size >= TWO
 
     /** The same thing under another name: most of the words are shared. */
     fun alike(

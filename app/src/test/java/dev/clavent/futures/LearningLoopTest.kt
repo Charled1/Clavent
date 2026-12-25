@@ -100,21 +100,21 @@ class LearningLoopTest {
         asks = asks,
     )
 
-    private fun settings(store: FuturesStore) =
-        FuturesSettings(FuturesSettingsTest.FakePrefs(), FuturesSettingsTest.FakeSecrets(), store, clock = { monday })
+    private fun settings(store: FuturesStore) = FuturesSettings(FuturesSettingsTest.FakePrefs(), FuturesSettingsTest.FakeSecrets(), store, clock = { monday })
 
-    @Test fun rejectedSetupRetainsItsDeadlineAndPlanOnShadow() = runBlocking {
-        val plan = PositionPlan(0.3, 0.6, 0.5, 1.5, 2, 60)
-        val p = proposal(status = ProposalStatus.BLOCKED).copy(management = plan)
-        val store = InMemoryFuturesStore().apply { saveProposal(p) }
-        loop(store, mutableListOf(), clock = { monday + 60000L }).tick()
-        val shadow = store.positions(Kind.SHADOW).single()
-        assertEquals(p.createdAt + p.waitMs, shadow.pendingUntil)
-        assertEquals(plan, shadow.management)
-        assertEquals(p.setup, shadow.setup)
-        assertEquals(listOf("R8a"), shadow.triggeredRules)
-        assertTrue(store.positions(Kind.REAL).isEmpty())
-    }
+    @Test fun rejectedSetupRetainsItsDeadlineAndPlanOnShadow() =
+        runBlocking {
+            val plan = PositionPlan(0.3, 0.6, 0.5, 1.5, 2, 60)
+            val p = proposal(status = ProposalStatus.BLOCKED).copy(management = plan)
+            val store = InMemoryFuturesStore().apply { saveProposal(p) }
+            loop(store, mutableListOf(), clock = { monday + 60000L }).tick()
+            val shadow = store.positions(Kind.SHADOW).single()
+            assertEquals(p.createdAt + p.waitMs, shadow.pendingUntil)
+            assertEquals(plan, shadow.management)
+            assertEquals(p.setup, shadow.setup)
+            assertEquals(listOf("R8a"), shadow.triggeredRules)
+            assertTrue(store.positions(Kind.REAL).isEmpty())
+        }
 
     @Test fun `skipped proposal gets one shadow position`() =
         runBlocking {
@@ -155,17 +155,18 @@ class LearningLoopTest {
             assertTrue(prompts.single(), prompts.single().contains("R8b"))
         }
 
-    @Test fun losingTradeComparesFillWithOriginalPlan() = runBlocking {
-        val store = InMemoryFuturesStore()
-        val plan = proposal().copy(side = Side.LONG, entry = 99.0, stop = 95.0, tp = 110.0)
-        store.saveProposal(plan)
-        store.savePosition(position("loss", proposalId = plan.id, r = -1.3))
-        val prompts = mutableListOf<String>()
-        loop(store, prompts).tick()
-        val review = prompts.single()
-        assertTrue(review, "plannedEntry=99.0" in review && "adverseEntryBps=101." in review)
-        assertTrue(review, "lossBeyondOneR=true" in review && "falsifiable test" in review)
-    }
+    @Test fun losingTradeComparesFillWithOriginalPlan() =
+        runBlocking {
+            val store = InMemoryFuturesStore()
+            val plan = proposal().copy(side = Side.LONG, entry = 99.0, stop = 95.0, tp = 110.0)
+            store.saveProposal(plan)
+            store.savePosition(position("loss", proposalId = plan.id, r = -1.3))
+            val prompts = mutableListOf<String>()
+            loop(store, prompts).tick()
+            val review = prompts.single()
+            assertTrue(review, "plannedEntry=99.0" in review && "adverseEntryBps=101." in review)
+            assertTrue(review, "lossBeyondOneR=true" in review && "falsifiable test" in review)
+        }
 
     @Test fun resetPortfolioCannotTeachOrPromoteRules() =
         runBlocking {
@@ -392,51 +393,62 @@ class LearningLoopTest {
             assertEquals(listOf(monday - 60_000L), asked)
         }
 
-    @Test fun `only a position whose stop is the user's to decide gets a card`() = runBlocking {
-        val store = InMemoryFuturesStore()
-        val real = { id: String -> position(id, kind = Kind.REAL, closedAt = null, proposalId = "p-$id") }
-        store.savePosition(real("planned").copy(management = PositionPlan(0.3, 0.6, 0.5, 2.0, 3, 240)))
-        store.savePosition(real("agent"))
-        store.savePosition(real("user"))
-        loop(
-            store, mutableListOf(), market = { listOf(Candle(monday, 100.0, 105.0, 99.0, 104.0, 1.0)) }, asks = { it.id != "agent" },
-        ).tick()
-        assertEquals(setOf("user"), store.openCards().map { (it as Card.StopAdvice).positionId }.toSet())
-    }
-
-    @Test fun onlyNewPaperFillsAnnounceOnce() = runBlocking {
-        val store = InMemoryFuturesStore()
-        for (kind in listOf(Kind.PAPER, Kind.SHADOW, Kind.EXPERIMENT)) {
-            store.savePosition(position(kind.name, kind, closedAt = null).copy(pendingUntil = monday + 600_000L))
+    @Test fun `only a position whose stop is the user's to decide gets a card`() =
+        runBlocking {
+            val store = InMemoryFuturesStore()
+            val real = { id: String -> position(id, kind = Kind.REAL, closedAt = null, proposalId = "p-$id") }
+            store.savePosition(real("planned").copy(management = PositionPlan(0.3, 0.6, 0.5, 2.0, 3, 240)))
+            store.savePosition(real("agent"))
+            store.savePosition(real("user"))
+            loop(
+                store,
+                mutableListOf(),
+                market = { listOf(Candle(monday, 100.0, 105.0, 99.0, 104.0, 1.0)) },
+                asks = { it.id != "agent" },
+            ).tick()
+            assertEquals(setOf("user"), store.openCards().map { (it as Card.StopAdvice).positionId }.toSet())
         }
-        store.savePosition(position("expired", closedAt = null).copy(pendingUntil = monday + 30_000L))
-        val opened = mutableListOf<String>()
-        val task = loop(
-            store, mutableListOf(), clock = { monday + 180_000L },
-            minutes = { _, _ -> listOf(Candle(monday + 60_000L, 101.0, 102.0, 99.0, 100.0, 1.0)) },
-            onPaperOpened = { opened += it.id },
-        )
-        task.tick()
-        task.tick()
-        assertEquals(listOf("PAPER"), opened)
-    }
 
-    @Test fun longEntryFindsTouchBeyondFirstPageEvenAfterExpiry() = runBlocking {
-        val waiting = position("long", closedAt = null).copy(pendingUntil = monday + 1440 * 60_000L)
-        val store = InMemoryFuturesStore().apply { savePosition(waiting) }
-        val candles = List(1200) { i ->
-            Candle(monday + i * 60_000L, 101.0, 102.0, if (i == 1100) 99.0 else 101.0, 101.5, 1.0)
+    @Test fun onlyNewPaperFillsAnnounceOnce() =
+        runBlocking {
+            val store = InMemoryFuturesStore()
+            for (kind in listOf(Kind.PAPER, Kind.SHADOW, Kind.EXPERIMENT)) {
+                store.savePosition(position(kind.name, kind, closedAt = null).copy(pendingUntil = monday + 600_000L))
+            }
+            store.savePosition(position("expired", closedAt = null).copy(pendingUntil = monday + 30_000L))
+            val opened = mutableListOf<String>()
+            val task =
+                loop(
+                    store,
+                    mutableListOf(),
+                    clock = { monday + 180_000L },
+                    minutes = { _, _ -> listOf(Candle(monday + 60_000L, 101.0, 102.0, 99.0, 100.0, 1.0)) },
+                    onPaperOpened = { opened += it.id },
+                )
+            task.tick()
+            task.tick()
+            assertEquals(listOf("PAPER"), opened)
         }
-        val task = loop(store, mutableListOf(), clock = { monday + 1500 * 60_000L }, minutes = { _, from ->
-            candles.filter { it.openTime >= from }.take(1000)
-        })
-        task.tick()
-        assertTrue(store.positions(Kind.PAPER, true).single().pendingUntil != null)
-        task.tick()
-        val filled = store.positions(Kind.PAPER, true).single()
-        assertEquals(null, filled.pendingUntil)
-        assertEquals(monday + 1100 * 60_000L, filled.openedAt)
-    }
+
+    @Test fun longEntryFindsTouchBeyondFirstPageEvenAfterExpiry() =
+        runBlocking {
+            val waiting = position("long", closedAt = null).copy(pendingUntil = monday + 1440 * 60_000L)
+            val store = InMemoryFuturesStore().apply { savePosition(waiting) }
+            val candles =
+                List(1200) { i ->
+                    Candle(monday + i * 60_000L, 101.0, 102.0, if (i == 1100) 99.0 else 101.0, 101.5, 1.0)
+                }
+            val task =
+                loop(store, mutableListOf(), clock = { monday + 1500 * 60_000L }, minutes = { _, from ->
+                    candles.filter { it.openTime >= from }.take(1000)
+                })
+            task.tick()
+            assertTrue(store.positions(Kind.PAPER, true).single().pendingUntil != null)
+            task.tick()
+            val filled = store.positions(Kind.PAPER, true).single()
+            assertEquals(null, filled.pendingUntil)
+            assertEquals(monday + 1100 * 60_000L, filled.openedAt)
+        }
 
     @Test fun `without a touch the virtual entry keeps waiting`() =
         runBlocking {

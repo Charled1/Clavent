@@ -19,8 +19,8 @@ import dev.clavent.futures.RuleMode
 import dev.clavent.futures.Side
 import dev.clavent.futures.Summary
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Group
 import dev.clavent.ui.theme.page
 import org.junit.After
@@ -40,7 +40,7 @@ import java.util.Locale
 /** ADR-0079: how a decision of the agent reads in the list and in its notice. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class, qualifiers = "tr-w360dp-h900dp")
+@Config(sdk = [35], application = ScreenshotTestApplication::class, qualifiers = "tr-w360dp-h900dp")
 class RuleChangeRowTest {
     private val locale = Locale.getDefault()
     private val at = Instant.parse("2026-12-19T09:04:00Z").toEpochMilli()
@@ -72,14 +72,24 @@ class RuleChangeRowTest {
                 RuleChangeView(blocks, null, undoable = true, undone = false),
                 RuleChangeView(
                     RuleChange(
-                        at - 3 * 86_400_000, "R8b", 2.5, 2.0, "agent", "",
-                        ruleKey = "R8B", evidence = ChangeEvidence(34, 0.41, normalAvgR = 0.18),
+                        at - 3 * 86_400_000,
+                        "R8b",
+                        2.5,
+                        2.0,
+                        "agent",
+                        "",
+                        ruleKey = "R8B",
+                        evidence = ChangeEvidence(34, 0.41, normalAvgR = 0.18),
                     ),
-                    Summary(8, 0.5, 0.32, 1.0, 2.5), undoable = true, undone = false,
+                    Summary(8, 0.5, 0.32, 1.0, 2.5),
+                    undoable = true,
+                    undone = false,
                 ),
                 RuleChangeView(
                     RuleChange(at - 3_600_000, "R6", 9.0, 5.0, "user", "revert", ruleKey = "R6", undoes = undone.id),
-                    null, undoable = false, undone = false,
+                    null,
+                    undoable = false,
+                    undone = false,
                 ),
                 RuleChangeView(undone, Summary(2, 0.0, -1.0, 2.0, -2.0), undoable = false, undone = true),
             )

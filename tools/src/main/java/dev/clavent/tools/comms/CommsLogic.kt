@@ -84,7 +84,6 @@ fun callType(type: Int): String =
         else -> "other"
     }
 
-/** A calendar event the agent asked for, already validated; all-day events are UTC midnights as the provider wants. */
 /**
  * A change to an existing event (calendar_update): fields left null keep their value; a new start without an end keeps
  * the event's length; switching to or from all-day re-reads start (and end) in that form.

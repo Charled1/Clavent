@@ -29,8 +29,7 @@ internal fun auditSummary(
     )
 }
 
-private fun isRefusedLine(line: String): Boolean =
-    line.contains(" DENY ") || line.contains("denied") || line.contains("refused") || REFUSAL_CODES.any { it in line }
+private fun isRefusedLine(line: String): Boolean = line.contains(" DENY ") || line.contains("denied") || line.contains("refused") || REFUSAL_CODES.any { it in line }
 
 private fun isAllowedLine(line: String): Boolean =
     line.contains(" ALLOW ") || line.contains(" allowed") || line.contains("Auto-approved") ||

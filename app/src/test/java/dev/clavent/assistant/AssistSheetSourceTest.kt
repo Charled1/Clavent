@@ -1,5 +1,6 @@
 package dev.clavent.assistant
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -43,9 +44,9 @@ class AssistSheetSourceTest {
         val session = File("src/main/java/dev/clavent/assistant/ClaventAssistSession.kt").readText()
         assertTrue(session.contains("ownerGate.arm()"))
         assertTrue(session.contains("ownerGate.disarm()"))
-        val app = File("src/main/java/dev/clavent/ClaventApp.kt").readText()
+        val app = sourceText("src/main/java/dev/clavent/ClaventApp.kt")
         assertTrue(app.contains("ownerGate.mayAutoUnlock()"))
-        assertTrue(app.contains("ownerGate = ownerGate::allow"))
+        assertTrue(app.contains("ownerGate = app.ownerGate::allow"))
         assertTrue(app.contains("Intent.ACTION_USER_PRESENT"))
         // Reopened for the owner's fingerprint, the sheet keeps the running conversation.
         assertTrue(app.contains("AssistSheetActivity.EXTRA_OWNER"))
@@ -56,8 +57,8 @@ class AssistSheetSourceTest {
     @Test fun `every press on a lock screen starts a fresh chat and locked messages carry the note`() {
         val a = File("src/main/java/dev/clavent/assistant/AssistSheetActivity.kt").readText()
         assertTrue(a.substringAfter("override fun onNewIntent(").contains("app.chat.newChat()"))
-        assertTrue(File("src/main/java/dev/clavent/chat/ChatSession.kt").readText().contains("var turnPrefix: () -> String"))
-        assertTrue(File("src/main/java/dev/clavent/ClaventApp.kt").readText().contains("chat.turnPrefix = { ownerGate.lockedNote().orEmpty() }"))
+        assertTrue(sourceText("src/main/java/dev/clavent/chat/ChatSession.kt").contains("var turnPrefix: () -> String"))
+        assertTrue(sourceText("src/main/java/dev/clavent/ClaventApp.kt").contains("chat.turnPrefix = { app.ownerGate.lockedNote().orEmpty() }"))
     }
 
     @Test fun `its words in both languages`() {

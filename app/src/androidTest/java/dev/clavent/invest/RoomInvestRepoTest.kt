@@ -153,7 +153,9 @@ class RoomInvestRepoTest {
         db.runInTransaction {
             for (d in 0 until DAYS) {
                 for (h in 0..1) {
-                    dao.insertPrice(PriceRow(assetId = id, at = start.plusDays(d.toLong()).plusHours(h.toLong()), price = BigDecimal(h + 1), currency = "TRY", source = "yahoo", origin = PriceOrigin.FEED))
+                    dao.insertPrice(
+                        PriceRow(assetId = id, at = start.plusDays(d.toLong()).plusHours(h.toLong()), price = BigDecimal(h + 1), currency = "TRY", source = "yahoo", origin = PriceOrigin.FEED),
+                    )
                 }
             }
         }

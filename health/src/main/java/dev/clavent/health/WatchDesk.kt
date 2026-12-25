@@ -67,8 +67,7 @@ class SharedWatchStore(
     override val version: StateFlow<Int> = ticks
 
     /** An unreadable file is a watch that was never learned, and asks for the permission again. */
-    override fun read() =
-        prefs.getString(ALL, null)?.let { runCatching { JSON.decodeFromString(WatchMemory.serializer(), cipher.decrypt(it)) }.getOrNull() } ?: WatchMemory()
+    override fun read() = prefs.getString(ALL, null)?.let { runCatching { JSON.decodeFromString(WatchMemory.serializer(), cipher.decrypt(it)) }.getOrNull() } ?: WatchMemory()
 
     override fun write(memory: WatchMemory) {
         prefs.edit().putString(ALL, cipher.encrypt(JSON.encodeToString(WatchMemory.serializer(), memory))).apply()
@@ -121,9 +120,10 @@ class WatchDesk(
     ): List<HealthMetric> {
         val fresh =
             values.filter { v ->
-                prefs.tracked(v.metric) && !known(name, v) && (prefs.auto(v.metric) || confirm(v)).also { yes ->
-                    if (yes) repo.upsert(Measurement(metric = v.metric, takenAt = v.takenAt ?: clock(), reading = v.reading, source = name, timeKnown = v.takenAt != null))
-                }
+                prefs.tracked(v.metric) && !known(name, v) &&
+                    (prefs.auto(v.metric) || confirm(v)).also { yes ->
+                        if (yes) repo.upsert(Measurement(metric = v.metric, takenAt = v.takenAt ?: clock(), reading = v.reading, source = name, timeKnown = v.takenAt != null))
+                    }
             }
         if (whole) store.write(store.read().copy(readAt = clock(), brought = values.map { it.metric.key }.distinct(), lost = false))
         return fresh.map { it.metric }

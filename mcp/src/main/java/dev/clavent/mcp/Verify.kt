@@ -6,6 +6,7 @@ object Verify {
     const val TIMEOUT_MS = 1_500L
 
     private val SETTINGS_PUT = Regex("^\\s*settings put (system|secure|global) (\\S+) (\\S+)\\s*$")
+
     // [$], not \$: Android ICU regex misreads \$ (device crash, 2026-12-11).
     private val CHAINED = Regex("[;&|`\\n]|[$]\\(")
 

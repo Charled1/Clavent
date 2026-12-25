@@ -1,20 +1,21 @@
 package dev.clavent.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.clavent.R
 import dev.clavent.mcp.AgentReport
 import dev.clavent.mcp.AgentWork
 import dev.clavent.mcp.WorkOutcome
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import org.junit.Assert.assertTrue
@@ -28,7 +29,7 @@ import java.io.File
 /** The agent's real work on Diagnostics (ADR-0084), in both themes and before there is any. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h844dp")
+@Config(sdk = [35], application = ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h844dp")
 class AgentPerformanceCardTest {
     private val now = 1_766_200_000_000L
     private val day = 24 * 60 * 60 * 1000L
@@ -73,11 +74,10 @@ class AgentPerformanceCardTest {
 
     @Test fun light() = shot("settings-agent-performance-light", AppSettings.Theme.LIGHT) { AgentPerformanceBlock(AgentReport.of(busy, now)) }
 
-    @Test fun nothingYet() =
-        shot("settings-agent-performance-empty", AppSettings.Theme.DARK) { AgentPerformanceBlock(AgentReport.of(emptyList(), now)) }
+    @Test fun nothingYet() = shot("settings-agent-performance-empty", AppSettings.Theme.DARK) { AgentPerformanceBlock(AgentReport.of(emptyList(), now)) }
 
     @Test fun `diagnostics shows it and settings search finds it`() {
         assertTrue(File("src/main/java/dev/clavent/ui/DiagnosticsScreen.kt").readText().contains("AgentPerformanceSection(app, refresh)"))
-        assertTrue(dev.clavent.R.string.agent_perf_title in SETTINGS_ITEMS.getValue(SettingsPage.DIAGNOSTICS))
+        assertTrue(R.string.agent_perf_title in SETTINGS_ITEMS.getValue(SettingsPage.DIAGNOSTICS))
     }
 }

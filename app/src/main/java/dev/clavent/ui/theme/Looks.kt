@@ -91,12 +91,18 @@ object Looks {
             glassLight =
                 Glass(
                     listOf(Light(Color(0xA67CC0FF), 0.95f, 0.04f, 1.1f), Light(Color(0x8CFFC9A8), 0f, 0.42f, 0.9f), Light(Color(0x997FE3CF), 0.8f, 1f, 1.1f)),
-                    top = Color(0xB3FFFFFF), bottom = Color(0x73FFFFFF), edgeLit = Color.White, edge = Color(0x66A9BBD0),
+                    top = Color(0xB3FFFFFF),
+                    bottom = Color(0x73FFFFFF),
+                    edgeLit = Color.White,
+                    edge = Color(0x66A9BBD0),
                 ),
             glassDark =
                 Glass(
                     listOf(Light(Color(0x731F6BFF), 0.95f, 0.04f, 1.1f), Light(Color(0x4DE0567A), 0f, 0.42f, 0.9f), Light(Color(0x5915A999), 0.8f, 1f, 1.1f)),
-                    top = Color(0x1FFFFFFF), bottom = Color(0x12FFFFFF), edgeLit = Color(0x73FFFFFF), edge = Color(0x1FFFFFFF),
+                    top = Color(0x1FFFFFFF),
+                    bottom = Color(0x12FFFFFF),
+                    edgeLit = Color(0x73FFFFFF),
+                    edge = Color(0x1FFFFFFF),
                 ),
         )
     }

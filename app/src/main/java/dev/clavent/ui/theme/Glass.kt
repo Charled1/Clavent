@@ -80,13 +80,11 @@ fun Modifier.panelLine(shape: Shape): Modifier {
 
 /** A drawing whose words may [rubOut] the lines behind them. */
 @Composable
-fun Modifier.rubOutLayer(): Modifier =
-    if (Looks.style.glass(Cp.colors.isDark) == null) this else graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+fun Modifier.rubOutLayer(): Modifier = if (Looks.style.glass(Cp.colors.isDark) == null) this else graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
 
 /** Clears what the drawing has behind these words, down to the page; inside a [rubOutLayer]. */
 @Composable
-fun Modifier.rubOut(): Modifier =
-    if (Looks.style.glass(Cp.colors.isDark) == null) background(Cp.colors.bgBase) else drawBehind { drawRect(Color.Black, blendMode = BlendMode.Clear) }
+fun Modifier.rubOut(): Modifier = if (Looks.style.glass(Cp.colors.isDark) == null) background(Cp.colors.bgBase) else drawBehind { drawRect(Color.Black, blendMode = BlendMode.Clear) }
 
 /** What stands on the page without a panel of its own: solid ground, or nothing where the page carries light. */
 val pageGround: Color @Composable get() = if (Looks.style.glass(Cp.colors.isDark) == null) Cp.colors.bgBase else Color.Transparent

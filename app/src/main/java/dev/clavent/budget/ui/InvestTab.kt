@@ -1,11 +1,14 @@
 package dev.clavent.budget.ui
 
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.budget.Money
 import dev.clavent.budget.db.EntryRow
 import dev.clavent.invest.AssetClass
 import dev.clavent.invest.ClassView
@@ -34,14 +38,14 @@ import dev.clavent.ui.theme.CpChip
 import dev.clavent.ui.theme.SayAsk
 import dev.clavent.ui.theme.SayDialog
 import dev.clavent.ui.theme.Space
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.math.MathContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Owns the repository reads, trade sheet and actions for the stateless overview. */
 @Composable
@@ -62,23 +66,27 @@ fun InvestTab(
     var refreshing by remember { mutableStateOf(false) }
     val chartPoints by produceState(emptyList<InvestmentPoint>(), period, v) {
         value = emptyList()
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val repo = app.invest
-                val now = LocalDateTime.now()
-                val assets = repo.assets()
-                val cash = repo.cashFunds().let { funds -> assets.filter(funds::hides).map { it.id }.toSet() }
-                recordedHistory(assets, repo.allTrades().filter { it.assetId !in cash }, repo.deposits(),
-                    assets.flatMap { repo.history(it.id, period.days, now) }.filter { it.at <= now })
-            }.getOrDefault(emptyList())
-        }
+        value =
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val repo = app.invest
+                    val now = LocalDateTime.now()
+                    val assets = repo.assets()
+                    val cash = repo.cashFunds().let { funds -> assets.filter(funds::hides).map { it.id }.toSet() }
+                    recordedHistory(
+                        assets, repo.allTrades().filter { it.assetId !in cash }, repo.deposits(),
+                        assets.flatMap { repo.history(it.id, period.days, now) }.filter { it.at <= now },
+                    )
+                }.getOrDefault(emptyList())
+            }
     }
     target?.let { cls ->
         TargetDialog(cls, { target = null }) { percent ->
             scope.launch {
-                val ok = withContext(Dispatchers.IO) {
-                    runCatching { app.invest.setTarget(cls.cls, percent) is WriteResult.Ok }.getOrDefault(false)
-                }
+                val ok =
+                    withContext(Dispatchers.IO) {
+                        runCatching { app.invest.setTarget(cls.cls, percent) is WriteResult.Ok }.getOrDefault(false)
+                    }
                 if (ok) target = null else Toast.makeText(context, R.string.budget_write_failed_db, Toast.LENGTH_SHORT).show()
             }
         }
@@ -97,15 +105,17 @@ fun InvestTab(
                 onRefresh = {
                     refreshing = true
                     scope.launch {
-                        val result = withContext(Dispatchers.IO) {
-                            runCatching { app.priceUpdater.tick(LocalDateTime.now()) }.getOrNull()
-                        }
+                        val result =
+                            withContext(Dispatchers.IO) {
+                                runCatching { app.priceUpdater.tick(LocalDateTime.now()) }.getOrNull()
+                            }
                         refreshing = false
-                        val message = when {
-                            result == null || result.failedSources.isNotEmpty() -> R.string.iv_failed
-                            result.updated == 0 -> R.string.iv_current
-                            else -> null
-                        }
+                        val message =
+                            when {
+                                result == null || result.failedSources.isNotEmpty() -> R.string.iv_failed
+                                result.updated == 0 -> R.string.iv_current
+                                else -> null
+                            }
                         if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     }
                 },
@@ -143,7 +153,7 @@ private fun assetPickDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    androidx.compose.material3.AlertDialog(
+    AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.invest_pick_class)) },
         text = {
@@ -158,13 +168,17 @@ private fun assetPickDialog(
         },
         confirmButton = {},
         dismissButton = {
-            androidx.compose.material3.TextButton(onDismiss) { Text(stringResource(android.R.string.cancel)) }
+            TextButton(onDismiss) { Text(stringResource(android.R.string.cancel)) }
         },
     )
 }
 
 @Composable
-private fun TargetDialog(cls: ClassView, dismiss: () -> Unit, save: (Int?) -> Unit) {
+private fun TargetDialog(
+    cls: ClassView,
+    dismiss: () -> Unit,
+    save: (Int?) -> Unit,
+) {
     fun percent(text: String) = text.trim().toIntOrNull()?.takeIf { it in 0..100 }
     val title = stringResource(R.string.iv_edit, cls.cls.label(LocalContext.current))
     val ask =
@@ -223,16 +237,16 @@ internal fun recordedHistory(
 
 /** The pending-entry card's chat: offer the assistant the budget record to add to the portfolio. */
 private fun askPending(
-    context: android.content.Context,
+    context: Context,
     entry: EntryRow,
 ) = askAssistant(
     context,
-    context.getString(R.string.invest_pending_prompt, entry.date.toString(), dev.clavent.budget.Money.format(entry.amount), entry.id),
+    context.getString(R.string.invest_pending_prompt, entry.date.toString(), Money.format(entry.amount), entry.id),
 )
 
 /** The deviation suggestion's chat: the class, its share and its target, honestly worded. */
 private fun askDeviation(
-    context: android.content.Context,
+    context: Context,
     cls: ClassView,
 ) = askAssistant(
     context,

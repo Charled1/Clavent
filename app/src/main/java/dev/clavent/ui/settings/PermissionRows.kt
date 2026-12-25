@@ -121,8 +121,7 @@ internal fun batteryExemptionSpecs(packageName: String): List<NavIntentSpec> =
     )
 
 /** This app's info page: where HyperOS keeps autostart, battery saver and the recents lock. */
-internal fun appDetailsSpec(packageName: String): NavIntentSpec =
-    NavIntentSpec(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName")
+internal fun appDetailsSpec(packageName: String): NavIntentSpec = NavIntentSpec(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName")
 
 /** HyperOS/MIUI autostart screen when present, otherwise this app's info page. */
 internal fun autostartSpecs(packageName: String): List<NavIntentSpec> =

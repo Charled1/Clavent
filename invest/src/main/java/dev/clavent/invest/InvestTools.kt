@@ -1,6 +1,7 @@
 package dev.clavent.invest
 
 import dev.clavent.invest.db.PriceOrigin
+import dev.clavent.invest.db.TradeRow
 import dev.clavent.invest.db.TradeSide
 import dev.clavent.invest.db.TradeSource
 import dev.clavent.mcp.Effect
@@ -26,6 +27,8 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 /**
  * The portfolio tools (spec "Ajan araçları"). They only record what the user says and read the store: no tool trades,
@@ -59,7 +62,6 @@ fun investTools(
  */
 private val THOUSANDS = Regex("""[1-9]\d{0,2}(\.\d{3})+""")
 
-// Public since the :invest extraction (G2/A1): app tests parse Turkish amounts through it.
 fun parseAmount(
     s: String,
     thousandsDot: Boolean = false,
@@ -104,8 +106,7 @@ private abstract class InvestTool : PhoneTool {
     protected fun JsonObject.decimal(
         name: String,
         thousandsDot: Boolean = false,
-    ): BigDecimal? =
-        text(name)?.let { parseAmount(it, thousandsDot && (this[name] as? JsonPrimitive)?.isString == true) ?: throw ToolArgumentException("$name must be a number like 3100,50") }
+    ): BigDecimal? = text(name)?.let { parseAmount(it, thousandsDot && (this[name] as? JsonPrimitive)?.isString == true) ?: throw ToolArgumentException("$name must be a number like 3100,50") }
 
     protected fun JsonObject.cls(name: String): AssetClass? =
         text(name)?.let { v ->
@@ -127,8 +128,7 @@ private abstract class InvestTool : PhoneTool {
 
     protected fun JsonObjectBuilder.str(name: String) = putJsonObject(name) { put("type", "string") }
 
-    protected fun JsonObjectBuilder.num(name: String) =
-        putJsonObject(name) { put("type", JsonArray(listOf(JsonPrimitive("string"), JsonPrimitive("number")))) }
+    protected fun JsonObjectBuilder.num(name: String) = putJsonObject(name) { put("type", JsonArray(listOf(JsonPrimitive("string"), JsonPrimitive("number")))) }
 
     protected fun rejected(
         r: Reason,
@@ -168,7 +168,7 @@ private abstract class InvestTool : PhoneTool {
 
         fun plain(v: BigDecimal): String = v.stripTrailingZeros().toPlainString()
 
-        fun pct(d: Double): String = String.format(java.util.Locale.ROOT, "%.1f", d)
+        fun pct(d: Double): String = String.format(Locale.ROOT, "%.1f", d)
     }
 }
 
@@ -247,10 +247,12 @@ private class PortfolioStatusTool(
             // Inline report 2026-12-10: the ₺15.000 monthly investment budget stayed "pending" on every
             // call and kept being flagged as if something were missing. It is the expected monthly
             // record: explain that, ask once what it went to, then add it — do not re-flag later calls.
-            b.appendLine("Portföye henüz eklenmemiş bütçe yatırım kayıtları — bunlar kullanıcının aylık yatırım bütçesi " +
-                "olabilir; kayıt defterine her ay tek kayıt düşmesi normaldir, eksik/fazla bir şey olduğu anlamına gelmez. " +
-                "Kullanıcıya yalnızca bir kez, bu ay neye yatırdığını sor ve portfolio_add_trade source=budget entry_id=<id> " +
-                "ile ekle; aynı kaydı her portfolio_status çağrısında yeniden sorma:")
+            b.appendLine(
+                "Portföye henüz eklenmemiş bütçe yatırım kayıtları — bunlar kullanıcının aylık yatırım bütçesi " +
+                    "olabilir; kayıt defterine her ay tek kayıt düşmesi normaldir, eksik/fazla bir şey olduğu anlamına gelmez. " +
+                    "Kullanıcıya yalnızca bir kez, bu ay neye yatırdığını sor ve portfolio_add_trade source=budget entry_id=<id> " +
+                    "ile ekle; aynı kaydı her portfolio_status çağrısında yeniden sorma:",
+            )
             v.pendingEntries.forEach { b.appendLine("  - entry_id ${it.id}: ${it.date} ${dev.clavent.budget.Money.format(it.amount)} TL ${it.note}") }
         }
         if (v.notes.isNotEmpty()) {
@@ -371,7 +373,7 @@ private class PlaceFundTool(
         }
 
     override fun run(args: JsonObject): ToolResult {
-        val symbol = args.text("symbol")?.trim()?.uppercase(java.util.Locale.ROOT)?.ifEmpty { null } ?: throw ToolArgumentException("symbol is required")
+        val symbol = args.text("symbol")?.trim()?.uppercase(Locale.ROOT)?.ifEmpty { null } ?: throw ToolArgumentException("symbol is required")
         val invested =
             when (args.text("place")?.trim()?.lowercase()) {
                 "invest" -> true
@@ -581,8 +583,11 @@ private class PortfolioListTool(
         val assets = repo.assets().associateBy { it.id }
         val all =
             repo.allTrades()
-                .filter { t -> val a = assets[t.assetId]; (symbol == null || a?.symbol == symbol) && (cls == null || a?.cls == cls) }
-                .sortedWith(compareByDescending<dev.clavent.invest.db.TradeRow> { it.date }.thenByDescending { it.id })
+                .filter { t ->
+                    val a = assets[t.assetId]
+                    (symbol == null || a?.symbol == symbol) && (cls == null || a?.cls == cls)
+                }
+                .sortedWith(compareByDescending<TradeRow> { it.date }.thenByDescending { it.id })
         val payload =
             buildJsonObject {
                 putJsonArray("trades") {
@@ -713,7 +718,7 @@ private class DepositListTool(
                                 put("net", d.net)
                                 put("value_today", tl(InvestMath.depositValue(d, day)))
                                 put("value_at_maturity", tl(InvestMath.depositMaturity(d)))
-                                put("days_left", java.time.temporal.ChronoUnit.DAYS.between(day, d.end).coerceAtLeast(0))
+                                put("days_left", ChronoUnit.DAYS.between(day, d.end).coerceAtLeast(0))
                                 put("closed", d.closed)
                             },
                         )

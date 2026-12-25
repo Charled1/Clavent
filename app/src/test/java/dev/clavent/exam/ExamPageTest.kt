@@ -15,8 +15,8 @@ import dev.clavent.exam.ui.ExamView
 import dev.clavent.goals.GoalTalk
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ComposeRenderHarness
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import org.junit.After
@@ -37,7 +37,7 @@ import java.util.Locale
 /** The exam's page and what stands between it and the phone (ADR-0115). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = ScreenshotTestApplication::class)
 class ExamPageTest {
     @get:Rule val folder = TemporaryFolder()
     private val screen = ComposeRenderHarness()

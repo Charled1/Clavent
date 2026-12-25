@@ -1,6 +1,7 @@
 package dev.clavent.budget
 
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 /** One line of the month statement; the PDF draws [left] and, right-aligned, [right]. */
@@ -40,7 +41,7 @@ object BudgetReport {
         made: LocalDateTime,
         t: ReportLabels,
     ): List<ReportLine> {
-        val own = month.entries.filter { java.time.YearMonth.from(it.date) == month.ym }
+        val own = month.entries.filter { YearMonth.from(it.date) == month.ym }
         val out = mutableListOf<ReportLine>()
         out += ReportLine(ReportLine.Style.TITLE, t.title.format(monthLabel))
         out += ReportLine(ReportLine.Style.MADE, t.made.format(made.format(MADE)))

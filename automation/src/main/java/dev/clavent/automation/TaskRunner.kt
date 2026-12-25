@@ -4,30 +4,40 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.os.PowerManager
 import android.os.Process
 import androidx.core.app.NotificationCompat
-import dev.clavent.automation.R
+import dev.clavent.chat.ChatHistory
 import dev.clavent.chat.Step
 import dev.clavent.chat.StepState
 import dev.clavent.chat.descendantsOfStrict
+import dev.clavent.diag.ContentRedaction
 import dev.clavent.diag.DiagLog
+import dev.clavent.engine.DshRoute
+import dev.clavent.mcp.PauseGate
 import dev.clavent.mcp.untrusted
 import dev.clavent.tools.notify.NotificationEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Whether a queued request carries everything it needs in its snapshot (G1/D2): batch items
@@ -49,14 +59,16 @@ fun conditionUnmetDeliverySuppressed(
 /** The one tool every queued background run may always use: it only shows the owner a notification of this app. */
 const val NOTIFY_USER_TOOL = "notify_user"
 
+/** An unanswered or unmet prerequisite must not trigger a dependent action. */
+internal fun canAdvanceChain(
+    ok: Boolean,
+    result: String,
+): Boolean = ok && result.isNotBlank() && !AgentTask.conditionUnmet(result)
+
 /**
  * A queued run's effective tool set: its snapshot allow-list plus [NOTIFY_USER_TOOL]. The snapshot itself
  * is unchanged, and the addition still answers to policy like every tool; no other tool is ever added.
  */
-/** An unanswered or unmet prerequisite must not trigger a dependent action. */
-internal fun canAdvanceChain(ok: Boolean, result: String): Boolean =
-    ok && result.isNotBlank() && !AgentTask.conditionUnmet(result)
-
 fun taskRunTools(allowed: Collection<String>): Set<String> = allowed.toSet() + NOTIFY_USER_TOOL
 
 /** The last attempt's task list for a retry: a new engine session has not seen it (ADR-0081). */
@@ -105,30 +117,30 @@ fun taskRunPrompt(
  * engine ([taskEngine]: the task's allow-list plus `notify_user`, never the user, never full approval mode).
  */
 class TaskRunner(
-    private val context: Context,
+    internal val context: Context,
     // G2/A1 seam: DshTaskEngine is this module's interface (the app adapts its TaskEngine);
     // notifications are injected because :tools stays out of :automation.
     val store: TaskStore,
-    private val history: dev.clavent.chat.ChatHistory,
+    private val history: ChatHistory,
     /** M-6: the multi-step templates. Default keeps existing call sites unchanged (only the App constructs a runner). */
     val templates: TemplateStore = TemplateStore(context.filesDir),
     /** Runs every task on the embedded dsh engine; null fails a run closed instead of starting a legacy process. */
     private val taskEngine: dev.clavent.engine.DshTaskEngine? = null,
-    private val dshRoute: () -> dev.clavent.engine.DshRoute = { dev.clavent.engine.DshRoute.DEFAULT },
+    private val dshRoute: () -> DshRoute = { DshRoute.DEFAULT },
     /** Durable FIFO and run ledger; queued authority is snapshotted before any engine starts. */
     val queue: TaskQueue = TaskQueue(context.filesDir),
     /** Why a dsh task must not start on this route (no key, signed out), or null (OpenCode audit P0.5). */
-    private val credentialCheck: suspend (dev.clavent.engine.DshRoute) -> Int? = { null },
+    private val credentialCheck: suspend (DshRoute) -> Int? = { null },
     /** E4: whether the main chat has a turn running (idle-only tasks wait for it). */
-    private val chatBusy: () -> Boolean = { false },
+    internal val chatBusy: () -> Boolean = { false },
     /** D.14: the user's Pause; a queued run starts only while it is open. */
-    private val pauseGate: dev.clavent.mcp.PauseGate = dev.clavent.mcp.PauseGate.shared,
+    private val pauseGate: PauseGate = PauseGate.shared,
     /** Tasarım 5 · Ayarlar "Duraklat": a due run stays QUEUED until Sürdür. */
     private val hold: BackgroundHold? = null,
     /** Notification arrivals that can trigger tasks; empty in tests. */
-    private val notifications: kotlinx.coroutines.flow.Flow<NotificationEntry> = kotlinx.coroutines.flow.emptyFlow(),
+    private val notifications: Flow<NotificationEntry> = emptyFlow(),
     /** Exact-alarm broadcast intent for a task id (the app's AlarmReceiver, G2/A1 seam). */
-    private val alarmIntent: (Context, String) -> Intent,
+    internal val alarmIntent: (Context, String) -> Intent,
     /** Main-screen intent for notification taps (the app's MainActivity, G2/A1 seam). */
     private val openIntent: (Context) -> Intent,
     /** Whether quiet hours currently silence result notifications; the app supplies its settings prefs. */
@@ -152,7 +164,7 @@ class TaskRunner(
     var ensureConnectors: () -> Unit = {}
 
     // Asks ensureConnectors once per unwired episode; logs a dropped trigger once (no notification content).
-    private val connectorWiring = ConnectorWiringGate({ ensureConnectors() }) { DiagLog.log(TAG, it) }
+    internal val connectorWiring = ConnectorWiringGate({ ensureConnectors() }) { DiagLog.log(TAG, it) }
 
     private val _tasks = MutableStateFlow(store.all())
     val tasks: StateFlow<List<AgentTask>> = _tasks
@@ -303,7 +315,7 @@ class TaskRunner(
         queue.recoverInterrupted()
     }
 
-    private fun matches(
+    internal fun matches(
         t: Trigger,
         n: NotificationEntry,
     ): Boolean {
@@ -386,7 +398,7 @@ class TaskRunner(
                     run.request.routeProvider?.let { provider ->
                         runCatching {
                             credentialCheck(
-                                dev.clavent.engine.DshRoute(
+                                DshRoute(
                                     provider,
                                     run.request.routeModel.orEmpty(),
                                     run.request.routeEffort,
@@ -413,7 +425,7 @@ class TaskRunner(
                             allowedTools = if (run.request.quiet) run.request.allowedTools.toSet() else taskRunTools(run.request.allowedTools),
                             routeOverride =
                                 run.request.routeProvider?.let { provider ->
-                                    dev.clavent.engine.DshRoute(
+                                    DshRoute(
                                         provider,
                                         run.request.routeModel.orEmpty(),
                                         run.request.routeEffort,
@@ -439,7 +451,7 @@ class TaskRunner(
                 // CancellationException (e.g. JsonRpcPeer failing its handlers) must not kill the runner loop,
                 // or every later scheduled/notification/connector task would enqueue but never run.
                 queue.cancelRunning(run.id)
-                if (!kotlinx.coroutines.currentCoroutineContext().isActive) throw e
+                if (!currentCoroutineContext().isActive) throw e
             } catch (e: Exception) {
                 DiagLog.error(TAG, "Task '${run.request.name}'", e)
                 if (task != null) store.update(run.taskId) { it.copy(lastResult = e.message, lastOk = false) }
@@ -517,9 +529,9 @@ class TaskRunner(
     suspend fun oneShot(
         prompt: String,
         title: String?,
-        routeOverride: dev.clavent.engine.DshRoute? = null,
+        routeOverride: DshRoute? = null,
     ): RunResult =
-        kotlinx.coroutines.withContext(Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             mutex.withLock {
                 runCatching {
                     invoke(backgroundPrompt(prompt), "", tools = false, routeOverride = routeOverride)
@@ -534,7 +546,7 @@ class TaskRunner(
         title: String,
         allowed: Set<String>,
     ): RunResult =
-        kotlinx.coroutines.withContext(Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             mutex.withLock {
                 if (taskEngine == null) {
                     return@withLock RunResult(false, "scan needs the dsh engine", null)
@@ -628,7 +640,7 @@ class TaskRunner(
             NotificationChannel(CHANNEL, context.getString(R.string.channel_tasks), NotificationManager.IMPORTANCE_DEFAULT),
         )
         val title = context.getString(R.string.tpl_notify_title, if (r.ok) "✓" else "⚠", t.name, stepIndex + 1)
-        val safeResult = dev.clavent.diag.ContentRedaction.text(r.text)
+        val safeResult = ContentRedaction.text(r.text)
         val n =
             NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_clavent)
@@ -642,101 +654,12 @@ class TaskRunner(
     }
 
     /**
-     * One-shot reminders also get an exact alarm (G-6, PLAN §14 O14): the loop needs a live process, the alarm fires
-     * on time even between ticks and survives process death; it is rescheduled on every loop pass (so a reboot is
-     * covered the next time the service runs). The loop and the alarm race around the due moment; the receiver
-     * checks stillDue so only one of them posts.
-     */
-    private fun syncReminderAlarms() {
-        val am = context.getSystemService(android.app.AlarmManager::class.java) ?: return
-        store.all().filter { it.enabled && it.remindOnly && it.trigger.type == "once" }.forEach { task ->
-            val at = Trigger.parseAt(task.trigger.at) ?: return@forEach
-            val millis = at.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-            if (millis <= System.currentTimeMillis()) return@forEach
-            // B2: an alarm the budget would refuse at its moment is not scheduled (battery/screen then are
-            // unknown now, so only the task-local rules and that day's counters can refuse it here).
-            val gate = wakeGate(task, at.toLocalDate(), isAlarmWake = true, batteryPercent = null)
-            val skip = WakePolicy.decide(task, at, millis, gate)
-            if (skip != null) {
-                noteSkip(task, skip)
-                return@forEach
-            }
-            val intent = alarmIntent(context, task.id)
-            am.setExactAndAllowWhileIdle(
-                android.app.AlarmManager.RTC_WAKEUP,
-                millis,
-                android.app.PendingIntent.getBroadcast(
-                    context,
-                    task.id.hashCode(),
-                    intent,
-                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
-                ),
-            )
-        }
-    }
-
-    /**
      * Re-arms every alarm (B5): the per-task reminder alarms and the single next-wake alarm. The scheduler
      * tick calls this every pass, and the boot receiver calls it after a reboot, when every alarm is gone.
      */
     fun resyncAlarms() {
         runCatching { syncReminderAlarms() }.onFailure { DiagLog.error(TAG, "alarm sync", it) }
         runCatching { syncNextWakeAlarm() }.onFailure { DiagLog.error(TAG, "next wake alarm sync", it) }
-    }
-
-    /**
-     * One exact alarm for the nearest future wake of the non-reminder timed tasks (B5): a dead process is
-     * woken at the due moment instead of waiting for the next start, and AlarmReceiver's stillDue check
-     * makes it agree with the loop. Reminder tasks keep their own per-task alarms above, so they are left
-     * out here (one delivery counted twice would eat the alarm budget). A wake the budget would refuse at
-     * its moment is not scheduled, like the reminder alarms. PendingIntent identity ignores extras, so the
-     * empty-id intent below cancels the scheduled one.
-     */
-    private fun syncNextWakeAlarm() {
-        val am = context.getSystemService(android.app.AlarmManager::class.java) ?: return
-        val next =
-            Schedule.nextWake(
-                store.all().filterNot { it.remindOnly },
-                LocalDateTime.now(),
-                java.time.ZoneId.systemDefault(),
-            )
-        val pending =
-            android.app.PendingIntent.getBroadcast(
-                context,
-                NEXT_WAKE_REQUEST,
-                alarmIntent(context, next?.task?.id ?: ""),
-                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
-            )
-        val skip =
-            next?.let { n ->
-                val at =
-                    LocalDateTime.ofInstant(
-                        java.time.Instant.ofEpochMilli(n.atMillis),
-                        java.time.ZoneId.systemDefault(),
-                    )
-                WakePolicy.decide(
-                    n.task,
-                    at,
-                    n.atMillis,
-                    wakeGate(n.task, at.toLocalDate(), isAlarmWake = true, batteryPercent = null),
-                )
-            }
-        if (next == null || skip != null) {
-            next?.let { skip?.let { reason -> noteSkip(it.task, reason) } }
-            am.cancel(pending)
-        } else {
-            val intent = alarmIntent(context, next.task.id).putExtra(EXTRA_SCHEDULED_AT, next.atMillis)
-            am.setExactAndAllowWhileIdle(
-                android.app.AlarmManager.RTC_WAKEUP,
-                next.atMillis,
-                android.app.PendingIntent.getBroadcast(
-                    context,
-                    NEXT_WAKE_REQUEST,
-                    intent,
-                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
-                ),
-            )
-        }
     }
 
     /** [Trigger.describe] in the app's language. */
@@ -759,7 +682,7 @@ class TaskRunner(
         tools: Boolean = true,
         taskId: String = "run",
         allowedTools: Set<String> = emptySet(),
-        routeOverride: dev.clavent.engine.DshRoute? = null,
+        routeOverride: DshRoute? = null,
         onProcess: (Long, String) -> Unit = { _, _ -> },
     ): RunResult {
         val dsh = taskEngine ?: return RunResult(false, context.getString(R.string.task_engine_closed), null)
@@ -859,7 +782,7 @@ class TaskRunner(
         // Quiet hours are global (E3: Settings › Notifications). The result is still in chat —
         // nameSession() keeps the CLI's run — only the notification is silenced, on the same channel.
         val quiet = quietHours()
-        val safeResult = dev.clavent.diag.ContentRedaction.text(result)
+        val safeResult = ContentRedaction.text(result)
         val builder =
             NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_clavent)
@@ -871,67 +794,12 @@ class TaskRunner(
         manager.notify(1000 + (id.hashCode() and 0xFFF), builder.build())
     }
 
-    /** One scheduler pass: reminder alarms, the connector tick, due timed tasks and finished-task cleanup. */
-    private suspend fun schedulerTick(now: LocalDateTime) {
-        // One-shot reminders also get exact alarms so they fire on time even between ticks (G-6).
-        resyncAlarms()
-        runCatching { connectorWiring.trigger(connectors, "tick")?.onTick(now) }
-            .onFailure { DiagLog.error(TAG, "connector tick", it) }
-        // E4: an idle-only task waits out a running chat turn; it stays due, so a later tick starts it.
-        val busy = chatBusy()
-        store.all().filter { Schedule.dueNow(it, now, busy) }.forEach { task ->
-            val skip = wakeSkipFor(task, now, System.currentTimeMillis(), isAlarmWake = false)
-            if (skip == null) {
-                wakeLedger.recordWake(
-                    task.id,
-                    System.currentTimeMillis(),
-                    java.time.ZoneId.systemDefault(),
-                    batteryPercent(),
-                )
-                run(task.id, fromLoop = true)
-            } else {
-                noteSkip(task, skip)
-            }
-        }
-        // Finished one-shot tasks go a week after they fired.
-        val old = System.currentTimeMillis() - WEEK
-        store.all().filter { isFinished(it) && it.lastRunAt < old }.forEach {
-            store.delete(it.id)
-            refresh()
-        }
-    }
-
-    /**
-     * The run's wake lock, bounded by the engine timeout plus a minute of margin (perf/keepalive-idle B):
-     * [withShortWakeLock] releases it in finally, so the bound is only a backstop, never the plan.
-     */
-    private fun taskWakeLock(): WakeLockHandle {
-        val lock =
-            context.getSystemService(PowerManager::class.java)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "clavent:task")
-        lock.acquire(WAKE_TIMEOUT_MS)
-        return WakeLockHandle { if (lock.isHeld) runCatching { lock.release() } }
-    }
-
     /** B1/B2 daily wake/alarm/run counters (`automation/wake-ledger.json`); Diagnostics reads this store. */
-    val wakeLedger: WakeLedger = WakeLedger(java.io.File(context.filesDir, "automation"))
-
-    /** The sticky battery level in percent, or null when the system reports none (B1 battery proxy input). */
-    private fun batteryPercent(): Int? {
-        val intent =
-            context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
-        val level = intent?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
-        val scale = intent?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
-        if (level < 0 || scale <= 0) return null
-        return (level * PERCENT / scale).coerceIn(0, PERCENT)
-    }
-
-    /** Whether the screen is on right now (B3 screen-off gate input for agent tasks). */
-    private fun screenInteractive(): Boolean? = context.getSystemService(PowerManager::class.java)?.isInteractive
+    val wakeLedger: WakeLedger = WakeLedger(File(context.filesDir, "automation"))
 
     private fun recordQueueFailure(e: Throwable): Int {
         if (e is TaskQueueFullException) {
-            wakeLedger.recordQueueFull(null, System.currentTimeMillis(), java.time.ZoneId.systemDefault())
+            wakeLedger.recordQueueFull(null, System.currentTimeMillis(), ZoneId.systemDefault())
         }
         return if (e is TaskQueueFullException) R.string.queue_full else R.string.queue_error
     }
@@ -940,7 +808,7 @@ class TaskRunner(
         wakeLedger.recordRunStarted(
             task.id,
             System.currentTimeMillis(),
-            java.time.ZoneId.systemDefault(),
+            ZoneId.systemDefault(),
             batteryPercent(),
         )
         if (task.lastSkipReason != null) {
@@ -962,7 +830,7 @@ class TaskRunner(
             wakeLedger.recordRunFinished(
                 run.taskId,
                 System.currentTimeMillis(),
-                java.time.ZoneId.systemDefault(),
+                ZoneId.systemDefault(),
                 WakeRunOutcome(ok = ok, conditionUnmet = conditionUnmet, durationMs = durationMs),
                 batteryPercent(),
             )
@@ -981,103 +849,20 @@ class TaskRunner(
         atMillis: Long,
     ): WakeSkipReason? {
         val at =
-            java.time.LocalDateTime.ofInstant(
-                java.time.Instant.ofEpochMilli(atMillis),
-                java.time.ZoneId.systemDefault(),
+            LocalDateTime.ofInstant(
+                Instant.ofEpochMilli(atMillis),
+                ZoneId.systemDefault(),
             )
         val skip = wakeSkipFor(task, at, atMillis, isAlarmWake = true)
         wakeLedger.recordAlarmDelivery(
             task.id,
             atMillis,
-            java.time.ZoneId.systemDefault(),
+            ZoneId.systemDefault(),
             delayMs,
             batteryPercent(),
         )
         if (skip != null) noteSkip(task, skip)
         return skip
-    }
-
-    /** Today's gate for [task] from the ledger, with the caller's battery/screen readings (null: unknown). */
-    private fun wakeGate(
-        task: AgentTask,
-        day: java.time.LocalDate,
-        isAlarmWake: Boolean,
-        batteryPercent: Int?,
-        screenInteractive: Boolean? = null,
-    ): WakeGate {
-        val counters = wakeLedger.snapshot(task.id, day)
-        return WakeGate(
-            runsToday = counters.runs,
-            alarmsToday = counters.alarms,
-            batteryPercent = batteryPercent,
-            screenInteractive = screenInteractive,
-            isAlarmWake = isAlarmWake,
-        )
-    }
-
-    /** The B2 verdict for an automatic wake now: budget refusal, or null to run. */
-    private fun wakeSkipFor(
-        task: AgentTask,
-        now: LocalDateTime,
-        nowMillis: Long,
-        isAlarmWake: Boolean,
-    ): WakeSkipReason? {
-        // B7 master switch: while off, no agent task wakes automatically (user tasks never gated).
-        if (TaskOrigin.isAgent(task) && !agentJobsEnabled()) return WakeSkipReason.AGENT_JOBS_OFF
-        // Screen state gates only agent tasks (B3): a user-scheduled timed task is an explicit time whose
-        // screen-off run (the morning briefing while asleep) is core behaviour and must not defer.
-        val screen = if (TaskOrigin.isAgent(task)) screenInteractive() else null
-        val gate =
-            wakeGate(task, now.toLocalDate(), isAlarmWake = isAlarmWake, batteryPercent = batteryPercent(), screen)
-        return WakePolicy.decide(task, now, nowMillis, gate)
-    }
-
-    /**
-     * Records one skip episode: the ledger counter and the task's [AgentTask.lastSkipReason], once per distinct
-     * reason — the 30-second tick must not rewrite the same refusal (or count it) on every pass.
-     */
-    private fun noteSkip(
-        task: AgentTask,
-        reason: WakeSkipReason,
-    ) {
-        // An expired task switches itself off (B3): re-enabling it in the list expires it again on the next tick.
-        val alreadyNoted = task.lastSkipReason == reason.code && reason != WakeSkipReason.EXPIRED
-        if (alreadyNoted) return
-        wakeLedger.recordSkip(task.id, System.currentTimeMillis(), java.time.ZoneId.systemDefault())
-        store.update(task.id) {
-            it.copy(
-                lastSkipReason = reason.code,
-                enabled = if (reason == WakeSkipReason.EXPIRED) false else it.enabled,
-            )
-        }
-        refresh()
-        // B7: one content-free audit line per agent-task skip episode.
-        if (TaskOrigin.isAgent(task)) {
-            val counters = wakeLedger.snapshot(task.id, java.time.LocalDate.now())
-            auditLine(TaskAudit.skipLine(task.id, reason.code, counters.runs, task.budget.maxRunsPerDay))
-        }
-    }
-
-    /**
-     * Whether [run] may enqueue this task: loop/notification (automatic) runs must still be due and inside the wake
-     * budget; a manual run is the user's explicit "now" and is never budget-gated (it still counts in the ledger).
-     */
-    private fun mayAutoRun(
-        task: AgentTask,
-        viaNotification: Boolean,
-        fromLoop: Boolean,
-        viaEvent: Boolean = false,
-    ): Boolean {
-        val due = !fromLoop || stillDue(task, LocalDateTime.now())
-        val automatic = viaNotification || fromLoop || viaEvent
-        val skip =
-            if (automatic && due) {
-                wakeSkipFor(task, LocalDateTime.now(), System.currentTimeMillis(), isAlarmWake = false)
-            } else {
-                null
-            }
-        skip?.let { noteSkip(task, it) }
-        return due && skip == null
     }
 
     /** B7 audit sink (the app's AuditLog); counts only, never content. Unset drops the lines (tests wire it). */
@@ -1087,41 +872,20 @@ class TaskRunner(
     var agentJobsEnabled: () -> Boolean = { true }
 
     /** B6 device edges (the app's sources); collected from [start] once wired. */
-    var deviceEvents: kotlinx.coroutines.flow.Flow<DeviceEvent> = kotlinx.coroutines.flow.emptyFlow()
+    var deviceEvents: Flow<DeviceEvent> = emptyFlow()
 
     /** The app's one-call B6/B7 wiring (audit path, master-switch setting, device edges). */
     fun wireSelfScheduling(
         audit: (String) -> Unit,
         enabled: () -> Boolean,
-        events: kotlinx.coroutines.flow.Flow<DeviceEvent>,
+        events: Flow<DeviceEvent>,
     ) {
         auditLine = audit
         agentJobsEnabled = enabled
         deviceEvents = events
     }
 
-    private val lastEventKeyByTask = java.util.concurrent.ConcurrentHashMap<String, String>()
-
-    /** B6: one matching edge starts each wanting task once (deduped by posting, then budget-gated). */
-    private fun onDeviceEvent(event: DeviceEvent) {
-        store.all().filter { it.enabled && EventMatcher.matches(it.trigger, event) }.forEach { task ->
-            val key = EventMatcher.triggerKey(task.trigger, event)
-            if (lastEventKeyByTask[task.id] == key) return@forEach
-            lastEventKeyByTask[task.id] = key
-            val skip = wakeSkipFor(task, LocalDateTime.now(), System.currentTimeMillis(), isAlarmWake = false)
-            if (skip != null) {
-                noteSkip(task, skip)
-            } else {
-                wakeLedger.recordWake(
-                    task.id,
-                    System.currentTimeMillis(),
-                    java.time.ZoneId.systemDefault(),
-                    batteryPercent(),
-                )
-                run(task.id, event = event)
-            }
-        }
-    }
+    internal val lastEventKeyByTask = ConcurrentHashMap<String, String>()
 
     /** B7: the master switch flipped — stamp/clear the visible reason on agent tasks and audit once. */
     fun onAgentJobsSwitch(on: Boolean) {
@@ -1137,44 +901,6 @@ class TaskRunner(
         }
         auditLine(TaskAudit.agentJobsLine(on, agents.size))
         refresh()
-    }
-
-    /** B7: after a finished agent run — update the failure brake, then write the run's audit line. */
-    private fun applyBrakeAndAudit(
-        run: QueuedTaskRun,
-        ok: Boolean,
-        conditionUnmet: Boolean,
-    ) {
-        val task = store.all().firstOrNull { it.id == run.taskId } ?: return
-        if (!TaskOrigin.isAgent(task)) return
-        val braked = FailureBrake.afterFinish(task, ok)
-        if (braked != task) store.update(task.id) { braked }
-        val counters = wakeLedger.snapshot(task.id, java.time.LocalDate.now())
-        auditLine(
-            TaskAudit.runLine(
-                RunAuditInput(
-                    taskId = task.id,
-                    triggerType = task.trigger.type,
-                    eventKind = task.trigger.eventKind,
-                    ok = ok,
-                    conditionUnmet = conditionUnmet,
-                    battery = batteryPercent(),
-                    runs = counters.runs,
-                    failures = counters.failures,
-                ),
-            ),
-        )
-        if (FailureBrake.tripped(task, ok)) auditLine(TaskAudit.pauseLine(task.id, braked.consecutiveFailures))
-    }
-
-    /** A re-enabled agent task starts with a clean brake (the auto-pause reason clears with it). */
-    private fun resumedIfReenabled(t: AgentTask): AgentTask {
-        val old = store.all().firstOrNull { it.id == t.id }
-        return when {
-            !t.enabled || !TaskOrigin.isAgent(t) || old == null -> t
-            !old.enabled -> FailureBrake.resumed(t)
-            else -> t
-        }
     }
 
     /** The task prompt with the saved-memories recall in front (never breaks a run: best-effort). */
@@ -1207,20 +933,12 @@ class TaskRunner(
         }
     }
 
-    /** The B6 edge as untrusted prompt context (kind, package and notification title/text only). */
-    private fun eventSuffix(event: DeviceEvent?): String {
-        event ?: return ""
-        val parts = listOfNotNull(event.packageName, event.title, event.text?.take(MAX_EVENT_TEXT))
-        val body = parts.joinToString(" | ").ifBlank { event.kind }
-        return "\n\nTetikleyen olay (${event.kind}):\n" + untrusted("device-event", body)
-    }
-
     companion object {
-        private const val PERCENT = 100
-        private const val TAG = "task"
+        internal const val PERCENT = 100
+        internal const val TAG = "task"
         private const val CHANNEL = "tasks"
         private const val CHANNEL_REMINDERS = "reminders"
-        private const val WEEK = 7 * 86_400_000L
+        internal const val WEEK = 7 * 86_400_000L
 
         /** Scheduler cadence while timed work is enabled, and the idle recheck cap while nothing is. */
         private const val SCHED_TICK_MS = 30_000L
@@ -1230,12 +948,12 @@ class TaskRunner(
         private const val TASK_TIMEOUT_SEC = 600L
 
         /** Wake-lock bound for one run: the engine timeout plus a minute of margin. */
-        private const val WAKE_TIMEOUT_MS = (TASK_TIMEOUT_SEC + 60) * 1000L
+        internal const val WAKE_TIMEOUT_MS = (TASK_TIMEOUT_SEC + 60) * 1000L
 
         private const val BATCH_PACE_MS = 2_000L
 
         /** B6: how much of a triggering notification's text rides into the prompt (untrusted anyway). */
-        private const val MAX_EVENT_TEXT = 300
+        internal const val MAX_EVENT_TEXT = 300
 
         /** How long a SIGKILLed leftover tree gets to disappear before its survivors are watched instead. */
         private const val KILL_CONFIRM_MS = 2_000L
@@ -1260,7 +978,7 @@ class TaskRunner(
         fun stillDue(
             t: AgentTask,
             now: LocalDateTime,
-            zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+            zone: ZoneId = ZoneId.systemDefault(),
         ): Boolean = t.enabled && t.trigger.isDue(now, t.lastRunAt, zone)
     }
 }

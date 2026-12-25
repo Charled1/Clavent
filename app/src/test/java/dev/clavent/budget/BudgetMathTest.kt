@@ -17,7 +17,7 @@ class BudgetMathTest {
     ) = Entry(LocalDate.of(2026, 11, day), amount, kind, cat, "", "")
 
     @Test fun categories_sorted() {
-        val m = Month(nov, emptyList(), listOf(e(3, 100, cat = "Yemek"), e(4, 500), e(5, 50, cat = "Yemek"), e(6, 9000, Kind.FIXED, "Kira")), 0)
+        val m = Month(nov, emptyList(), listOf(e(3, 100, cat = "Yemek"), e(4, 500), e(5, 50, cat = "Yemek"), e(6, 9000, Kind.FIXED, "Kira")))
         assertEquals(listOf("Market" to 500L, "Yemek" to 150L), BudgetMath.categories(m))
     }
 }

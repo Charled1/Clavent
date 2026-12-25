@@ -2,16 +2,20 @@ package dev.clavent.ui.chat
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.SystemClock
+import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,27 +26,26 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.draw.drawWithContent
-import dev.clavent.tools.screen.LivePace
-import dev.clavent.tools.screen.LiveTouch
-import dev.clavent.tools.screen.LiveTouches
-import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import dev.clavent.ui.theme.LivePalette
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,20 +55,29 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.mcp.AgentStatus
+import dev.clavent.tools.screen.LivePace
+import dev.clavent.tools.screen.LiveTouch
+import dev.clavent.tools.screen.LiveTouches
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
+import dev.clavent.ui.theme.LivePalette
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.StateDot
 import dev.clavent.ui.theme.hairline
 import dev.clavent.ui.theme.panelFill
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 /*
@@ -104,7 +116,7 @@ internal fun liveFrame(
     var frame by remember(displayId) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(displayId, width) {
         val id = displayId ?: return@LaunchedEffect
-        val redraw = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+        val redraw = Channel<Unit>(Channel.CONFLATED)
         launch {
             LiveTouches.taps.collect { tap ->
                 if (tap.display == id) redraw.trySend(Unit)
@@ -116,13 +128,13 @@ internal fun liveFrame(
             }
         }
         while (currentCoroutineContext().isActive) {
-            val drawn = android.os.SystemClock.elapsedRealtime()
+            val drawn = SystemClock.elapsedRealtime()
             frame =
                 app.agentScreen.frame(width)?.let { bytes ->
                     withContext(Dispatchers.Default) { runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull() }
                 }
-            val moved = kotlinx.coroutines.withTimeoutOrNull(LivePace.IDLE_MS) { redraw.receive() }
-            if (moved != null) delay(LivePace.wait(android.os.SystemClock.elapsedRealtime() - drawn))
+            val moved = withTimeoutOrNull(LivePace.IDLE_MS) { redraw.receive() }
+            if (moved != null) delay(LivePace.wait(SystemClock.elapsedRealtime() - drawn))
         }
     }
     return frame
@@ -130,18 +142,22 @@ internal fun liveFrame(
 
 /** Fit the recorded point to the actual frame, including the letterbox margins on a different display. */
 @Composable
-internal fun Modifier.liveTouch(displayId: Int?, frame: Bitmap, crop: Boolean = false): Modifier {
+internal fun Modifier.liveTouch(
+    displayId: Int?,
+    frame: Bitmap,
+    crop: Boolean = false,
+): Modifier {
     if (displayId == null || displayId <= 0) return this
-    val progress = remember(displayId) { androidx.compose.animation.core.Animatable(1f) }
+    val progress = remember(displayId) { Animatable(1f) }
     var point by remember(displayId) { mutableStateOf<LiveTouch?>(null) }
     LaunchedEffect(displayId) {
         LiveTouches.taps.collectLatest { tap ->
-            val now = android.os.SystemClock.elapsedRealtime()
+            val now = SystemClock.elapsedRealtime()
             if (!tap.visibleOn(displayId, now)) return@collectLatest
             point = tap
             val age = (now - tap.time).toInt()
             progress.snapTo(age.toFloat() / LiveTouch.DURATION)
-            progress.animateTo(1f, androidx.compose.animation.core.tween(LiveTouch.DURATION.toInt() - age))
+            progress.animateTo(1f, tween(LiveTouch.DURATION.toInt() - age))
             point = null
         }
     }
@@ -156,7 +172,7 @@ internal fun Modifier.liveTouch(displayId: Int?, frame: Bitmap, crop: Boolean = 
         val unit = minOf(size.minDimension / 16f, 12.dp.toPx())
         drawCircle(LivePalette.tapBase, unit * 0.65f, pos, 1f - p)
         drawCircle(LivePalette.tapCore, unit * 0.4f, pos, 1f - p)
-        drawCircle(LivePalette.tapRing, unit * (0.8f + p * 1.8f), pos, 1f - p, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+        drawCircle(LivePalette.tapRing, unit * (0.8f + p * 1.8f), pos, 1f - p, style = Stroke(2.dp.toPx()))
     }
 }
 
@@ -169,7 +185,7 @@ fun LiveRunBar(
     if (!liveScreenShown(app)) return
     val frame = liveFrame(app, MAX_SMALL)
     val displayId by app.agentScreen.displayId.collectAsState()
-    val step by dev.clavent.mcp.AgentStatus.status.collectAsState()
+    val step by AgentStatus.status.collectAsState()
     val pip = stringResource(R.string.bg_live_pip)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs)
@@ -289,7 +305,7 @@ internal fun MiniScreen(
     Box(
         Modifier.size(MINI_WIDTH, MINI_HEIGHT).clip(Radius.md).background(Cp.colors.bgModule)
             .border(1.4.dp, Cp.colors.borderStrong, Radius.md)
-            .clickable(onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen)
+            .clickable(onClickLabel = label, role = Role.Button, onClick = onOpen)
             .semantics { contentDescription = label },
         content = content,
     )
@@ -312,17 +328,17 @@ private fun LiveEnlarged(
                 Image(it.asImageBitmap(), contentDescription = label, Modifier.fillMaxWidth().weight(1f).padding(Space.sm).liveTouch(displayId, it), contentScale = ContentScale.Fit)
             }
             // 2026-12-06: the strip under the top bar is gone; its "bring to front" and "send back" live here.
-            val ctx = androidx.compose.ui.platform.LocalContext.current
-            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val ctx = LocalContext.current
+            val scope = rememberCoroutineScope()
             val agent = app.agentScreen
             Row(Modifier.fillMaxWidth().padding(horizontal = Space.md), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                dev.clavent.ui.theme.CpButton(stringResource(R.string.bg_front), {
+                CpButton(stringResource(R.string.bg_front), {
                     scope.launch {
-                        if (agent.bringToFront()) onClose() else android.widget.Toast.makeText(ctx, R.string.bg_nothing, android.widget.Toast.LENGTH_SHORT).show()
+                        if (agent.bringToFront()) onClose() else Toast.makeText(ctx, R.string.bg_nothing, Toast.LENGTH_SHORT).show()
                     }
                 }, Modifier.weight(1f), primary = false)
-                dev.clavent.ui.theme.CpButton(stringResource(R.string.bg_back), {
-                    scope.launch { if (!agent.sendToBack()) android.widget.Toast.makeText(ctx, R.string.bg_nothing, android.widget.Toast.LENGTH_SHORT).show() }
+                CpButton(stringResource(R.string.bg_back), {
+                    scope.launch { if (!agent.sendToBack()) Toast.makeText(ctx, R.string.bg_nothing, Toast.LENGTH_SHORT).show() }
                 }, Modifier.weight(1f), primary = false)
             }
             Text(stringResource(R.string.bg_live_close), Modifier.padding(Space.md), style = MaterialTheme.typography.labelLarge, color = Color.White)

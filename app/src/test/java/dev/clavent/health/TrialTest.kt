@@ -1,5 +1,7 @@
 package dev.clavent.health
 
+import android.app.Application
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.ToolContext
@@ -24,7 +26,7 @@ import kotlin.random.asJavaRandom
 
 /** ADR-0113 slice 7: the coin, the days, the end and what may be said. Made-up values. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = android.app.Application::class)
+@Config(sdk = [34], application = Application::class)
 class TrialTest {
     private val zone = ZoneId.of("Europe/Istanbul")
     private val first = LocalDate.of(2026, 3, 2)
@@ -297,14 +299,24 @@ class TrialTest {
 
     @Test
     fun `it is still there after a restart, sealed`() {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val context = ApplicationProvider.getApplicationContext<Context>()
         val cipher =
             object : FieldCipher {
                 override fun encrypt(plain: String) = plain.reversed()
 
                 override fun decrypt(cipher: String) = cipher.reversed()
             }
-        val t = Trial(TrialSetup(TrialTopic.WATER, 2_500, 2, TrialOutcome.PRESSURE, true), listOf(true, false), listOf(first, first.plusDays(14)), mapOf(first to false, first.plusDays(1) to true), TrialEnd.DANGER, true, true, 1)
+        val t =
+            Trial(
+                TrialSetup(TrialTopic.WATER, 2_500, 2, TrialOutcome.PRESSURE, true),
+                listOf(true, false),
+                listOf(first, first.plusDays(14)),
+                mapOf(first to false, first.plusDays(1) to true),
+                TrialEnd.DANGER,
+                true,
+                true,
+                1,
+            )
         val m = TrialMemory(TrialSetup(TrialTopic.COFFEE), true, listOf(Trial(TrialSetup(), List(4) { it % 2 == 0 }, List(4) { first.plusDays(7L * it) }), t))
         SharedTrialStore(context, cipher).write(m)
         assertEquals(m, SharedTrialStore(context, cipher).read())

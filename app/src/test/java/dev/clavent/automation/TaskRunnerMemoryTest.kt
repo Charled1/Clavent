@@ -8,6 +8,7 @@ import dev.clavent.mcp.PauseGate
 import dev.clavent.memory.MemoryAuto
 import dev.clavent.memory.MemoryKind
 import dev.clavent.memory.MemoryProvenance
+import dev.clavent.memory.MemorySaveResult
 import dev.clavent.memory.UserMemoryStore
 import dev.clavent.settings.ProviderSecrets
 import dev.clavent.taskMemoryHook
@@ -198,7 +199,7 @@ class TaskRunnerMemoryTest {
                 "Kahvaltıda çay içer, kahve sevmez",
                 provenance = MemoryProvenance.MODEL,
             )
-        assertTrue(seeded is dev.clavent.memory.MemorySaveResult.Saved)
+        assertTrue(seeded is MemorySaveResult.Saved)
         val completeCalls = AtomicInteger(0)
         val hook =
             taskMemoryHook(

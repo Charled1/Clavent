@@ -1,7 +1,6 @@
 package dev.clavent.budget
 
 import android.content.Context
-import dev.clavent.budget.R
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime

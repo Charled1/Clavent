@@ -122,11 +122,9 @@ object TokenStore {
         return PhoneTokenStore(SecretStore(context), legacyGet(context), legacyClear(context))
     }
 
-    private fun legacyGet(context: Context): (String) -> String? =
-        { key -> context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, null) }
+    private fun legacyGet(context: Context): (String) -> String? = { key -> context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, null) }
 
-    private fun legacyClear(context: Context): (String) -> Unit =
-        { key -> context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(key).commit() }
+    private fun legacyClear(context: Context): (String) -> Unit = { key -> context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(key).commit() }
 
     private fun mint(): String = ByteArray(24).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 }

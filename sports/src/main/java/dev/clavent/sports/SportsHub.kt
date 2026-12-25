@@ -5,8 +5,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.text.Normalizer
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.abs
 
 /**
  * One day's games for the user: favourite team's first, then by start; leagues that could not be read.
@@ -95,7 +97,7 @@ class SportsHub(
         }
     }
 
-    fun today(): LocalDate = java.time.Instant.ofEpochMilli(clock()).atZone(zone).toLocalDate()
+    fun today(): LocalDate = Instant.ofEpochMilli(clock()).atZone(zone).toLocalDate()
 
     /** True when the built-in football service has a user key (read from the vault at call time). */
     fun liveFootballKeyPresent(): Boolean = keyPresent()
@@ -119,8 +121,7 @@ class SportsHub(
     fun leagueName(id: String): String = leagueById(id)?.name?.takeIf { it.isNotBlank() } ?: id
 
     /** True when a keyed or mapped source actually serves this sport right now. */
-    fun vaultAvailable(league: League): Boolean =
-        mappingForLeague(league.id) != null || (league.source == Source.LIVE_FOOTBALL && keyPresent())
+    fun vaultAvailable(league: League): Boolean = mappingForLeague(league.id) != null || (league.source == Source.LIVE_FOOTBALL && keyPresent())
 
     fun covers(league: League): Boolean =
         when (prefs.feed(league)) {
@@ -211,7 +212,7 @@ class SportsHub(
         a: Game,
         b: Game,
     ): Boolean =
-        a.sport == b.sport && kotlin.math.abs(a.start - b.start) <= SAME_START_MS &&
+        a.sport == b.sport && abs(a.start - b.start) <= SAME_START_MS &&
             (SportsPrefs.clubKey(a.home.name) == SportsPrefs.clubKey(b.home.name) || SportsPrefs.clubKey(a.away.name) == SportsPrefs.clubKey(b.away.name))
 
     private data class LeagueGames(
@@ -278,7 +279,10 @@ class SportsHub(
         )
     }
 
-    suspend fun season(l: League, teamId: String): Result<List<Game>> {
+    suspend fun season(
+        l: League,
+        teamId: String,
+    ): Result<List<Game>> {
         val key = "season:${l.id}:${prefs.feedKey(l)}:$teamId"
         lock.withLock { games[key]?.takeIf { clock() - it.at < it.ttl }?.let { return Result.success(it.value) } }
         return source.season(l, teamId).onSuccess { list ->

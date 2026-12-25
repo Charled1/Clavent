@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import dev.clavent.MainActivity
 import dev.clavent.R
 import dev.clavent.diag.DiagLog
@@ -32,7 +33,7 @@ class SuggestionNotifier(
         if (picked.isEmpty()) return
         val manager = context.getSystemService(NotificationManager::class.java)
         // Notifications off for the app: nothing goes out, so nothing uses up the quota.
-        val allowed = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val allowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
         if (!allowed) return
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.channel_suggestions), NotificationManager.IMPORTANCE_LOW).apply {

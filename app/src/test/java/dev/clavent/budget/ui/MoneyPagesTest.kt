@@ -27,8 +27,8 @@ import dev.clavent.money.MoneyView
 import dev.clavent.money.PriceOf
 import dev.clavent.money.life
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.page
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -50,7 +50,7 @@ import java.util.Locale
 /** The pay-cycle pages (ADR-0101) over invented records, drawn through the same book the app uses. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = ScreenshotTestApplication::class)
 class MoneyPagesTest {
     @get:Rule val folder = TemporaryFolder()
 
@@ -105,7 +105,7 @@ class MoneyPagesTest {
             d = d.plusDays(1)
         }
         row(LocalDate.of(2026, 12, 17), 650, Kind.VARIABLE, "Eğlence", "Konser")
-        val pool = PoolReader(::carried, { ym -> Month(ym, emptyList(), entries.filter { YearMonth.from(it.date) == ym }, 0) }, { recurring }, share) { book.plan(it) }
+        val pool = PoolReader(::carried, { ym -> Month(ym, emptyList(), entries.filter { YearMonth.from(it.date) == ym }) }, { recurring }, share) { book.plan(it) }
         book =
             MoneyBook(
                 MoneyStore(folder.root.resolve("money.json")),

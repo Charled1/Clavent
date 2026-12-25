@@ -304,7 +304,11 @@ class CornerTest {
         page("https://free.example/f", "Ücretsiz kira teslim tutanağı indir, üyelik gerekmez")
         val few = call("opp_against", """{"id":"${idea.id}","reasons":[{"text":"Bedavası var"},{"text":"Satış sayısı","unknown":true}],"verdict":"open"}""")
         assertTrue(few.text.startsWith("TOO_FEW"))
-        val fake = call("opp_against", """{"id":"${idea.id}","reasons":[{"text":"Bedavası var","url":"https://free.example/f","quote":"on binlerce kez indirildi"},{"text":"Yılda bir gerekir"}],"verdict":"open"}""")
+        val fake =
+            call(
+                "opp_against",
+                """{"id":"${idea.id}","reasons":[{"text":"Bedavası var","url":"https://free.example/f","quote":"on binlerce kez indirildi"},{"text":"Yılda bir gerekir"}],"verdict":"open"}""",
+            )
         assertTrue(fake.text.startsWith("NO_PROOF"))
         val ok =
             call(

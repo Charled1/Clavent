@@ -3,8 +3,10 @@ package dev.clavent.proactive
 import dev.clavent.assistant.DismissStore
 import dev.clavent.automation.AgentTask
 import dev.clavent.budget.Month
+import dev.clavent.budget.Pool
 import dev.clavent.diag.DiagLog
 import dev.clavent.tools.notify.NotificationEntry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
@@ -29,7 +31,7 @@ class ProactiveInputs(
     val zone: ZoneId = ZoneId.systemDefault(),
     val month: () -> Month? = { null },
     /** This month in the single pool (spec 2026-12-06); null = nothing to say. */
-    val pool: () -> dev.clavent.budget.Pool? = { null },
+    val pool: () -> Pool? = { null },
     val equity: suspend () -> Double? = { null },
     val monthSavingShown: () -> LocalDate? = { null },
     val setMonthSavingShown: (LocalDate) -> Unit = {},
@@ -155,15 +157,16 @@ class ProactiveEngine(
                         excerpt = if (verdict.sensitive) null else c.excerpt,
                         callNumber = if (verdict.sensitive) null else c.callNumber,
                     )
-                val reason = when {
-                    verdict.route != Route.NOTIFY -> null
-                    quiet() -> "quiet"
-                    appShowing() -> "active"
-                    !NotifyLimit.allow(sent.todayIds().size, limit(), false, false) -> "limit"
-                    shown.kind == Kinds.CAMPAIGN && feed.campaignsPaused(clock()) -> "campaign_pause"
-                    shown.kind in setOf(Kinds.UNREAD, Kinds.CAMPAIGN) && feed.recentlyNotified(shown.kind, clock()) -> "recent"
-                    else -> null
-                }
+                val reason =
+                    when {
+                        verdict.route != Route.NOTIFY -> null
+                        quiet() -> "quiet"
+                        appShowing() -> "active"
+                        !NotifyLimit.allow(sent.todayIds().size, limit(), false, false) -> "limit"
+                        shown.kind == Kinds.CAMPAIGN && feed.campaignsPaused(clock()) -> "campaign_pause"
+                        shown.kind in setOf(Kinds.UNREAD, Kinds.CAMPAIGN) && feed.recentlyNotified(shown.kind, clock()) -> "recent"
+                        else -> null
+                    }
                 val route = if (reason == null) verdict.route else Route.FEED
                 val card =
                     ProactiveCard(
@@ -181,13 +184,14 @@ class ProactiveEngine(
                     )
                 if (!feed.add(card.copy(excerpt = shown.excerpt, replyKey = shown.replyKey))) continue
                 if (route == Route.NOTIFY) {
-                    val posted = try {
-                        notifier(card, text.notificationLine(shown.kind))
-                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                        throw cancelled
-                    } catch (_: RuntimeException) {
-                        false
-                    }
+                    val posted =
+                        try {
+                            notifier(card, text.notificationLine(shown.kind))
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: RuntimeException) {
+                            false
+                        }
                     if (posted) {
                         sent.dismiss(card.id)
                         notifiedNow++

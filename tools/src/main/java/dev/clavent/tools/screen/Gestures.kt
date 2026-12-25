@@ -30,6 +30,7 @@ object Gestures {
         val (from, to) = if (zoomIn) near to far else far to near
         val maxX = (width - 1).toFloat()
         val y = cy.toFloat().coerceIn(0f, (height - 1).toFloat())
+
         fun x(v: Float) = v.coerceIn(0f, maxX)
         return Line(x(cx - from), y, x(cx - to), y) to Line(x(cx + from), y, x(cx + to), y)
     }

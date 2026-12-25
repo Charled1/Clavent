@@ -24,7 +24,14 @@ class SportsToolsTest {
     private val gs = Side("432", "Galatasaray", "GAL", 1)
     private val ts = Side("997", "Trabzonspor", "TRA", 1)
     private val live =
-        Game("g1", "tur.1", Sport.FOOTBALL, now - 3_600_000, GameState.LIVE, "67'", gs, ts, events = listOf(GameEvent(EventKind.GOAL, "23'", "432", "M. Icardi"), GameEvent(EventKind.GOAL, "51'", "997", "E. Bardhi")))
+        Game(
+            "g1", "tur.1", Sport.FOOTBALL, now - 3_600_000, GameState.LIVE, "67'", gs, ts,
+            events =
+                listOf(
+                    GameEvent(EventKind.GOAL, "23'", "432", "M. Icardi"),
+                    GameEvent(EventKind.GOAL, "51'", "997", "E. Bardhi"),
+                ),
+        )
     private val later = Game("g2", "tur.1", Sport.FOOTBALL, now + 3_600_000, GameState.PRE, "", Side("436", "Fenerbahçe", "FEN", null), Side("1895", "Beşiktaş", "BES", null), tv = "beIN Sports 1")
 
     private inner class Src : SportsSource {
@@ -86,27 +93,29 @@ class SportsToolsTest {
         assertTrue(tools.all { it.group == "sports" })
     }
 
-    @Test fun sourceSettingsUndoUsesNoApprovalOrNetwork() = runBlocking {
-        val personal = SportsPrefs(MemoryKv(), personal = true)
-        val tools = sportsTools(SportsHub(src, personal, { now }, zone, keyPresent = { false })) { it }
-        val tool = tools.single { it.name == "sports_set" }
-        val ctx = Ctx(false)
-        val change = JsonObject(
-            mapOf(
-                "feed_league" to JsonPrimitive("tur.1"),
-                "feed" to JsonPrimitive("espn"),
-                "code" to JsonPrimitive("example.1"),
-                "minutes" to JsonPrimitive(4),
-            ),
-        )
-        val result = tool.execute(change, ctx)
-        assertEquals(result.text, Effect.CHANGED, result.effect)
-        assertEquals(4, personal.refreshMinutes())
-        assertEquals(Effect.CHANGED, tool.execute(JsonObject(mapOf("undo_feed" to JsonPrimitive(true))), ctx).effect)
-        assertEquals(2, personal.refreshMinutes())
-        assertTrue(ctx.asked.isEmpty())
-        assertTrue(src.calls.isEmpty())
-    }
+    @Test fun sourceSettingsUndoUsesNoApprovalOrNetwork() =
+        runBlocking {
+            val personal = SportsPrefs(MemoryKv(), personal = true)
+            val tools = sportsTools(SportsHub(src, personal, { now }, zone, keyPresent = { false })) { it }
+            val tool = tools.single { it.name == "sports_set" }
+            val ctx = Ctx(false)
+            val change =
+                JsonObject(
+                    mapOf(
+                        "feed_league" to JsonPrimitive("tur.1"),
+                        "feed" to JsonPrimitive("espn"),
+                        "code" to JsonPrimitive("example.1"),
+                        "minutes" to JsonPrimitive(4),
+                    ),
+                )
+            val result = tool.execute(change, ctx)
+            assertEquals(result.text, Effect.CHANGED, result.effect)
+            assertEquals(4, personal.refreshMinutes())
+            assertEquals(Effect.CHANGED, tool.execute(JsonObject(mapOf("undo_feed" to JsonPrimitive(true))), ctx).effect)
+            assertEquals(2, personal.refreshMinutes())
+            assertTrue(ctx.asked.isEmpty())
+            assertTrue(src.calls.isEmpty())
+        }
 
     @Test fun agentProjectionAndWatchMatchTheSavedSettings() {
         prefs.setRules("tur.1", LeagueRules(3, 1, 0))

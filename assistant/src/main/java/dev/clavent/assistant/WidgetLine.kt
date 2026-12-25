@@ -1,7 +1,5 @@
 package dev.clavent.assistant
 
-import dev.clavent.assistant.R
-
 /** The widget's suggestion line: a string resource (with an optional argument) or Haiku's own card text. */
 sealed interface WidgetLine {
     data class Res(val id: Int, val arg: String? = null) : WidgetLine

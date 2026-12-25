@@ -1,5 +1,6 @@
 package dev.clavent.budget
 
+import dev.clavent.assistant.SuggestionRules
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.ToolArgumentException
@@ -10,6 +11,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -21,7 +23,7 @@ class BudgetSavingTool(
     store: BudgetStore,
     today: () -> LocalDate,
     private val onChange: () -> Unit,
-    writeFailed: (java.io.File?) -> String,
+    writeFailed: () -> String,
     private val share: SavingShareStore,
     pool: PoolReader,
 ) : BudgetTool(store, today, writeFailed, pool) {
@@ -70,7 +72,7 @@ class BudgetSavingMoveTool(
     store: BudgetStore,
     today: () -> LocalDate,
     private val onChange: () -> Unit,
-    writeFailed: (java.io.File?) -> String,
+    writeFailed: () -> String,
     pool: PoolReader,
     private val approvalTitle: () -> String,
 ) : BudgetTool(store, today, writeFailed, pool) {
@@ -98,7 +100,7 @@ class BudgetSavingMoveTool(
         ctx: ToolContext,
     ): ToolResult {
         val to =
-            when (args.text("to")?.trim()?.let { dev.clavent.assistant.SuggestionRules.fold(it) }) {
+            when (args.text("to")?.trim()?.let { SuggestionRules.fold(it) }) {
                 "vadeli" -> TO_FUTURES
                 "yatirim" -> TO_INVEST
                 else -> throw ToolArgumentException("to must be Vadeli or Yatırım")
@@ -142,8 +144,8 @@ class BudgetSavingMoveTool(
 class BudgetExportTool(
     store: BudgetStore,
     today: () -> LocalDate,
-    writeFailed: (java.io.File?) -> String,
-    private val export: suspend (YearMonth) -> java.io.File,
+    writeFailed: () -> String,
+    private val export: suspend (YearMonth) -> File,
 ) : BudgetTool(store, today, writeFailed) {
     override val name = "budget_export"
     override val description =

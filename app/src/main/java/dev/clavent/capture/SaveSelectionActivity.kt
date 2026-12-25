@@ -25,23 +25,27 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.checklist.Checklist
 import dev.clavent.memory.MemoryKind
 import dev.clavent.memory.MemoryProvenance
 import dev.clavent.memory.MemorySaveResult
+import dev.clavent.quick.QuickChatActivity
+import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Space
@@ -65,10 +69,10 @@ class SaveSelectionActivity : ComponentActivity() {
             finish()
             return
         }
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             val theme by app.settings.theme.collectAsState()
-            dev.clavent.ui.theme.ClaventTheme(theme) {
+            ClaventTheme(theme) {
                 var text by rememberSaveable { mutableStateOf(incoming) }
                 var problem by remember { mutableStateOf<String?>(null) }
                 var lists by remember { mutableStateOf<List<Checklist>?>(null) }
@@ -130,7 +134,7 @@ class SaveSelectionActivity : ComponentActivity() {
 
                 fun ask() {
                     startActivity(
-                        Intent(this, dev.clavent.quick.QuickChatActivity::class.java)
+                        Intent(this, QuickChatActivity::class.java)
                             .putExtra(Intent.EXTRA_PROCESS_TEXT, text)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
@@ -140,7 +144,7 @@ class SaveSelectionActivity : ComponentActivity() {
                 Box(
                     Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))
                         .clickable(remember { MutableInteractionSource() }, null) { finish() },
-                    contentAlignment = androidx.compose.ui.Alignment.BottomCenter,
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
                     Surface(
                         Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) {}

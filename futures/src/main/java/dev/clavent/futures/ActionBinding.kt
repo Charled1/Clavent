@@ -1,6 +1,5 @@
 package dev.clavent.futures
 
-// Public since the :futures extraction (G2/A1): FuturesScreen binds confirms through it.
 object ActionBinding {
     fun proposal(proposal: Proposal): String =
         listOf(

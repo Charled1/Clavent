@@ -29,7 +29,12 @@ class SetupLaunchTest {
 
     @Test fun `chat logs are not touched when a key already proves use`() {
         var looked = false
-        assertTrue(SetupLaunch.seedAsDone(hasKey = true) { looked = true; true })
+        assertTrue(
+            SetupLaunch.seedAsDone(hasKey = true) {
+                looked = true
+                true
+            },
+        )
         assertFalse("chat logs read on the launch path although a key exists", looked)
     }
 

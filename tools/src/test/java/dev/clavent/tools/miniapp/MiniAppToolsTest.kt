@@ -7,6 +7,7 @@ import dev.clavent.mcp.SimpleTool
 import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
 import dev.clavent.policy.TaskCalls
+import dev.clavent.runtime.McpUrls
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
@@ -27,7 +28,7 @@ class MiniAppToolsTest {
     private val appsRoot = File(base, "apps")
     private val workspaceApps = File(base, "home/workspace/apps")
     private val resolver =
-        dev.clavent.runtime.McpUrls.HostResolver { listOf(InetAddress.getByName("93.184.215.14")) }
+        McpUrls.HostResolver { listOf(InetAddress.getByName("93.184.215.14")) }
     private val store = MiniAppStore(appsRoot, workspaceApps, resolver)
 
     private fun fakeTool(

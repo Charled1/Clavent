@@ -43,7 +43,9 @@ object ProactiveRules {
         if (j == null) {
             return Verdict(byRules(kind, fromTask), kind, recordBill = kind == Kinds.BILL && !fromTask)
         }
+
         fun yes(p: Double?) = p != null && p >= YES
+
         fun no(p: Double?) = p != null && p <= NO
         if (kind == Kinds.BILL) {
             if (yes(j.billDue) && j.ad != null && j.ad < NO) return Verdict(if (yes(j.urgent)) Route.NOTIFY else Route.FEED, kind, true)
@@ -51,7 +53,14 @@ object ProactiveRules {
         }
         if (no(j.valuable)) return Verdict(Route.DROP, kind, false)
         if (kind == Kinds.CAMPAIGN) {
-            val route = if (!yes(j.valuable)) Route.DROP else if (yes(j.urgent)) Route.NOTIFY else Route.FEED
+            val route =
+                if (!yes(j.valuable)) {
+                    Route.DROP
+                } else if (yes(j.urgent)) {
+                    Route.NOTIFY
+                } else {
+                    Route.FEED
+                }
             return Verdict(route, kind, false)
         }
         return Verdict(if (yes(j.urgent)) Route.NOTIFY else Route.FEED, kind, false)

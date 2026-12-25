@@ -53,9 +53,9 @@ import dev.clavent.ui.chat.DayFacts
 import dev.clavent.ui.chat.HomeCards
 import dev.clavent.ui.chat.UniverseArea
 import dev.clavent.ui.chat.attentionCards
-import dev.clavent.ui.chat.rememberCardOpener
 import dev.clavent.ui.chat.content
 import dev.clavent.ui.chat.displayResultText
+import dev.clavent.ui.chat.rememberCardOpener
 import dev.clavent.ui.chat.rememberSaying
 import dev.clavent.ui.chat.threadTimeline
 import dev.clavent.ui.nav.Destination
@@ -70,10 +70,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.util.Date
 
 private const val REFRESH_MS = 60_000L
 
@@ -108,7 +110,7 @@ private fun readToday(app: ClaventApp): HomeToday {
 private suspend fun readAreas(app: ClaventApp): AreaReads {
     val now = ZonedDateTime.now()
     val millis = now.toInstant().toEpochMilli()
-    val health = runCatching { HealthToday.read(app.health, app.healthPrefs, millis, now.zone) }.getOrDefault(emptyList())
+    val health = runCatching { HealthToday.read(app.health, app.healthPrefs, millis) }.getOrDefault(emptyList())
 
     fun total(metric: HealthMetric): Double? =
         health.firstOrNull { it.metric == metric }?.week
@@ -209,7 +211,7 @@ internal fun HomeScreen(
 
     fun suggestion(ask: HomeAsk) = shown.firstOrNull { "sugg:" + it.first.id == ask.id }
     LaunchedEffect(first?.id) { first?.let(::suggestion)?.let { app.suggestions.learn(it.first, LearnEvent.SHOWN) } }
-    val clock: (LocalTime) -> String = remember(context) { { DateFormat.getTimeFormat(context).let { f -> f.format(java.util.Date.from(it.atDate(day).atZone(ZoneId.systemDefault()).toInstant())) } } }
+    val clock: (LocalTime) -> String = remember(context) { { DateFormat.getTimeFormat(context).let { f -> f.format(Date.from(it.atDate(day).atZone(ZoneId.systemDefault()).toInstant())) } } }
     val act =
         HomePageActions(
             calendar = { openCalendar(context) },
@@ -260,7 +262,7 @@ internal fun HomeScreen(
 @Composable
 private fun rememberHabit(app: ClaventApp): TodayHabitCard? {
     val cards by app.proactiveFeed.cards.collectAsState()
-    val habit by produceState<TodayHabitCard?>(null, cards) { value = kotlinx.coroutines.withContext(Dispatchers.IO) { todayHabitFor(app) } }
+    val habit by produceState<TodayHabitCard?>(null, cards) { value = withContext(Dispatchers.IO) { todayHabitFor(app) } }
     return habit?.takeIf { h -> cards.any { it.id == h.cardId } }
 }
 
@@ -386,7 +388,7 @@ private fun setUpHabit(
     card: TodayHabitCard,
 ) {
     HabitDrafts.taskFromAction(HabitDrafts.ACTION_PREFIX + card.draftJson)?.let { app.automationDraft.offer(it) }
-    app.acceptHabit(card.patternKey)
+    app.habits.accept(card.patternKey)
     runCatching { app.proactiveFeed.dismiss(card.cardId) }
 }
 
@@ -394,7 +396,7 @@ private fun putOffHabit(
     app: ClaventApp,
     card: TodayHabitCard,
 ) {
-    app.snoozeHabit(card.patternKey)
+    app.habits.snooze(card.patternKey)
     runCatching { app.proactiveFeed.dismiss(card.cardId) }
 }
 
@@ -402,7 +404,7 @@ private fun refuseHabit(
     app: ClaventApp,
     card: TodayHabitCard,
 ) {
-    app.neverHabit(card.patternKey)
+    app.habits.never(card.patternKey)
     runCatching { app.proactiveFeed.mute(card.kind) }
     runCatching { app.proactiveFeed.dismiss(card.cardId) }
 }

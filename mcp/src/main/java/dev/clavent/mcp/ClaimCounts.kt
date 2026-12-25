@@ -14,16 +14,17 @@ data class ClaimCounts(
 
 private val FOOTER = Regex("^effect: ([A-Z_]+)(?:, verification: ([A-Z]+))?$")
 
-fun resultEffect(text: String): String? =
-    FOOTER.matchEntire(text.trimEnd().substringAfterLast('\n'))?.groupValues?.get(1)
+fun resultEffect(text: String): String? = FOOTER.matchEntire(text.trimEnd().substringAfterLast('\n'))?.groupValues?.get(1)
 
 /** Explicit uncertainty only. Older tools without a read-back leave verification absent. */
 fun resultNeedsCheck(text: String): Boolean {
     val footer = FOOTER.matchEntire(text.trimEnd().substringAfterLast('\n')) ?: return false
     val (effect, verification) = footer.destructured
     return effect == Effect.UNKNOWN.name ||
-        ((effect == Effect.CHANGED.name || effect == Effect.SWITCHED_APP.name) &&
-            (verification == Verification.CONTRADICTED.name || verification == Verification.UNVERIFIED.name))
+        (
+            (effect == Effect.CHANGED.name || effect == Effect.SWITCHED_APP.name) &&
+                (verification == Verification.CONTRADICTED.name || verification == Verification.UNVERIFIED.name)
+        )
 }
 
 /**
@@ -63,7 +64,11 @@ class ToolEvidence {
         uncertain = true
     }
 
-    fun record(name: String, text: String, isError: Boolean) {
+    fun record(
+        name: String,
+        text: String,
+        isError: Boolean,
+    ) {
         if (name == TASK_DONE && !isError) close(selfCheckOf(text))
         // The agent's own bookkeeping touches nothing outside: a refused task_done is no reason to check the phone.
         if (name in BOOKKEEPING) return

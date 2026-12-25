@@ -46,6 +46,7 @@ private fun NavPathsPage(
 ) {
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
+
     fun reload() = scope.launch { onChange(runCatching { nav.list() }.getOrDefault(emptyList())) }
 
     FormPage(stringResource(R.string.nav_routes), onClose) {

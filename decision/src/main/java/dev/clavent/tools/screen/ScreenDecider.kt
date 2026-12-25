@@ -6,6 +6,7 @@ import dev.clavent.decision.ScreenVerdict
 interface ScreenDecider {
     /** The user's request of the running turn (set by the chat / task runner). */
     var request: String?
+
     suspend fun screen(
         pkg: String?,
         nodes: List<UiNode>,

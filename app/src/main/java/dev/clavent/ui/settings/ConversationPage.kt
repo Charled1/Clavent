@@ -65,7 +65,13 @@ fun ConversationPage(app: ClaventApp) {
             val touch by app.settings.liveTouchTakes.collectAsState()
             val quick by app.settings.liveQuick.collectAsState()
             LiveUseView(
-                minutes, quick, behind, touch, app.settings::setLiveMinutes, app.settings::setLiveQuick, app.settings::setLiveBehind,
+                minutes,
+                quick,
+                behind,
+                touch,
+                app.settings::setLiveMinutes,
+                app.settings::setLiveQuick,
+                app.settings::setLiveBehind,
                 app.settings::setLiveTouchTakes,
             )
         }

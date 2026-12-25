@@ -1,5 +1,6 @@
 package dev.clavent.goals
 
+import android.content.Context
 import android.os.BatteryManager
 import dev.clavent.ClaventApp
 import dev.clavent.R
@@ -78,8 +79,7 @@ internal class GoalQueue(
     private fun pending(goal: String) = app.tasks.store.all().filter { it.id.startsWith("$REMINDER$goal-") && it.enabled }
 
     /** Reminders go with their goal. */
-    fun sweep(open: Set<String>) =
-        app.tasks.store.all().filter { it.id.startsWith(REMINDER) && it.id.removePrefix(REMINDER).substringBefore('-') !in open }.forEach { app.tasks.delete(it.id) }
+    fun sweep(open: Set<String>) = app.tasks.store.all().filter { it.id.startsWith(REMINDER) && it.id.removePrefix(REMINDER).substringBefore('-') !in open }.forEach { app.tasks.delete(it.id) }
 
     companion object {
         /** The engine session of a task named [RUN]…; the engine writes the colon as a dash. */
@@ -94,7 +94,7 @@ internal class GoalQueue(
             val level = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: 0
             val power = battery?.isCharging == true || level >= WakeBudget.DEFAULT_BATTERY_FLOOR
             return !app.hold.held && !app.chat.busy.value && app.tasks.running.value == null &&
-                !QuietHours.active(app.getSharedPreferences(QuietHours.PREFS, android.content.Context.MODE_PRIVATE)) && power
+                !QuietHours.active(app.getSharedPreferences(QuietHours.PREFS, Context.MODE_PRIVATE)) && power
         }
 
         fun of(

@@ -44,8 +44,7 @@ internal object AppKinds {
     }
 
     /** Lower case without the letters a hurried writer leaves out: "Müzik" and "muzik" are the same word. */
-    fun fold(text: String): String =
-        text.trim().lowercase(Locale("tr", "TR")).map { FOLDED[it] ?: it }.joinToString("")
+    fun fold(text: String): String = text.trim().lowercase(Locale("tr", "TR")).map { FOLDED[it] ?: it }.joinToString("")
 
     private val FOLDED = mapOf('ı' to 'i', 'ş' to 's', 'ğ' to 'g', 'ü' to 'u', 'ö' to 'o', 'ç' to 'c', 'â' to 'a', 'î' to 'i', 'û' to 'u')
 }

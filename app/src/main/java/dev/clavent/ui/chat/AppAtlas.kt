@@ -1,5 +1,7 @@
 package dev.clavent.ui.chat
 
+import dev.clavent.policy.Hardline
+
 /**
  * Tasarım 5 · uygulama haritası: the installed apps around Clavent. Most used first (usage access, if on), 24 at most,
  * never banks (hardline: Clavent cannot touch them) nor Clavent itself. Each turn of the orbit lights the next app and
@@ -21,7 +23,7 @@ object AppAtlas {
     ): List<App> =
         apps.asSequence()
             .filter { it.pkg != self && !blocked(it.pkg) }
-            .filterNot { dev.clavent.policy.Hardline.isFinancialApp(it.pkg, it.label) }
+            .filterNot { Hardline.isFinancialApp(it.pkg, it.label) }
             .distinctBy { it.pkg }
             .sortedWith(
                 compareByDescending<App> { usage[it.pkg] ?: 0L }

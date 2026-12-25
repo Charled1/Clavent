@@ -61,7 +61,14 @@ private class FundPricesTool(
         if (!CODE.matches(code)) throw ToolArgumentException("code must be a fund code of 2-6 letters or digits")
         val months = args.int("months") ?: 1
         if (months !in TefasReader.PERIODS) throw ToolArgumentException("months must be one of ${TefasReader.PERIODS.joinToString()}")
-        val every = args.str("every")?.trim()?.lowercase(Locale.ROOT) ?: if (months <= QUARTER) DAY else if (months <= YEAR) WEEK else MONTH
+        val every =
+            args.str("every")?.trim()?.lowercase(Locale.ROOT) ?: if (months <= QUARTER) {
+                DAY
+            } else if (months <= YEAR) {
+                WEEK
+            } else {
+                MONTH
+            }
         val prices = prices(code, months)
         if (prices.isEmpty()) return failed(ErrorCode.UNAVAILABLE, "TEFAS gave no price for $code: the code may be wrong or the site is not answering")
         val shown =

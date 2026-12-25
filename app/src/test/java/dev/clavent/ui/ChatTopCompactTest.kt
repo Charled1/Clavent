@@ -1,5 +1,6 @@
 package dev.clavent.ui
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,7 +12,7 @@ import java.io.File
  * and a tap pops it out as a draggable mini window over the chat (B); a tap on that window opens it full screen.
  */
 class ChatTopCompactTest {
-    private val chat = File("src/main/java/dev/clavent/ui/ChatScreen.kt").readText()
+    private val chat = sourceText("src/main/java/dev/clavent/ui/ChatScreen.kt")
     private val card = File("src/main/java/dev/clavent/ui/chat/LiveBackgroundCard.kt").readText()
 
     @Test

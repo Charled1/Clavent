@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 class FailureRedactionTest {
     private fun call(harness: Harness): Result<ApiResponse> =
@@ -161,9 +162,9 @@ class FailureRedactionTest {
 
     @Test fun ioExceptionCauseCarriesNoKeyFromUrlOrChain() {
         val inner =
-            java.io.IOException("inner https://api.acme.example/v1/top?lang=tr&api_key=$SENTINEL failed")
+            IOException("inner https://api.acme.example/v1/top?lang=tr&api_key=$SENTINEL failed")
         val outer =
-            java.io.IOException(
+            IOException(
                 "GET https://api.acme.example/v1/top?api_key=$SENTINEL failed",
                 inner,
             )

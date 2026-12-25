@@ -8,10 +8,8 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,13 +20,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import dev.clavent.ClaventApp
-import kotlinx.coroutines.flow.first
+import dev.clavent.MainActivity
 import dev.clavent.R
+import dev.clavent.bubble.BubbleLookStrip
+import dev.clavent.bubble.ScreenActionPreviewCard
+import dev.clavent.bubble.ScreenActionPreviewUi
+import dev.clavent.bubble.ScreenDoOutcome
+import dev.clavent.bubble.ScreenDoRefusal
+import dev.clavent.bubble.ScreenLookOutcome
+import dev.clavent.bubble.ScreenSendPreviewCard
+import dev.clavent.bubble.ScreenSendPreviewUi
+import dev.clavent.bubble.screenRefusalLabelRes
+import dev.clavent.chat.chatScreenState
+import dev.clavent.mcp.AgentStatus
+import dev.clavent.policy.ScreenRefusal
 import dev.clavent.ui.ChatComposer
 import dev.clavent.ui.PendingApprovals
+import dev.clavent.ui.chat.LiveRunBar
+import dev.clavent.ui.chat.MainComposerTools
 import dev.clavent.ui.chat.jobClock
 import dev.clavent.ui.chat.jobDuration
+import dev.clavent.ui.nav.Destination
+import dev.clavent.ui.theme.ClaventTheme
+import kotlinx.coroutines.flow.first
 
 /**
  * Small chat sheet over whatever app is open: from the bubble, the Quick Settings tile, "Claude'a sor" in the text
@@ -56,11 +72,11 @@ class QuickChatActivity : ComponentActivity() {
         val voice =
             EntryIntents.quickVoice(internalEntry, intent.getBooleanExtra(EXTRA_VOICE, false), intent.action, ACTION_VOICE)
         // Translucent windows ignore adjustResize; keep the sheet above the keyboard with Compose insets instead.
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         setContent {
             val theme by app.settings.theme.collectAsState()
-            dev.clavent.ui.theme.ClaventTheme(theme) {
+            ClaventTheme(theme) {
                 val items by app.chat.items.collectAsState()
                 val busy by app.chat.busy.collectAsState()
                 val current by app.chat.current.collectAsState()
@@ -71,7 +87,7 @@ class QuickChatActivity : ComponentActivity() {
                 // touches would land on this panel.
                 LaunchedEffect(sent) {
                     if (!sent) return@LaunchedEffect
-                    dev.clavent.mcp.AgentStatus.screenActive.first { it }
+                    AgentStatus.screenActive.first { it }
                     if (!isFinishing) finish()
                 }
                 val work = rememberSmallWork(items, pending.isNotEmpty())
@@ -103,7 +119,7 @@ class QuickChatActivity : ComponentActivity() {
                     var pendingDo by remember { mutableStateOf(app.bubble.pendingScreenActionPreview()) }
                     val lookPrompt = stringResource(R.string.bubble_prompt_look)
                     pendingPreview?.let { preview ->
-                        dev.clavent.bubble.ScreenSendPreviewCard(
+                        ScreenSendPreviewCard(
                             preview,
                             onSend = {
                                 app.bubble.confirmPendingScreenLook()
@@ -118,7 +134,7 @@ class QuickChatActivity : ComponentActivity() {
                         )
                     }
                     pendingDo?.let { preview ->
-                        dev.clavent.bubble.ScreenActionPreviewCard(
+                        ScreenActionPreviewCard(
                             preview,
                             onSend = {
                                 app.bubble.confirmPendingScreenAction()
@@ -134,7 +150,7 @@ class QuickChatActivity : ComponentActivity() {
                     }
                     if (context != null && !busy && pendingPreview == null && pendingDo == null) {
                         fun look(prompt: String) = onLookOutcome(app.bubble.prepareScreenLook(context, prompt), context) { pendingPreview = it }
-                        dev.clavent.bubble.BubbleLookStrip(
+                        BubbleLookStrip(
                             onAsk = { look(lookPrompt) },
                             onDo = { onDoOutcome(app.bubble.prepareScreenAction(context, it), context) { plan -> pendingDo = plan } },
                             more =
@@ -146,16 +162,16 @@ class QuickChatActivity : ComponentActivity() {
                     }
                     PendingApprovals(app.approvals)
                     // The live background bar; a tap opens the full app, where the preview and its buttons are.
-                    dev.clavent.ui.chat.LiveRunBar(app, onPopOut = {
-                        startActivity(android.content.Intent(this@QuickChatActivity, dev.clavent.MainActivity::class.java))
+                    LiveRunBar(app, onPopOut = {
+                        startActivity(Intent(this@QuickChatActivity, MainActivity::class.java))
                         if (!isFinishing) finish()
                     })
                     ChatComposer(
                         app,
-                        enabled = dev.clavent.chat.chatScreenState(current.isLegacy).showComposer,
+                        enabled = chatScreenState(current.isLegacy).showComposer,
                         busy = busy,
                         initialText = initial, context = context, initialAttachments = shared, startWithVoice = voice,
-                        tools = { dev.clavent.ui.chat.MainComposerTools(app) },
+                        tools = { MainComposerTools(app) },
                         onSent = {
                             Toast.makeText(this@QuickChatActivity, R.string.chat_quick_sent, Toast.LENGTH_SHORT).show()
                             sent = true
@@ -168,8 +184,8 @@ class QuickChatActivity : ComponentActivity() {
 
     private fun openInApp() {
         startActivity(
-            Intent(this, dev.clavent.MainActivity::class.java)
-                .putExtra(dev.clavent.MainActivity.EXTRA_TAB, dev.clavent.ui.nav.Destination.CHAT.name)
+            Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_TAB, Destination.CHAT.name)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
         finish()
@@ -177,62 +193,62 @@ class QuickChatActivity : ComponentActivity() {
 
     /** A screen-look outcome in this card: preview stays, refusal/busy toast, sent closes the card. */
     private fun onLookOutcome(
-        outcome: dev.clavent.bubble.ScreenLookOutcome,
+        outcome: ScreenLookOutcome,
         appLabel: String,
-        onPreview: (dev.clavent.bubble.ScreenSendPreviewUi) -> Unit,
+        onPreview: (ScreenSendPreviewUi) -> Unit,
     ) {
         when (outcome) {
-            is dev.clavent.bubble.ScreenLookOutcome.Preview -> onPreview(outcome.preview)
-            is dev.clavent.bubble.ScreenLookOutcome.Refused -> {
-                val res = dev.clavent.bubble.screenRefusalLabelRes(outcome.reason)
+            is ScreenLookOutcome.Preview -> onPreview(outcome.preview)
+            is ScreenLookOutcome.Refused -> {
+                val res = screenRefusalLabelRes(outcome.reason)
                 val message =
-                    if (outcome.reason == dev.clavent.policy.ScreenRefusal.APP_ACCESS_OFF) {
+                    if (outcome.reason == ScreenRefusal.APP_ACCESS_OFF) {
                         getString(res, appLabel)
                     } else {
                         getString(res)
                     }
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             }
-            dev.clavent.bubble.ScreenLookOutcome.Busy ->
+            ScreenLookOutcome.Busy ->
                 Toast.makeText(this, R.string.screen_look_busy, Toast.LENGTH_LONG).show()
-            dev.clavent.bubble.ScreenLookOutcome.Sent -> if (!isFinishing) finish()
+            ScreenLookOutcome.Sent -> if (!isFinishing) finish()
         }
     }
 
     /** A screen-do outcome in this card: plan preview stays, refusal/busy/blank toast, sent closes the card. */
     private fun onDoOutcome(
-        outcome: dev.clavent.bubble.ScreenDoOutcome,
+        outcome: ScreenDoOutcome,
         appLabel: String,
-        onPreview: (dev.clavent.bubble.ScreenActionPreviewUi) -> Unit,
+        onPreview: (ScreenActionPreviewUi) -> Unit,
     ) {
         when (outcome) {
-            is dev.clavent.bubble.ScreenDoOutcome.Preview -> onPreview(outcome.preview)
-            is dev.clavent.bubble.ScreenDoOutcome.Refused -> {
+            is ScreenDoOutcome.Preview -> onPreview(outcome.preview)
+            is ScreenDoOutcome.Refused -> {
                 val message =
                     when (outcome.reason) {
-                        dev.clavent.bubble.ScreenDoRefusal.FINANCE_APP ->
+                        ScreenDoRefusal.FINANCE_APP ->
                             getString(R.string.screen_do_finance_blocked, appLabel)
-                        dev.clavent.bubble.ScreenDoRefusal.APP_ACCESS_OFF ->
+                        ScreenDoRefusal.APP_ACCESS_OFF ->
                             getString(
-                                dev.clavent.bubble.screenRefusalLabelRes(
-                                    dev.clavent.policy.ScreenRefusal.APP_ACCESS_OFF,
+                                screenRefusalLabelRes(
+                                    ScreenRefusal.APP_ACCESS_OFF,
                                 ),
                                 appLabel,
                             )
-                        dev.clavent.bubble.ScreenDoRefusal.SECURE_WINDOW ->
+                        ScreenDoRefusal.SECURE_WINDOW ->
                             getString(
-                                dev.clavent.bubble.screenRefusalLabelRes(
-                                    dev.clavent.policy.ScreenRefusal.SECURE_WINDOW,
+                                screenRefusalLabelRes(
+                                    ScreenRefusal.SECURE_WINDOW,
                                 ),
                             )
-                        dev.clavent.bubble.ScreenDoRefusal.LOCKED ->
+                        ScreenDoRefusal.LOCKED ->
                             getString(R.string.screen_look_locked_blocked)
                     }
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             }
-            dev.clavent.bubble.ScreenDoOutcome.Busy ->
+            ScreenDoOutcome.Busy ->
                 Toast.makeText(this, R.string.screen_look_busy, Toast.LENGTH_LONG).show()
-            dev.clavent.bubble.ScreenDoOutcome.BlankInstruction ->
+            ScreenDoOutcome.BlankInstruction ->
                 Toast.makeText(this, R.string.screen_do_empty_instruction, Toast.LENGTH_LONG).show()
         }
     }

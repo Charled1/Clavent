@@ -84,7 +84,7 @@ private fun meaning(
     // Half a stretch says nothing about a year.
     val year = if (days >= WHOLE && plan.saving > 0) stringResource(R.string.money_plan_year, look.about(plan.saving * MONTHS / THOUSAND * THOUSAND)) else null
     val goal: GoalPlan? = goals?.goals?.firstOrNull { it.view.left > 0 }
-    val when_ =
+    val goalWhen =
         if (days < WHOLE || goal == null || plan.saving <= 0) {
             null
         } else {
@@ -93,7 +93,7 @@ private fun meaning(
             stringResource(R.string.money_plan_goal, goal.view.goal.name, MainMoneyLabels.eta(now.plusMonths(months), now))
         }
     val dues = stringResource(R.string.money_plan_dues, look.lira(plan.dues.sumOf { it.amount })).takeIf { plan.dues.isNotEmpty() }
-    return listOfNotNull(year, when_, dues).ifEmpty { listOf(stringResource(R.string.money_plan_until, look.day(plan.next))) }.joinToString(" ")
+    return listOfNotNull(year, goalWhen, dues).ifEmpty { listOf(stringResource(R.string.money_plan_until, look.day(plan.next))) }.joinToString(" ")
 }
 
 @Composable

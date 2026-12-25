@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -33,7 +34,11 @@ import java.util.Locale
 
 internal data class MoveDay(val date: LocalDate, val spent: Long, val payment: Boolean)
 
-internal fun moveCalendar(month: YearMonth, entries: List<Entry>, payments: Set<LocalDate>): List<MoveDay?> {
+internal fun moveCalendar(
+    month: YearMonth,
+    entries: List<Entry>,
+    payments: Set<LocalDate>,
+): List<MoveDay?> {
     val days = entries.groupBy { it.date }
     val offset = month.atDay(1).dayOfWeek.value - 1
     return List((offset + month.lengthOfMonth() + 6) / 7 * 7) { index ->
@@ -68,12 +73,16 @@ internal fun visibleMoves(
 }
 
 @Composable
-internal fun moveAmount(amount: Long, signed: Boolean = false): String {
-    val value = when {
-        LocalHideAmounts.current -> MainMoneyLabels.MASK
-        signed -> MainMoneyLabels.signed(amount)
-        else -> Money.format(amount)
-    }
+internal fun moveAmount(
+    amount: Long,
+    signed: Boolean = false,
+): String {
+    val value =
+        when {
+            LocalHideAmounts.current -> MainMoneyLabels.MASK
+            signed -> MainMoneyLabels.signed(amount)
+            else -> Money.format(amount)
+        }
     return stringResource(R.string.move_tl, value)
 }
 
@@ -102,16 +111,18 @@ internal fun MovesTab(
     var search by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable(ym) { mutableStateOf<String?>(null) }
     val locale = LocalConfiguration.current.locales[0]
-    val cells = remember(month, recurring, dues) {
-        val dueDates = dues.map { it.day }.toSet()
-        val fixed = BudgetPool.fixedLeft(ym, recurring).map { RecurringCatchUp.dateIn(ym, it.day) }
-        moveCalendar(ym, month.entries, dueDates + fixed)
-    }
+    val cells =
+        remember(month, recurring, dues) {
+            val dueDates = dues.map { it.day }.toSet()
+            val fixed = BudgetPool.fixedLeft(ym, recurring).map { RecurringCatchUp.dateIn(ym, it.day) }
+            moveCalendar(ym, month.entries, dueDates + fixed)
+        }
     val names = remember(month) { month.entries.map { it.category }.distinct() }
     val labels = names.associateWith { categoryLabel(it, categories) }
-    val rows = remember(month, today, selected, all, search, filter, labels) {
-        visibleMoves(month.entries, today, selected, all, search, filter, labels)
-    }
+    val rows =
+        remember(month, today, selected, all, search, filter, labels) {
+            visibleMoves(month.entries, today, selected, all, search, filter, labels)
+        }
     val day = cells.firstOrNull { it?.date == selected }
     val dueRows = dues.filter { it.day == day?.date && filter == null && search.isBlank() }
     val expanded = all || search.isNotBlank() || filter != null
@@ -119,9 +130,11 @@ internal fun MovesTab(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = Space.page, end = Space.page, bottom = BudgetFab.CLEARANCE),
     ) {
-        if (inbox.isNotEmpty()) item("inbox") {
-            var review by rememberSaveable { mutableStateOf(false) }
-            SlipInbox(inbox, categories, locale, onTake, onPass, onTakeAll, review) { review = true }
+        if (inbox.isNotEmpty()) {
+            item("inbox") {
+                var review by rememberSaveable { mutableStateOf(false) }
+                SlipInbox(inbox, categories, locale, onTake, onPass, onTakeAll, review) { review = true }
+            }
         }
         items(questions, key = { it.id }) { question ->
             Column(Modifier.padding(vertical = Space.md)) {
@@ -134,16 +147,24 @@ internal fun MovesTab(
         }
         item {
             Row(Modifier.padding(top = Space.md), verticalAlignment = Alignment.CenterVertically) {
-                Text(ym.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) },
-                    Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = Cp.colors.labelPrimary)
+                Text(
+                    ym.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) },
+                    Modifier.weight(1f).semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Cp.colors.labelPrimary,
+                )
                 CpIconButton(CpIcons.ChevronRight, stringResource(R.string.budget_prev_month), { onMonth(ym.minusMonths(1)) }, Modifier.rotate(180f))
                 CpIconButton(CpIcons.ChevronRight, stringResource(R.string.budget_next_month), { onMonth(ym.plusMonths(1)) })
                 CpIconButton(CpIcons.Share, stringResource(R.string.budget_export_cd), onExport)
             }
             Text(stringResource(R.string.move_hint), color = Cp.colors.labelSecondary, style = MaterialTheme.typography.bodySmall)
             HeatCalendar(cells, today, locale, selected) { selected = if (selected == it) null else it }
-            val title = if (day == null) stringResource(if (expanded) R.string.move_month else R.string.move_recent)
-                else stringResource(R.string.move_pair, day.date.format(DateTimeFormatter.ofPattern("d MMMM EEEE", locale)), moveAmount(day.spent))
+            val title =
+                if (day == null) {
+                    stringResource(if (expanded) R.string.move_month else R.string.move_recent)
+                } else {
+                    stringResource(R.string.move_pair, day.date.format(DateTimeFormatter.ofPattern("d MMMM EEEE", locale)), moveAmount(day.spent))
+                }
             Text(title, Modifier.padding(vertical = Space.md).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = Cp.colors.labelPrimary)
             OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.move_search)) })
             Row(Modifier.padding(top = Space.sm).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
@@ -155,19 +176,29 @@ internal fun MovesTab(
             Row(Modifier.fillMaxWidth().padding(vertical = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Column(Modifier.weight(1f)) {
                     Text(due.label, color = Cp.colors.labelPrimary, style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(if (due.guess) R.string.move_estimated else R.string.move_due),
-                        color = Cp.colors.labelSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(if (due.guess) R.string.move_estimated else R.string.move_due),
+                        color = Cp.colors.labelSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
                 Text(moveAmount(due.amount), color = Cp.colors.labelPrimary, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        if (rows.isEmpty() && dueRows.isEmpty()) item {
-            Text(stringResource(R.string.budget_empty_records), color = Cp.colors.labelSecondary)
+        if (rows.isEmpty() && dueRows.isEmpty()) {
+            item {
+                Text(stringResource(R.string.budget_empty_records), color = Cp.colors.labelSecondary)
+            }
         }
         items(rows, key = { it.id }) { SwipeRecord(it, categories, onOpen, onDelete) }
         item {
             if (day != null || !expanded) {
-                TextButton({ selected = null; all = true; filter = null; search = "" }) { Text(stringResource(R.string.move_all)) }
+                TextButton({
+                    selected = null
+                    all = true
+                    filter = null
+                    search = ""
+                }) { Text(stringResource(R.string.move_all)) }
             }
             CpButton(stringResource(R.string.budget_recurring_row, recurring.size), onRecurring, Modifier.fillMaxWidth(), primary = false)
         }
@@ -175,7 +206,13 @@ internal fun MovesTab(
 }
 
 @Composable
-private fun HeatCalendar(cells: List<MoveDay?>, today: LocalDate, locale: Locale, selected: LocalDate?, onSelect: (LocalDate) -> Unit) {
+private fun HeatCalendar(
+    cells: List<MoveDay?>,
+    today: LocalDate,
+    locale: Locale,
+    selected: LocalDate?,
+    onSelect: (LocalDate) -> Unit,
+) {
     val max = cells.maxOf { it?.spent ?: 0L }.coerceAtLeast(1L)
     val c = Cp.colors
     Row(Modifier.padding(vertical = Space.sm)) {
@@ -188,7 +225,9 @@ private fun HeatCalendar(cells: List<MoveDay?>, today: LocalDate, locale: Locale
     cells.chunked(7).forEach { week ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             week.forEach { cell ->
-                if (cell == null) Spacer(Modifier.weight(1f)) else {
+                if (cell == null) {
+                    Spacer(Modifier.weight(1f))
+                } else {
                     val date = cell.date
                     val active = date == selected
                     val future = date > today
@@ -196,20 +235,36 @@ private fun HeatCalendar(cells: List<MoveDay?>, today: LocalDate, locale: Locale
                     val fill = c.accent.copy(alpha = heat)
                     val light = fill.compositeOver(c.bgBase).luminance() > 0.18f
                     val ink = if (light == (c.labelPrimary.luminance() < 0.18f)) c.labelPrimary else c.onAccent
-                    val desc = stringResource(if (cell.payment) R.string.move_payment else R.string.move_pair,
-                        date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)), moveAmount(cell.spent))
+                    val desc =
+                        stringResource(
+                            if (cell.payment) R.string.move_payment else R.string.move_pair,
+                            date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)),
+                            moveAmount(cell.spent),
+                        )
                     Box(
                         Modifier.weight(1f).padding(bottom = 3.dp).heightIn(min = 40.dp).clip(Radius.sm)
                             .background(fill)
-                            .then(if (cell.payment || active) Modifier.border(if (active) 3.dp else 1.dp,
-                                ink, Radius.sm) else Modifier)
+                            .then(
+                                if (cell.payment || active) {
+                                    Modifier.border(
+                                        if (active) 3.dp else 1.dp,
+                                        ink,
+                                        Radius.sm,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            )
                             .toggleable(active, role = Role.Button) { onSelect(date) }
                             .semantics { contentDescription = desc },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(date.dayOfMonth.toString(), Modifier.clearAndSetSemantics {},
+                        Text(
+                            date.dayOfMonth.toString(),
+                            Modifier.clearAndSetSemantics {},
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (future) c.labelTertiary else ink)
+                            color = if (future) c.labelTertiary else ink,
+                        )
                     }
                 }
             }
@@ -235,7 +290,7 @@ private fun SwipeRecord(
             },
         )
     if (asking) {
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { asking = false },
             title = { Text(stringResource(R.string.budget_delete_confirm_title)) },
             text = {
@@ -244,7 +299,7 @@ private fun SwipeRecord(
                         R.string.move_delete,
                         categoryLabel(e.category, categories),
                         moveAmount(e.amount),
-                        e.date.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")),
+                        e.date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")),
                     ),
                 )
             },
@@ -271,7 +326,6 @@ private fun SwipeRecord(
     ) { RecordRow(e, categories, onOpen) }
 }
 
-
 @Composable
 internal fun SlipInbox(
     inbox: List<Slip>,
@@ -285,32 +339,45 @@ internal fun SlipInbox(
 ) {
     val c = Cp.colors
     Column(Modifier.fillMaxWidth().clip(Radius.lg).background(c.bgLayer2).padding(Space.md)) {
-        val title = when {
-            inbox.all { it.sort == SlipSort.SPEND } -> R.string.move_inbox
-            else -> R.string.move_mixed
-        }
+        val title =
+            when {
+                inbox.all { it.sort == SlipSort.SPEND } -> R.string.move_inbox
+                else -> R.string.move_mixed
+            }
         Text(stringResource(title, inbox.size), Modifier.semantics { heading() }, color = c.labelPrimary, style = MaterialTheme.typography.titleMedium)
         inbox.forEach { slip ->
             key(slip.id) {
                 var category by rememberSaveable { mutableStateOf<String?>(null) }
                 var choosing by remember { mutableStateOf(false) }
-                val label = categoryLabel(category ?: slip.category, categories).ifBlank {
-                    stringResource(if (slip.sort == SlipSort.SPEND) R.string.move_choose else R.string.category_income)
-                }
-                val titleText = when (slip.sort) {
-                    SlipSort.SPEND -> slip.place.ifBlank { slip.bank }
-                    SlipSort.PAY -> stringResource(R.string.move_pay)
-                    SlipSort.INCOME -> stringResource(R.string.move_income)
-                }
+                val label =
+                    categoryLabel(category ?: slip.category, categories).ifBlank {
+                        stringResource(if (slip.sort == SlipSort.SPEND) R.string.move_choose else R.string.category_income)
+                    }
+                val titleText =
+                    when (slip.sort) {
+                        SlipSort.SPEND -> slip.place.ifBlank { slip.bank }
+                        SlipSort.PAY -> stringResource(R.string.move_pay)
+                        SlipSort.INCOME -> stringResource(R.string.move_income)
+                    }
                 val date = slip.day.format(DateTimeFormatter.ofPattern("d MMM", locale)) + " " + slip.time
-                val whenText = if (slip.sort == SlipSort.SPEND || slip.place.isBlank()) date
-                    else stringResource(R.string.move_pair, slip.place, date)
-                Row(Modifier.fillMaxWidth().padding(vertical = Space.sm), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                val whenText =
+                    if (slip.sort == SlipSort.SPEND || slip.place.isBlank()) {
+                        date
+                    } else {
+                        stringResource(R.string.move_pair, slip.place, date)
+                    }
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = Space.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                ) {
                     Column(Modifier.weight(1f)) {
                         Text(titleText, color = c.labelPrimary, style = MaterialTheme.typography.bodyMedium)
-                        Text(if (review) whenText else stringResource(R.string.move_pair, whenText, label),
-                            color = c.labelSecondary, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            if (review) whenText else stringResource(R.string.move_pair, whenText, label),
+                            color = c.labelSecondary,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                     Text(moveAmount(slip.amount), color = c.labelPrimary, style = MaterialTheme.typography.bodyMedium)
                 }
@@ -320,8 +387,13 @@ internal fun SlipInbox(
                             CpChip(label, { choosing = true })
                             DropdownMenu(choosing, { choosing = false }) {
                                 categories.forEach { row ->
-                                    DropdownMenuItem(text = { Text(categoryLabel(row.name, categories)) },
-                                        onClick = { category = row.name; choosing = false })
+                                    DropdownMenuItem(
+                                        text = { Text(categoryLabel(row.name, categories)) },
+                                        onClick = {
+                                            category = row.name
+                                            choosing = false
+                                        },
+                                    )
                                 }
                             }
                         }
@@ -341,16 +413,21 @@ internal fun SlipInbox(
 }
 
 @Composable
-internal fun RecordRow(e: Entry, categories: List<CategoryRow>, onOpen: (Entry) -> Unit) {
+internal fun RecordRow(
+    e: Entry,
+    categories: List<CategoryRow>,
+    onOpen: (Entry) -> Unit,
+) {
     val category = categoryLabel(e.category, categories)
-    val source = when (e.source) {
-        EntrySource.BANK -> R.string.move_bank
-        EntrySource.CHAT -> R.string.move_chat
-        EntrySource.MANUAL -> R.string.move_manual
-        EntrySource.RECEIPT -> R.string.move_receipt
-        EntrySource.RECURRING -> R.string.move_recurring
-        EntrySource.IMPORT -> R.string.move_import
-    }
+    val source =
+        when (e.source) {
+            EntrySource.BANK -> R.string.move_bank
+            EntrySource.CHAT -> R.string.move_chat
+            EntrySource.MANUAL -> R.string.move_manual
+            EntrySource.RECEIPT -> R.string.move_receipt
+            EntrySource.RECURRING -> R.string.move_recurring
+            EntrySource.IMPORT -> R.string.move_import
+        }
     val date = e.date.format(DateTimeFormatter.ofPattern("d MMM", LocalConfiguration.current.locales[0]))
     val sign = MainMoney.sign(e.kind)
     Row(
@@ -361,10 +438,16 @@ internal fun RecordRow(e: Entry, categories: List<CategoryRow>, onOpen: (Entry) 
     ) {
         Column(Modifier.weight(1f)) {
             Text(e.note.ifBlank { category }, color = Cp.colors.labelPrimary, style = MaterialTheme.typography.bodyMedium)
-            Text(listOfNotNull(category.takeIf { e.note.isNotBlank() }, stringResource(source), date).joinToString(", "),
-                color = Cp.colors.labelSecondary, style = MaterialTheme.typography.bodySmall)
+            Text(
+                listOfNotNull(category.takeIf { e.note.isNotBlank() }, stringResource(source), date).joinToString(", "),
+                color = Cp.colors.labelSecondary,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
-        Text(moveAmount(if (sign < 0) -e.amount else e.amount, sign != 0), color = Cp.colors.labelPrimary,
-            style = MaterialTheme.typography.bodyMedium)
+        Text(
+            moveAmount(if (sign < 0) -e.amount else e.amount, sign != 0),
+            color = Cp.colors.labelPrimary,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }

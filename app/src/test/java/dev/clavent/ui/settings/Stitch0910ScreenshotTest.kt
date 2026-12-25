@@ -11,8 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.clavent.R
 import dev.clavent.policy.AccessLevel
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
@@ -23,6 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
  * App access visual lock (ADR-0060): stateless content with
@@ -32,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "w390dp-h2000dp",
 )
 class Stitch0910ScreenshotTest {
@@ -59,7 +62,7 @@ class Stitch0910ScreenshotTest {
                 read = AccessLevel.ALLOW,
                 tap = AccessLevel.ALLOW,
                 send = AccessLevel.ASK,
-                spanLabelRes = dev.clavent.R.string.access_span_default,
+                spanLabelRes = R.string.access_span_default,
                 hasRule = false,
                 expired = false,
             ),
@@ -70,7 +73,7 @@ class Stitch0910ScreenshotTest {
                 read = null,
                 tap = null,
                 send = null,
-                spanLabelRes = dev.clavent.R.string.access_hardline,
+                spanLabelRes = R.string.access_hardline,
                 hasRule = false,
                 expired = false,
             ),
@@ -81,7 +84,7 @@ class Stitch0910ScreenshotTest {
                 read = AccessLevel.ALLOW,
                 tap = AccessLevel.ASK,
                 send = AccessLevel.OFF,
-                spanLabelRes = dev.clavent.R.string.access_span_session,
+                spanLabelRes = R.string.access_span_session,
                 hasRule = true,
                 expired = false,
             ),
@@ -91,7 +94,7 @@ class Stitch0910ScreenshotTest {
     private fun appAccessFrame() {
         val rows = appAccessRows()
         AppAccessContent(
-            standing = stringResource(dev.clavent.R.string.rights_access_ask),
+            standing = stringResource(R.string.rights_access_ask),
             ruled = rows.filter { it.hasRule },
             others = rows.filter { !it.hasRule && !it.locked },
             onOpen = {},
@@ -101,7 +104,7 @@ class Stitch0910ScreenshotTest {
     @Config(qualifiers = "tr-w390dp-h1400dp-xhdpi")
     @Test
     fun appAccessDark() {
-        captureRoboImage(java.io.File("src/test/screenshots/stitch09-app-access-dark.png")) {
+        captureRoboImage(File("src/test/screenshots/stitch09-app-access-dark.png")) {
             Frame(AppSettings.Theme.DARK) { appAccessFrame() }
         }
     }
@@ -109,7 +112,7 @@ class Stitch0910ScreenshotTest {
     @Config(qualifiers = "tr-w390dp-h1400dp-xhdpi")
     @Test
     fun appAccessLight() {
-        captureRoboImage(java.io.File("src/test/screenshots/stitch09-app-access-light.png")) {
+        captureRoboImage(File("src/test/screenshots/stitch09-app-access-light.png")) {
             Frame(AppSettings.Theme.LIGHT) { appAccessFrame() }
         }
     }

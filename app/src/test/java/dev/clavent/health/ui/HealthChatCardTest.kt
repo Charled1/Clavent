@@ -2,6 +2,7 @@ package dev.clavent.health.ui
 
 import android.content.Context
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
-import dev.clavent.R
 import dev.clavent.chat.ChatItem
 import dev.clavent.health.DangerRun
 import dev.clavent.health.HealthCard
@@ -26,7 +26,6 @@ import dev.clavent.health.Reading
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import kotlinx.coroutines.runBlocking
@@ -150,7 +149,7 @@ class HealthChatCardTest {
     private fun words(v: View): List<String> =
         when (v) {
             is TextView -> if (v.visibility == View.VISIBLE) listOf(v.text.toString()) else emptyList()
-            is android.view.ViewGroup -> (0 until v.childCount).flatMap { words(v.getChildAt(it)) }
+            is ViewGroup -> (0 until v.childCount).flatMap { words(v.getChildAt(it)) }
             else -> emptyList()
         } + listOfNotNull(v.contentDescription?.toString())
 

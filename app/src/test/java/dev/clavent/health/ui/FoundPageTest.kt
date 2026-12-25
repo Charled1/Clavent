@@ -17,7 +17,6 @@ import dev.clavent.signal.Twice
 import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import org.junit.After
@@ -28,6 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import java.time.LocalDate
 import kotlin.random.Random
 import kotlin.random.asJavaRandom
@@ -68,7 +68,7 @@ class FoundPageTest {
         name: String,
         s: FoundState,
         theme: AppSettings.Theme = AppSettings.Theme.DARK,
-    ) = captureRoboImage(java.io.File("src/test/screenshots/$name.png")) {
+    ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
         ClaventTheme(theme) {
             Column(Modifier.page().width(411.dp).padding(horizontal = Space.page, vertical = Space.sm)) {
                 FoundRow(FoundNews(link = s.links.firstOrNull()).takeIf { s.links.isNotEmpty() }) {}

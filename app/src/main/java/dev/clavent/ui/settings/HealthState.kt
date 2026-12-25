@@ -8,10 +8,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationManagerCompat
+import dev.clavent.R
 import dev.clavent.settings.HealthInputs
+import dev.clavent.settings.HealthIssue
+import dev.clavent.setup.SetupLinks
+import dev.clavent.setup.ShizukuSetup
+import dev.clavent.setup.shizukuSetup
 import dev.clavent.shizuku.ShizukuShell
 import dev.clavent.shizuku.ShizukuState
+import dev.clavent.tools.screen.AccessibilityState
 import dev.clavent.tools.screen.PhoneAccessibilityService
+import dev.clavent.tools.screen.accessibilityState
 
 /** Reads what the health band needs from the device; re-read whenever [resumed] changes (the screen came back). */
 @Composable
@@ -22,15 +29,15 @@ fun rememberHealthInputs(resumed: Int): HealthInputs {
     LaunchedEffect(resumed) { ShizukuShell.refresh() }
     return remember(resumed, shizuku, bound) {
         val a11yState =
-            dev.clavent.tools.screen.accessibilityState(PhoneAccessibilityService.enabledInSettings(), bound)
+            accessibilityState(PhoneAccessibilityService.enabledInSettings(), bound)
         HealthInputs(
             engineReady = true,
-            accessibility = a11yState == dev.clavent.tools.screen.AccessibilityState.BOUND,
-            a11ySuspended = a11yState == dev.clavent.tools.screen.AccessibilityState.ENABLED_NOT_BOUND,
+            accessibility = a11yState == AccessibilityState.BOUND,
+            a11ySuspended = a11yState == AccessibilityState.ENABLED_NOT_BOUND,
             privileged = shizuku == ShizukuState.READY,
             shizuku =
-                dev.clavent.setup.shizukuSetup(
-                    dev.clavent.setup.SetupLinks.isShizukuInstalled { context.packageManager.getLaunchIntentForPackage(it) != null },
+                shizukuSetup(
+                    SetupLinks.isShizukuInstalled { context.packageManager.getLaunchIntentForPackage(it) != null },
                     shizuku,
                 ),
             notificationListener = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName),
@@ -61,38 +68,38 @@ sealed interface HealthFix {
 
 /** One-line message for the health band. */
 fun healthMessage(
-    issue: dev.clavent.settings.HealthIssue,
-    shizuku: dev.clavent.setup.ShizukuSetup = dev.clavent.setup.ShizukuSetup.NOT_RUNNING,
+    issue: HealthIssue,
+    shizuku: ShizukuSetup = ShizukuSetup.NOT_RUNNING,
 ): Int =
     when (issue) {
-        dev.clavent.settings.HealthIssue.PRIVILEGED ->
+        HealthIssue.PRIVILEGED ->
             when (shizuku) {
-                dev.clavent.setup.ShizukuSetup.NOT_INSTALLED -> dev.clavent.R.string.health_shizuku_missing
-                dev.clavent.setup.ShizukuSetup.NO_PERMISSION -> dev.clavent.R.string.health_shizuku_permission
-                dev.clavent.setup.ShizukuSetup.UNSUPPORTED -> dev.clavent.R.string.health_shizuku_unsupported
-                dev.clavent.setup.ShizukuSetup.NOT_RUNNING, dev.clavent.setup.ShizukuSetup.READY -> dev.clavent.R.string.health_privileged
+                ShizukuSetup.NOT_INSTALLED -> R.string.health_shizuku_missing
+                ShizukuSetup.NO_PERMISSION -> R.string.health_shizuku_permission
+                ShizukuSetup.UNSUPPORTED -> R.string.health_shizuku_unsupported
+                ShizukuSetup.NOT_RUNNING, ShizukuSetup.READY -> R.string.health_privileged
             }
-        dev.clavent.settings.HealthIssue.ENGINE -> dev.clavent.R.string.health_engine
-        dev.clavent.settings.HealthIssue.ACCESSIBILITY -> dev.clavent.R.string.health_a11y
-        dev.clavent.settings.HealthIssue.LISTENER -> dev.clavent.R.string.health_listener
-        dev.clavent.settings.HealthIssue.BATTERY -> dev.clavent.R.string.health_battery
+        HealthIssue.ENGINE -> R.string.health_engine
+        HealthIssue.ACCESSIBILITY -> R.string.health_a11y
+        HealthIssue.LISTENER -> R.string.health_listener
+        HealthIssue.BATTERY -> R.string.health_battery
     }
 
 /** Where "Fix" takes the user: the system accessibility screen, or the Settings page that can solve it. */
 fun healthFix(
-    issue: dev.clavent.settings.HealthIssue,
-    shizuku: dev.clavent.setup.ShizukuSetup = dev.clavent.setup.ShizukuSetup.UNSUPPORTED,
+    issue: HealthIssue,
+    shizuku: ShizukuSetup = ShizukuSetup.UNSUPPORTED,
 ): HealthFix =
     when (issue) {
-        dev.clavent.settings.HealthIssue.PRIVILEGED ->
+        HealthIssue.PRIVILEGED ->
             when (shizuku) {
-                dev.clavent.setup.ShizukuSetup.NOT_INSTALLED -> HealthFix.Url(dev.clavent.setup.SetupLinks.SHIZUKU_NEXT_RELEASES)
-                dev.clavent.setup.ShizukuSetup.NOT_RUNNING -> HealthFix.OpenShizuku
-                dev.clavent.setup.ShizukuSetup.NO_PERMISSION -> HealthFix.ShizukuPermission
-                dev.clavent.setup.ShizukuSetup.UNSUPPORTED, dev.clavent.setup.ShizukuSetup.READY -> HealthFix.Page(SettingsPage.PHONE_CONTROL)
+                ShizukuSetup.NOT_INSTALLED -> HealthFix.Url(SetupLinks.SHIZUKU_NEXT_RELEASES)
+                ShizukuSetup.NOT_RUNNING -> HealthFix.OpenShizuku
+                ShizukuSetup.NO_PERMISSION -> HealthFix.ShizukuPermission
+                ShizukuSetup.UNSUPPORTED, ShizukuSetup.READY -> HealthFix.Page(SettingsPage.PHONE_CONTROL)
             }
-        dev.clavent.settings.HealthIssue.ENGINE -> HealthFix.Page(SettingsPage.DIAGNOSTICS)
-        dev.clavent.settings.HealthIssue.ACCESSIBILITY -> HealthFix.AccessibilitySettings
-        dev.clavent.settings.HealthIssue.LISTENER -> HealthFix.NotificationAccess
-        dev.clavent.settings.HealthIssue.BATTERY -> HealthFix.BatteryExemption
+        HealthIssue.ENGINE -> HealthFix.Page(SettingsPage.DIAGNOSTICS)
+        HealthIssue.ACCESSIBILITY -> HealthFix.AccessibilitySettings
+        HealthIssue.LISTENER -> HealthFix.NotificationAccess
+        HealthIssue.BATTERY -> HealthFix.BatteryExemption
     }

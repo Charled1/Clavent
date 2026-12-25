@@ -5,9 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.annotation.StringRes
-import dev.clavent.tools.R
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.ToolResult
+import dev.clavent.tools.R
 
 /**
  * ADR-0044: a tool that needs a runtime permission asks for it on first use. The phone shows Android's own dialog
@@ -71,4 +71,3 @@ object PermissionGate {
         )
     }
 }
-

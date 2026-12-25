@@ -18,9 +18,6 @@ class MediaVideoToolTest {
     private lateinit var root: File
     private lateinit var rules: FileRules
 
-    private val mp4Bytes =
-        byteArrayOf(0, 0, 0, 24, 'f'.code.toByte(), 't'.code.toByte(), 'y'.code.toByte(), 'p'.code.toByte()) + ByteArray(64) { 3 }
-
     private class FakeHttp : MediaHttp {
         val postUrls = mutableListOf<String>()
         val getJsonUrls = mutableListOf<String>()
@@ -100,15 +97,13 @@ class MediaVideoToolTest {
         prompt: String = "a red panda climbing a tree",
         provider: String? = null,
         model: String? = null,
-    ) =
-        buildJsonObject {
-            put("prompt", prompt)
-            if (provider != null) put("provider", provider)
-            if (model != null) put("model", model)
-        }
+    ) = buildJsonObject {
+        put("prompt", prompt)
+        if (provider != null) put("provider", provider)
+        if (model != null) put("model", model)
+    }
 
-    private fun jobIdOf(text: String): String =
-        Regex("vjob-[a-z0-9]+").find(text)?.value ?: error("no job id in: $text")
+    private fun jobIdOf(text: String): String = Regex("vjob-[a-z0-9]+").find(text)?.value ?: error("no job id in: $text")
 
     @Test
     fun submitThenStatusDownloadsMp4() =
@@ -129,10 +124,11 @@ class MediaVideoToolTest {
             assertEquals(Effect.CHANGED, submitted.effect)
             assertTrue(http.postUrls.single().endsWith("/videos/generations"))
             val jobId = jobIdOf(submitted.text)
-            val done = statusTool(http, jobs).execute(
-                buildJsonObject { put("job_id", jobId) },
-                ctx,
-            )
+            val done =
+                statusTool(http, jobs).execute(
+                    buildJsonObject { put("job_id", jobId) },
+                    ctx,
+                )
             assertEquals(Effect.CHANGED, done.effect)
             val written = File(root, "Download/Clavent").listFiles().orEmpty().single { it.extension == "mp4" }
             assertTrue(written.readBytes().contentEquals(http.downloadBytes))
@@ -148,10 +144,11 @@ class MediaVideoToolTest {
             http.getJsonHandler = { 200 to """{"status":"processing"}""" }
             val jobs = MediaVideoJobs()
             val submitted = submitTool(listOf(openRouter), http, jobs).execute(submitArgs(), ctx)
-            val status = statusTool(http, jobs).execute(
-                buildJsonObject { put("job_id", jobIdOf(submitted.text)) },
-                ctx,
-            )
+            val status =
+                statusTool(http, jobs).execute(
+                    buildJsonObject { put("job_id", jobIdOf(submitted.text)) },
+                    ctx,
+                )
             assertEquals(Effect.NO_CHANGE, status.effect)
             assertTrue(status.text, status.text.contains("still processing"))
         }
@@ -170,16 +167,18 @@ class MediaVideoToolTest {
                     api = "openai-responses",
                     models = listOf("sora-2"),
                 )
-            val submitted = submitTool(listOf(provider), http, jobs).execute(
-                submitArgs(prompt = "waves", provider = "customvid"),
-                ctx,
-            )
+            val submitted =
+                submitTool(listOf(provider), http, jobs).execute(
+                    submitArgs(prompt = "waves", provider = "customvid"),
+                    ctx,
+                )
             assertEquals(Effect.CHANGED, submitted.effect)
             assertTrue(http.postUrls.single().endsWith("/videos"))
-            val done = statusTool(http, jobs).execute(
-                buildJsonObject { put("job_id", jobIdOf(submitted.text)) },
-                ctx,
-            )
+            val done =
+                statusTool(http, jobs).execute(
+                    buildJsonObject { put("job_id", jobIdOf(submitted.text)) },
+                    ctx,
+                )
             assertEquals(Effect.CHANGED, done.effect)
             assertTrue(http.getBytesUrls.toString(), http.getBytesUrls.any { it.first.endsWith("/videos/vid1/content") && it.second == "test-key" })
         }
@@ -209,10 +208,11 @@ class MediaVideoToolTest {
     @Test
     fun unknownJobIdFails() =
         runBlocking {
-            val result = statusTool(FakeHttp(), MediaVideoJobs()).execute(
-                buildJsonObject { put("job_id", "vjob-nope0000") },
-                ctx,
-            )
+            val result =
+                statusTool(FakeHttp(), MediaVideoJobs()).execute(
+                    buildJsonObject { put("job_id", "vjob-nope0000") },
+                    ctx,
+                )
             assertEquals(Effect.FAILED, result.effect)
             assertTrue(result.text, result.text.contains("unknown job_id"))
         }
@@ -251,10 +251,11 @@ class MediaVideoToolTest {
             val submitted = submitTool(listOf(bad, good), http, jobs).execute(submitArgs(prompt = "waves"), ctx)
             assertEquals(Effect.CHANGED, submitted.effect)
             assertTrue(submitted.text, submitted.text.contains("GoodProv"))
-            val done = statusTool(http, jobs).execute(
-                buildJsonObject { put("job_id", jobIdOf(submitted.text)) },
-                ctx,
-            )
+            val done =
+                statusTool(http, jobs).execute(
+                    buildJsonObject { put("job_id", jobIdOf(submitted.text)) },
+                    ctx,
+                )
             assertEquals(Effect.CHANGED, done.effect)
             assertTrue(http.getBytesUrls.toString(), http.getBytesUrls.any { it.first.endsWith("/videos/vid7/content") })
         }

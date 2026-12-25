@@ -27,11 +27,13 @@ internal fun checklistProgress(lines: List<ChecklistLine>): Pair<Int, Int>? {
     return if (items.isEmpty()) null else items.count { it.done == true } to items.size
 }
 
-internal fun listDone(content: String): Boolean =
-    checklistProgress(checklistLines(content))?.let { (done, count) -> done == count } == true
+internal fun listDone(content: String): Boolean = checklistProgress(checklistLines(content))?.let { (done, count) -> done == count } == true
 
 /** Use the visible index, preserving markdown, duplicate names, blank lines and original line endings. */
-internal fun toggleLine(content: String, index: Int): String {
+internal fun toggleLine(
+    content: String,
+    index: Int,
+): String {
     var position = 0
     for (line in Regex("""[^\r\n]+""").findAll(content)) {
         if (checklistLines(line.value).isEmpty()) continue
@@ -43,7 +45,10 @@ internal fun toggleLine(content: String, index: Int): String {
     return content
 }
 
-internal fun appendItem(content: String, input: String): String? {
+internal fun appendItem(
+    content: String,
+    input: String,
+): String? {
     val value = input.trim().replace(Regex("""[\r\n]+"""), " ")
     if (value.isEmpty()) return null
     return (content.trimEnd() + "\n- [ ] " + value).trim().takeIf { it.length <= ChecklistStore.MAX_CONTENT }

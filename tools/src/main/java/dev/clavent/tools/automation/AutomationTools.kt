@@ -1,6 +1,7 @@
 package dev.clavent.tools.automation
 
 import dev.clavent.automation.AgentTask
+import dev.clavent.automation.TaskOrigin
 import dev.clavent.automation.TaskRunner
 import dev.clavent.automation.TaskToolSelection
 import dev.clavent.automation.Trigger
@@ -12,7 +13,10 @@ import dev.clavent.mcp.SchemaBuilder
 import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.schema
+import dev.clavent.tools.R
 import kotlinx.serialization.json.JsonObject
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 private abstract class SimpleTool(
     override val name: String,
@@ -119,13 +123,13 @@ fun automationTools(
                 ctx: ToolContext,
             ): ToolResult {
                 val task =
-                    taskFromArgs(args, java.time.LocalDateTime.now(), origin()).getOrElse {
+                    taskFromArgs(args, LocalDateTime.now(), origin()).getOrElse {
                         return ToolResult("Invalid trigger: ${it.message}", Effect.FAILED)
                     }
                 val trigger = task.trigger
                 if (!runner.agentJobsEnabled()) return ToolResult("Agent-created jobs are turned off.", Effect.FAILED)
                 if (!ctx.requestApproval(
-                        runner.text(dev.clavent.tools.R.string.auto_approve_title),
+                        runner.text(R.string.auto_approve_title),
                         "${task.name}\n${runner.describe(trigger)}\n\n${task.prompt}",
                     )
                 ) {
@@ -177,7 +181,7 @@ fun automationTools(
 /** The task task_create would make from [args]. Public since :tools extraction (G2/A1). */
 fun taskFromArgs(
     args: Args,
-    now: java.time.LocalDateTime,
+    now: LocalDateTime,
     origin: String? = null,
 ): Result<AgentTask> {
     val trigger =
@@ -209,10 +213,10 @@ fun taskFromArgs(
             originSession = origin,
             // B3: created by the agent (this tool always asks first), so it is badged, listed separately and
             // expires after the default agent lifetime unless the user edits it.
-            origin = dev.clavent.automation.TaskOrigin.AGENT,
+            origin = TaskOrigin.AGENT,
             expiresAt =
-                now.plusDays(dev.clavent.automation.TaskOrigin.AGENT_EXPIRY_DAYS.toLong())
-                    .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                now.plusDays(TaskOrigin.AGENT_EXPIRY_DAYS.toLong())
+                    .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
         ),
     )
 }

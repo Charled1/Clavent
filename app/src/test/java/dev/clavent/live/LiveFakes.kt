@@ -1,6 +1,7 @@
 package dev.clavent.live
 
 import dev.clavent.mcp.Effect
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.json.JsonObject
@@ -84,7 +85,7 @@ class FakeHands : LiveHands {
         runs += run
         try {
             return run.outcome.await()
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: CancellationException) {
             run.cut = true
             throw e
         }

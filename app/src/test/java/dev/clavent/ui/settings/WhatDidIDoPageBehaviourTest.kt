@@ -1,7 +1,9 @@
 package dev.clavent.ui.settings
 
+import android.content.Context
 import dev.clavent.R
 import dev.clavent.ui.ComposeRenderHarness
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.localizedContext
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,7 +29,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "w390dp-h844dp",
 )
 class WhatDidIDoPageBehaviourTest {
@@ -43,14 +45,14 @@ class WhatDidIDoPageBehaviourTest {
             at
                 .atZone(ZoneId.of("UTC"))
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT))
-        val appContext: android.content.Context = org.robolectric.RuntimeEnvironment.getApplication()
+        val appContext: Context = org.robolectric.RuntimeEnvironment.getApplication()
         val logDir = File(appContext.filesDir, "logs").apply { mkdirs() }
         File(logDir, "audit.log").writeText(
             "$stamp dsh session=s1 tool=mcp__phone__sms_send ALLOW via=user detail=Send SMS to Ayse\n",
         )
         val shown = harness.render { WhatDidIDoPage(0) }
         harness.assertTextShown(shown, "Send SMS to Ayse")
-        val context: android.content.Context = org.robolectric.RuntimeEnvironment.getApplication()
+        val context: Context = org.robolectric.RuntimeEnvironment.getApplication()
         harness.assertTextShown(shown, context.getString(R.string.what_did_i_do_today))
         val hourStart =
             at.atZone(ZoneId.systemDefault()).toLocalDateTime()
@@ -79,8 +81,8 @@ class WhatDidIDoPageBehaviourTest {
 
     /** Strings resolve via R.string, plurals via R.plurals (e.g. the undo count). */
     private fun resolveBoth(
-        en: android.content.Context,
-        tr: android.content.Context,
+        en: Context,
+        tr: Context,
         name: String,
     ): Pair<String, String> {
         val pluralId =

@@ -15,6 +15,7 @@ fun DecisionSection(app: ClaventApp) {
     val c by app.settings.decision.collectAsState()
     val stats by app.decisions.stats.state.collectAsState()
     val offReason by app.settings.decisionOffReason.collectAsState()
+
     fun set(f: (DecisionConfig) -> DecisionConfig) = app.settings.setDecision(f(app.settings.decision.value))
 
     val chatProviders =

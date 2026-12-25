@@ -15,7 +15,6 @@ private const val HTTP_UNPROCESSABLE = 422
 private val unsupportedCodes =
     setOf(HTTP_BAD_REQUEST, HTTP_NOT_FOUND, HTTP_BAD_METHOD, HTTP_UNSUPPORTED_TYPE, HTTP_UNPROCESSABLE)
 
-internal fun CapabilityResult.Failed.unsupported(): Boolean =
-    kind == CapabilityFailure.UNSUPPORTED || (kind == CapabilityFailure.HTTP && code in unsupportedCodes)
+internal fun CapabilityResult.Failed.unsupported(): Boolean = kind == CapabilityFailure.UNSUPPORTED || (kind == CapabilityFailure.HTTP && code in unsupportedCodes)
 
 internal fun ModelCheckResult.Failed.unsupported(): Boolean = kind == ModelCheckFailure.HTTP && code in unsupportedCodes

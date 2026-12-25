@@ -4,6 +4,7 @@ import dev.clavent.futures.GateScoreRow
 import dev.clavent.futures.Kind
 import dev.clavent.futures.Lesson
 import dev.clavent.futures.Position
+import dev.clavent.futures.Side
 
 /** Live P/L of an open position: the stored exchange figure, else priced from [mark]; a waiting entry has none. */
 internal fun openPnl(
@@ -14,7 +15,7 @@ internal fun openPnl(
         null
     } else {
         p.unrealizedPnl ?: mark?.let { price ->
-            val sign = if (p.side == dev.clavent.futures.Side.LONG) 1.0 else -1.0
+            val sign = if (p.side == Side.LONG) 1.0 else -1.0
             (price - p.entry) * p.qty * sign
         }
     }

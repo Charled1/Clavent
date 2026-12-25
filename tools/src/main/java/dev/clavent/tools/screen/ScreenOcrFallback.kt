@@ -1,5 +1,7 @@
 package dev.clavent.tools.screen
 
+import dev.clavent.mcp.Effect
+import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.untrusted
 import kotlin.math.roundToInt
 
@@ -9,16 +11,24 @@ import kotlin.math.roundToInt
  * no password field; a protected (FLAG_SECURE) screenshot simply keeps the tree text — never a bypass.
  */
 object ScreenOcrFallback {
-    fun inRegion(lines: List<OcrLine>, region: Crop?): List<OcrLine> =
-        if (region == null) lines else lines.filter {
-            it.centerX in region.x until region.x + region.width && it.centerY in region.y until region.y + region.height
+    fun inRegion(
+        lines: List<OcrLine>,
+        region: Crop?,
+    ): List<OcrLine> =
+        if (region == null) {
+            lines
+        } else {
+            lines.filter {
+                it.centerX in region.x until region.x + region.width && it.centerY in region.y until region.y + region.height
+            }
         }
 
-    fun textResult(lines: List<OcrLine>) = dev.clavent.mcp.ToolResult(
-        "Local screen OCR. Coordinates are screen pixels. If no text is found, use screen_read or ask the user.\n" +
-            untrusted("screen", OcrRender.render(lines)),
-        dev.clavent.mcp.Effect.NO_CHANGE,
-    )
+    fun textResult(lines: List<OcrLine>) =
+        ToolResult(
+            "Local screen OCR. Coordinates are screen pixels. If no text is found, use screen_read or ask the user.\n" +
+                untrusted("screen", OcrRender.render(lines)),
+            Effect.NO_CHANGE,
+        )
 
     fun shouldUse(nodes: List<UiNode>): Boolean = nodes.none(UiNode::useful) && nodes.none { it.password }
 

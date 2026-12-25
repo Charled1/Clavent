@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import dev.clavent.mcp.ChatTurns
+import dev.clavent.ui.ScreenshotTestApplication
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -28,7 +29,7 @@ import org.robolectric.annotation.Config
  * expiry the chat can turn into a visible notice.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class ApprovalUxTest {
     private fun center(
         timeoutMs: Long = ApprovalCenter.TIMEOUT_MS,

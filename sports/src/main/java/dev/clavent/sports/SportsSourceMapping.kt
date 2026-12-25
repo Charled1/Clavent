@@ -8,6 +8,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 /**
  * ADR-0076: which vault service endpoint feeds which sport/league, and how its JSON fields map onto
@@ -353,13 +355,13 @@ object SportsJsonPaths {
 object SportsMappingParams {
     fun render(
         binding: CapabilityBinding,
-        date: java.time.LocalDate? = null,
+        date: LocalDate? = null,
         gameId: String? = null,
     ): Map<String, String> =
         binding.params.mapValues { (_, value) ->
             var out = value
             if (date != null) {
-                val compact = java.time.format.DateTimeFormatter.BASIC_ISO_DATE
+                val compact = DateTimeFormatter.BASIC_ISO_DATE
                 out = out.replace("{date:yyyyMMdd}", date.format(compact))
                 out = out.replace("{date:yyyy-MM-dd}", date.toString())
             }

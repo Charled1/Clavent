@@ -1,6 +1,5 @@
 package dev.clavent.ui
 
-import dev.clavent.R
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File

@@ -2,6 +2,7 @@ package dev.clavent.siteapi
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -49,7 +50,7 @@ class SitePathTest {
     }
 
     @Test fun `numbers lose their percent or currency mark`() {
-        fun number(text: String) = SitePath.number(kotlinx.serialization.json.JsonPrimitive(text))
+        fun number(text: String) = SitePath.number(JsonPrimitive(text))
         assertEquals(12.3, number("%12,3")!!, 1e-9)
         assertEquals(1234.56, number("1.234,56 TL")!!, 1e-9)
         assertEquals(5.0, number("₺5")!!, 1e-9)
@@ -63,19 +64,19 @@ class SitePathTest {
 
     @Test fun `read walks objects and arrays and treats null as missing`() {
         val root = json("""{"data":{"items":[{"name":"A","score":null}]}}""")
-        assertEquals("A", SitePath.read(root, SitePath.parse("data.items[0].name")!!)?.let { (it as kotlinx.serialization.json.JsonPrimitive).content })
+        assertEquals("A", SitePath.read(root, SitePath.parse("data.items[0].name")!!)?.let { (it as JsonPrimitive).content })
         assertNull(SitePath.read(root, SitePath.parse("data.items[0].score")!!))
         assertNull(SitePath.read(root, SitePath.parse("data.items[3]")!!))
         assertNull(SitePath.read(root, SitePath.parse("data.name")!!))
     }
 
     @Test fun `numbers accept Turkish decimal comma and thousands dot`() {
-        assertEquals(12.5, SitePath.number(json("\"12,5\"").let { it as kotlinx.serialization.json.JsonPrimitive })!!, 1e-9)
-        assertEquals(1234.56, SitePath.number(json("\"1.234,56\"") as kotlinx.serialization.json.JsonPrimitive)!!, 1e-9)
-        assertEquals(7.0, SitePath.number(json("7") as kotlinx.serialization.json.JsonPrimitive)!!, 1e-9)
-        assertEquals(3.25, SitePath.number(json("\"3.25\"") as kotlinx.serialization.json.JsonPrimitive)!!, 1e-9)
-        assertNull(SitePath.number(json("\"abc\"") as kotlinx.serialization.json.JsonPrimitive))
-        assertNull(SitePath.number(json("true") as kotlinx.serialization.json.JsonPrimitive))
+        assertEquals(12.5, SitePath.number(json("\"12,5\"").let { it as JsonPrimitive })!!, 1e-9)
+        assertEquals(1234.56, SitePath.number(json("\"1.234,56\"") as JsonPrimitive)!!, 1e-9)
+        assertEquals(7.0, SitePath.number(json("7") as JsonPrimitive)!!, 1e-9)
+        assertEquals(3.25, SitePath.number(json("\"3.25\"") as JsonPrimitive)!!, 1e-9)
+        assertNull(SitePath.number(json("\"abc\"") as JsonPrimitive))
+        assertNull(SitePath.number(json("true") as JsonPrimitive))
     }
 
     @Test fun `dates accept ISO and dd dot MM dot yyyy only`() {
@@ -87,10 +88,10 @@ class SitePathTest {
     }
 
     @Test fun `type inference puts each primitive in its class`() {
-        assertEquals(FieldType.NUMBER, SitePath.inferType(json("3.5") as kotlinx.serialization.json.JsonPrimitive))
-        assertEquals(FieldType.NUMBER, SitePath.inferType(json("\"3,5\"") as kotlinx.serialization.json.JsonPrimitive))
-        assertEquals(FieldType.DATE, SitePath.inferType(json("\"2026-12-23\"") as kotlinx.serialization.json.JsonPrimitive))
-        assertEquals(FieldType.TEXT, SitePath.inferType(json("\"Galatasaray\"") as kotlinx.serialization.json.JsonPrimitive))
-        assertTrue(SitePath.inferType(json("\"  \"") as kotlinx.serialization.json.JsonPrimitive) == FieldType.TEXT)
+        assertEquals(FieldType.NUMBER, SitePath.inferType(json("3.5") as JsonPrimitive))
+        assertEquals(FieldType.NUMBER, SitePath.inferType(json("\"3,5\"") as JsonPrimitive))
+        assertEquals(FieldType.DATE, SitePath.inferType(json("\"2026-12-23\"") as JsonPrimitive))
+        assertEquals(FieldType.TEXT, SitePath.inferType(json("\"Galatasaray\"") as JsonPrimitive))
+        assertTrue(SitePath.inferType(json("\"  \"") as JsonPrimitive) == FieldType.TEXT)
     }
 }

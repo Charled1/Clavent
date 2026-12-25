@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.util.Locale
 
 /** The agent's exam: ten jobs whose answers the phone knows (ADR-0115). */
 class ExamTest {
@@ -138,7 +139,7 @@ class ExamTest {
         assertNull(Papers.answer("Toplam 1250 lira."))
         val total = solve(Subject.SUM, Papers.of(Subject.SUM, 1, "16").files.toMutableMap(), "").toInt()
         val p = Papers.of(Subject.SUM, 1, "16")
-        for (said in listOf("$total", "$total TL", "%,d".format(java.util.Locale.GERMANY, total) + ",00 ₺")) assertTrue(said, p.right(said, emptyMap()))
+        for (said in listOf("$total", "$total TL", "%,d".format(Locale.GERMANY, total) + ",00 ₺")) assertTrue(said, p.right(said, emptyMap()))
         assertFalse(p.right("${total + 1}", emptyMap()))
     }
 

@@ -2,6 +2,7 @@ package dev.clavent.assistant
 
 import dev.clavent.ui.ApprovalKind
 import dev.clavent.ui.ApprovalLook
+import java.util.Locale
 
 /** What the user said to an approval card. */
 enum class Spoken { YES, NO, UNCLEAR }
@@ -16,7 +17,7 @@ object VoiceApproval {
     private const val DETAIL_MAX = 200
 
     fun parse(heard: String): Spoken {
-        val w = heard.lowercase(java.util.Locale("tr")).replace(Regex("[^\\p{L}\\s]"), "").trim()
+        val w = heard.lowercase(Locale("tr")).replace(Regex("[^\\p{L}\\s]"), "").trim()
         return when (w) {
             in YES -> Spoken.YES
             in NO -> Spoken.NO

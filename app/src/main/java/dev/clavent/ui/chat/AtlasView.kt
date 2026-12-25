@@ -1,5 +1,6 @@
 package dev.clavent.ui.chat
 
+import android.animation.ValueAnimator
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -49,6 +50,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.quick.BubbleMood
+import dev.clavent.tools.apps.InstalledApps
+import dev.clavent.ui.rememberResumeCount
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.panelFill
@@ -101,7 +104,7 @@ internal fun AtlasView(
         value = withContext(Dispatchers.IO) { loadAtlasIdeas(app, ctx, tr) }
     }
     val list = nodes ?: return
-    val still = remember(dev.clavent.ui.rememberResumeCount()) { !android.animation.ValueAnimator.areAnimatorsEnabled() }
+    val still = remember(rememberResumeCount()) { !ValueAnimator.areAnimatorsEnabled() }
     val pending by app.approvals.pending.collectAsState()
     val task by app.tasks.running.collectAsState()
     val others by app.chat.trayChats.collectAsState()
@@ -216,7 +219,7 @@ private fun Ask(
 /** Launcher apps by use over the last 30 days (when usage access is on), banks and Clavent left out. */
 private fun loadNodes(ctx: Context): List<AtlasNode> {
     val pm = ctx.packageManager
-    val apps = dev.clavent.tools.apps.InstalledApps(ctx).launchable().map { AppAtlas.App(it.packageName, it.label) }
+    val apps = InstalledApps(ctx).launchable().map { AppAtlas.App(it.packageName, it.label) }
     val picked =
         AppAtlas.pick(
             apps,

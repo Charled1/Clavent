@@ -8,6 +8,7 @@ import dev.clavent.mcp.ChatTurns
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.TaskCalls
 import dev.clavent.policy.WorkMode
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.voice.VoiceError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -15,8 +16,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.EmptyCoroutineContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,16 +23,24 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** What a spoken word may do to an approval card. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class LiveCardsTest {
     private val app = RuntimeEnvironment.getApplication() as Context
     private val center =
         ApprovalCenter(
-            app, taskCalls = TaskCalls(), workMode = { WorkMode.ASK }, chatTurns = ChatTurns(), iconRes = android.R.drawable.sym_def_app_icon,
-            channelNameRes = R.string.channel_approvals, allowRes = R.string.approve_allow, denyRes = R.string.approve_deny,
+            app,
+            taskCalls = TaskCalls(),
+            workMode = { WorkMode.ASK },
+            chatTurns = ChatTurns(),
+            iconRes = android.R.drawable.sym_def_app_icon,
+            channelNameRes = R.string.channel_approvals,
+            allowRes = R.string.approve_allow,
+            denyRes = R.string.approve_deny,
         ).apply {
             setFull(false)
             quiet.clear()

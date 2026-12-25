@@ -170,8 +170,7 @@ class PriceUpdaterTest {
                 object : PriceReader {
                     override val source = "tefas"
 
-                    override suspend fun read(symbols: List<String>) =
-                        symbols.associateWith { Quote(it, BigDecimal.ONE, "TRY", now, source, titles[it]) }
+                    override suspend fun read(symbols: List<String>) = symbols.associateWith { Quote(it, BigDecimal.ONE, "TRY", now, source, titles[it]) }
                 }
             PriceUpdater(repo, listOf(tefas)).tick(LocalDateTime.parse("2026-11-26T19:00"))
             assertEquals(listOf("Birinci Hisse Fonu", "Çocuğun fonu", "Üçüncü Para Piyasası (TL) Fonu"), repo.assets.map { it.name })

@@ -72,6 +72,7 @@ class McpHandlerTest {
     @Test
     fun `tools list carries group, risk, entry, batchable and verb in _meta (ADR-0050)`() {
         val tools = result("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""")["tools"]!!.jsonArray
+
         fun meta(name: String) = tools.first { it.jsonObject["name"]!!.jsonPrimitive.content == name }.jsonObject["_meta"]!!.jsonObject
         val notif = meta("notif_read")
         assertEquals("notify", notif["group"]!!.jsonPrimitive.content)
@@ -226,24 +227,25 @@ class McpHandlerTest {
         assertTrue(text(r).contains("ended before this call completed"))
     }
 
-    @Test fun scanCallsDoNotPublishBubbleStatus() = runBlocking {
-        val seen = mutableListOf<String?>()
-        val tool = FakeTool("fake_read", Risk.READ, onExecute = { seen += AgentStatus.status.value })
-        val h = McpHandler(listOf(tool), testPolicy())
-        val request = Json.parseToJsonElement("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"fake_read","arguments":{}}}""")
-        val calls = TaskCalls()
-        val grant = TaskCalls.Grant("futures-scan", setOf("fake_read"))
-        val token = calls.register(grant)
-        try {
-            withContext(grant) { h.handle(request) }
-        } finally {
-            calls.unregister(token)
+    @Test fun scanCallsDoNotPublishBubbleStatus() =
+        runBlocking {
+            val seen = mutableListOf<String?>()
+            val tool = FakeTool("fake_read", Risk.READ, onExecute = { seen += AgentStatus.status.value })
+            val h = McpHandler(listOf(tool), testPolicy())
+            val request = Json.parseToJsonElement("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"fake_read","arguments":{}}}""")
+            val calls = TaskCalls()
+            val grant = TaskCalls.Grant("futures-scan", setOf("fake_read"))
+            val token = calls.register(grant)
+            try {
+                withContext(grant) { h.handle(request) }
+            } finally {
+                calls.unregister(token)
+            }
+            h.handle(request)
+            assertEquals(2, seen.size)
+            assertTrue(seen.first() == null)
+            assertTrue(seen.last() != null)
         }
-        h.handle(request)
-        assertEquals(2, seen.size)
-        assertTrue(seen.first() == null)
-        assertTrue(seen.last() != null)
-    }
 
     private class FakeTool(
         override val name: String,

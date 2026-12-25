@@ -1,9 +1,9 @@
 package dev.clavent.media
 
-import android.graphics.Bitmap
-import android.graphics.Color
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import androidx.test.core.app.ApplicationProvider

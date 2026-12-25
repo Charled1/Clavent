@@ -60,7 +60,10 @@ private fun grantsCards(
 }
 
 @Composable
-internal fun GrantCard(rec: GrantRecord, onRevoke: () -> Unit) {
+internal fun GrantCard(
+    rec: GrantRecord,
+    onRevoke: () -> Unit,
+) {
     MoneyLine(
         grantLine(rec),
         listOf(stringResource(spanRes(rec.span)), grantSubLine(rec)).joinToString(" · "),
@@ -70,7 +73,10 @@ internal fun GrantCard(rec: GrantRecord, onRevoke: () -> Unit) {
 }
 
 @Composable
-internal fun MiniGrantCard(rec: MiniGrant, onRevoke: () -> Unit) {
+internal fun MiniGrantCard(
+    rec: MiniGrant,
+    onRevoke: () -> Unit,
+) {
     MoneyLine(
         "${toolName(rec.tool)} · ${rec.appId}",
         stringResource(R.string.grants_never),

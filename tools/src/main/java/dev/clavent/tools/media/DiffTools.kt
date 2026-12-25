@@ -4,7 +4,6 @@ import dev.clavent.mcp.Args
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.SimpleTool
-import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.Verification
 import dev.clavent.mcp.untrusted
@@ -12,6 +11,7 @@ import dev.clavent.media.DiffTargetData
 import dev.clavent.media.ForgeException
 import dev.clavent.media.ForgeOps
 import dev.clavent.tools.files.FileRules
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -64,7 +64,7 @@ class DiffCreateTool(
                         args.str("label_b") ?: shownPath(rules, fileB),
                     )
                 }
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: ForgeException) {
                 return ToolResult("FAILED: ${e.message}", Effect.FAILED)
@@ -73,8 +73,7 @@ class DiffCreateTool(
         return ToolResult(untrusted("diff", diff), Effect.NO_CHANGE)
     }
 
-    private fun refused(path: String) =
-        ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
+    private fun refused(path: String) = ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
 }
 
 class DiffCheckTool(
@@ -106,7 +105,7 @@ class DiffCheckTool(
         val report =
             try {
                 withContext(Dispatchers.IO) { ops.checkUnifiedDiff(targets, patch) }
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: ForgeException) {
                 return ToolResult("FAILED: ${e.message}", Effect.FAILED)
@@ -114,8 +113,7 @@ class DiffCheckTool(
         return ToolResult(untrusted("diff", report), Effect.NO_CHANGE)
     }
 
-    private fun refused(path: String) =
-        ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
+    private fun refused(path: String) = ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
 
     /** Resolves every patch target inside shared storage; null when any would escape it. */
     private fun patchTargetsOrRefusal(patch: String): List<DiffTargetData>? {
@@ -186,7 +184,7 @@ class DiffApplyTool(
         val applied =
             try {
                 withContext(Dispatchers.IO) { ops.applyUnifiedDiff(targets, patch) }
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: ForgeException) {
                 return ToolResult("FAILED: ${e.message}", Effect.FAILED)
@@ -226,8 +224,7 @@ class DiffApplyTool(
         }
     }
 
-    private fun refused(path: String) =
-        ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
+    private fun refused(path: String) = ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
 }
 
 /** File paths a unified patch touches (both sides, a/ b/ stripped, /dev/null skipped), in order. */

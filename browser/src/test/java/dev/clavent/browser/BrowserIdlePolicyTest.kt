@@ -15,10 +15,9 @@ class BrowserIdlePolicyTest {
         backgrounded: Boolean = true,
         idleMs: Long = BrowserIdlePolicy.IDLE_LIMIT_MS,
         otherTurnActive: Boolean = false,
-    ) =
-        BrowserIdlePolicy.shouldFinish(
-            BrowserIdlePolicy.IdleCheck(agentOpened, pausedByUser, backgrounded, idleMs, otherTurnActive),
-        )
+    ) = BrowserIdlePolicy.shouldFinish(
+        BrowserIdlePolicy.IdleCheck(agentOpened, pausedByUser, backgrounded, idleMs, otherTurnActive),
+    )
 
     @Test fun finishesWhenAgentOpenedBackgroundedAndIdlePastTheLimit() {
         assertTrue(shouldFinish())
@@ -49,6 +48,7 @@ class BrowserIdlePolicyTest {
     @Test fun respectsTheConfiguredIdleLimit() {
         // Settings › Agent limits: a longer idle budget keeps the page past the old 2 minutes…
         val limitMs = 10 * BrowserIdlePolicy.MINUTE_MS
+
         fun check(idleMs: Long) =
             BrowserIdlePolicy.IdleCheck(
                 agentOpened = true,

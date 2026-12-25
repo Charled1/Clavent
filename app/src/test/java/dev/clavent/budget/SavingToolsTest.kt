@@ -15,19 +15,16 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
 
 /** Spec 2026-12-06: the user says the saving, the agent sets and moves it; budget_status speaks the pool. */
 class SavingToolsTest {
-    @get:Rule val tmp = TemporaryFolder()
     private val dec = YearMonth.of(2026, 12)
     private val today = LocalDate.of(2026, 12, 6)
-    private val dir by lazy { tmp.newFolder("Bütçe") }
-    private val bf by lazy { BudgetFile({ dir }) }
+    private val bf = MemoryMonths()
     private val rules by lazy { MemoryRules(bf) }
     private val share = InMemorySavingShare()
     private var changes = 0
@@ -46,7 +43,10 @@ class SavingToolsTest {
             share = share,
             pool = pool,
             savingMoveTitle = { "Birikim taşınsın mı?" },
-            export = { ym -> exported += ym; java.io.File("/cache/budget/butce-$ym.pdf") },
+            export = { ym ->
+                exported += ym
+                File("/cache/budget/butce-$ym.pdf")
+            },
         ) { "x" }.associateBy { it.name }
     }
     private val ctx =

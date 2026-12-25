@@ -1,5 +1,6 @@
 package dev.clavent.tools.screen
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,7 +13,7 @@ class ScreenChangeWiringTest {
             .let { if (it.isFile) it else File("src/main/java/dev/clavent/$p") }.readText()
 
     @Test fun `tap and send both report the change`() {
-        val tools = src("tools/screen/ScreenTools.kt")
+        val tools = sourceText("../tools/src/main/java/dev/clavent/tools/screen/ScreenTools.kt")
         assertTrue(tools.contains("onScreenChanged: (ScreenChange) -> Unit = {}"))
         assertEquals(2, tools.split("onScreenChanged(ScreenChange(").size - 1)
         assertTrue(tools.contains("sending = false"))

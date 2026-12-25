@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import dev.clavent.MainActivity
 import dev.clavent.R
 import dev.clavent.diag.DiagLog
@@ -15,7 +16,7 @@ class InvestNotifier(
     private val context: Context,
 ) {
     fun post(text: String) {
-        if (!androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.channel_invest), NotificationManager.IMPORTANCE_DEFAULT),

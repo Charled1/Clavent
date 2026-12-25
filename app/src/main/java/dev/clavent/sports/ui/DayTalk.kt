@@ -61,8 +61,7 @@ private fun scoreTalk(
 }
 
 /** How the team did in [scores], its own goals first: won, drawn, lost. */
-internal fun form(scores: List<Pair<Int, Int>>): Triple<Int, Int, Int> =
-    Triple(scores.count { it.first > it.second }, scores.count { it.first == it.second }, scores.count { it.first < it.second })
+internal fun form(scores: List<Pair<Int, Int>>): Triple<Int, Int, Int> = Triple(scores.count { it.first > it.second }, scores.count { it.first == it.second }, scores.count { it.first < it.second })
 
 /** A side's goals by player, in the order they first scored: "S. Demir 12′, 58′". A goal without a name keeps its minute. */
 internal fun scorers(

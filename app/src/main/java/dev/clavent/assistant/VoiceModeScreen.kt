@@ -1,6 +1,15 @@
 package dev.clavent.assistant
 
+import android.Manifest
+import android.app.KeyguardManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.SystemClock
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -18,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
+import dev.clavent.MainActivity
 import dev.clavent.R
 import dev.clavent.chat.ChatItem
 import dev.clavent.live.LiveService
@@ -31,7 +41,7 @@ import dev.clavent.ui.PendingApprovals
 import dev.clavent.ui.chat.jobClock
 import dev.clavent.ui.chat.jobDuration
 import dev.clavent.ui.chat.liveFrame
-import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.theme.page
 import dev.clavent.voice.VoiceError
 import dev.clavent.voice.VoiceFlow
@@ -84,25 +94,26 @@ fun VoiceModeScreen(
     var listenAfter by remember { mutableStateOf(false) }
     var talking by remember { mutableStateOf(false) }
 
-    val audioPermission = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) started = true else inputError = VoiceError.PERMISSION
-    }
+    val audioPermission =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            if (granted) started = true else inputError = VoiceError.PERMISSION
+        }
 
     fun listen(fresh: Boolean = true) {
         if (closed) return
         if (!started) {
-            if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                 started = true
             } else {
-                audioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                audioPermission.launch(Manifest.permission.RECORD_AUDIO)
             }
             return
         }
         heard = ""
         inputError = null
-        if (fresh) listenSince = android.os.SystemClock.elapsedRealtime()
+        if (fresh) listenSince = SystemClock.elapsedRealtime()
 
         // Nothing was said: a false interruption goes on with the reply, otherwise the talk stays open for 10 s.
         fun nothingHeard() {
@@ -110,7 +121,7 @@ fun VoiceModeScreen(
             when {
                 maybeFalseCut -> maybeFalseCut = false
                 closed || app.approvals.pending.value.isNotEmpty() -> Unit
-                !VoiceFlow.silenceEnds(android.os.SystemClock.elapsedRealtime() - listenSince) -> listen(fresh = false)
+                !VoiceFlow.silenceEnds(SystemClock.elapsedRealtime() - listenSince) -> listen(fresh = false)
             }
         }
         voice.startListening(
@@ -294,7 +305,8 @@ fun VoiceModeScreen(
 
     // Round 4: a new approval card is read once; with "Sesle onay" on, one whole word answers it
     // (unlocked, never money/lock).
-    fun locked() = context.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
+    fun locked() = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+
     fun stillPending(id: Int) = app.approvals.pending.value.any { it.id == id }
 
     fun say(
@@ -339,9 +351,10 @@ fun VoiceModeScreen(
                     }
                     Outcome.NEEDS_FINGER -> say(context.getString(R.string.voice_approval_money))
                     Outcome.NEEDS_UNLOCK -> say(context.getString(R.string.voice_approval_locked))
-                    Outcome.ASK_AGAIN -> if (!retried) {
-                        say(context.getString(R.string.voice_approval_unclear)) { listenCard(p, retried = true) }
-                    }
+                    Outcome.ASK_AGAIN ->
+                        if (!retried) {
+                            say(context.getString(R.string.voice_approval_unclear)) { listenCard(p, retried = true) }
+                        }
                 }
             },
             onError = { cardListening = false },
@@ -426,7 +439,9 @@ fun VoiceModeScreen(
                     queue.clear()
                     listenAfter = false
                     voice.stopSpeaking()
-                } else if (vstate != VoiceState.LISTENING) listen()
+                } else if (vstate != VoiceState.LISTENING) {
+                    listen()
+                }
             },
     ) {
         SpokenChat(
@@ -463,8 +478,8 @@ fun VoiceModeScreen(
                         if (locked()) {
                             Intent(context, AssistSheetActivity::class.java).putExtra(AssistSheetActivity.EXTRA_OWNER, true)
                         } else {
-                            Intent(context, dev.clavent.MainActivity::class.java)
-                                .putExtra(dev.clavent.MainActivity.EXTRA_TAB, dev.clavent.ui.nav.Destination.CHAT.name)
+                            Intent(context, MainActivity::class.java)
+                                .putExtra(MainActivity.EXTRA_TAB, Destination.CHAT.name)
                         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
                     onClose()
@@ -491,14 +506,14 @@ fun VoiceModeScreen(
                     voice.stopSpeaking()
                     started = false
                     when {
-                        context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED ->
-                            audioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-                        !android.provider.Settings.canDrawOverlays(context) -> {
-                            android.widget.Toast.makeText(context, R.string.live_open_overlay, android.widget.Toast.LENGTH_LONG).show()
+                        context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ->
+                            audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+                        !Settings.canDrawOverlays(context) -> {
+                            Toast.makeText(context, R.string.live_open_overlay, Toast.LENGTH_LONG).show()
                             context.startActivity(
                                 Intent(
-                                    android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                    android.net.Uri.parse("package:${context.packageName}"),
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:${context.packageName}"),
                                 ),
                             )
                         }

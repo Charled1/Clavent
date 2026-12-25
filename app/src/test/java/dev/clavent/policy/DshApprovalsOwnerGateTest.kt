@@ -29,7 +29,10 @@ class DshApprovalsOwnerGateTest {
             strings = { _, _ -> "" },
             dshHome = "$files/dsh-home",
             engineRoot = "$files/engine",
-            ownerGate = { gated += it; owner },
+            ownerGate = {
+                gated += it
+                owner
+            },
         )
 
     private fun req(

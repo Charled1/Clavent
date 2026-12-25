@@ -3,31 +3,72 @@ package dev.clavent.mcp
 import android.Manifest
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import dev.clavent.LaunchIntent
+import dev.clavent.LaunchNav
+import dev.clavent.MainActivity
+import dev.clavent.OnScreen
+import dev.clavent.R
+import dev.clavent.apivault.androidApiTools
+import dev.clavent.browser.BrowserActivity
+import dev.clavent.decision.DecisionHub
+import dev.clavent.media.ForgeBridge
+import dev.clavent.navpaths.NavPaths
+import dev.clavent.navpaths.NavReplayer
+import dev.clavent.navpaths.ScreenView
+import dev.clavent.notify.NotificationChannels
+import dev.clavent.notify.QuietHours
+import dev.clavent.policy.AppAccessStore
 import dev.clavent.policy.ApprovalGrants
 import dev.clavent.policy.Approvals
 import dev.clavent.policy.DeviceGuard
 import dev.clavent.policy.PolicyEngine
+import dev.clavent.policy.ScreenCounters
 import dev.clavent.policy.VerifiedRecipient
+import dev.clavent.settings.ProviderSecrets
 import dev.clavent.tools.approve.ApproveTool
-import dev.clavent.tools.apps.ScreenOpening
+import dev.clavent.tools.apps.AppOpenScreenTool
 import dev.clavent.tools.apps.InstalledApps
+import dev.clavent.tools.apps.OpenScreens
+import dev.clavent.tools.apps.ScreenOpening
 import dev.clavent.tools.apps.appTools
+import dev.clavent.tools.calendar.CalendarTool
+import dev.clavent.tools.comms.commsTools
+import dev.clavent.tools.contacts.ContactListTool
+import dev.clavent.tools.contacts.ContactsTool
+import dev.clavent.tools.files.fileTools
+import dev.clavent.tools.media.MediaProvider
+import dev.clavent.tools.media.ScreenSemanticEntry
+import dev.clavent.tools.media.mediaTools
+import dev.clavent.tools.miniapp.MiniAppStore
+import dev.clavent.tools.miniapp.miniappTools
 import dev.clavent.tools.notify.NotifReadTool
 import dev.clavent.tools.notify.NotificationStore
+import dev.clavent.tools.notify.NotifyUserAndroid
 import dev.clavent.tools.notify.notifSearchTools
 import dev.clavent.tools.notify.notificationAccessOk
 import dev.clavent.tools.notify.notifyTools
 import dev.clavent.tools.notify.notifyUserTools
+import dev.clavent.tools.otp.otpTools
 import dev.clavent.tools.screen.AgentScreen
 import dev.clavent.tools.screen.PhoneAccessibilityService
+import dev.clavent.tools.screen.ScreenChange
+import dev.clavent.tools.screen.ScreenDoTool
 import dev.clavent.tools.screen.ScreenSession
+import dev.clavent.tools.screen.ScreenToolAudit
+import dev.clavent.tools.screen.passwordFillTool
 import dev.clavent.tools.screen.screenTools
 import dev.clavent.tools.system.ShellTool
+import dev.clavent.tools.system.deviceTools
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import java.io.File
 
 class AndroidDeviceGuard(
     private val context: Context,
@@ -103,25 +144,25 @@ object ToolRegistry {
         extra: List<PhoneTool> = emptyList(),
         financeExempt: () -> Set<String> = { emptySet() },
         agent: AgentScreen? = null,
-        decisions: dev.clavent.decision.DecisionHub? = null,
-        navPaths: dev.clavent.navpaths.NavPaths? = null,
+        decisions: DecisionHub? = null,
+        navPaths: NavPaths? = null,
         /** App passwords (ADR-0042); null leaves `password_fill` out. */
-        secrets: dev.clavent.settings.ProviderSecrets? = null,
+        secrets: ProviderSecrets? = null,
         /** Opens the lock screen for a live turn or task (ADR-0042); null keeps the locked-phone refusal. */
         unlocker: (suspend () -> Boolean)? = null,
-        taskCall: (String, String, dev.clavent.mcp.ToolResult, Boolean) -> Unit = { _, _, _, _ -> },
+        taskCall: (String, String, ToolResult, Boolean) -> Unit = { _, _, _, _ -> },
         /** ADR-0053: lock-screen assistant sessions wait for the owner; null = no gate. */
         ownerGate: (suspend (PhoneTool) -> Boolean)? = null,
         audit: (String) -> Unit = {},
         /** Spec 2026-12-06: an approved screen action found the screen changed (the card area shows it). */
-        onScreenChanged: (dev.clavent.tools.screen.ScreenChange) -> Unit = {},
+        onScreenChanged: (ScreenChange) -> Unit = {},
         /** Chat providers reused by media_generate_image (ADR-0056 P4); empty leaves that tool keyless. */
-        mediaProviders: () -> List<dev.clavent.tools.media.MediaProvider> = { emptyList() },
+        mediaProviders: () -> List<MediaProvider> = { emptyList() },
         /** Explicit user memories for semantic search (ADR-0056 B4); empty leaves that tool with nothing to search. */
         memoryItems: () -> List<Pair<String, String>> = { emptyList() },
         screenImagesAllowed: () -> Boolean = { false },
         /** Recent screen-memory entries for semantic screen search; empty leaves that tool with nothing to search. */
-        screenMemoryEntries: () -> List<dev.clavent.tools.media.ScreenSemanticEntry> = { emptyList() },
+        screenMemoryEntries: () -> List<ScreenSemanticEntry> = { emptyList() },
     ): McpHandler {
         val apps = InstalledApps(context)
         val session = ScreenSession(decisions, screenImagesAllowed, apps::label)
@@ -137,66 +178,69 @@ object ToolRegistry {
                 notifyTools(context, NotificationStore.shared, apps::label) +
                 notifyUserTools(
                     context,
-                    dev.clavent.tools.notify.NotifyUserAndroid(
-                        iconRes = dev.clavent.R.drawable.ic_stat_clavent,
+                    NotifyUserAndroid(
+                        iconRes = R.drawable.ic_stat_clavent,
                         openIntent = { ctx ->
-                            android.content.Intent(ctx, dev.clavent.MainActivity::class.java)
-                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            Intent(ctx, MainActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         },
-                        channelNameRes = dev.clavent.R.string.channel_tasks,
+                        channelNameRes = R.string.channel_tasks,
                         quiet = {
-                            dev.clavent.notify.QuietHours.active(
+                            QuietHours.active(
                                 context.getSharedPreferences(
-                                    dev.clavent.notify.QuietHours.PREFS,
+                                    QuietHours.PREFS,
                                     Context.MODE_PRIVATE,
                                 ),
                             )
                         },
                     ),
                     tasksOn = {
-                        dev.clavent.notify.NotificationChannels.ensure(context)
-                        val kind = dev.clavent.notify.NotificationChannels.kinds.firstOrNull { it.id == "tasks" }
-                        kind != null && dev.clavent.notify.NotificationChannels.isOn(context, kind)
+                        NotificationChannels.ensure(context)
+                        val kind = NotificationChannels.kinds.firstOrNull { it.id == "tasks" }
+                        kind != null && NotificationChannels.isOn(context, kind)
                     },
                 ) +
                 notifSearchTools(NotificationStore.shared) +
                 screenTools(context, session, agent) { onScreenChanged(it.copy(appLabel = apps.label(it.pkg))) } +
                 appTools(context, apps, session, agent) { ctx, uri, tab ->
-                    dev.clavent.browser.BrowserActivity.intent(ctx, uri, automated = true, tabId = tab)
+                    BrowserActivity.intent(ctx, uri, automated = true, tabId = tab)
                 } +
-                dev.clavent.tools.screen.ScreenDoTool(
+                ScreenDoTool(
                     text = { res, args -> context.getString(res, *args) },
-                    read = { agent?.refresh(); screenView(session) },
+                    read = {
+                        agent?.refresh()
+                        screenView(session)
+                    },
                     call = { n, a -> dispatcher?.call(n, a) ?: failed(ErrorCode.UNAVAILABLE, "phone-mcp is not ready") },
-                    settle = { dev.clavent.tools.screen.PhoneAccessibilityService.instance?.settle() },
-                    page = { dev.clavent.tools.screen.PhoneAccessibilityService.instance?.listPage() },
+                    settle = { PhoneAccessibilityService.instance?.settle() },
+                    page = { PhoneAccessibilityService.instance?.listPage() },
                 ) +
                 listOf(
                     ShellTool(agent),
                     ApproveTool { res, arg -> if (arg == null) context.getString(res) else context.getString(res, arg) },
-                    dev.clavent.tools.calendar.CalendarTool(context),
-                    dev.clavent.tools.contacts.ContactsTool(context),
-                    dev.clavent.tools.contacts.ContactListTool(context),
+                    CalendarTool(context),
+                    ContactsTool(context),
+                    ContactListTool(context),
                     UndoTool(UndoLedger.shared) { n, a -> dispatcher?.call(n, a) ?: failed(ErrorCode.UNAVAILABLE, "phone-mcp is not ready") },
                 ) +
-                dev.clavent.tools.system.deviceTools(context, { all }, disabledGroups) +
-                dev.clavent.tools.files.fileTools(context) +
-                dev.clavent.tools.media.mediaTools(
+                deviceTools(context, { all }, disabledGroups) +
+                fileTools(context) +
+                mediaTools(
                     context,
-                    dev.clavent.media.ForgeBridge,
+                    ForgeBridge,
                     mediaProviders,
                     memoryItems = memoryItems,
                     screenEntries = screenMemoryEntries,
                 ) +
-                dev.clavent.tools.otp.otpTools() +
-                dev.clavent.tools.comms.commsTools(context) +
+                otpTools() +
+                commsTools(context) +
                 listOfNotNull(
-                    secrets?.let { dev.clavent.tools.screen.passwordFillTool(it, financeExempt, session, apps::label, agent, audit) { res, args -> context.getString(res, *args) } },
+                    secrets?.let { passwordFillTool(it, financeExempt, session, apps::label, agent, audit) { res, args -> context.getString(res, *args) } },
                 ) +
-                dev.clavent.tools.miniapp.miniappTools(
-                    dev.clavent.tools.miniapp.MiniAppStore(
-                        java.io.File(context.filesDir, "apps"),
-                        java.io.File(context.filesDir, "home/workspace/apps"),
+                miniappTools(
+                    MiniAppStore(
+                        File(context.filesDir, "apps"),
+                        File(context.filesDir, "home/workspace/apps"),
                     ),
                     { toolName -> all.firstOrNull { it.name == toolName } },
                 ) { res, arg ->
@@ -214,10 +258,10 @@ object ToolRegistry {
                     financeExempt,
                     unlocker = unlocker,
                     ownerGate = ownerGate,
-                    appAccess = dev.clavent.policy.AppAccessStore.shared(context)::level,
+                    appAccess = AppAccessStore.shared(context)::level,
                 ),
-                retryText = { context.getString(dev.clavent.R.string.retry_unknown_title) to context.getString(dev.clavent.R.string.retry_unknown_detail) },
-                stoppedText = { context.getString(dev.clavent.R.string.pause_stopped_result) },
+                retryText = { context.getString(R.string.retry_unknown_title) to context.getString(R.string.retry_unknown_detail) },
+                stoppedText = { context.getString(R.string.pause_stopped_result) },
                 taskCall = taskCall,
                 observer =
                     navPaths?.let { nav ->
@@ -225,15 +269,18 @@ object ToolRegistry {
                     },
             )
         navPaths?.attach(
-            dev.clavent.navpaths.NavReplayer(
+            NavReplayer(
                 read = { screenView(session) },
                 call = handler::call,
             ),
         )
         ToolRisks.provider = { name -> all.firstOrNull { it.name == name }?.risk }
-        dev.clavent.policy.ScreenCounters.attach(context.filesDir)
-        dev.clavent.tools.screen.ScreenToolAudit.sink = audit
-        readScreen = { agent?.refresh(); screenView(session) }
+        ScreenCounters.attach(context.filesDir)
+        ScreenToolAudit.sink = audit
+        readScreen = {
+            agent?.refresh()
+            screenView(session)
+        }
         dispatcher = handler.also { liveHandler = it }
         return handler
     }
@@ -249,14 +296,14 @@ object ToolRegistry {
         context: Context,
         screenId: String,
     ): ScreenOpening {
-        val link = dev.clavent.LaunchNav.openScreenLink(screenId) ?: return ScreenOpening.FAILED
-        val tab = dev.clavent.tools.apps.OpenScreens.destinationName(screenId) ?: return ScreenOpening.FAILED
-        val want = dev.clavent.LaunchNav.resolve(dev.clavent.LaunchIntent(link, tab, null, allowNewChat = true, budgetTab = 0, proposalRaw = null))
+        val link = LaunchNav.openScreenLink(screenId) ?: return ScreenOpening.FAILED
+        val tab = OpenScreens.destinationName(screenId) ?: return ScreenOpening.FAILED
+        val want = LaunchNav.resolve(LaunchIntent(link, tab, null, allowNewChat = true, budgetTab = 0, proposalRaw = null))
         repeat(2) {
             if (!startMainScreen(context, link, tab)) return ScreenOpening.FAILED
             val seen =
-                kotlinx.coroutines.withTimeoutOrNull(SCREEN_WAIT_MS) {
-                    while (!dev.clavent.OnScreen.shows(want)) kotlinx.coroutines.delay(SCREEN_LOOK_MS)
+                withTimeoutOrNull(SCREEN_WAIT_MS) {
+                    while (!OnScreen.shows(want)) delay(SCREEN_LOOK_MS)
                     true
                 }
             if (seen == true) return ScreenOpening.SHOWN
@@ -271,36 +318,35 @@ object ToolRegistry {
     ): Boolean =
         runCatching {
             val intent =
-                android.content.Intent(
-                    android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse(link),
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse(link),
                     context,
-                    dev.clavent.MainActivity::class.java,
+                    MainActivity::class.java,
                 )
-            intent.putExtra(dev.clavent.MainActivity.EXTRA_TAB, tab)
-            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            intent.putExtra(MainActivity.EXTRA_TAB, tab)
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
             true
         }.getOrDefault(false)
 
     /** What the screen shows now, for the route replayer and `screen_do`; null while the accessibility service is off. */
-    private fun screenView(session: ScreenSession): dev.clavent.navpaths.ScreenView? =
-        dev.clavent.tools.screen.PhoneAccessibilityService.instance?.let { s ->
-            session.read(s).let { dev.clavent.navpaths.ScreenView(it.packageName, it.nodes, it.ids) }
+    private fun screenView(session: ScreenSession): ScreenView? =
+        PhoneAccessibilityService.instance?.let { s ->
+            session.read(s).let { ScreenView(it.packageName, it.nodes, it.ids) }
         }
 
     /** ADR-0067: the BYOK API-vault tools; empty unless the caller wired the secret store. */
     private fun apiTools(
         context: Context,
-        secrets: dev.clavent.settings.ProviderSecrets?,
+        secrets: ProviderSecrets?,
         audit: (String) -> Unit,
-    ): List<PhoneTool> = secrets?.let { dev.clavent.apivault.androidApiTools(context, it, audit) }.orEmpty()
+    ): List<PhoneTool> = secrets?.let { androidApiTools(context, it, audit) }.orEmpty()
 
     private const val SCREEN_WAIT_MS = 2_000L
     private const val SCREEN_LOOK_MS = 100L
 
-    private fun appOpenScreenTools(context: Context): List<PhoneTool> =
-        listOf(dev.clavent.tools.apps.AppOpenScreenTool { openMainScreen(context, it) })
+    private fun appOpenScreenTools(context: Context): List<PhoneTool> = listOf(AppOpenScreenTool { openMainScreen(context, it) })
 
     /**
      * The running phone-mcp handler, set by every [handler] build. In-app taps (a notification draft's reply or
@@ -313,6 +359,6 @@ object ToolRegistry {
 
     /** The screen as [liveHandler]'s next step will meet it, for a tool that walks a way of its own (ADR-0113). */
     @Volatile
-    var readScreen: suspend () -> dev.clavent.navpaths.ScreenView? = { null }
+    var readScreen: suspend () -> ScreenView? = { null }
         private set
 }

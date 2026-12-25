@@ -8,7 +8,10 @@ import org.junit.Test
 class StrategyDiagnosticsTest {
     private val day = 86_400_000L
 
-    private fun trades(n: Int, result: (Int) -> Double) = List(n) {
+    private fun trades(
+        n: Int,
+        result: (Int) -> Double,
+    ) = List(n) {
         StrategyTrade("s", "X", Side.LONG, it * day, 10.0, 9.0, 12.0, result(it), it * day + 1)
     }
 
@@ -37,12 +40,17 @@ class StrategyDiagnosticsTest {
     }
 
     @Test fun correlationsAlignByTimestampAndIgnoreFlatSeries() {
-        fun bars(name: String, sign: Int, offset: Int): Bars {
+        fun bars(
+            name: String,
+            sign: Int,
+            offset: Int,
+        ): Bars {
             var price = 100.0
-            val rows = List(60) {
-                price *= 1 + sign * ((it + offset) % 3 - 1) * 0.01
-                Candle((it + offset) * day, price, price, price, price, 1.0)
-            }
+            val rows =
+                List(60) {
+                    price *= 1 + sign * ((it + offset) % 3 - 1) * 0.01
+                    Candle((it + offset) * day, price, price, price, price, 1.0)
+                }
             return Bars(name, rows, Timeframe.D1)
         }
         val markets = listOf(bars("A", 1, 0), bars("B", -1, 5), bars("C", 0, 0))

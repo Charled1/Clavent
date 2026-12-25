@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -23,7 +24,6 @@ import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import org.junit.After
@@ -37,6 +37,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -153,8 +154,8 @@ class NormalTest {
     private fun shoot(
         name: String,
         theme: AppSettings.Theme = AppSettings.Theme.DARK,
-        content: @androidx.compose.runtime.Composable () -> Unit,
-    ) = captureRoboImage(java.io.File("src/test/screenshots/$name.png")) {
+        content: @Composable () -> Unit,
+    ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
         ClaventTheme(theme) {
             Column(
                 Modifier.page().width(411.dp).padding(horizontal = Space.page, vertical = Space.sm),

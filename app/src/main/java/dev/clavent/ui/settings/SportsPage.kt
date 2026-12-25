@@ -40,12 +40,12 @@ import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.WordChoices
 import dev.clavent.ui.theme.loadingBlock
 import dev.clavent.ui.theme.searchAnchor
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Settings › Sports (ADR-0046): the teams followed in one sentence, then per sport the switch, "your team", Turkish and

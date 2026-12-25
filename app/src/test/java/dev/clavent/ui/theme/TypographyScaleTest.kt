@@ -1,5 +1,6 @@
 package dev.clavent.ui.theme
 
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -7,11 +8,11 @@ import org.junit.Test
 
 /** The 2.0 type scale (Stitch): every Material slot defined, each family descending, captions smallest. */
 class TypographyScaleTest {
-    private fun sizes(vararg styles: androidx.compose.ui.text.TextStyle) = styles.map { it.fontSize.value }
+    private fun sizes(vararg styles: TextStyle) = styles.map { it.fontSize.value }
 
     private fun descending(
         name: String,
-        vararg styles: androidx.compose.ui.text.TextStyle,
+        vararg styles: TextStyle,
     ) {
         val values = sizes(*styles)
         assertTrue(name, values.zipWithNext().all { (a, b) -> a > b })

@@ -84,7 +84,10 @@ private class GoalAskTool(
             objectArray("options", "2 to $OPTIONS answers, the safest last", required = true) {
                 string("text", "The answer in a few words", required = true)
                 string("detail", "What happens then")
-                string("request", "Only if this answer needs an action a goal may not do: the full request that is sent to the chat as the user's own message when they pick it. They see it before they tap")
+                string(
+                    "request",
+                    "Only if this answer needs an action a goal may not do: the full request that is sent to the chat as the user's own message when they pick it. They see it before they tap",
+                )
             }
             string("if_silent", "What you do while there is no answer; it may not send, pay or delete anything", required = true)
             integer("step", "The step that waits for the answer; leave out for the one that is due")
@@ -102,7 +105,14 @@ private class GoalAskTool(
         val options =
             args.jsonArray("options")!!.mapIndexed { i, e ->
                 val a = Args(e as? JsonObject ?: throw ToolArgumentException("each option is an object"), OPTION)
-                QuestionOption(i + 1, a.short("text", TEXT), a.str("detail")?.trim()?.take(LONG).orEmpty(), a.str("request")?.trim()?.takeIf { it.isNotEmpty() }?.also { if (it.length > REQUEST) throw ToolArgumentException("request has at most $REQUEST characters") })
+                QuestionOption(
+                    i + 1,
+                    a.short("text", TEXT),
+                    a.str("detail")?.trim()?.take(LONG).orEmpty(),
+                    a.str("request")?.trim()?.takeIf {
+                        it.isNotEmpty()
+                    }?.also { if (it.length > REQUEST) throw ToolArgumentException("request has at most $REQUEST characters") },
+                )
             }
         if (options.size !in 2..OPTIONS) throw ToolArgumentException("options must hold 2 to $OPTIONS answers")
         val step = args.int("step") ?: Wakes.due(goal, goals.today())?.id

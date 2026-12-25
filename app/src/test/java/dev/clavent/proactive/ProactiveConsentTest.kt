@@ -12,6 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.time.LocalDate
 
 /** E6: proactive consent, chosen apps and the daily request cap (spec 2026-11-28-proactive-consent-design). */
@@ -83,7 +84,7 @@ class ProactiveConsentTest {
     fun `defaults are off, 100 a day, 25 to 500`() {
         assertEquals(100, ProactiveBudget.DEFAULT_DAILY)
         assertEquals(25..500, ProactiveBudget.RANGE)
-        val src = java.io.File("../settings/src/main/java/dev/clavent/settings/AppSettings.kt").readText()
+        val src = File("../settings/src/main/java/dev/clavent/settings/AppSettings.kt").readText()
         assertTrue(src.contains("prefs.getBoolean(\"proactiveEnabled\", false)"))
     }
 }

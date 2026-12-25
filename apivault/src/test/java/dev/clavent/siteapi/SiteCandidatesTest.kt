@@ -5,8 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SiteCandidatesTest {
-    private fun resource(name: String): String =
-        checkNotNull(javaClass.classLoader.getResource("siteapi/$name")) { "missing fixture $name" }.readText()
+    private fun resource(name: String): String = checkNotNull(javaClass.classLoader.getResource("siteapi/$name")) { "missing fixture $name" }.readText()
 
     private val api = "https://api.example-sports.test/v1/fixtures?league=tr1"
 
@@ -53,8 +52,13 @@ class SiteCandidatesTest {
         val wanted = "https://api.example-sports.test/v1/fixtures"
         val urls =
             listOf(
-                "https://www.google-analytics.com/collect?v=1", "https://cdn.other.test/app.js", "https://cdn.other.test/logo.png",
-                "https://ads.other.test/api/list", "https://api.example-sports.test/v1/weather", wanted, page,
+                "https://www.google-analytics.com/collect?v=1",
+                "https://cdn.other.test/app.js",
+                "https://cdn.other.test/logo.png",
+                "https://ads.other.test/api/list",
+                "https://api.example-sports.test/v1/weather",
+                wanted,
+                page,
                 "https://api.example-sports.test/v1/private?token=abc",
             )
         val picked = SiteAddresses.pick(urls, page, "fixtures")

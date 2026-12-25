@@ -2,6 +2,7 @@ package dev.clavent.memory.db
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.clavent.memory.DailyDigest
 import dev.clavent.memory.VaultStore
 import dev.clavent.tools.notify.NotificationEntry
 import org.junit.After
@@ -11,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -116,7 +118,7 @@ class RoomMemoryStoresTest {
 
     @Test fun summarizeWorksWhenCalledFromTheMainThread() {
         seed()
-        val digest = dev.clavent.memory.DailyDigest(screen, digests, ask = { _, _ -> true to "- kargo yarın" }, zone = { zone })
+        val digest = DailyDigest(screen, digests, ask = { _, _ -> true to "- kargo yarın" }, zone = { zone })
         var result: Result<Boolean>? = null
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             result = runCatching { kotlinx.coroutines.runBlocking { digest.summarize(day) } }
@@ -135,7 +137,7 @@ class RoomMemoryStoresTest {
         notes.append(NotificationEntry("k1", "com.whatsapp", "Ayşe", "Geliyorum", at(day, 10)), "WhatsApp")
         notes.append(NotificationEntry("k2", "com.x", "Eski", "dün", at(day.minusDays(2), 10)), "X")
         notes.append(NotificationEntry("k3", "com.y", "Yeni", "şimdi", at(day, 12)), "Y")
-        val now = java.time.Instant.ofEpochMilli(at(day, 13))
+        val now = Instant.ofEpochMilli(at(day, 13))
         assertEquals(listOf("Geliyorum", "şimdi"), notes.recent(now).map { it.text })
         assertTrue(notes.recent(now).all { it.key.startsWith("restored:") })
         assertEquals(1, notes.prune(1, day))

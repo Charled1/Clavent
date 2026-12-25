@@ -1,5 +1,7 @@
 package dev.clavent.ui.chat
 
+import android.content.Context
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -8,6 +10,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,14 +36,24 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.budget.budgetWidgetSuffix
+import dev.clavent.budget.ui.MainMoneyLabels
 import dev.clavent.futures.countOpenReal
+import dev.clavent.health.HealthToday
+import dev.clavent.policy.Hardline
+import dev.clavent.tools.apps.InstalledApps
 import dev.clavent.ui.home.HomeScreen
 import dev.clavent.ui.home.openArea
 import dev.clavent.ui.home.rememberHome
 import dev.clavent.ui.home.universeAreas
-import kotlinx.coroutines.delay
+import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.rememberResumeCount
 import dev.clavent.ui.theme.Space
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import java.time.ZoneId
 
 internal data class HomeState(
     val userName: String,
@@ -97,32 +111,31 @@ internal fun EmptyChat(
 
 internal const val DAY_REST_MS = 10_000L
 
-private fun readsAloud(context: android.content.Context) =
-    context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
+private fun readsAloud(context: Context) = context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
 
 internal data class HomeActions(
     val onOpenAutomation: () -> Unit,
-    val onNavigate: (dev.clavent.ui.nav.Destination) -> Unit,
+    val onNavigate: (Destination) -> Unit,
 )
 
 @Composable
 private fun GridIdeas(app: ClaventApp) {
     val resumed = rememberResumeCount()
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val locale = context.resources.configuration.locales[0]
     run {
         val seeds =
             listOf(R.string.starter_1, R.string.starter_3, R.string.starter_4)
                 .map { Idea(stringResource(it), null) }
         val financeExempt by app.settings.financeExempt.collectAsState()
-        val ideas by androidx.compose.runtime.produceState(
+        val ideas by produceState(
             emptyList<List<Idea>>(),
             resumed,
             locale,
             financeExempt,
         ) {
             value =
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                withContext(Dispatchers.IO) {
                     val lang = if (locale.language == "tr") "tr" else "en"
                     val entries =
                         runCatching {
@@ -130,14 +143,14 @@ private fun GridIdeas(app: ClaventApp) {
                                 .bufferedReader().use { it.readText() }
                         }.map(HomeIdeas::parse).getOrDefault(emptyList())
                     val installed =
-                        dev.clavent.tools.apps.InstalledApps(context)
+                        InstalledApps(context)
                             .launchable()
                             .map { it.packageName }
                             .toSet()
                     HomeIdeas.arrange(
                         entries,
                         installed,
-                        isBlocked = { it !in financeExempt && dev.clavent.policy.Hardline.isFinancialApp(it, it) },
+                        isBlocked = { it !in financeExempt && Hardline.isFinancialApp(it, it) },
                         systemSeeds = seeds,
                         random = kotlin.random.Random(System.nanoTime()),
                         rows = 2,
@@ -149,7 +162,7 @@ private fun GridIdeas(app: ClaventApp) {
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.Home(
+private fun ColumnScope.Home(
     app: ClaventApp,
     state: HomeState,
     actions: HomeActions,
@@ -203,7 +216,7 @@ data class DayFacts(
                 // REAL only, like futures_account: virtual/waiting positions are not "open" money.
                 openPositions =
                     runCatching {
-                        val context = kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeout(CONTEXT_WAIT_MS) { app.futures.client.contextId() } }
+                        val context = kotlinx.coroutines.runBlocking { withTimeout(CONTEXT_WAIT_MS) { app.futures.client.contextId() } }
                         app.futures.store.positions().filter { it.contextId == context }.countOpenReal()
                     }.getOrDefault(0),
                 tasks = runCatching { app.tasks.tasks.value.count { it.enabled } }.getOrDefault(0),
@@ -211,12 +224,20 @@ data class DayFacts(
             )
 
         internal fun budgetLeft(app: ClaventApp): String? =
-            runCatching { if (app.mainMoneyPrefs.hideAmounts.value) null else dev.clavent.budget.budgetWidgetSuffix(app.budgetToday.get()) }.getOrNull()
+            runCatching {
+                if (app.mainMoneyPrefs.hideAmounts.value) {
+                    null
+                } else {
+                    budgetWidgetSuffix(
+                        app.budgetDesk.today.get(),
+                    )
+                }
+            }.getOrNull()
 
         internal fun mainMoney(app: ClaventApp): String? =
             runCatching {
-                dev.clavent.budget.ui.MainMoneyLabels.strip(
-                    app.mainMoneyToday.get(),
+                MainMoneyLabels.strip(
+                    app.budgetDesk.balance.get(),
                     app.mainMoneyPrefs.hideAmounts.value,
                 )
             }.getOrNull()
@@ -224,11 +245,11 @@ data class DayFacts(
         internal fun pressure(app: ClaventApp): String? =
             runCatching {
                 kotlinx.coroutines.runBlocking {
-                    dev.clavent.health.HealthToday.homePressure(
+                    HealthToday.homePressure(
                         app.health,
                         app.healthPrefs,
                         System.currentTimeMillis(),
-                        java.time.ZoneId.systemDefault(),
+                        ZoneId.systemDefault(),
                     )
                 }
             }.getOrNull()

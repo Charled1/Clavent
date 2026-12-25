@@ -2,6 +2,7 @@ package dev.clavent.siteapi
 
 import kotlinx.serialization.json.JsonPrimitive
 import java.net.URI
+import java.net.URLDecoder
 
 /** A typed value taken from a row, or null when it does not fit its type. */
 object SiteValues {
@@ -107,7 +108,14 @@ object SiteMatch {
         val max = s.max ?: return null
         // A daily change is negative today and positive tomorrow: both sides stay open.
         val reach = maxOf(maxOf(-min, max) * RANGE_FACTOR, SMALL)
-        val low = if (min < 0) -reach else if (min < SMALL) 0.0 else min / RANGE_FACTOR
+        val low =
+            if (min < 0) {
+                -reach
+            } else if (min < SMALL) {
+                0.0
+            } else {
+                min / RANGE_FACTOR
+            }
         return low to reach
     }
 
@@ -213,11 +221,18 @@ object SiteMatch {
         val decoded = decode(text)
         val stem = decoded.substringBeforeLast('.')
         val ending = decoded.removePrefix(stem)
+
         fun fits(part: String) = part.isNotEmpty() && (part == value || param.type == ParamType.DATE && SiteRecipeRules.valueFits(param, part))
-        return if (fits(decoded)) hole else if (ending.isNotEmpty() && fits(stem)) hole + ending else null
+        return if (fits(decoded)) {
+            hole
+        } else if (ending.isNotEmpty() && fits(stem)) {
+            hole + ending
+        } else {
+            null
+        }
     }
 
-    internal fun decode(text: String): String = runCatching { java.net.URLDecoder.decode(text, "UTF-8") }.getOrDefault(text)
+    internal fun decode(text: String): String = runCatching { URLDecoder.decode(text, "UTF-8") }.getOrDefault(text)
 
     /** Whether two addresses ask for the same thing: host, decoded path and decoded query, in any order. */
     fun sameAddress(

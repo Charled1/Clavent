@@ -2,6 +2,7 @@ package dev.clavent.siteapi
 
 import dev.clavent.apivault.PublicAddresses
 import dev.clavent.apivault.ServiceDefinitions
+import java.net.InetAddress
 import java.net.URI
 import java.util.Locale
 
@@ -135,7 +136,7 @@ object SiteBoundary {
     }
 
     /** Public unicast only: the resolved addresses of a host must all pass [PublicAddresses]. */
-    fun allPublic(addresses: List<java.net.InetAddress>): Boolean = addresses.isNotEmpty() && addresses.all { PublicAddresses.isPublic(it) }
+    fun allPublic(addresses: List<InetAddress>): Boolean = addresses.isNotEmpty() && addresses.all { PublicAddresses.isPublic(it) }
 }
 
 /** `robots.txt` rules for one host (RFC 9309 subset): longest match wins, Allow beats Disallow on a tie. */

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tab_chat">Sohbet</string>
-    <string name="chat_hint">Clavent\'e yaz…</string>
     <string name="chat_send">Gönder</string>
     <string name="chat_stop">Durdur</string>
     <string name="chat_steer">Şimdi gönder</string>
@@ -23,7 +22,6 @@
     <string name="voice_continue">İzin ver</string>
     <string name="voice_settings">Ayarları aç</string>
     <string name="voice_stop">Dinlemeyi durdur</string>
-    <string name="budget_write_failed_folder">Bütçe klasörüne yazılamıyor: %1$s. Ekran hafızası klasörünü Ayarlar\'dan kontrol et.</string>
     <string name="budget_write_failed_db">Bütçe veritabanına yazılamadı. Tekrar dene; sürerse telefonda boş yer olup olmadığına bak.</string>
     <string name="nav_budget">Bütçe</string>
     <string name="chat_default">varsayılan</string>

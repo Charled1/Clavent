@@ -92,8 +92,7 @@ class SkillDrafts(val filesDir: File) {
 
     private fun valid(name: String) = NAME.matches(name)
 
-    private fun sha12(text: String): String =
-        MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }.take(12)
+    private fun sha12(text: String): String = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }.take(12)
 
     companion object {
         const val MAX_BODY = 20_000

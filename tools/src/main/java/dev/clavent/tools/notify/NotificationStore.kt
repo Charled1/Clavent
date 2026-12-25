@@ -2,6 +2,7 @@ package dev.clavent.tools.notify
 
 import android.app.Notification
 import dev.clavent.diag.DiagLog
+import dev.clavent.tools.screen.TextFinder
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -86,11 +87,11 @@ class NotificationStore(private val capacity: Int = 200) {
         sinceMs: Long,
         limit: Int,
     ): List<NotificationEntry> {
-        val q = dev.clavent.tools.screen.TextFinder.fold(query)
+        val q = TextFinder.fold(query)
         return entries.asReversed()
             .asSequence()
             .filter { it.postTime >= sinceMs && (packageName == null || it.packageName == packageName) }
-            .filter { q.isEmpty() || dev.clavent.tools.screen.TextFinder.fold(it.title + " " + it.text).contains(q) }
+            .filter { q.isEmpty() || TextFinder.fold(it.title + " " + it.text).contains(q) }
             .take(limit)
             .toList()
     }

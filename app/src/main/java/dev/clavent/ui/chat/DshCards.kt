@@ -7,13 +7,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,15 +27,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.chat.ChatSession
 import dev.clavent.chat.JobInfo
+import dev.clavent.chat.JobRpc
+import dev.clavent.chat.runningJobs
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
 import dev.clavent.ui.theme.panelFill
+import kotlinx.coroutines.delay
 
 /** E13: the model's reasoning for a step, folded to one line until tapped. */
 @Composable
@@ -160,9 +169,9 @@ fun JobCard(
 fun jobClock(running: Boolean): Long {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     if (running) {
-        androidx.compose.runtime.LaunchedEffect(Unit) {
+        LaunchedEffect(Unit) {
             while (true) {
-                kotlinx.coroutines.delay(1000)
+                delay(1000)
                 now = System.currentTimeMillis()
             }
         }
@@ -173,15 +182,15 @@ fun jobClock(running: Boolean): Long {
 /** E13: a job card with its buttons: Stop while it runs, and its output. */
 @Composable
 fun LiveJobCard(
-    chat: dev.clavent.chat.ChatSession,
+    chat: ChatSession,
     info: JobInfo,
 ) {
     var showOutput by remember(info.id) { mutableStateOf(false) }
     JobCard(info, now = jobClock(info.running)) {
         if (info.status == JobInfo.RUNNING) {
-            androidx.compose.material3.TextButton(onClick = { chat.killJob(info.id) }) { Text(stringResource(R.string.job_stop)) }
+            TextButton(onClick = { chat.killJob(info.id) }) { Text(stringResource(R.string.job_stop)) }
         }
-        androidx.compose.material3.TextButton(onClick = { showOutput = true }) { Text(stringResource(R.string.job_output)) }
+        TextButton(onClick = { showOutput = true }) { Text(stringResource(R.string.job_output)) }
     }
     if (showOutput) JobOutputDialog(chat, info) { showOutput = false }
 }
@@ -189,14 +198,14 @@ fun LiveJobCard(
 /** E13: the last part of what the job printed (read from the engine when opened). */
 @Composable
 internal fun JobOutputDialog(
-    chat: dev.clavent.chat.ChatSession,
+    chat: ChatSession,
     info: JobInfo,
     onClose: () -> Unit,
 ) {
-    val output by androidx.compose.runtime.produceState<dev.clavent.chat.JobRpc.Output?>(null, info.id) {
+    val output by androidx.compose.runtime.produceState<JobRpc.Output?>(null, info.id) {
         value = chat.jobOutput(info.id)
     }
-    androidx.compose.material3.AlertDialog(
+    AlertDialog(
         onDismissRequest = onClose,
         title = { Text(info.label.ifBlank { info.kind }, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
@@ -211,19 +220,19 @@ internal fun JobOutputDialog(
                 }
                 Text(
                     if (o == null || o.text.isBlank()) stringResource(R.string.job_output_empty) else o.text,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                 )
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onClose) { Text(stringResource(R.string.dialog_close)) } },
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.dialog_close)) } },
     )
 }
 
 /** E13: how many of the open chat's jobs run; tap for the agent tree (Stitch 33). */
 @Composable
-fun JobsStrip(app: dev.clavent.ClaventApp) {
+fun JobsStrip(app: ClaventApp) {
     val items by app.chat.items.collectAsState()
-    val running = remember(items) { dev.clavent.chat.runningJobs(items) }
+    val running = remember(items) { runningJobs(items) }
     var open by remember { mutableStateOf(false) }
     if (running.isEmpty()) return
     Text(

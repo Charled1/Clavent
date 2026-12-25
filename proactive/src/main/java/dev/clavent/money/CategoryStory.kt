@@ -5,6 +5,7 @@ import dev.clavent.budget.Cycle
 import dev.clavent.budget.Dues
 import dev.clavent.budget.Entry
 import dev.clavent.budget.Kind
+import dev.clavent.budget.Money
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -78,7 +79,7 @@ data class CategoryStory(
                 spent = now.lastOrNull() ?: 0,
                 usual = if (earlier.isEmpty()) null else earlier.map { it[(done - 1).coerceIn(it.indices)] }.average().toLong(),
                 running = now,
-                band = if (earlier.isEmpty()) emptyList() else (0 until length).map { i -> earlier.minOf { it[i] }..earlier.maxOf { it[i] } },
+                band = if (earlier.isEmpty()) emptyList() else (0 until length).map { i -> earlier.map { it[i] }.let { it.min()..it.max() } },
                 weekdays = weekdays,
                 peak = if (days.size >= Outlooks.MIN_DAYS && weekdays[best] > 0 && weekdays[best] > rest * PEAK) DayOfWeek.entries[best] else null,
                 top =
@@ -101,7 +102,7 @@ data class QuickWords(
         /** The last number is the amount ("2 kahve 145"); null without one. */
         fun read(text: String): QuickWords? {
             val m = NUMBER.findAll(text).lastOrNull() ?: return null
-            val amount = dev.clavent.budget.Money.parse(m.groupValues[1])?.takeIf { it > 0 } ?: return null
+            val amount = Money.parse(m.groupValues[1])?.takeIf { it > 0 } ?: return null
             return QuickWords((text.removeRange(m.range)).replace(Regex("""\s+"""), " ").trim(' ', ',', '-', ':'), amount)
         }
 

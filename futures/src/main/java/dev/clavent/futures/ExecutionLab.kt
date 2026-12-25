@@ -69,7 +69,11 @@ object ExecutionLab {
         if (bid >= ask || size <= 0 || !size.isFinite()) throw BinanceError.BadData()
         val mid = (bid + ask) / 2
         val requested = size / mid
-        fun walk(levels: List<Pair<Double, Double>>, direction: Int): BookFill {
+
+        fun walk(
+            levels: List<Pair<Double, Double>>,
+            direction: Int,
+        ): BookFill {
             var total = 0.0
             var qty = 0.0
             var previous = levels.first().first
@@ -86,10 +90,12 @@ object ExecutionLab {
             val average = total / qty
             return BookFill(average, (qty / requested).coerceAtMost(1.0), abs(average / levels.first().first - 1) * 10000)
         }
-        fun depth(rows: List<Pair<Double, Double>>) = rows.take(10).sumOf { (price, qty) ->
-            if (!price.isFinite() || !qty.isFinite() || price <= 0 || qty <= 0) throw BinanceError.BadData()
-            price * qty
-        }
+
+        fun depth(rows: List<Pair<Double, Double>>) =
+            rows.take(10).sumOf { (price, qty) ->
+                if (!price.isFinite() || !qty.isFinite() || price <= 0 || qty <= 0) throw BinanceError.BadData()
+                price * qty
+            }
         val buyDepth = depth(bids)
         val sellDepth = depth(asks)
         val imbalance = (buyDepth - sellDepth) / (buyDepth + sellDepth)
@@ -97,14 +103,19 @@ object ExecutionLab {
     }
 
     /** Sensitivity on the same practice decisions. The prior bar is the sole source of liquidity assumptions. */
-    fun scenarios(trades: List<StrategyTrade>, markets: List<Bars>, fee: Double): List<ExecutionScenario> {
+    fun scenarios(
+        trades: List<StrategyTrade>,
+        markets: List<Bars>,
+        fee: Double,
+    ): List<ExecutionScenario> {
         val bySymbol = markets.associateBy { it.symbol }
-        val samples = trades.mapNotNull { trade ->
-            val bars = bySymbol[trade.symbol] ?: return@mapNotNull null
-            val i = bars.time.binarySearch(trade.entryAt)
-            if (!trade.counts || trade.exit == null || i <= 0 || trade.entry == trade.stop) return@mapNotNull null
-            trade to bars.candles[i - 1]
-        }
+        val samples =
+            trades.mapNotNull { trade ->
+                val bars = bySymbol[trade.symbol] ?: return@mapNotNull null
+                val i = bars.time.binarySearch(trade.entryAt)
+                if (!trade.counts || trade.exit == null || i <= 0 || trade.entry == trade.stop) return@mapNotNull null
+                trade to bars.candles[i - 1]
+            }
         if (samples.isEmpty()) return emptyList()
         return listOf("LIQUIDITY", "OUTAGE", "CRASH").map { name ->
             var missed = 0
@@ -113,55 +124,65 @@ object ExecutionLab {
             var commission = 0.0
             var funding = 0.0
             var friction = 0.0
-            val results = samples.map { (trade, prior) ->
-                val shock = name == "CRASH"
-                val range = ((prior.high - prior.low) / prior.close).coerceIn(0.0, 0.25)
-                val depth = prior.volume * prior.close * if (shock) 0.0001 else 0.001
-                // A reproducible 10% outage over entry timestamps, shared by simultaneous signals.
-                val offline = name == "OUTAGE" && kotlin.random.Random(trade.entryAt).nextInt(10) == 0
-                val share = if (offline || !depth.isFinite()) 0.0 else (depth / SIZE).coerceIn(0.0, 1.0)
-                if (share == 0.0) {
-                    missed++
-                    return@map 0.0
+            val results =
+                samples.map { (trade, prior) ->
+                    val shock = name == "CRASH"
+                    val range = ((prior.high - prior.low) / prior.close).coerceIn(0.0, 0.25)
+                    val depth = prior.volume * prior.close * if (shock) 0.0001 else 0.001
+                    // A reproducible 10% outage over entry timestamps, shared by simultaneous signals.
+                    val offline = name == "OUTAGE" && kotlin.random.Random(trade.entryAt).nextInt(10) == 0
+                    val share = if (offline || !depth.isFinite()) 0.0 else (depth / SIZE).coerceIn(0.0, 1.0)
+                    if (share == 0.0) {
+                        missed++
+                        return@map 0.0
+                    }
+                    if (share < 1) partial++
+                    filled += share
+                    val direction = if (trade.side == Side.LONG) 1 else -1
+                    val entry = trade.entry
+                    val unit = abs(entry - trade.stop)
+                    val exit =
+                        if (shock) {
+                            val gap = entry * (1 - direction * 0.05)
+                            if (direction > 0) minOf(gap, trade.stop, trade.exit!!) else maxOf(gap, trade.stop, trade.exit!!)
+                        } else {
+                            trade.exit!!
+                        }
+                    val hours = (trade.exitAt!! - trade.entryAt).coerceAtLeast(0) / 3600000.0
+                    val halfSpread = (0.00005 + range * 0.01) * if (shock) 4 else 1
+                    val impact = range * 0.05 * sqrt(share * SIZE / depth)
+                    val delay = range * if (name == "OUTAGE") 0.2 else 0.02
+                    val scale = share / unit
+                    val costs = (entry + exit) * (halfSpread + impact + delay) * scale
+                    val fees = (entry + exit) * fee / 2 * (if (shock) 1.5 else 1.0) * scale
+                    val carry = entry * (if (shock) 0.0005 else 0.0001 + range * 0.001) * hours / 8 * scale
+                    commission += fees
+                    funding += carry
+                    friction += costs
+                    (exit - entry) * direction * scale - fees - carry - costs
                 }
-                if (share < 1) partial++
-                filled += share
-                val direction = if (trade.side == Side.LONG) 1 else -1
-                val entry = trade.entry
-                val unit = abs(entry - trade.stop)
-                val exit = if (shock) {
-                    val gap = entry * (1 - direction * 0.05)
-                    if (direction > 0) minOf(gap, trade.stop, trade.exit!!) else maxOf(gap, trade.stop, trade.exit!!)
-                } else trade.exit!!
-                val hours = (trade.exitAt!! - trade.entryAt).coerceAtLeast(0) / 3600000.0
-                val halfSpread = (0.00005 + range * 0.01) * if (shock) 4 else 1
-                val impact = range * 0.05 * sqrt(share * SIZE / depth)
-                val delay = range * if (name == "OUTAGE") 0.2 else 0.02
-                val scale = share / unit
-                val costs = (entry + exit) * (halfSpread + impact + delay) * scale
-                val fees = (entry + exit) * fee / 2 * (if (shock) 1.5 else 1.0) * scale
-                val carry = entry * (if (shock) 0.0005 else 0.0001 + range * 0.001) * hours / 8 * scale
-                commission += fees
-                funding += carry
-                friction += costs
-                (exit - entry) * direction * scale - fees - carry - costs
-            }
             val n = samples.size
             ExecutionScenario(name, n, missed, partial, filled / n, results.average(), results.min(), commission / n, funding / n, friction / n)
         }
     }
 
     /** Oldest first. The good trades that ran away are part of it, or the difference would look smaller than it is. */
-    fun pairs(trades: List<StrategyTrade>, positions: List<Position>, proposals: List<Proposal>, context: String): List<SignalPair> {
+    fun pairs(
+        trades: List<StrategyTrade>,
+        positions: List<Position>,
+        proposals: List<Proposal>,
+        context: String,
+    ): List<SignalPair> {
         val signals = trades.filter { it.counts }.associateBy { it.id }
         val proposed = proposals.filter { it.contextId == context }.associateBy { it.id }
-        val filled = positions.filter { it.kind == Kind.REAL && it.contextId == context && it.hasReviewableOutcome() }
-            .mapNotNull { p ->
-                val proposal = proposed[p.proposalId] ?: return@mapNotNull null
-                val signal = signals[proposal.signalId] ?: return@mapNotNull null
-                if (signal.strategyId != proposal.strategyId || signal.symbol != p.symbol || signal.side != p.side) return@mapNotNull null
-                signal to p.r!!
-            }.distinctBy { it.first.id }
+        val filled =
+            positions.filter { it.kind == Kind.REAL && it.contextId == context && it.hasReviewableOutcome() }
+                .mapNotNull { p ->
+                    val proposal = proposed[p.proposalId] ?: return@mapNotNull null
+                    val signal = signals[proposal.signalId] ?: return@mapNotNull null
+                    if (signal.strategyId != proposal.strategyId || signal.symbol != p.symbol || signal.side != p.side) return@mapNotNull null
+                    signal to p.r!!
+                }.distinctBy { it.first.id }
         val traded = positions.filter { it.kind == Kind.REAL && it.contextId == context }.mapNotNull { it.proposalId }.toSet()
         val missed =
             proposed.values.filter { it.status == ProposalStatus.EXPIRED && it.pendingUntil != null && it.id !in traded }
@@ -171,7 +192,12 @@ object ExecutionLab {
             .sortedBy { it.at }
     }
 
-    fun gap(trades: List<StrategyTrade>, positions: List<Position>, proposals: List<Proposal>, context: String): ExecutionGap? {
+    fun gap(
+        trades: List<StrategyTrade>,
+        positions: List<Position>,
+        proposals: List<Proposal>,
+        context: String,
+    ): ExecutionGap? {
         val (filled, missed) = pairs(trades, positions, proposals, context).partition { it.real != null }
         if (filled.isEmpty()) return null
         val sim = filled.map { it.virtual }.average()

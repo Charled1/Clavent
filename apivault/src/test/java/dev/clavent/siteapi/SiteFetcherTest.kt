@@ -1,10 +1,12 @@
 package dev.clavent.siteapi
 
-import java.net.InetAddress
+import dev.clavent.apivault.HostResolver
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import kotlinx.coroutines.runBlocking
 import org.junit.Test
+import java.net.InetAddress
+import java.net.UnknownHostException
 
 class SiteFetcherTest {
     /** Scripted transport: answers by exact URL, records every request it actually received. */
@@ -27,7 +29,7 @@ class SiteFetcherTest {
     private val okBody = """{"data":{"matches":[]}}"""
 
     private fun resolver(map: Map<String, List<InetAddress>> = emptyMap()) =
-        dev.clavent.apivault.HostResolver { host ->
+        HostResolver { host ->
             map[host] ?: listOf(InetAddress.getByAddress(host, byteArrayOf(93.toByte(), 184.toByte(), 216.toByte(), 34.toByte())))
         }
 
@@ -40,8 +42,7 @@ class SiteFetcherTest {
 
     private fun SiteFetcher.read(url: String) = runBlocking { fetch(url) }
 
-    private fun transportWith(vararg answers: Pair<String, SiteReply>) =
-        ScriptedTransport(mutableMapOf(*answers.map { it.first to it.second }.toTypedArray()))
+    private fun transportWith(vararg answers: Pair<String, SiteReply>) = ScriptedTransport(mutableMapOf(*answers.map { it.first to it.second }.toTypedArray()))
 
     private val allowAll = robotsUrl to SiteReply(200, null, "text/plain", "User-agent: *\nAllow: /\n")
 
@@ -70,10 +71,11 @@ class SiteFetcherTest {
     }
 
     @Test fun `a disallowed path is refused and the page is not requested`() {
-        val transport = transportWith(
-            robotsUrl to SiteReply(200, null, "text/plain", "User-agent: *\nDisallow: /v1\n"),
-            api to SiteReply(200, null, "application/json", okBody),
-        )
+        val transport =
+            transportWith(
+                robotsUrl to SiteReply(200, null, "text/plain", "User-agent: *\nDisallow: /v1\n"),
+                api to SiteReply(200, null, "application/json", okBody),
+            )
         val result = fetcher(transport, Clock()).read(api)
         assertTrue(result is FetchResult.Refused)
         assertTrue((result as FetchResult.Refused).reason.contains("robots"))
@@ -91,7 +93,7 @@ class SiteFetcherTest {
         val down = transportWith(robotsUrl to SiteReply(503, null, "text/plain", ""), api to SiteReply(200, null, "application/json", okBody))
         assertTrue(fetcher(down, Clock()).read(api) is FetchResult.Unavailable)
         assertEquals("nothing was sent past robots.txt", listOf(robotsUrl), down.seen.map { it.first })
-        val offline = SiteFetcher(down, { throw java.net.UnknownHostException(it) }, Clock()::now)
+        val offline = SiteFetcher(down, { throw UnknownHostException(it) }, Clock()::now)
         assertTrue(offline.read(api) is FetchResult.Unavailable)
     }
 
@@ -108,12 +110,13 @@ class SiteFetcherTest {
 
     @Test fun `a redirect to another public https host is followed and its robots file is checked`() {
         val other = "https://data.example-sports.test/fixtures.json"
-        val transport = transportWith(
-            allowAll,
-            api to SiteReply(302, other, "text/plain", ""),
-            "https://data.example-sports.test/robots.txt" to SiteReply(200, null, "text/plain", "User-agent: *\nDisallow: /\n"),
-            other to SiteReply(200, null, "application/json", okBody),
-        )
+        val transport =
+            transportWith(
+                allowAll,
+                api to SiteReply(302, other, "text/plain", ""),
+                "https://data.example-sports.test/robots.txt" to SiteReply(200, null, "text/plain", "User-agent: *\nDisallow: /\n"),
+                other to SiteReply(200, null, "application/json", okBody),
+            )
         val result = fetcher(transport, Clock()).read(api)
         assertTrue("was $result", result is FetchResult.Refused)
         assertTrue(transport.seen.none { it.first == other })

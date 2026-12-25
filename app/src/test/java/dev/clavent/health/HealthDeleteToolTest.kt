@@ -1,8 +1,11 @@
 package dev.clavent.health
 
 import dev.clavent.mcp.Effect
+import dev.clavent.mcp.FakeApprovals
+import dev.clavent.mcp.FakeGuard
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.ToolContext
+import dev.clavent.policy.Decision
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -39,7 +42,9 @@ class HealthDeleteToolTest {
             repo.upsert(Measurement(metric = HealthMetric.BLOOD_PRESSURE, takenAt = at("2026-12-05T08:00"), reading = Reading(120.0, 80.0), source = "test"))
             repo.upsert(Measurement(metric = HealthMetric.BLOOD_PRESSURE, takenAt = at("2026-12-05T09:00"), reading = Reading(130.0, 85.0), source = "FitCloud"))
             repo.upsert(Measurement(metric = HealthMetric.SPO2, takenAt = at("2026-12-04T08:00"), reading = Reading(97.0), source = "test"))
-            book.saveLabs(listOf(LabResult(takenAt = at("2026-12-03T10:00"), test = "Glukoz", valueText = "99", value = 99.0, unit = "mg/dL", low = 70.0, high = 100.0, rangeText = "70-100", source = "test")))
+            book.saveLabs(
+                listOf(LabResult(takenAt = at("2026-12-03T10:00"), test = "Glukoz", valueText = "99", value = 99.0, unit = "mg/dL", low = 70.0, high = 100.0, rangeText = "70-100", source = "test")),
+            )
         }
 
     private fun call(
@@ -60,8 +65,8 @@ class HealthDeleteToolTest {
 
     @Test
     fun thePolicyLetsItReachTheApprovalCard() {
-        val engine = dev.clavent.policy.PolicyEngine(dev.clavent.mcp.FakeGuard(), dev.clavent.mcp.FakeApprovals())
-        assertEquals(dev.clavent.policy.Decision.Allow, runBlocking { engine.check(tool) })
+        val engine = dev.clavent.policy.PolicyEngine(FakeGuard(), FakeApprovals())
+        assertEquals(Decision.Allow, runBlocking { engine.check(tool) })
     }
 
     @Test

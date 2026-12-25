@@ -4,7 +4,7 @@ import dev.clavent.trace.TraceRecorder
 import dev.clavent.trace.TraceStep
 
 /**
- * One chat's trace bookkeeping (extracted from ChatSession.ChatRun): the open run's id, the tool
+ * One chat's trace bookkeeping (extracted from ChatRun): the open run's id, the tool
  * start times, the steps written into it and its finishing. The host decides when a turn opens,
  * steps and ends a trace; this holder keeps that state in one place.
  */

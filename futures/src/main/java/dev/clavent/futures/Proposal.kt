@@ -2,6 +2,7 @@ package dev.clavent.futures
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.util.UUID
 
 @Serializable
 data class Drawing(
@@ -173,7 +174,7 @@ data class RuleChange(
     val new: Double?,
     val by: String,
     val reason: String,
-    val id: String = java.util.UUID.randomUUID().toString(),
+    val id: String = UUID.randomUUID().toString(),
     val ruleKey: String? = null,
     val oldText: String? = null,
     val newText: String? = null,

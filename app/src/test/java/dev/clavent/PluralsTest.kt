@@ -20,8 +20,14 @@ class PluralsTest {
 
     private val counted =
         listOf(
-            "steps", "turns", "tokens", "chats_deleted", "days", "models_found",
-            "memories_deleted", "memories_exported",
+            "steps",
+            "turns",
+            "tokens",
+            "chats_deleted",
+            "days",
+            "models_found",
+            "memories_deleted",
+            "memories_exported",
         )
 
     @Test

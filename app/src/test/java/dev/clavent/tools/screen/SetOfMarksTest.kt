@@ -90,8 +90,9 @@ class SetOfMarksTest {
                 ids = listOf("e1", "e2", "e3"),
                 nodes =
                     listOf(
-                        node(left = 0, right = 40, clickable = true), // entirely left of the region
-                        node(left = 48, right = 52, top = 120, clickable = true), // 2px sliver at scale 1
+                        node(left = 0, right = 40, clickable = true),
+                        // 2px sliver at scale 1; the one above is entirely left of the region
+                        node(left = 48, right = 52, top = 120, clickable = true),
                         node(left = 60, right = 200, top = 240, clickable = true),
                     ),
                 regionLeft = 50,

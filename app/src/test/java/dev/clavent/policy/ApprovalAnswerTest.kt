@@ -1,6 +1,12 @@
 package dev.clavent.policy
 
 import dev.clavent.engine.ApprovalRequest
+import dev.clavent.mcp.Effect
+import dev.clavent.mcp.PhoneTool
+import dev.clavent.mcp.Risk
+import dev.clavent.mcp.ToolContext
+import dev.clavent.mcp.ToolResult
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -62,7 +68,7 @@ class ApprovalAnswerTest {
                             tool: String,
                             title: String,
                             detail: String,
-                        ): Boolean = kotlinx.coroutines.awaitCancellation()
+                        ): Boolean = awaitCancellation()
                     },
                     timeoutMs = 50,
                 )
@@ -86,7 +92,15 @@ class ApprovalAnswerTest {
 
     @Test fun `a phone tool refused without asking does not blame the user`() =
         runBlocking {
-            val engine = PolicyEngine(object : DeviceGuard { override fun isLocked() = false; override fun foregroundApp() = "p" to null }, Fixed(ApprovalAnswer.refused(Refusal.NOT_ANSWERED)))
+            val engine =
+                PolicyEngine(
+                    object : DeviceGuard {
+                        override fun isLocked() = false
+
+                        override fun foregroundApp() = "p" to null
+                    },
+                    Fixed(ApprovalAnswer.refused(Refusal.NOT_ANSWERED)),
+                )
             val d = engine.check(SensitiveTool)
             assertTrue(d is Decision.NeedsUser)
             val reason = (d as Decision.NeedsUser).reason
@@ -98,17 +112,17 @@ class ApprovalAnswerTest {
         Hardline.ownPackage = "dev.clavent"
     }
 
-    private object SensitiveTool : dev.clavent.mcp.PhoneTool {
+    private object SensitiveTool : PhoneTool {
         override val name = "sms_send"
         override val description = "d"
         override val inputSchema = JsonObject(emptyMap())
-        override val risk = dev.clavent.mcp.Risk.SENSITIVE
+        override val risk = Risk.SENSITIVE
         override val group = "comms"
         override val needsUnlock = false
 
         override suspend fun execute(
             args: JsonObject,
-            ctx: dev.clavent.mcp.ToolContext,
-        ) = dev.clavent.mcp.ToolResult("x", dev.clavent.mcp.Effect.CHANGED)
+            ctx: ToolContext,
+        ) = ToolResult("x", Effect.CHANGED)
     }
 }

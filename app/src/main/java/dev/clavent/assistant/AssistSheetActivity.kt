@@ -1,12 +1,15 @@
 package dev.clavent.assistant
 
+import android.R
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.core.view.WindowCompat
 import dev.clavent.ClaventApp
+import dev.clavent.ui.theme.ClaventTheme
 import kotlinx.coroutines.flow.update
 
 /** ADR-0053 (B): the sheet the power button opens, over the app in front or the lock screen. */
@@ -19,10 +22,10 @@ class AssistSheetActivity : ComponentActivity() {
         // Each press is its own short conversation (auto-archive tidies them after 30 days).
         if (savedInstanceState == null && !intent.getBooleanExtra(EXTRA_OWNER, false)) app.chat.newChat()
         // Translucent windows ignore adjustResize; the sheet keeps above the keyboard with Compose insets.
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             val theme by app.settings.theme.collectAsState()
-            dev.clavent.ui.theme.ClaventTheme(theme) {
+            ClaventTheme(theme) {
                 AssistSheet(
                     app,
                     locked = AssistContext.Holder.locked,
@@ -30,7 +33,7 @@ class AssistSheetActivity : ComponentActivity() {
                         // Round 2: the sheet grows into the full-screen voice mode, in the same conversation.
                         startActivity(Intent(this, VoiceModeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         @Suppress("DEPRECATION")
-                        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
                         finish()
                     },
                     onClose = { finish() },
@@ -54,7 +57,7 @@ class AssistSheetActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val app = application as dev.clavent.ClaventApp
+        val app = application as ClaventApp
         if (!intent.getBooleanExtra(EXTRA_OWNER, false)) {
             app.chat.newChat()
             // The lock state and the screen line belong to this press; the sheet is built again for it.

@@ -10,10 +10,12 @@ class MarketIntelligenceTest {
     private val hour = Timeframe.H1.millis
     private val now = 24 * hour
     private val bars = (0..24).map { Candle(it * hour, 100.0, 110.0, 99.0, 102.0, 10.0, 7.0) }
-    private fun read(rows: List<Candle> = bars) = MarketIntelligence.reading(
-        "BTCUSDT", Timeframe.H1, rows, now,
-        listOf(now to 110.0, now - hour to 100.0, now + hour to 500.0), 0.3, null, null, null, 0.5,
-    )
+
+    private fun read(rows: List<Candle> = bars) =
+        MarketIntelligence.reading(
+            "BTCUSDT", Timeframe.H1, rows, now,
+            listOf(now to 110.0, now - hour to 100.0, now + hour to 500.0), 0.3, null, null, null, 0.5,
+        )
 
     @Test fun ignoresFutureInterestAndFormingVolume() {
         val row = read(bars.dropLast(1) + bars.last().copy(takerBuy = 0.0))
@@ -38,7 +40,11 @@ class MarketIntelligenceTest {
         val tape = LiquidationTape()
         assertNull(tape.read("BTCUSDT", now))
         tape.reset(now - 120000)
-        fun send(side: String, type: Int) {
+
+        fun send(
+            side: String,
+            type: Int,
+        ) {
             tape.accept("""{"e":"forceOrder","st":$type,"o":{"s":"BTCUSDT","S":"$side","T":$now,"ap":"100","z":"2","q":"8"}}""", now)
         }
         repeat(2) { send("SELL", 1) }
@@ -69,15 +75,23 @@ class MarketIntelligenceTest {
 
     @Test fun publicGlobalRequestHasNoCredentialsAndExpires() {
         var calls = 0
-        val feed = GlobalMarketFeed(object : Http {
-            override fun request(method: String, url: String, headers: Map<String, String>, body: String?): HttpResponse {
-                calls++
-                assertTrue(headers.isEmpty())
-                assertNull(body)
-                assertEquals("https://api.coinpaprika.com/v1/global", url)
-                return HttpResponse(200, """{"last_updated":86400,"bitcoin_dominance_percentage":55,"market_cap_change_24h":-2}""")
-            }
-        })
+        val feed =
+            GlobalMarketFeed(
+                object : Http {
+                    override fun request(
+                        method: String,
+                        url: String,
+                        headers: Map<String, String>,
+                        body: String?,
+                    ): HttpResponse {
+                        calls++
+                        assertTrue(headers.isEmpty())
+                        assertNull(body)
+                        assertEquals("https://api.coinpaprika.com/v1/global", url)
+                        return HttpResponse(200, """{"last_updated":86400,"bitcoin_dominance_percentage":55,"market_cap_change_24h":-2}""")
+                    }
+                },
+            )
         assertEquals(55.0, feed.current(now)!!.btcDominancePct, 0.0)
         assertEquals(-2.0, feed.current(now + 1000)!!.marketCapChange24hPct, 0.0)
         assertEquals(1, calls)

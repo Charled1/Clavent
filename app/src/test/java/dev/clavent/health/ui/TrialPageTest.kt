@@ -30,7 +30,6 @@ import dev.clavent.signal.Pairing
 import dev.clavent.signal.Twice
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import kotlinx.coroutines.runBlocking
@@ -41,6 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.random.Random
@@ -59,7 +59,7 @@ class TrialPageTest {
         s: TrialState,
         dark: Boolean = true,
         tracked: Boolean = true,
-    ) = captureRoboImage(java.io.File("src/test/screenshots/$name.png")) {
+    ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
         ClaventTheme(if (dark) AppSettings.Theme.DARK else AppSettings.Theme.LIGHT) {
             Column(Modifier.page().width(411.dp).padding(horizontal = Space.page, vertical = Space.sm)) {
                 TrialRow(s) {}

@@ -1,5 +1,8 @@
 package dev.clavent.tools.files
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 
 /**
@@ -191,7 +194,7 @@ object FileWriteOps {
     fun inverse(
         w: Outcome.Written,
         shownPath: String,
-    ): Pair<String, kotlinx.serialization.json.JsonObject>? {
+    ): Pair<String, JsonObject>? {
         if (w.previous == null) return "file_delete" to kotlinx.serialization.json.buildJsonObject { put("path", shownPath) }
         if (w.previous.length > UNDO_MAX_CHARS) return null
         return "file_write" to
@@ -203,13 +206,13 @@ object FileWriteOps {
             }
     }
 
-    private fun kotlinx.serialization.json.JsonObjectBuilder.put(
+    private fun JsonObjectBuilder.put(
         k: String,
         v: String,
-    ) = put(k, kotlinx.serialization.json.JsonPrimitive(v))
+    ) = put(k, JsonPrimitive(v))
 
-    private fun kotlinx.serialization.json.JsonObjectBuilder.put(
+    private fun JsonObjectBuilder.put(
         k: String,
         v: Boolean,
-    ) = put(k, kotlinx.serialization.json.JsonPrimitive(v))
+    ) = put(k, JsonPrimitive(v))
 }

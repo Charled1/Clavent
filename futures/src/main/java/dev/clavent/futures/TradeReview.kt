@@ -12,11 +12,15 @@ object TradeReview {
     private const val WEEK_MS = 7L * 24 * 60 * 60 * 1000
 
     /** Evidence for the analyst. A level difference alone cannot establish why a trade lost money. */
-    internal fun reviewEvidence(p: Position, proposal: Proposal?): String {
+    internal fun reviewEvidence(
+        p: Position,
+        proposal: Proposal?,
+    ): String {
         if (!p.hasReviewableOutcome()) return ""
-        val plan = proposal?.takeIf {
-            it.id == p.proposalId && it.contextId == p.contextId && it.symbol == p.symbol && it.side == p.side
-        }
+        val plan =
+            proposal?.takeIf {
+                it.id == p.proposalId && it.contextId == p.contextId && it.symbol == p.symbol && it.side == p.side
+            }
         return buildString {
             append(" heldMinutes=").append((p.closedAt!! - p.openedAt) / 60_000L)
             append(" entry=").append(p.entry)
@@ -45,11 +49,12 @@ object TradeReview {
     /** Derive historical friction from the stored net, never retroactively apply current fee settings. */
     fun paperGross(position: Position): Double? {
         if (position.kind == Kind.REAL || position.management != null || !position.hasReviewableOutcome()) return null
-        val price = when (position.exitReason) {
-            ExitReason.STOP -> position.stop
-            ExitReason.TP -> position.tp
-            else -> return null
-        }
+        val price =
+            when (position.exitReason) {
+                ExitReason.STOP -> position.stop
+                ExitReason.TP -> position.tp
+                else -> return null
+            }
         val side = if (position.side == Side.LONG) 1.0 else -1.0
         if (position.exit != price * (1.0 - side * PaperEngine.SLIPPAGE)) return null
         if (position.qty <= 0 || price <= 0 || position.entry <= 0) return null
@@ -60,9 +65,13 @@ object TradeReview {
     data class Comparison(val latest: Position, val previous: Summary, val recent: Summary)
 
     /** Anchor on the latest decision, never search older setups for a more interesting result. */
-    fun recentComparison(positions: List<Position>, now: Long): Comparison? {
-        val ordered = positions.filter { it.hasReviewableOutcome() && it.closedAt!! <= now }
-            .sortedWith(compareBy<Position> { it.closedAt }.thenBy { it.openedAt }.thenBy { it.id })
+    fun recentComparison(
+        positions: List<Position>,
+        now: Long,
+    ): Comparison? {
+        val ordered =
+            positions.filter { it.hasReviewableOutcome() && it.closedAt!! <= now }
+                .sortedWith(compareBy<Position> { it.closedAt }.thenBy { it.openedAt }.thenBy { it.id })
         val anchor = ordered.lastOrNull() ?: return null
         if (anchor.setup.isNullOrBlank()) return null
         if (anchor.contextId.isNullOrBlank()) return null

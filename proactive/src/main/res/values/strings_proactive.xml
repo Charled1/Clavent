@@ -41,7 +41,6 @@
     <string name="proactive_today">Today</string>
     <string name="proactive_yesterday">Yesterday</string>
     <string name="proactive_settings_link">Proactive settings</string>
-    <string name="proactive_notified">Notified</string>
 
     <string name="proactive_enabled">Proactive</string>
     <string name="proactive_enabled_desc">I collect what I notice on the Proactive page; only urgent things become a notification.</string>
@@ -128,5 +127,4 @@
     <string name="draft_source_label">Source notification (untrusted)</string>
     <string name="draft_reminder_create">Create reminder</string>
     <string name="draft_tool_unavailable">Clavent is not ready yet; try again in a moment.</string>
-    <string name="draft_executed">Done.</string>
 </resources>

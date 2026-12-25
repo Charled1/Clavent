@@ -61,10 +61,6 @@
         <item quantity="one">Export %d source</item>
         <item quantity="other">Export %d sources</item>
     </plurals>
-    <plurals name="settings_home_active_rules">
-        <item quantity="one">%d active rule</item>
-        <item quantity="other">%d active rules</item>
-    </plurals>
     <plurals name="settings_home_servers">
         <item quantity="one">%d server</item>
         <item quantity="other">%d servers</item>
@@ -72,14 +68,6 @@
     <plurals name="model_services_models_count">
         <item quantity="one">%d model</item>
         <item quantity="other">%d models</item>
-    </plurals>
-    <plurals name="settings_home_providers">
-        <item quantity="one">%d provider</item>
-        <item quantity="other">%d providers</item>
-    </plurals>
-    <plurals name="settings_home_apps_always_ask">
-        <item quantity="one">%d app always asks</item>
-        <item quantity="other">%d apps always ask</item>
     </plurals>
     <plurals name="budget_tokens_used">
         <item quantity="one">%1$s / %2$s token</item>
@@ -108,10 +96,6 @@
     <plurals name="daily_basis">
         <item quantity="one">Based on %1$d trade, mean %2$s. It does not count in the test.</item>
         <item quantity="other">Based on %1$d trades, mean %2$s. They do not count in the test.</item>
-    </plurals>
-    <plurals name="model_work">
-        <item quantity="one">Work they finished in the last %1$d day</item>
-        <item quantity="other">Work they finished in the last %1$d days</item>
     </plurals>
     <plurals name="health_week_too_few">
         <item quantity="one">You measured on %1$d day after the first. An average needs at least %2$d.</item>

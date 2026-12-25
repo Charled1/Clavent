@@ -9,6 +9,7 @@ import dev.clavent.tools.own.OwnNight
 import dev.clavent.tools.own.OwnShelf
 import dev.clavent.tools.own.OwnTool
 import dev.clavent.tools.own.OwnTry
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.memory.MemoryClock
 import dev.clavent.ui.settings.SettingsPage
 import dev.clavent.ui.settings.SettingsShots
@@ -28,7 +29,7 @@ import java.util.Locale
 /** The book of gaps (maketler-9) with invented entries. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h1900dp-xhdpi")
+@Config(sdk = [35], application = ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h1900dp-xhdpi")
 class GapsScreenshotTest {
     private val zone = ZoneId.of("Europe/Istanbul")
 
@@ -52,7 +53,10 @@ class GapsScreenshotTest {
 
     private val ticket =
         gap(
-            "E-postadaki bileti bulmak", GapNeeds.APP, "E-postaları salt okunur açan bir bağlantı", listOf(day(12, 5), day(12, 16)),
+            "E-postadaki bileti bulmak",
+            GapNeeds.APP,
+            "E-postaları salt okunur açan bir bağlantı",
+            listOf(day(12, 5), day(12, 16)),
             tried =
                 listOf(
                     GapWay("Bildirimlerde aradım", "Bildirim daha önce silinmiş"),
@@ -63,8 +67,20 @@ class GapsScreenshotTest {
     private val bus = gap("Otobüsün kaç dakikaya geleceği", GapNeeds.USER, "Otobüs uygulamasını açma izni", listOf(day(12, 11), day(12, 19)), grant = "app_access")
     private val gaps =
         listOf(
-            gap("Nöbetçi eczaneyi bulmak", GapNeeds.TOOL, "Eczane listesini okuyan araç", listOf(day(11, 28), day(12, 3), day(12, 7), day(12, 10)), listOf(day(12, 13), day(12, 15), day(12, 18), day(12, 22))),
-            gap("Fişi kişilere bölmek", GapNeeds.TOOL, "Fişi satır satır okuyup bölen araç", listOf(day(12, 6), day(12, 17), day(12, 22)), tried = listOf(GapWay("Fişi okuyup kendim böldüm", "Toplam fişle tutmadı"))),
+            gap(
+                "Nöbetçi eczaneyi bulmak",
+                GapNeeds.TOOL,
+                "Eczane listesini okuyan araç",
+                listOf(day(11, 28), day(12, 3), day(12, 7), day(12, 10)),
+                listOf(day(12, 13), day(12, 15), day(12, 18), day(12, 22)),
+            ),
+            gap(
+                "Fişi kişilere bölmek",
+                GapNeeds.TOOL,
+                "Fişi satır satır okuyup bölen araç",
+                listOf(day(12, 6), day(12, 17), day(12, 22)),
+                tried = listOf(GapWay("Fişi okuyup kendim böldüm", "Toplam fişle tutmadı")),
+            ),
             bus,
             ticket,
             gap("Şifreyle bir siteye girmek", GapNeeds.NEVER, "Şifre yazmam", listOf(day(12, 12))),

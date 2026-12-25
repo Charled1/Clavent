@@ -49,7 +49,10 @@ class VideoFramesTest {
         assertThrows(IllegalArgumentException::class.java) { VideoFrames.plan(1, 1.0, fps = 0) }
     }
 
-    private fun solid(argb: Int, count: Int = 4) = IntArray(count) { argb }
+    private fun solid(
+        argb: Int,
+        count: Int = 4,
+    ) = IntArray(count) { argb }
 
     @Test
     fun nv12RedPixelValues() {

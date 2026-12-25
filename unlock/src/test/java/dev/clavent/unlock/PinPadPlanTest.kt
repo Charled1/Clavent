@@ -40,7 +40,19 @@ class PinPadPlanTest {
     }
 
     @Test fun `keys may carry their letters`() {
-        val lettered = (0..9).map { node(desc = if (it == 2) "2 ABC" else if (it == 0) "0 +" else it.toString()) }
+        val lettered =
+            (0..9).map {
+                node(
+                    desc =
+                        if (it == 2) {
+                            "2 ABC"
+                        } else if (it == 0) {
+                            "0 +"
+                        } else {
+                            it.toString()
+                        },
+                )
+            }
         assertEquals(PinPadAction.Taps(listOf(2, 0), null), PinPadPlan.plan(lettered, "20"))
     }
 

@@ -70,7 +70,7 @@ class BudgetRecurringTool(
     private val onChange: () -> Unit,
     /** (what, dates) → the approval card's (title, detail), from strings.xml. */
     private val approvalText: (String, String) -> Pair<String, String>,
-    writeFailed: (java.io.File?) -> String,
+    writeFailed: () -> String,
 ) : BudgetTool(store, today, writeFailed) {
     override val name = "budget_recurring"
     override val description =
@@ -138,8 +138,7 @@ class BudgetRecurringTool(
 
     private fun find(args: JsonObject): Recurring? = idOf(args).let { id -> rules.recurring().firstOrNull { it.id == id } }
 
-    private fun missing(args: JsonObject) =
-        ToolResult("Böyle bir tekrarlayan kayıt yok (#${idOf(args)}). Liste için action: list.", Effect.NO_CHANGE)
+    private fun missing(args: JsonObject) = ToolResult("Böyle bir tekrarlayan kayıt yok (#${idOf(args)}). Liste için action: list.", Effect.NO_CHANGE)
 
     private fun listText(now: LocalDate): String {
         val all = rules.recurring()

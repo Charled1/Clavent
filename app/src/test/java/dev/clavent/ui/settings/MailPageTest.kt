@@ -12,8 +12,8 @@ import dev.clavent.mail.MailTrouble
 import dev.clavent.mail.Mailbox
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ComposeRenderHarness
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import org.junit.After
@@ -31,7 +31,7 @@ import java.util.Locale
 /** The page where the user connects a mailbox (ADR-0116). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = ScreenshotTestApplication::class)
 class MailPageTest {
     private val screen = ComposeRenderHarness()
     private val two = listOf(Mailbox("a1", "deniz@example.com"), Mailbox("a2", "is@example.org", MailTrouble.SIGN_IN))

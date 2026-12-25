@@ -4,3 +4,14 @@ root = true
 # Compose screens, panels and theme pieces are PascalCase on purpose (FullScreen, Section, CpIcons...):
 # ktlint's function-naming rule cannot express that convention, so the rule is off for this codebase.
 ktlint_standard_function-naming = disabled
+# Sentences, Compose modifiers and test data read better on one line than cut at 140.
+max_line_length = 200
+# A tool's description or a sentence of test data may still be longer; cutting it into pieces only hides it.
+ktlint_standard_max-line-length = disabled
+ktlint_standard_no-wildcard-imports = disabled
+# A file is named after what it is about, also when only one class is in it.
+ktlint_standard_filename = disabled
+
+# Written by uniffi, not by hand.
+[**/uniffi/**.kt]
+ktlint = disabled

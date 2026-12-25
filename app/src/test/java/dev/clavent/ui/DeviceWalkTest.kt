@@ -1,7 +1,9 @@
 package dev.clavent.ui
 
+import androidx.compose.foundation.layout.Column
 import dev.clavent.R
 import dev.clavent.futures.FuturesStatus
+import dev.clavent.sourceText
 import dev.clavent.sports.Board
 import dev.clavent.sports.Game
 import dev.clavent.sports.GameState
@@ -61,7 +63,7 @@ class DeviceWalkTest {
             var tries = 0
             val activity =
                 harness.render {
-                    androidx.compose.foundation.layout.Column {
+                    Column {
                         DayContent(hub, Board(listOf(game), listOf(Leagues.byId("eng.1")!!)), null, true, null, { tries++ }, {})
                     }
                 }
@@ -114,7 +116,7 @@ class DeviceWalkTest {
 
     /** A toast lies over the microphone; the composer says it in its own line. */
     @Test fun aVoiceProblemIsNotAToast() {
-        val chat = source("ui/ChatScreen.kt").replace(Regex("\\s+"), " ")
+        val chat = sourceText("src/main/java/dev/clavent/ui/ChatScreen.kt").replace(Regex("\\s+"), " ")
         val toast = Regex("""makeText\( ?ctx, ctx\.getString\((voiceErrorText|R\.string\.voice_)""")
         assertFalse(toast.containsMatchIn(chat))
     }

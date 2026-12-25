@@ -1,6 +1,7 @@
 package dev.clavent.ui.chat
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
 import dev.clavent.automation.TaskToolSelection
 import dev.clavent.engine.DshRoute
 import dev.clavent.engine.ProviderSpec
@@ -43,8 +44,8 @@ class ModelPickerTest {
             val activity =
                 harness.render {
                     Column {
-                        androidx.compose.material3.Text(lastReading("elle girildi", at, ZoneOffset.UTC, today = true))
-                        androidx.compose.material3.Text(lastReading("elle girildi", at, ZoneOffset.UTC, today = false))
+                        Text(lastReading("elle girildi", at, ZoneOffset.UTC, today = true))
+                        Text(lastReading("elle girildi", at, ZoneOffset.UTC, today = false))
                     }
                 }
             val said = harness.allTexts(activity)

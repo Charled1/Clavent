@@ -1,5 +1,6 @@
 package dev.clavent.perf
 
+import java.time.ZonedDateTime
 import kotlin.math.ceil
 
 /** One tool's latency summary over the calls kept in the ring (ADR-0070). */
@@ -29,7 +30,7 @@ object PerfMath {
     /** Last completed local midnight–06:00 window. Ignore charging, long gaps and implausible samples. */
     fun nightDrain(
         samples: List<PerfStore.BatterySample>,
-        now: java.time.ZonedDateTime,
+        now: ZonedDateTime,
         screenOffOnly: Boolean = false,
     ): NightDrain? {
         val date = if (now.hour < 6) now.toLocalDate().minusDays(1) else now.toLocalDate()

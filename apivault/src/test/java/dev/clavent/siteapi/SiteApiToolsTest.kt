@@ -35,8 +35,7 @@ class SiteApiToolsTest {
     private val page = "https://example-sports.test/fikstur"
     private val observed = "https://api.example-sports.test/v1/fixtures?league=tr1&day=2026-12-23"
 
-    private fun resource(name: String): String =
-        checkNotNull(javaClass.classLoader.getResource("siteapi/$name")) { "missing fixture $name" }.readText()
+    private fun resource(name: String): String = checkNotNull(javaClass.classLoader.getResource("siteapi/$name")) { "missing fixture $name" }.readText()
 
     private fun tools(answers: Map<String, SiteReply>): Map<String, PhoneTool> {
         val transport =
@@ -53,8 +52,7 @@ class SiteApiToolsTest {
             }
         val probe =
             object : PageProbe {
-                override suspend fun load(pageUrl: String): ProbeOutcome =
-                    ProbeOutcome.Loaded(PageEvidence(pageUrl, 200, "Fikstür", resource("fikstur-page.html"), listOf(observed)))
+                override suspend fun load(pageUrl: String): ProbeOutcome = ProbeOutcome.Loaded(PageEvidence(pageUrl, 200, "Fikstür", resource("fikstur-page.html"), listOf(observed)))
             }
         val store = SiteRecipeStore(folder.newFile("recipes.json"))
         val resolver = HostResolver { host -> listOf(InetAddress.getByAddress(host, byteArrayOf(93, 184.toByte(), 216.toByte(), 34))) }

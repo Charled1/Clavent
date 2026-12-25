@@ -48,3 +48,11 @@ Yeni bağımlılık = bu ADR (kural 7): `io.gitlab.arturbosch.detekt:detekt-grad
 `app/config/detekt/detekt.yml` varsayılan kurallara tek sapma ekler: `FunctionNaming`, `@Composable`
 işlevleri atlar (Compose kuralı gereği PascalCase). Bu kuraldan doğan ~450 baseline girdisi silindi;
 diğer tüm kurallar ve baseline akışı aynen geçerlidir.
+
+## Ek (2026-12-25, 1.8): tek kural dosyası, sıfır biçim istisnası
+- Bütün modüller tek dosyayı kullanır: `config/detekt.yml`; kök `build.gradle.kts` onu her modüle bağlar.
+- ktlint'in temel listeleri silindi, kod baştan sona biçimlendirildi. Satır sınırı 200'dür; üretilmiş `uniffi` dosyaları dışarıda kalır.
+- Kapatılan kurallar kusur değil üslup sayanlardır: sihirli sayı, satır uzunluğu, yıldızlı import, dönüş ve fırlatma sayısı, işlev sayısı,
+  döngüdeki atlama sayısı, dosya adı. `@Composable` işlevler uzunluk, karmaşıklık ve parametre sayısı kurallarının dışındadır.
+- Donmuş bulgu yaklaşık 8.000'den 623'e indi. Yeni bulgu yine denetimi düşürür.
+- `style` artık birleştirme için zorunlu olan `build` işinin parçasıdır.

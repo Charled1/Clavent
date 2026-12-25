@@ -1,6 +1,7 @@
 package dev.clavent.health
 
 import java.text.Normalizer
+import java.util.Locale
 
 /** One test over the years: every numeric result of the same test in the same unit, oldest first. */
 data class LabLine(
@@ -69,10 +70,10 @@ object LabNames {
     /** Lower case, plain letters, single spaces: the same name however a sheet prints it. */
     fun fold(name: String): String {
         val plain = Normalizer.normalize(name.replace('İ', 'i').replace('ı', 'i').replace('I', 'i'), Normalizer.Form.NFD).replace(MARKS, "")
-        return plain.lowercase(java.util.Locale.ROOT).replace(OTHER, " ").trim()
+        return plain.lowercase(Locale.ROOT).replace(OTHER, " ").trim()
     }
 
-    fun unit(unit: String): String = unit.replace('µ', 'u').replace('μ', 'u').lowercase(java.util.Locale.ROOT).replace(" ", "")
+    fun unit(unit: String): String = unit.replace('µ', 'u').replace('μ', 'u').lowercase(Locale.ROOT).replace(" ", "")
 
     fun known(folded: String) = folded in KNOWN
 

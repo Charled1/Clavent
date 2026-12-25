@@ -1,5 +1,6 @@
 package dev.clavent.quick
 
+import dev.clavent.bubble.BubbleSideDisplay
 import dev.clavent.chat.StreamEvent
 import dev.clavent.chat.TurnEnd
 import dev.clavent.chat.activeSteps
@@ -94,14 +95,14 @@ class BubbleLogicTest {
     @Test fun `a running task starts as the slim pill`() {
         var now = 0L
         val side = BubbleSideController(clock = { now })
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.NONE, side.display)
+        assertEquals(BubbleSideDisplay.NONE, side.display)
         side.onTaskRunning()
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.PILL, side.display)
+        assertEquals(BubbleSideDisplay.PILL, side.display)
         assertTrue(side.canExpand)
         assertFalse(side.isExpanded)
         now = 60_000L
         assertFalse(side.onTick())
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.PILL, side.display)
+        assertEquals(BubbleSideDisplay.PILL, side.display)
     }
 
     @Test fun `tapping the pill expands and idle five seconds collapses back`() {
@@ -109,14 +110,14 @@ class BubbleLogicTest {
         val side = BubbleSideController(clock = { now })
         side.onTaskRunning()
         side.onExpand()
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.EXPANDED, side.display)
+        assertEquals(BubbleSideDisplay.EXPANDED, side.display)
         assertTrue(side.isExpanded)
         now = 4_999L
         assertFalse(side.onTick())
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.EXPANDED, side.display)
+        assertEquals(BubbleSideDisplay.EXPANDED, side.display)
         now = 5_000L
         assertTrue(side.onTick())
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.PILL, side.display)
+        assertEquals(BubbleSideDisplay.PILL, side.display)
     }
 
     @Test fun `a touch inside the expanded panel resets the collapse timer`() {
@@ -128,10 +129,10 @@ class BubbleLogicTest {
         side.onTouch()
         now = 8_000L
         assertFalse(side.onTick())
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.EXPANDED, side.display)
+        assertEquals(BubbleSideDisplay.EXPANDED, side.display)
         now = 9_001L
         assertTrue(side.onTick())
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.PILL, side.display)
+        assertEquals(BubbleSideDisplay.PILL, side.display)
     }
 
     @Test fun `running updates do not extend an expanded panel`() {
@@ -143,7 +144,7 @@ class BubbleLogicTest {
         side.onTaskRunning()
         now = 5_001L
         assertTrue(side.onTick())
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.PILL, side.display)
+        assertEquals(BubbleSideDisplay.PILL, side.display)
     }
 
     @Test fun `an approval becomes a strip that never auto-collapses to the pill`() {
@@ -151,11 +152,11 @@ class BubbleLogicTest {
         val side = BubbleSideController(clock = { now })
         side.onTaskRunning()
         side.onApprovalPending(7)
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.APPROVAL_STRIP, side.display)
+        assertEquals(BubbleSideDisplay.APPROVAL_STRIP, side.display)
         now = 120_000L
         assertFalse(side.onTick())
         assertFalse(side.onOutsideTap())
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.APPROVAL_STRIP, side.display)
+        assertEquals(BubbleSideDisplay.APPROVAL_STRIP, side.display)
     }
 
     @Test fun `tapping the strip expands the approval and idle returns to the strip`() {
@@ -163,10 +164,10 @@ class BubbleLogicTest {
         val side = BubbleSideController(clock = { now })
         side.onApprovalPending(3)
         side.onExpand()
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.APPROVAL_EXPANDED, side.display)
+        assertEquals(BubbleSideDisplay.APPROVAL_EXPANDED, side.display)
         now = 5_000L
         assertTrue(side.onTick())
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.APPROVAL_STRIP, side.display)
+        assertEquals(BubbleSideDisplay.APPROVAL_STRIP, side.display)
     }
 
     @Test fun `an approval arriving while expanded keeps the panel expanded`() {
@@ -175,9 +176,9 @@ class BubbleLogicTest {
         side.onTaskRunning()
         side.onExpand()
         side.onApprovalPending(9)
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.APPROVAL_EXPANDED, side.display)
+        assertEquals(BubbleSideDisplay.APPROVAL_EXPANDED, side.display)
         side.onTaskRunning()
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.EXPANDED, side.display)
+        assertEquals(BubbleSideDisplay.EXPANDED, side.display)
     }
 
     @Test fun `outside tap collapses an expanded panel but not the strip`() {
@@ -186,10 +187,10 @@ class BubbleLogicTest {
         side.onTaskRunning()
         side.onExpand()
         assertTrue(side.onOutsideTap())
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.PILL, side.display)
+        assertEquals(BubbleSideDisplay.PILL, side.display)
         side.onApprovalPending(4)
         assertFalse(side.onOutsideTap())
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.APPROVAL_STRIP, side.display)
+        assertEquals(BubbleSideDisplay.APPROVAL_STRIP, side.display)
     }
 
     @Test fun `the done notice collapses only on its timeout`() {
@@ -197,12 +198,12 @@ class BubbleLogicTest {
         val side = BubbleSideController(clock = { now })
         side.onTaskRunning()
         side.onTaskFinished()
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.DONE, side.display)
+        assertEquals(BubbleSideDisplay.DONE, side.display)
         assertFalse(side.onTick())
         side.onDoneTimeout()
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.NONE, side.display)
+        assertEquals(BubbleSideDisplay.NONE, side.display)
         side.onTaskRunning()
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.PILL, side.display)
+        assertEquals(BubbleSideDisplay.PILL, side.display)
     }
 
     @Test fun `hidden clears the side state`() {
@@ -210,7 +211,7 @@ class BubbleLogicTest {
         val side = BubbleSideController(clock = { now })
         side.onApprovalPending(1)
         side.onHidden()
-        assertEquals(dev.clavent.bubble.BubbleSideDisplay.NONE, side.display)
+        assertEquals(BubbleSideDisplay.NONE, side.display)
         assertFalse(side.canExpand)
     }
 }

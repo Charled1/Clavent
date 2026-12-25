@@ -74,8 +74,12 @@ internal fun LiveDockUi(
             .padding(horizontal = Space.lg, vertical = Space.md),
     ) {
         LiveStrip(
-            view.tape, view.at - STRIP_MS, view.at, stringResource(R.string.live_strip),
-            now = view.phase == LivePhase.LIVE, onNow = acts.now,
+            view.tape,
+            view.at - STRIP_MS,
+            view.at,
+            stringResource(R.string.live_strip),
+            now = view.phase == LivePhase.LIVE,
+            onNow = acts.now,
         )
         if (card != null && view.phase != LivePhase.ENDED) CardFace(card, acts) else Face(liveFace(view, wide), view.muted, acts)
     }
@@ -111,7 +115,9 @@ private fun Face(
         }
         if (face.mic) {
             CpIconButton(
-                CpIcons.Mic, stringResource(if (muted) R.string.live_mic_on else R.string.live_mic_off), acts.mute,
+                CpIcons.Mic,
+                stringResource(if (muted) R.string.live_mic_on else R.string.live_mic_off),
+                acts.mute,
                 tint = if (muted) Cp.colors.bgBase else Cp.colors.labelPrimary,
                 container = if (muted) Cp.colors.warn else Cp.colors.bgModule,
                 visibleSize = 44.dp,

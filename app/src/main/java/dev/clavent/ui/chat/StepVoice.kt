@@ -11,7 +11,8 @@ internal data class Voice(
 
 /** Every tool call as a first-person sentence. A tool nobody named here still reads as a sentence, never as its name. */
 internal object StepVoice {
-    private val looks = setOf("status", "list", "read", "search", "find", "history", "today", "team", "match", "live", "standings", "events", "detail", "balance", "goals", "outlook", "plan", "inbox", "info", "stats")
+    private val looks =
+        setOf("status", "list", "read", "search", "find", "history", "today", "team", "match", "live", "standings", "events", "detail", "balance", "goals", "outlook", "plan", "inbox", "info", "stats")
 
     fun of(
         tool: String,
@@ -71,6 +72,7 @@ internal object StepVoice {
 
     private fun areas(name: String): Voice? {
         val look = name.substringAfter('_', "").split('_').any { it in looks }
+
         fun either(
             read: Voice,
             write: Voice,

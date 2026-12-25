@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** `clavent://open/<screen>` deep links may only navigate, and only to allowlisted screens. */
 class DeepLinkTest {
@@ -77,7 +78,7 @@ class DeepLinkTest {
     }
 
     @Test fun `the manifest advertises the orion open deep link`() {
-        val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
+        val manifest = File("src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("""android:scheme="clavent""""))
         assertTrue(manifest.contains("""android:host="open""""))
         assertTrue(manifest.contains("android.intent.category.BROWSABLE"))
@@ -100,7 +101,7 @@ class DeepLinkTest {
     }
 
     @Test fun `the main activity is reused so warm deep links arrive via onNewIntent`() {
-        val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
+        val manifest = File("src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android:launchMode=\"singleTop\""))
     }
 }

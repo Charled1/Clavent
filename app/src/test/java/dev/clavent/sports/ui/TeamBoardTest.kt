@@ -47,8 +47,7 @@ class TeamBoardTest {
         override suspend fun teams(league: League) = Result.success(emptyList<Team>())
     }
 
-    private fun game() =
-        Game("1", "tur.1", Sport.FOOTBALL, now, GameState.PRE, "", Side("432", "Galatasaray", "GAL", null), Side("436", "Fenerbahçe", "FEN", null))
+    private fun game() = Game("1", "tur.1", Sport.FOOTBALL, now, GameState.PRE, "", Side("432", "Galatasaray", "GAL", null), Side("436", "Fenerbahçe", "FEN", null))
 
     private fun hub(src: SportsSource): SportsHub {
         val prefs = SportsPrefs(MemoryKv()).apply { setFavorite(Sport.FOOTBALL, team) }

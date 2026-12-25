@@ -40,7 +40,7 @@ class MoneyHost(
         MoneyBook(
             store,
             object : MoneyPorts {
-                override fun month(ym: YearMonth) = app.budgetTools.read(ym).entries
+                override fun month(ym: YearMonth) = app.budgetStore.read(ym).entries
 
                 override fun recurring() = runCatching { app.budgetStore.recurring() }.getOrDefault(emptyList())
 
@@ -50,18 +50,17 @@ class MoneyHost(
                     app.mainMoney.carried(YearMonth.from(day).atDay(1)).sumOf { MainMoney.sign(it.kind) * it.amount } +
                         month(YearMonth.from(day)).filter { it.date < day }.sumOf { MainMoney.sign(it.kind) * it.amount }
 
-                override fun pool(today: LocalDate) = app.poolReader.read(YearMonth.from(today), today)
+                override fun pool(today: LocalDate) = app.budgetDesk.poolReader.read(YearMonth.from(today), today)
 
                 override fun add(entry: Entry) {
-                    app.budgetTools.insertChecked(entry)
+                    app.budgetStore.insertChecked(entry)
                 }
 
                 override fun savingShare() = app.mainMoneyPrefs.savingShare()
 
                 override fun setSavingShare(v: Long?) = app.mainMoneyPrefs.setSavingShare(v)
 
-                override fun funds() =
-                    runCatching { app.invest.assets().filter { !it.archived && it.cls == AssetClass.FUND }.map { it.symbol to it.name } }.getOrDefault(emptyList())
+                override fun funds() = runCatching { app.invest.assets().filter { !it.archived && it.cls == AssetClass.FUND }.map { it.symbol to it.name } }.getOrDefault(emptyList())
 
                 override fun soldInParts(): Set<String> =
                     runCatching {
@@ -74,7 +73,7 @@ class MoneyHost(
 
                 override fun lastUsed(name: String) = opened()[SuggestionRules.fold(name.trim())]
 
-                override fun changed() = app.budgetChanged()
+                override fun changed() = app.budgetDesk.changed()
             },
         )
 

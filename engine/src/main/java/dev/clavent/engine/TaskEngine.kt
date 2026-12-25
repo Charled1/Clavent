@@ -1,11 +1,17 @@
 package dev.clavent.engine
 
+import android.os.Process
 import dev.clavent.automation.LegacyKill
 import dev.clavent.automation.RunResult
 import dev.clavent.automation.SameUidTracker
 import dev.clavent.chat.DshEventMapper
 import dev.clavent.chat.StreamEvent
+import dev.clavent.chat.processMapStrict
+import dev.clavent.mcp.ToolEvidence
+import dev.clavent.mcp.TurnResources
+import dev.clavent.policy.ApprovalAnswer
 import dev.clavent.policy.TaskCalls
+import dev.clavent.tools.screen.ScreenDecider
 import dev.clavent.trace.TraceRecorder
 import dev.clavent.trace.TraceStep
 import kotlinx.coroutines.CancellationException
@@ -19,9 +25,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
+import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
@@ -38,7 +46,7 @@ import java.util.concurrent.atomic.AtomicReference
  */
 class TaskEngine(
     private val launcher: Launcher,
-    private val approvalsFor: (allowed: Set<String>) -> (suspend (ApprovalRequest) -> dev.clavent.policy.ApprovalAnswer),
+    private val approvalsFor: (allowed: Set<String>) -> (suspend (ApprovalRequest) -> ApprovalAnswer),
     private val taskCalls: TaskCalls,
     /** The task's working directory (`<filesDir>/home`). */
     private val cwd: String,
@@ -56,17 +64,17 @@ class TaskEngine(
     /** Same-uid descendants of a pid (production: strict /proc walk, `descendantsOfStrict`). */
     private val descendants: (Long) -> List<Long> = { dev.clavent.chat.descendantsOfStrict(it).getOrThrow() },
     /** All visible same-uid pid -> parent links; task lifetime tracking diffs these against a pre-run baseline. */
-    private val processSnapshot: () -> Result<Map<Long, Long>> = { dev.clavent.chat.processMapStrict() },
+    private val processSnapshot: () -> Result<Map<Long, Long>> = { processMapStrict() },
     /** SIGKILL one pid. */
-    private val signal: (Long) -> Unit = { android.os.Process.sendSignal(it.toInt(), SIGKILL) },
+    private val signal: (Long) -> Unit = { Process.sendSignal(it.toInt(), SIGKILL) },
     /** Whether a pid still exists. */
-    private val alive: (Long) -> Boolean = { java.io.File("/proc/$it").exists() },
+    private val alive: (Long) -> Boolean = { File("/proc/$it").exists() },
     /** App-lifetime scope for a task window that must outlive this run while an orphaned child is still alive. */
     private val windowScope: CoroutineScope,
     /** Diagnostics only: never prompt or result text. */
     private val log: (String) -> Unit = {},
     /** The decision model (ADR-0037): screen tools filter by the task's request. */
-    private val decisions: dev.clavent.tools.screen.ScreenDecider? = null,
+    private val decisions: ScreenDecider? = null,
 ) : DshTaskEngine {
     /** The started engine process. */
     interface TaskProcess {
@@ -110,7 +118,7 @@ class TaskEngine(
     )
 
     /** Runs under way; [stopAll] ends each like a failed turn, so the normal shutdown and tree kill follow. */
-    private val running = java.util.concurrent.ConcurrentHashMap<CompletableDeferred<Outcome>, String>()
+    private val running = ConcurrentHashMap<CompletableDeferred<Outcome>, String>()
 
     /** The user's Stop (D.14): every running task ends now with [reason] as its result. */
     fun stopAll(reason: String) {
@@ -179,7 +187,7 @@ class TaskEngine(
                 scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     // These belong to one ordered event stream. A call alone proves no side effect.
                     val pendingTools = mutableMapOf<String, String>()
-                    val evidence = dev.clavent.mcp.ToolEvidence()
+                    val evidence = ToolEvidence()
                     var notificationFailed = false
                     client.updates.collect { u ->
                         when (u) {
@@ -228,13 +236,14 @@ class TaskEngine(
                                                 }
                                             }
                                             is StreamEvent.Done -> {
-                                                val warning = when {
-                                                    evidence.needsCheck -> texts.needsCheck(evidence.selfCheck?.unconfirmed)
-                                                    (notificationFailed || pendingTools.values.any { it.substringAfterLast("__") == "notify_user" }) && !notified.get() ->
-                                                        texts.notificationFailed()
-                                                    pendingTools.isNotEmpty() -> texts.needsCheck()
-                                                    else -> null
-                                                }
+                                                val warning =
+                                                    when {
+                                                        evidence.needsCheck -> texts.needsCheck(evidence.selfCheck?.unconfirmed)
+                                                        (notificationFailed || pendingTools.values.any { it.substringAfterLast("__") == "notify_user" }) && !notified.get() ->
+                                                            texts.notificationFailed()
+                                                        pendingTools.isNotEmpty() -> texts.needsCheck()
+                                                        else -> null
+                                                    }
                                                 val ok = !e.isError && warning == null
                                                 traceFinished = true
                                                 traceId?.let { trace?.finish(it, e.tokens, e.costUsd, !ok) }
@@ -298,7 +307,7 @@ class TaskEngine(
                 scope.cancel()
                 // The run is over: revoke its bearer immediately. The full-mode window remains off until every
                 // candidate same-uid process is gone; the dynamic tracker also sees reparented orphans and late forks.
-                taskCalls.unregister(token).also { dev.clavent.mcp.TurnResources.shared.releaseTurn(taskId) }
+                taskCalls.unregister(token).also { TurnResources.shared.releaseTurn(taskId) }
                 taskCalls.exitTaskWhenGone(tracker::candidates, windowScope, log = log)
                 if (!traceFinished) traceId?.let { trace?.finish(it, isError = true) }
             }

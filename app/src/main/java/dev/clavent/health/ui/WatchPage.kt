@@ -2,7 +2,6 @@ package dev.clavent.health.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -41,12 +40,12 @@ import dev.clavent.budget.ui.MoneyLine
 import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.budget.ui.MoneySection
 import dev.clavent.budget.ui.MoneyText
-import dev.clavent.ui.settings.HEALTH_METRIC_LABELS
 import dev.clavent.health.HealthMetric
 import dev.clavent.health.WATCH_TOOL
 import dev.clavent.health.WatchMemory
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.ToolRegistry
+import dev.clavent.ui.settings.HEALTH_METRIC_LABELS
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpIconButton
@@ -61,8 +60,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import java.time.Instant
 import java.time.ZoneId
@@ -82,7 +81,7 @@ internal fun WatchPage(
     onAsk: (String) -> Unit,
     onBack: () -> Unit,
 ) {
-    val desk = app.watchDesk
+    val desk = app.healthDesk.watch
     val context = LocalContext.current
     val version by desk.version.collectAsState()
     val memory by produceState<WatchMemory?>(null, version) { value = withContext(Dispatchers.IO) { desk.state() } }
@@ -187,7 +186,11 @@ private fun WatchWay(m: WatchMemory) {
                     color = if (metric != null) Cp.colors.labelPrimary else Cp.colors.labelTertiary,
                 )
                 if (metric != null && m.readAt != null) {
-                    Text(stringResource(if (came) R.string.watch_came else R.string.watch_not_there), style = MaterialTheme.typography.bodySmall, color = if (came) Cp.colors.success else Cp.colors.labelTertiary)
+                    Text(
+                        stringResource(if (came) R.string.watch_came else R.string.watch_not_there),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (came) Cp.colors.success else Cp.colors.labelTertiary,
+                    )
                 }
             }
         }
@@ -239,8 +242,15 @@ internal fun WatchRow(
     app: ClaventApp,
     onOpen: () -> Unit,
 ) {
-    val version by app.watchDesk.version.collectAsState()
-    val m by produceState<WatchMemory?>(null, version) { value = withContext(Dispatchers.IO) { app.watchDesk.state() } }
-    val status = if (m?.path == null) R.string.watch_row_off else if (m?.lost == true) R.string.watch_row_lost else R.string.watch_row_on
+    val version by app.healthDesk.watch.version.collectAsState()
+    val m by produceState<WatchMemory?>(null, version) { value = withContext(Dispatchers.IO) { app.healthDesk.watch.state() } }
+    val status =
+        if (m?.path == null) {
+            R.string.watch_row_off
+        } else if (m?.lost == true) {
+            R.string.watch_row_lost
+        } else {
+            R.string.watch_row_on
+        }
     SettingsRow(stringResource(R.string.watch_title), status = if (m == null) null else stringResource(status), icon = CpIcons.Clock, onClick = onOpen)
 }

@@ -51,6 +51,7 @@ fun deciderFor(
     providers: List<ProviderSpec>,
 ): Decider? {
     if (!c.enabled) return null
+
     fun model(default: String) = c.systemOneModel.trim().ifEmpty { default }
     return when (c.service) {
         DecisionService.TYPESAFE ->

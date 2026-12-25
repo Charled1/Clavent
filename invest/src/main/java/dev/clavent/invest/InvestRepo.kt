@@ -159,5 +159,8 @@ fun currencyForNewAsset(
 ): String = if (cls == AssetClass.CRYPTO || symbol.trim().uppercase() in USD_QUOTED_SYMBOLS) "USD" else "TRY"
 
 /** A budget investment entry is an outflow. Linking a sale would consume the wrong record. */
-fun validBudgetLink(source: TradeSource, side: TradeSide, entryId: Long?): Boolean =
-    if (entryId == null) source != TradeSource.BUDGET else entryId > 0 && side == TradeSide.BUY
+fun validBudgetLink(
+    source: TradeSource,
+    side: TradeSide,
+    entryId: Long?,
+): Boolean = if (entryId == null) source != TradeSource.BUDGET else entryId > 0 && side == TradeSide.BUY

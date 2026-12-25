@@ -13,7 +13,11 @@ class RelockDriverTest {
     private val busy = MutableStateFlow(false)
     private val audit = mutableListOf<String>()
     private var locks = 0
-    private val driver = RelockDriver(watcher, { locks++; "a11y" }, { audit += it }, idleMs = 50)
+    private val driver =
+        RelockDriver(watcher, {
+            locks++
+            "a11y"
+        }, { audit += it }, idleMs = 50)
 
     private fun scenario(block: suspend () -> Unit) =
         runBlocking {

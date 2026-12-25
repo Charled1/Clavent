@@ -1,10 +1,10 @@
 package dev.clavent.chat
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Inline report 2026-12-10 (item 1): mid-turn assistant texts ("still working…") rendered
@@ -13,7 +13,9 @@ import java.io.File
  */
 class ChatInterimTest {
     private fun user(k: String) = ChatItem.User(k, "q")
+
     private fun assistant(k: String) = ChatItem.Assistant(k, "t$k")
+
     private fun tool(k: String) = ChatItem.Tool(k, "screen_read", "s")
 
     @Test fun `a following step marks the current turn's replies interim`() {
@@ -51,10 +53,10 @@ class ChatInterimTest {
     }
 
     @Test fun `session marks replies interim when a step follows and the screen renders them as status`() {
-        val session = File("src/main/java/dev/clavent/chat/ChatSession.kt").readText()
+        val session = sourceText("src/main/java/dev/clavent/chat/ChatSession.kt")
         assertTrue(session.contains("markRepliesInterim"))
         assertTrue(session.contains("markInterimReplies"))
-        val screen = File("src/main/java/dev/clavent/ui/ChatScreen.kt").readText()
+        val screen = sourceText("src/main/java/dev/clavent/ui/ChatScreen.kt")
         assertTrue(screen.contains("item.interim"))
         assertTrue(screen.contains("InterimRow"))
     }

@@ -81,10 +81,11 @@ class FuturesScreenTest {
     @Test fun turkishPartialPercentFormatsRenderOnce() {
         val base = InstrumentationRegistry.getInstrumentation().targetContext
         val locale = Locale.forLanguageTag("tr-TR")
-        val configuration = Configuration(base.resources.configuration).apply {
-            setLocale(locale)
-            setLocales(LocaleList(locale))
-        }
+        val configuration =
+            Configuration(base.resources.configuration).apply {
+                setLocale(locale)
+                setLocales(LocaleList(locale))
+            }
         val context = base.createConfigurationContext(configuration)
         val card = context.getString(R.string.futures_partial_action, 50.0)
         val confirmation = context.getString(R.string.futures_confirm_partial, "Testnet", "BTCUSDT", "Long", 50.0)

@@ -1,12 +1,13 @@
 package dev.clavent.tools.approve
 
-import dev.clavent.tools.R
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
 import dev.clavent.policy.describeClaudeTool
+import dev.clavent.tools.R
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -39,7 +40,7 @@ class ApproveTool(
                 putJsonObject("input") { put("type", "object") }
                 putJsonObject("tool_use_id") { put("type", "string") }
             }
-            put("required", kotlinx.serialization.json.JsonArray(listOf(JsonPrimitive("tool_name"), JsonPrimitive("input"))))
+            put("required", JsonArray(listOf(JsonPrimitive("tool_name"), JsonPrimitive("input"))))
         }
     override val risk = Risk.READ
     override val needsUnlock = false
@@ -66,7 +67,6 @@ class ApproveTool(
 
     companion object {
         /** Card title for a Claude Code tool name: (string resource, optional format argument). Shared with DshApprovals. */
-        // Public since the :tools extraction (G2/A1): DshApprovals in :app resolves titles through it.
         fun titleRes(tool: String): Pair<Int, String?> =
             when (tool) {
                 "Bash" -> R.string.approve_shell_title to null

@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 class CommsLogicTest {
@@ -39,7 +40,7 @@ class CommsLogicTest {
     }
 
     @Test fun allDayEventsUseUtcMidnights() {
-        val d = EventDraft.parse("Bayram", "2026-12-10", null, allDay = true, zone = java.time.ZoneId.of("Europe/Istanbul")).getOrThrow()
+        val d = EventDraft.parse("Bayram", "2026-12-10", null, allDay = true, zone = ZoneId.of("Europe/Istanbul")).getOrThrow()
         assertEquals(LocalDateTime.of(2026, 12, 10, 0, 0).toEpochSecond(ZoneOffset.UTC) * 1000, d.startMs)
         assertEquals(d.startMs + 86_400_000, d.endMs)
         assertEquals("UTC", d.timeZone)

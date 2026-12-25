@@ -2,6 +2,7 @@ package dev.clavent.decision
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -81,5 +82,5 @@ internal fun parseSystemOne(
 internal fun JsonObject.probabilities(names: Set<String>): Map<String, Double> =
     entries.mapNotNull { (k, v) ->
         if (k !in names) return@mapNotNull null
-        (v as? kotlinx.serialization.json.JsonPrimitive)?.doubleOrNull?.takeIf { it in 0.0..1.0 }?.let { k to it }
+        (v as? JsonPrimitive)?.doubleOrNull?.takeIf { it in 0.0..1.0 }?.let { k to it }
     }.toMap()

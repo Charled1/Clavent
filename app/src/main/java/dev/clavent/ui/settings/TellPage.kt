@@ -20,11 +20,11 @@ import dev.clavent.R
 import dev.clavent.budget.ui.MoneyLine
 import dev.clavent.budget.ui.MoneyText
 import dev.clavent.notify.NotificationChannels
-import dev.clavent.proactive.R as PR
 import dev.clavent.signal.Share
 import dev.clavent.ui.theme.LocalSettingsFocus
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.searchAnchor
+import dev.clavent.proactive.R as PR
 
 /** What the "Ne zaman haber veririm" page says. */
 internal class TellUi(
