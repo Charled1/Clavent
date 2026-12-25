@@ -39,6 +39,8 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.2.2|2026-12-25|fixed|Spor\'da Takımlarım açılınca uygulama kapanmıyor; veri okunamazsa yeniden deneme düğmesi çıkıyor</item>
+        <item>1.2.2|2026-12-25|fixed|Maç ayrıntısı, canlı yenileme başarısız olunca uygulamayı kapatmıyor</item>
         <item>1.2.1|2026-12-24|new|Balon artık uygulama ikonundaki yüzü taşıyor; yüzünden dinlediği, düşündüğü, çalıştığı, seni beklediği, bitirdiği ya da bitiremediği anlaşılıyor</item>
         <item>1.2.1|2026-12-24|new|Görev sürerken balon adımı tek kısa cümleyle söylüyor; araç adı ya da yarım kalmış yazı çıkmıyor</item>
         <item>1.2.1|2026-12-24|new|Balon görevin nasıl bittiğini ayırıyor: tamamlandı, yanıt hazır, kontrol et, tamamlanamadı, durduruldu</item>

@@ -77,6 +77,8 @@ imza denetimi (4) sahte APK'yı durdurur; SHA-256 (3) indirme bozulmasını yaka
 
 ### 6. versionCode her sürümde artmalı: git commit sayısı
 
+> ADR-0119 (2026-12-25) bu bölümün yerini aldı: sayı artık sürüm adından gelir.
+
 - Eski sabit `versionCode = 8` kaldırıldı. Artık `versionCode`, `git rev-list --count HEAD` değeridir;
   `master` geçmişi büyüdükçe kendiliğinden ve monoton artar. Alan derinliği tam olmayan (shallow) bir
   checkout farklı (küçük) bir sayı üretir; release build'leri tam geçmişli checkout'tan yapılmalıdır.

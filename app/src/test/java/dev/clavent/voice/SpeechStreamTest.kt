@@ -11,7 +11,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
-import okio.Buffer
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,6 +19,11 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.io.BufferedReader
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class SpeechStreamTest {
@@ -62,31 +66,57 @@ class SpeechStreamTest {
         assertFalse("Türkçe" in gemini)
     }
 
-    private fun call(server: MockWebServer) =
+    private fun call(server: MockWebServer) = call(server.url("/v1").toString())
+
+    private fun call(base: String) =
         CapabilityCall(
-            ProviderSpec("test", "Test", server.url("/v1").toString(), ProviderSpec.API_CHAT, listOf("pcm/custom")),
+            ProviderSpec("test", "Test", base, ProviderSpec.API_CHAT, listOf("pcm/custom")),
             "pcm/custom",
             "fake-key",
         )
 
+    // The second packet leaves only after the first one was heard, so the order is proved without a clock.
+    // MockWebServer's throttle also slows the request down, which made this test wait ten seconds and time out.
     @Test fun firstAudioArrivesBeforeTheLastPacket() =
         runBlocking {
-            MockWebServer().use { server ->
-                server.enqueue(
-                    MockResponse().setHeader("Content-Type", "audio/pcm")
-                        .setBody(Buffer().write(byteArrayOf(1, 2, 3, 4))).throttleBody(2, 250, TimeUnit.MILLISECONDS),
-                )
+            ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+                val heard = CountDownLatch(1)
+                val request =
+                    CompletableFuture.supplyAsync {
+                        server.accept().use { socket ->
+                            val seen = readRequest(socket.getInputStream().bufferedReader())
+                            val out = socket.getOutputStream()
+                            out.write("HTTP/1.1 200 OK\r\nContent-Type: audio/pcm\r\nContent-Length: 4\r\n\r\n".toByteArray())
+                            out.write(byteArrayOf(1, 2))
+                            out.flush()
+                            check(heard.await(10, TimeUnit.SECONDS)) { "the first packet was held back" }
+                            out.write(byteArrayOf(3, 4))
+                            out.flush()
+                            seen
+                        }
+                    }
                 val chunks = mutableListOf<ByteArray>()
-                val result = streamSpeech(call(server), "Selam") { chunks += it }
+                val result =
+                    streamSpeech(call("http://127.0.0.1:${server.localPort}/v1"), "Selam") {
+                        chunks += it
+                        heard.countDown()
+                    }
+                val (head, body) = request.get(10, TimeUnit.SECONDS)
                 assertTrue(result is CapabilityResult.Ok)
                 assertArrayEquals(byteArrayOf(1, 2), chunks.first())
                 assertEquals(4, chunks.sumOf { it.size })
-                val request = server.takeRequest()
-                assertEquals("/v1/audio/speech", request.path)
-                assertEquals("Bearer fake-key", request.getHeader("Authorization"))
-                assertEquals("custom", Json.parseToJsonElement(request.body.readUtf8()).jsonObject["model"]?.jsonPrimitive?.content)
+                assertTrue(head.first(), head.first().startsWith("POST /v1/audio/speech "))
+                assertTrue(head.any { it.equals("Authorization: Bearer fake-key", ignoreCase = true) })
+                assertEquals("custom", Json.parseToJsonElement(body).jsonObject["model"]?.jsonPrimitive?.content)
             }
         }
+
+    private fun readRequest(input: BufferedReader): Pair<List<String>, String> {
+        val head = generateSequence { input.readLine() }.takeWhile { it.isNotEmpty() }.toList()
+        val length = head.first { it.startsWith("Content-Length:", ignoreCase = true) }.substringAfter(':').trim().toInt()
+        // The body is plain ASCII here, so characters and bytes count the same.
+        return head to String(CharArray(length) { input.read().toChar() })
+    }
 
     @Test fun redirectsDoNotForwardKeysAndErrorsAreNotAudio() =
         runBlocking {

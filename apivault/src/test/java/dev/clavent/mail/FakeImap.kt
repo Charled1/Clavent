@@ -20,11 +20,10 @@ internal class FakeImap(
     val asked = CopyOnWriteArrayList<String>()
     private val listening = ServerSocket(0, 5, InetAddress.getLoopbackAddress())
 
-    init {
+    private val door =
         thread(isDaemon = true) {
             runCatching { while (true) listening.accept().let { s -> thread(isDaemon = true) { runCatching { s.use(::serve) } } } }
         }
-    }
 
     fun open(): Socket = Socket(listening.inetAddress, listening.localPort)
 
@@ -84,7 +83,11 @@ internal class FakeImap(
         }
     }
 
-    override fun close() = listening.close()
+    /** Linux lets one more caller in while accept() is still waking up, so the door is shut only when its thread is gone. */
+    override fun close() {
+        listening.close()
+        door.join(5_000)
+    }
 
     companion object {
         const val PASSWORD = "abcdefghijklmnop"

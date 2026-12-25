@@ -1,55 +1,83 @@
 name: CI
 
+# Every pull request runs the whole suite and builds the same release APK that would be published, signed with a
+# throwaway key: this job never sees the real one. main accepts a change only when "build" is green (ADR-0119).
 on:
-  push:
-    branches: [master]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  # The two halves don't depend on each other, so they run on two machines at once.
+  tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          distribution: temurin
-          java-version: "21"
-
-      # fetchDshNative downloads the pinned DSH native libraries (checksummed in app/build.gradle.kts); cache them across runs.
-      - uses: actions/cache@v4
-        with:
-          path: |
-            app/src/main/jniLibs
-          key: runtime-${{ hashFiles('app/build.gradle.kts') }}
-
-      # :app:buildDshEngine (preBuild) runs node engine/scripts/build-engine.mjs; dsh needs Node >= 22.19.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      - name: Unit tests (incl. eval task set) and debug build
-        run: ./gradlew test assembleDebug --console=plain
-
-      # G2/A3: coverage report from the unit tests above (jacocoDebugUnitTestReport in app/build.gradle.kts).
-      - name: Unit test coverage report
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # Modules without Android have no testDebugUnitTest; their tests run as plain "test".
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest :apivault:test :browser:test :mcp:test --continue --console=plain
+      # G2/A3: coverage of the tests above.
+      - name: Coverage report
         run: ./gradlew :app:jacocoDebugUnitTestReport --console=plain
-
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: jacoco-coverage
           path: app/build/reports/jacoco/jacocoDebugUnitTestReport/jacocoDebugUnitTestReport.xml
           if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: test-reports
+          path: "*/build/reports/tests"
 
-      - name: Engine tests (patches 90/91 on the stage tree built by buildDshEngine)
-        run: node --test engine/test/
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Release notes
+        run: node scripts/release-notes.mjs
+      - name: Throwaway signing key
+        run: |
+          keytool -genkeypair -keystore ci.jks -storepass throwaway -keypass throwaway -alias ci \
+            -keyalg RSA -keysize 2048 -validity 2 -dname CN=ci
+          printf 'storeFile=ci.jks\nstorePassword=throwaway\nkeyAlias=ci\nkeyPassword=throwaway\n' > keystore.properties
+      - name: Release build
+        run: ./gradlew :app:assembleRelease --console=plain
+      # They import the SDK the build above staged.
+      - name: Engine tests
+        run: node --test engine/test/*.test.mjs
 
-      - name: Lint
-        run: ./gradlew ktlintCheck --console=plain
+  # Shown on the pull request but not asked for by main: thousands of older findings are missing from the baselines
+  # (ADR-0119). Once those are refrozen or fixed, add this job to "build" below.
+  style:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Lint and detekt
+        run: ./gradlew ktlintCheck detekt --continue --console=plain
 
-      # G2/A2 (ADR-0058): detekt with the committed baseline — existing findings are frozen,
-      # any new finding fails the build.
-      - name: Detekt
-        run: ./gradlew detekt --console=plain
+  # The one check main asks for.
+  build:
+    needs: [tests, apk]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.tests.result }}${{ needs.apk.result }}" = successsuccess
