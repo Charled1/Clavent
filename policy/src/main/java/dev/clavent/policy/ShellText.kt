@@ -5,6 +5,10 @@ internal object ShellText {
     private const val WORD_ENDS = " \t\n;&|()<>"
     private val SHELLS = setOf("sh", "bash", "su")
     private val SHELL_LONG_WITH_VALUE = setOf("--rcfile", "--init-file")
+    private val OPTIONS_END = setOf("-", "--")
+
+    /** `su` options with a value of their own: shell, groups, context, target. */
+    private const val SU_WITH_VALUE = "sgGZzt"
 
     /** What follows a separate `-c` word, wherever it stands on the line. */
     fun afterBareC(line: List<String>): String? = rest(line, line.indexOf("-c").takeIf { it > 0 }?.plus(1))
@@ -16,19 +20,14 @@ internal object ShellText {
     fun shellCommand(line: List<String>): String? {
         var takesCommand = false
         var i = 1
-        while (i < line.size) {
+        while (i < line.size && line[i].first() in "-+" && line[i] !in OPTIONS_END) {
             val word = line[i]
-            if (word == "-" || word == "--") {
-                i++
-                break
-            }
-            if (word.first() != '-' && word.first() != '+') break
-            val long = word.startsWith("--")
-            if (!long && word.startsWith('-') && 'c' in word) takesCommand = true
+            if (isShort(word) && 'c' in word) takesCommand = true
             // `-o name`, also combined as in `-eo pipefail`.
-            val hasValue = if (long) word in SHELL_LONG_WITH_VALUE else word.last() in "oO"
+            val hasValue = if (word.startsWith("--")) word in SHELL_LONG_WITH_VALUE else word.last() in "oO"
             i += if (hasValue) 2 else 1
         }
+        if (line.getOrNull(i) in OPTIONS_END) i++
         return rest(line, i.takeIf { takesCommand })
     }
 
@@ -37,30 +36,35 @@ internal object ShellText {
      * (`su 0 sh -ec …`). Null when it is neither.
      */
     fun suCommand(line: List<String>): List<String>? {
-        var userSeen = false
+        var operands = 0
         var i = 1
-        while (i < line.size) {
+        var found: List<String>? = null
+        while (i < line.size && operands < 2 && found == null) {
             val word = line[i]
-            val attached =
-                when {
-                    word.startsWith("--command=") -> word.substringAfter('=')
-                    word == "--command" -> ""
-                    word.startsWith("-") && !word.startsWith("--") && 'c' in word -> word.substringAfter('c')
-                    else -> null
-                }
+            if (!word.startsWith("-")) operands++
+            val attached = suAttached(word)
             if (attached != null) {
                 val text = (listOf(attached) + line.drop(i + 1)).filter { it.isNotEmpty() }.joinToString(" ")
-                return listOf("sh", "-c", text)
+                found = listOf("sh", "-c", text)
+            } else if (operands == 2 && word.substringAfterLast('/') in SHELLS) {
+                found = line.drop(i)
             }
-            if (!word.startsWith("-")) {
-                if (userSeen) return line.drop(i).takeIf { word.substringAfterLast('/') in SHELLS }
-                userSeen = true
-            }
-            // Options with a value of their own: shell, groups, context, target.
-            i += if (word.length > 1 && word.startsWith("-") && !word.startsWith("--") && word.last() in "sgGZzt") 2 else 1
+            i += if (isShort(word) && word.last() in SU_WITH_VALUE) 2 else 1
         }
-        return null
+        return found
     }
+
+    /** The text glued to a `su` option that takes the command ("" when it is the next word), else null. */
+    private fun suAttached(word: String): String? =
+        when {
+            word.startsWith("--command=") -> word.substringAfter('=')
+            word == "--command" -> ""
+            isShort(word) && 'c' in word -> word.substringAfter('c')
+            else -> null
+        }
+
+    /** One dash and letters: `-e`, `-ec`. */
+    private fun isShort(word: String): Boolean = word.length > 1 && word[0] == '-' && word[1] != '-'
 
     private fun rest(
         line: List<String>,

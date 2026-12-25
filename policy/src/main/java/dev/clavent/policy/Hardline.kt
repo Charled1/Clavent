@@ -1,5 +1,7 @@
 package dev.clavent.policy
 
+import java.util.Locale
+
 /**
  * Rules fixed in code (ADR-0002). Nothing in proot, config or a prompt can relax these.
  * The keyword lists are heuristics; extend them here, never at runtime.
@@ -37,6 +39,9 @@ object Hardline {
     /** Shell commands (as the shell user via Shizuku) that never run, approval or not. */
     private val PROGRAM_BLOCKED = setOf("reboot", "shutdown", "recovery", "fastboot", "wipe", "mkfs", "locksettings", "dd")
     private val PACKAGE_BLOCKED = setOf("uninstall", "clear", "disable", "disable-user", "suspend")
+
+    /** Beginnings of the secure settings that hold the lock screen and the accessibility services. */
+    private val GUARDED_SETTINGS = listOf("enabled_accessibility", "lockscreen", "accessibility_enabled")
 
     /** Bare roots `rm` never touches; deleting a specific user file under /sdcard stays possible (it asks anyway). */
     private val ROOT_WORDS = listOf("sdcard", "storage", "data", "system", "vendor", "proc", "sys")
@@ -225,12 +230,11 @@ object Hardline {
             when {
                 program == "settings" -> effective.drop(1)
                 program == "cmd" && effective.getOrNull(1) == "settings" -> effective.drop(2)
-                else -> return null
+                else -> emptyList()
             }
         val plain = args.filterIndexed { i, word -> word != "--user" && args.getOrNull(i - 1) != "--user" }
-        val key = plain.getOrNull(2) ?: return null
-        val putsSecure = plain[0].equals("put", ignoreCase = true) && plain[1].equals("secure", ignoreCase = true)
-        val guarded = key.startsWith("enabled_accessibility") || key.startsWith("lockscreen") || key == "accessibility_enabled"
+        val putsSecure = plain.take(2).map { it.lowercase(Locale.ROOT) } == listOf("put", "secure")
+        val guarded = plain.getOrNull(2)?.let { key -> GUARDED_SETTINGS.any { key.startsWith(it) } } ?: false
         return "matches hardline rule: settings put secure accessibility/lock".takeIf { putsSecure && guarded }
     }
 
