@@ -8,10 +8,12 @@ object HomeCards {
     val ALL =
         listOf(
             "budget", "futures", "health", "sports", "goals", "tasks", "lists", "memory", "invest",
-            "calendar", "notifications", "apps", "miniapps", "opportunity",
+            "calendar", "notifications", "miniapps", "opportunity",
         )
-    val DEFAULT = ALL.take(9).toSet() + setOf("apps", "miniapps")
+    val DEFAULT = ALL.take(9).toSet() + setOf("miniapps")
     const val MAX = 12
+
+    private val MOVED = mapOf("today" to "goals", "apps" to "miniapps")
 
     /** Where the choice is kept, in the settings preferences. */
     const val KEY = "homeCards"
@@ -32,8 +34,8 @@ object HomeCards {
 
     /**
      * Null = never saved (the default); an empty string is a choice of no areas. A choice saved while Bugün was its
-     * own page had no Hedefler to choose: Bugün's place goes to it.
+     * own page had no Hedefler to choose: Bugün's place goes to it. "Uygulamalar" and the mini apps are one page now.
      */
     fun decode(s: String?): Set<String> =
-        s?.split(',')?.map { if (it == "today") "goals" else it }?.filter { it in ALL }?.distinct()?.take(MAX)?.toSet() ?: DEFAULT
+        s?.split(',')?.map { MOVED[it] ?: it }?.filter { it in ALL }?.distinct()?.take(MAX)?.toSet() ?: DEFAULT
 }

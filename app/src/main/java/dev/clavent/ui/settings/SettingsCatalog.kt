@@ -313,7 +313,6 @@ val SETTINGS_ALIASES: Map<SettingsPage, List<Int>> =
         SettingsPage.DIAGNOSTICS to listOf(R.string.settings_advanced),
         SettingsPage.AUTOMATION to listOf(R.string.tab_automation),
         SettingsPage.MEMORY to listOf(R.string.learning_memory_title, R.string.mem_title),
-        SettingsPage.MINI_APPS to listOf(R.string.mini_apps),
     )
 
 /** A search result: the page, and the matching setting inside it (null when the page title itself matched). */

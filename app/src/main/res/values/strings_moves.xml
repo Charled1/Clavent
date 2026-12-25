@@ -39,7 +39,7 @@
     <string name="iv_set">Set target</string>
     <string name="iv_edit">Target for %1$s (%%)</string>
     <string name="iv_save">Save</string>
-    <string name="iv_clear">Remove target</string>
+    <string name="iv_clear">Empty the box to take the target away.</string>
     <string name="iv_since">Only the value on %1$s is known for this period.</string>
     <string name="iv_no_history">No complete price history for this period.</string>
     <string name="iv_pending">%1$s in savings is still unassigned</string>

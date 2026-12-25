@@ -1,15 +1,12 @@
 package dev.clavent.ui.futures
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.R
 import dev.clavent.futures.PaperPortfolio
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.settings.AskBody
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
-import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -36,13 +33,13 @@ class WalletScreenshotTest {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density, scale),
                 ) {
-                    Box(Modifier.page()) {
-                        WalletDetails(
+                    androidx.compose.material3.Surface { AskBody(stringResource(R.string.futures_wallet_title)) {
+                        WalletLines(
                             dev.clavent.futures.WalletRead.Ok(dev.clavent.futures.FuturesAccount(1234.56, 1200.0, 875.0, 34.56)),
                             dev.clavent.futures.WalletRead.NoKey,
                             PaperPortfolio(1000.0, -128.25, 600.0, 123, 5, 1),
-                        ) { androidx.compose.material3.TextButton(onClick = {}) { androidx.compose.material3.Text(stringResource(R.string.futures_paper_reset)) } }
-                    }
+                        ) {}
+                    } }
                 }
             }
         }

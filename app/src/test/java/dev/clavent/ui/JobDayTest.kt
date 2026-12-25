@@ -45,4 +45,20 @@ class JobDayTest {
         assertEquals(DayOfWeek.SUNDAY, day.next!!.second.dayOfWeek)
         assertTrue(day.rows.all { it.marks.isEmpty() })
     }
+
+    @Test fun rowsWithoutAWakeGoByName() {
+        val jobs = listOf("Zeytin", "armut", "Biber").map { task.copy(id = it, name = it, trigger = Trigger("manual")) }
+        assertEquals(listOf("armut", "Biber", "Zeytin"), jobDay(jobs, emptyList(), now).rows.map { it.task.name })
+    }
+
+    @Test fun everySkipIsExplained() {
+        WakeSkipReason.entries.forEach { assertNotNull(it.name, jobSkipRes(it.code)) }
+        assertNull(jobSkipRes(null))
+        assertNull(jobSkipRes("bilinmeyen"))
+    }
+
+    @Test fun theLastWordIsItsFirstWrittenLine() {
+        assertEquals("96.420$", jobLastText(task.copy(lastResult = "\n  96.420$ \nalt satır")))
+        assertNull(jobLastText(task.copy(lastResult = " \n ")))
+    }
 }

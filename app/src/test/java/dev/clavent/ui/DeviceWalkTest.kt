@@ -12,7 +12,7 @@ import dev.clavent.sports.Sport
 import dev.clavent.sports.SportsHub
 import dev.clavent.sports.SportsPrefs
 import dev.clavent.sports.UnsupportedSource
-import dev.clavent.sports.ui.followContent
+import dev.clavent.sports.ui.DayContent
 import dev.clavent.ui.futures.CockpitStatus
 import dev.clavent.ui.settings.PlainSlider
 import dev.clavent.ui.settings.SettingsPage
@@ -62,7 +62,7 @@ class DeviceWalkTest {
             val activity =
                 harness.render {
                     androidx.compose.foundation.layout.Column {
-                        followContent(hub, Board(listOf(game), listOf(Leagues.byId("eng.1")!!)), null, { tries++ }, {})
+                        DayContent(hub, Board(listOf(game), listOf(Leagues.byId("eng.1")!!)), null, true, null, { tries++ }, {})
                     }
                 }
             harness.click(activity, "Eksikleri yeniden dene")

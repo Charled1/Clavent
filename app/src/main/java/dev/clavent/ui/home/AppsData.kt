@@ -5,34 +5,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.clavent.futures.Kind
 import dev.clavent.futures.Position
-import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.theme.CpIcons
 import java.text.NumberFormat
 import java.util.Locale
 
-/** How an area card's live value is tinted: plain, winning (green) or losing (red). */
-enum class AreaValueTone { NORMAL, POSITIVE, NEGATIVE }
-
-/** The icon-chip hue of an area tile (the design colours each area's glyph). */
+/** The colour an area's glyph has on the home page. */
 enum class AreaHue { VIOLET, GREEN, BLUE, AMBER, PINK }
-
-/**
- * One tile of the ALANLAR grid: an app area with one live line, tapping opens that area.
- * [description] is the tile's one-line description, shown whenever no live [value] is known,
- * so a tile never renders an empty line.
- */
-data class AreaEntry(
-    val icon: ImageVector,
-    val title: String,
-    val value: String?,
-    val tone: AreaValueTone,
-    val dest: Destination,
-    val hue: AreaHue,
-    val description: String,
-)
-
-/** The line an area tile shows: the live value when there is one, otherwise its description. */
-fun areaLine(area: AreaEntry): String = area.value?.takeIf { it.isNotBlank() } ?: area.description
 
 /** One installed mini app as its store row shows it (manifest fields only; nothing is invented). */
 data class MiniAppEntryUi(
@@ -43,24 +21,17 @@ data class MiniAppEntryUi(
 ) {
     val name: String get() = manifest.name
     val version: String get() = manifest.version
-    val toolCount: Int get() = manifest.tools.size
     val hosts: List<String> get() = manifest.network?.hosts.orEmpty()
 
-    /** The manifest's one-line description, trimmed; blank on legacy manifests (see [miniAppDescription]). */
+    /** The version kept from before this one, which a rollback returns to. */
+    val earlier: String? get() = versions.firstOrNull { it != version }
+
+    /** The manifest's one-line description, trimmed; blank on old manifests. */
     val description: String get() = manifest.description.trim()
 
     /** The manifest's icon glyph key, lowercased; blank on legacy manifests (see [miniAppIcon]). */
     val iconKey: String get() = manifest.icon.trim().lowercase()
 }
-
-/**
- * The line a mini-app row shows under its name: the manifest description when the app declared one,
- * otherwise the caller's real fallback (the tools line), so the row never shows an empty line.
- */
-fun miniAppDescription(
-    entry: MiniAppEntryUi,
-    fallback: String,
-): String = entry.description.ifBlank { fallback }
 
 /** The fallback tile letter of a legacy mini app (no declared icon): its own name's first letter. */
 fun miniAppTileInitial(entry: MiniAppEntryUi): String =
@@ -105,13 +76,6 @@ private val miniAppIcons: Map<String, ImageVector> by lazy {
 /** The app's own glyph for a manifest icon key; null for blank/unknown keys (legacy apps keep their letter tile). */
 fun miniAppIcon(iconKey: String): ImageVector? = miniAppIcons[iconKey.trim().lowercase()]
 
-/** The network pill of a mini-app row: no hosts, or the count with the first host (the design's wording). */
-fun miniAppNetworkLine(
-    hosts: List<String>,
-    noneLine: String,
-    hostsLine: (count: Int, firstHost: String) -> String,
-): String = if (hosts.isEmpty()) noneLine else hostsLine(hosts.size, hosts.first())
-
 /** Case-insensitive name/id filter of the apps search; a blank query keeps everything. */
 fun filterMiniApps(
     entries: List<MiniAppEntryUi>,
@@ -124,7 +88,7 @@ fun filterMiniApps(
 }
 
 /**
- * The futures area line: the summed unrealized P&L of the open real positions in USDT, like the design's
+ * The futures area line: the summed unrealized P&L of the open real positions in USDT, like
  * "▲ +12,40 USDT". Null when no open real position carries a value (the caller falls back to the count).
  */
 fun futuresPnlLine(
@@ -132,7 +96,7 @@ fun futuresPnlLine(
     locale: Locale,
     upLine: (String) -> String,
     downLine: (String) -> String,
-): Pair<String, AreaValueTone>? {
+): String? {
     val open =
         positions.filter { it.kind == Kind.REAL && it.closedAt == null && !it.unfilled }
     val valued = open.mapNotNull { it.unrealizedPnl }
@@ -144,9 +108,9 @@ fun futuresPnlLine(
             maximumFractionDigits = 2
         }
     return if (sum >= 0) {
-        upLine(fmt.format(sum)) to AreaValueTone.POSITIVE
+        upLine(fmt.format(sum))
     } else {
-        downLine(fmt.format(sum)) to AreaValueTone.NEGATIVE
+        downLine(fmt.format(sum))
     }
 }
 
@@ -177,14 +141,6 @@ val MiniAppTileGradients: List<Pair<Color, Color>> =
         Color(TILE_PINK_FROM) to Color(TILE_PINK_TO),
         Color(TILE_INDIGO_FROM) to Color(TILE_INDIGO_TO),
     )
-
-/** The apps screen's callbacks, bundled so the content stays testable with fixed rows. */
-data class AppsActions(
-    val onBack: () -> Unit,
-    val onNavigate: (Destination) -> Unit,
-    val onNewMiniApp: () -> Unit,
-    val onAsk: (String) -> Unit,
-)
 
 fun miniAppTileBrush(id: String): Brush {
     val (from, to) = MiniAppTileGradients[(id.hashCode() and Int.MAX_VALUE) % MiniAppTileGradients.size]

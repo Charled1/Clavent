@@ -72,7 +72,6 @@
     <string name="mcp_name">Name</string>
     <string name="skill_source">GitHub repo or URL (owner/repo)</string>
     <string name="skill_hint">I download it, read it first, then install it into my skill folder. Commands follow your approval setting.</string>
-    <string name="skill_target">%1$s · %2$s</string>
     <string name="skill_install">Install</string>
     <string name="dialog_close">Close</string>
 

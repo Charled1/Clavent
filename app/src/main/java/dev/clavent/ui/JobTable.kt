@@ -31,7 +31,7 @@ private val clock = DateTimeFormatter.ofPattern("HH:mm")
 private val LocalTime.position get() = toSecondOfDay() / 86400f
 
 @Composable
-internal fun JobTable(day: JobDay, running: String?, actions: (AgentTask) -> ReminderCardActions) {
+internal fun JobTable(day: JobDay, running: String?, actions: (AgentTask) -> JobActions) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0]
     val now = day.now.toLocalTime()
@@ -60,7 +60,7 @@ internal fun JobTable(day: JobDay, running: String?, actions: (AgentTask) -> Rem
                     Text(task.name, style = MaterialTheme.typography.bodyMedium, color = c.labelPrimary)
                     Text(if (running == task.id) stringResource(R.string.jd_running) else schedule,
                         style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)
-                    reminderSkipReasonRes(task.lastSkipReason)?.let { Text(stringResource(it), color = c.warn) }
+                    jobSkipRes(task.lastSkipReason)?.let { Text(stringResource(it), color = c.warn) }
                 }
                 Box(Modifier.weight(.58f).fillMaxHeight().rubOutLayer(), contentAlignment = Alignment.CenterEnd) {
                     val event = task.trigger.type in listOf("notification", "event")
@@ -89,7 +89,7 @@ internal fun JobTable(day: JobDay, running: String?, actions: (AgentTask) -> Rem
                     if (!event && row.marks.isEmpty()) Text(stringResource(R.string.jd_absent),
                         Modifier.rubOut(), style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)
                 }
-                ReminderMenu(true, act)
+                JobMenu(act)
             }
             HorizontalDivider(color = c.border)
         }
@@ -121,7 +121,7 @@ internal fun JobTable(day: JobDay, running: String?, actions: (AgentTask) -> Rem
         day.findings.forEach { task ->
             val stamp = Instant.ofEpochMilli(task.lastRunAt).atZone(ZoneId.systemDefault())
             val time = if (stamp.toLocalDate() == day.now.toLocalDate()) stamp.format(clock) else stamp.format(DateTimeFormatter.ofPattern("d MMM HH:mm", locale))
-            MoneyLine(reminderLastText(task).orEmpty(), listOf(time, task.name).joinToString(", "),
+            MoneyLine(jobLastText(task).orEmpty(), listOf(time, task.name).joinToString(", "),
                 action = stringResource(R.string.jd_open), onAction = actions(task).onEdit)
         }
     }

@@ -49,13 +49,9 @@
         <item quantity="one">%1$s L · %2$d glass</item>
         <item quantity="other">%1$s L · %2$d glasses</item>
     </plurals>
-    <plurals name="apps_network_hosts">
-        <item quantity="one">network: %1$d host (%2$s)</item>
-        <item quantity="other">network: %1$d hosts (%2$s)</item>
-    </plurals>
-    <plurals name="apps_tools_count">
-        <item quantity="one">%d tool</item>
-        <item quantity="other">%d tools</item>
+    <plurals name="apps_head">
+        <item quantity="one">You have %1$d mini app. Touch it to open.</item>
+        <item quantity="other">You have %1$d mini apps. Touch one to open.</item>
     </plurals>
     <plurals name="apps_memory_records">
         <item quantity="one">%d record</item>
@@ -105,22 +101,6 @@
         <item quantity="one">%d request</item>
         <item quantity="other">%d requests</item>
     </plurals>
-    <plurals name="profile_scan_models">
-        <item quantity="one">%d model scanned</item>
-        <item quantity="other">%d models scanned</item>
-    </plurals>
-    <plurals name="profile_scan_providers">
-        <item quantity="one">%d provider</item>
-        <item quantity="other">%d providers</item>
-    </plurals>
-    <plurals name="profile_unsupported">
-        <item quantity="one">%2$d model without %1$s support</item>
-        <item quantity="other">%2$d models without %1$s support</item>
-    </plurals>
-    <plurals name="profile_tokens">
-        <item quantity="one">%1$d token</item>
-        <item quantity="other">%1$d tokens</item>
-    </plurals>
     <plurals name="profile_failed">
         <item quantity="one">Could not scan %1$d provider</item>
         <item quantity="other">Could not scan %1$d providers</item>
@@ -144,5 +124,25 @@
     <plurals name="health_week_rhythm_day">
         <item quantity="one">Every %1$d day, from a %2$s, at %3$s and %4$s</item>
         <item quantity="other">Every %1$d days, from a %2$s, at %3$s and %4$s</item>
+    </plurals>
+    <plurals name="jd_each_hours">
+        <item quantity="one">Every hour</item>
+        <item quantity="other">Every %d hours</item>
+    </plurals>
+    <plurals name="jd_each_minutes">
+        <item quantity="one">Every %d minute</item>
+        <item quantity="other">Every %d minutes</item>
+    </plurals>
+    <plurals name="batch_go">
+        <item quantity="one">Queue %d task</item>
+        <item quantity="other">Queue %d tasks</item>
+    </plurals>
+    <plurals name="sports_live_now">
+        <item quantity="one">%d game is being played.</item>
+        <item quantity="other">%d games are being played.</item>
+    </plurals>
+    <plurals name="sports_games_day">
+        <item quantity="one">There is %d game.</item>
+        <item quantity="other">There are %d games.</item>
     </plurals>
 </resources>

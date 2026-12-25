@@ -2,11 +2,8 @@ package dev.clavent.ui.theme
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,28 +52,19 @@ private fun NumberDialog(
     onValue: (Int) -> Unit,
 ) {
     val range = stops.range
-    var typed by remember { mutableStateOf(value.toString()) }
-    val number = typedNumber(typed, range, stops.step)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                typed,
-                { typed = it },
-                supportingText = { Text(stringResource(R.string.number_range, range.first, range.last)) },
-                isError = number == null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { number?.let(onValue) }, enabled = number != null) {
-                Text(stringResource(R.string.dialog_save))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
+    val ask =
+        SayAsk(
+            title,
+            title,
+            stringResource(R.string.dialog_save),
+            value.toString(),
+            note = stringResource(R.string.number_range, range.first, range.last),
+            keyboard = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+    SayDialog(ask, onDismiss, ready = { typedNumber(it, range, stops.step) != null }) {
+        typedNumber(it, range, stops.step)?.let(onValue)
+        null
+    }
 }
 
 /** The stops of a slider: every [step] of [range]. */

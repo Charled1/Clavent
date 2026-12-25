@@ -108,13 +108,16 @@ internal class ComposeRenderHarness {
     fun click(
         activity: ComponentActivity,
         text: String,
+        /** The one in the window opened last: a question's own button, not the line behind it that has the same word. */
+        onTop: Boolean = false,
     ) {
         fun find(node: SemanticsNode): SemanticsNode? {
             val said = node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text }
             val here = text in said + node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
             return if (here && node.config.contains(SemanticsActions.OnClick)) node else node.children.firstNotNullOfOrNull(::find)
         }
-        val node = ownersOf(activity).firstNotNullOfOrNull { find(it.rootSemanticsNode) }
+        val found = ownersOf(activity).mapNotNull { find(it.rootSemanticsNode) }
+        val node = if (onTop) found.lastOrNull() else found.firstOrNull()
         if (node == null) fail("nothing to tap with text $text; texts=${allTexts(activity)}")
         node?.config?.get(SemanticsActions.OnClick)?.action?.invoke()
         idleMain()
@@ -127,7 +130,8 @@ internal class ComposeRenderHarness {
         text: String,
     ) {
         fun words(node: SemanticsNode): List<String> =
-            node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text } + node.children.flatMap(::words)
+            node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text } +
+                node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() } + node.children.flatMap(::words)
 
         fun find(node: SemanticsNode): SemanticsNode? =
             node.takeIf { SemanticsActions.SetText in it.config && label in words(it) } ?: node.children.firstNotNullOfOrNull(::find)

@@ -42,6 +42,9 @@ import dev.clavent.health.LabRow
 import dev.clavent.health.Med
 import dev.clavent.health.MedSchedule
 import dev.clavent.health.rhythm
+import dev.clavent.ui.FormDone
+import dev.clavent.ui.FormField
+import dev.clavent.ui.FormPage
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpFilterChip
@@ -52,12 +55,12 @@ import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.SectionHeader
 import dev.clavent.ui.theme.SettingsRow
 import dev.clavent.ui.theme.Space
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The folders of Health › Dosya (ADR-0045 slices 3-4, mockup round 2). */
 enum class HealthFolder(val title: Int) {
@@ -419,16 +422,9 @@ private fun AddEntryDialog(
                 else -> R.string.health_folder_notes
             },
         )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.health_entry_add_title, folder)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.health_entry_title)) })
-                OutlinedTextField(body, { body = it }, Modifier.fillMaxWidth(), minLines = 3, label = { Text(stringResource(R.string.health_entry_body)) })
-            }
-        },
-        confirmButton = { TextButton({ onSave(title.trim(), body.trim().ifEmpty { null }) }, enabled = title.isNotBlank()) { Text(stringResource(R.string.health_save)) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.health_close)) } },
-    )
+    FormPage(folder, onDismiss) {
+        FormField(stringResource(R.string.health_entry_title), title, { title = it })
+        FormField(stringResource(R.string.health_entry_body), body, { body = it }, lines = 4, most = 14)
+        FormDone(stringResource(R.string.health_save), enabled = title.isNotBlank()) { onSave(title.trim(), body.trim().ifEmpty { null }) }
+    }
 }

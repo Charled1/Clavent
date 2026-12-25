@@ -38,15 +38,6 @@ data class TraceRun(
     val stopped: Boolean = false,
 )
 
-/** The run's status label: running, stopped, failed or done (OpenCode audit P1.11: a stopped turn said "done"). */
-fun traceStatus(run: TraceRun): Int =
-    when {
-        run.endedAt == null -> dev.clavent.engine.R.string.trace_running
-        run.stopped -> dev.clavent.engine.R.string.trace_stopped
-        run.isError -> dev.clavent.engine.R.string.trace_failed
-        else -> dev.clavent.engine.R.string.trace_done
-    }
-
 /**
  * Durable app-private traces. A compact index holds summaries; each run's detail file is byte-bounded and redacted.
  * All writes are atomic and callers on the UI thread should use [TraceRecorder], whose persistence queue runs on IO.

@@ -9,16 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +28,8 @@ import dev.clavent.chat.ProjectStore
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Radius
+import dev.clavent.ui.theme.SayAsk
+import dev.clavent.ui.theme.SayDialog
 import dev.clavent.ui.theme.Space
 
 /**
@@ -107,12 +104,9 @@ internal fun ProjectNameDialog(
     onDismiss: () -> Unit,
     onCreate: (String) -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.projects_new)) },
-        text = { OutlinedTextField(name, { name = it.take(60) }, label = { Text(stringResource(R.string.projects_name_hint)) }, singleLine = true) },
-        confirmButton = { TextButton(onClick = { onCreate(name.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.projects_create)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
+    val ask = SayAsk(stringResource(R.string.projects_new), stringResource(R.string.projects_name_hint), stringResource(R.string.projects_create), most = 60)
+    SayDialog(ask, onDismiss) {
+        onCreate(it.trim())
+        null
+    }
 }

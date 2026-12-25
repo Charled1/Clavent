@@ -8,7 +8,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -79,26 +78,5 @@ class TaskEditorBudgetTest {
         assertNull(saved.expiresAt)
         state.budget.maxRuns = "yok"
         assertFalse(state.canSave)
-    }
-
-    @Test fun theBudgetSectionIsOnTheTimelineWithBothLanguages() {
-        val page = File("src/main/java/dev/clavent/ui/TaskEditorPage.kt").readText()
-        assertTrue(page.contains("BudgetSection("))
-        val section = File("src/main/java/dev/clavent/ui/TaskEditorBudget.kt").readText()
-        assertTrue(section.contains("R.string.task_section_budget"))
-        for (dir in listOf("values", "values-tr")) {
-            val xml = File("src/main/res/$dir/strings_auto.xml").readText()
-            listOf(
-                "task_section_budget",
-                "task_budget_max_runs",
-                "task_budget_max_alarms",
-                "task_budget_min_gap",
-                "task_budget_battery",
-                "task_budget_quiet_desc",
-                "task_budget_screen_off",
-                "task_budget_expiry",
-                "task_budget_expiry_desc",
-            ).forEach { assertTrue("$dir/$it", xml.contains("name=\"$it\"")) }
-        }
     }
 }

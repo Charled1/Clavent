@@ -5,15 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -25,19 +17,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.budget.ui.MoneyHeadline
+import dev.clavent.budget.ui.MoneyNote
+import dev.clavent.budget.ui.MoneySection
+import dev.clavent.budget.ui.MoneyText
 import dev.clavent.diag.DiagLog
+import dev.clavent.ui.FormDone
+import dev.clavent.ui.FormField
+import dev.clavent.ui.FormPage
+import dev.clavent.ui.FormTrouble
 import dev.clavent.ui.chat.formatFileSize
 import dev.clavent.ui.theme.Space
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 private const val MIN_PASSWORD_LENGTH = 8
 
@@ -73,7 +71,7 @@ fun backupPage() {
         onCreate = { state.askingCreate = true },
         onRestore = { openDocument.launch(arrayOf("*/*")) },
     )
-    backupDialogs(state, scope) { createDocument.launch(suggestedName()) }
+    backupForms(state, scope) { createDocument.launch(suggestedName()) }
 }
 
 @Composable
@@ -113,14 +111,14 @@ private fun createLauncher(
 }
 
 @Composable
-private fun backupDialogs(
+private fun backupForms(
     state: BackupPageState,
     scope: CoroutineScope,
     onCreateConfirmed: () -> Unit,
 ) {
     val context = LocalContext.current
     if (state.askingCreate) {
-        backupPasswordDialog(
+        backupPasswordPage(
             title = stringResource(R.string.backup_password),
             confirm = stringResource(R.string.backup_create),
             askConfirm = true,
@@ -133,7 +131,7 @@ private fun backupDialogs(
         )
     }
     if (state.askingRestore) {
-        backupPasswordDialog(
+        backupPasswordPage(
             title = stringResource(R.string.backup_password),
             confirm = stringResource(R.string.backup_restore),
             askConfirm = false,
@@ -142,7 +140,7 @@ private fun backupDialogs(
         )
     }
     state.opened?.let { backup ->
-        restorePreviewDialog(
+        restorePreviewPage(
             backup = backup,
             onDismiss = {
                 backup.close()
@@ -154,7 +152,7 @@ private fun backupDialogs(
 }
 
 @Composable
-private fun backupPasswordDialog(
+internal fun backupPasswordPage(
     title: String,
     confirm: String,
     askConfirm: Boolean,
@@ -164,53 +162,25 @@ private fun backupPasswordDialog(
     var password by remember { mutableStateOf("") }
     var repeated by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<Int?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                passwordField(password, { password = it }, stringResource(R.string.backup_password))
-                if (askConfirm) {
-                    passwordField(repeated, { repeated = it }, stringResource(R.string.backup_password_confirm))
+    FormPage(title, onDismiss) {
+        FormField(stringResource(R.string.backup_password), password, { password = it }, secret = true)
+        if (askConfirm) FormField(stringResource(R.string.backup_password_confirm), repeated, { repeated = it }, secret = true)
+        MoneyNote(stringResource(R.string.backup_password_hint), Modifier.padding(top = Space.sm))
+        error?.let { FormTrouble(stringResource(it)) }
+        FormDone(confirm) {
+            error =
+                when {
+                    password.length < MIN_PASSWORD_LENGTH -> R.string.backup_password_too_short
+                    askConfirm && password != repeated -> R.string.backup_password_mismatch
+                    else -> null
                 }
-                Text(stringResource(R.string.backup_password_hint), style = MaterialTheme.typography.bodySmall)
-                error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                error =
-                    when {
-                        password.length < MIN_PASSWORD_LENGTH -> R.string.backup_password_too_short
-                        askConfirm && password != repeated -> R.string.backup_password_mismatch
-                        else -> null
-                    }
-                if (error == null) onConfirm(password.toCharArray())
-            }) { Text(confirm) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_cancel)) } },
-    )
+            if (error == null) onConfirm(password.toCharArray())
+        }
+    }
 }
 
 @Composable
-private fun passwordField(
-    value: String,
-    onChange: (String) -> Unit,
-    label: String,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
-private fun restorePreviewDialog(
+private fun restorePreviewPage(
     backup: OpenedBackup,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
@@ -219,37 +189,18 @@ private fun restorePreviewDialog(
     val created =
         DateFormat.getDateTimeInstance(DateFormat.DEFAULT, DateFormat.DEFAULT, Locale.getDefault())
             .format(Date(manifest.createdAtEpochMs))
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.backup_restore_confirm_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Text(stringResource(R.string.backup_preview_created, created))
-                Text(stringResource(R.string.backup_preview_version, manifest.appVersion))
-                Text(
-                    stringResource(
-                        R.string.backup_preview_databases,
-                        manifest.databases.joinToString(", ") { it.name },
-                    ),
-                )
-                Text(stringResource(R.string.backup_preview_contents, manifest.sharedPrefs.size, manifest.files.size))
-                if ((manifest.portable?.healthRows ?: 0) > 0) {
-                    Text(
-                        stringResource(R.string.backup_preview_portable_health),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                if ((manifest.portable?.secretCount ?: 0) > 0) {
-                    Text(
-                        stringResource(R.string.backup_preview_portable_secrets),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                Text(stringResource(R.string.backup_restore_warn), style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.backup_secrets_note), style = MaterialTheme.typography.bodySmall)
-            }
-        },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.backup_restore)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_cancel)) } },
-    )
+    FormPage(stringResource(R.string.backup_restore), onDismiss) {
+        MoneyHeadline(stringResource(R.string.backup_restore_confirm_title))
+        MoneyText(stringResource(R.string.backup_restore_warn))
+        MoneySection(stringResource(R.string.backup_preview_title)) {
+            MoneyText(stringResource(R.string.backup_preview_created, created))
+            MoneyText(stringResource(R.string.backup_preview_version, manifest.appVersion))
+            MoneyText(stringResource(R.string.backup_preview_databases, manifest.databases.joinToString(", ") { it.name }))
+            MoneyText(stringResource(R.string.backup_preview_contents, manifest.sharedPrefs.size, manifest.files.size))
+            if ((manifest.portable?.healthRows ?: 0) > 0) MoneyText(stringResource(R.string.backup_preview_portable_health))
+            if ((manifest.portable?.secretCount ?: 0) > 0) MoneyText(stringResource(R.string.backup_preview_portable_secrets))
+        }
+        MoneyNote(stringResource(R.string.backup_secrets_note), Modifier.padding(top = Space.md))
+        FormDone(stringResource(R.string.backup_restore), onClick = onConfirm)
+    }
 }

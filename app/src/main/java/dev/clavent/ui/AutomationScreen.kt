@@ -17,15 +17,12 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,16 +35,12 @@ import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.automation.AgentTask
-import dev.clavent.automation.BatchDraft
 import dev.clavent.automation.TaskRunState
 import dev.clavent.automation.TaskStep
 import dev.clavent.automation.TaskTemplate
 import dev.clavent.automation.TaskToolSelection
-import dev.clavent.automation.TemplateStore
 import dev.clavent.automation.Trigger
-import dev.clavent.automation.fillIn
 import dev.clavent.automation.fillInFields
-import dev.clavent.automation.validTemplate
 import dev.clavent.ui.theme.ActionRow
 import dev.clavent.ui.theme.CardNote
 import dev.clavent.ui.theme.Cp
@@ -55,7 +48,6 @@ import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpFilterChip
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
-import dev.clavent.ui.theme.CpSwitch
 import dev.clavent.ui.theme.Group
 import dev.clavent.ui.theme.GroupCard
 import dev.clavent.ui.theme.GroupRow
@@ -69,7 +61,7 @@ import dev.clavent.ui.theme.StateRow
 import java.util.UUID
 
 /** Id prefix of the temporary copy used to run a task with filled-in values (M-5); never stored as a real task. */
-private const val FILL_ID = "fill-"
+internal const val FILL_ID = "fill-"
 
 /** How many of this task's latest runs the editor's timeline shows (stitch 23, "Son çalışmalar"). */
 internal const val EDITOR_RECENT_RUNS = 14
@@ -146,7 +138,7 @@ fun AutomationScreen(
             }
             val day = remember(tasks, runHistory, now, agentEnabled) { jobDay(tasks, runHistory, now, agentEnabled) }
             JobTable(day, running) { t ->
-                ReminderCardActions(
+                JobActions(
                     onEdit = { editing = t },
                     onRun = { if (fillInFields(t.prompt).isEmpty()) app.tasks.run(t.id) else filling = t },
                     onDelete = { deleting = t },
@@ -219,40 +211,46 @@ fun AutomationScreen(
     val approvals by app.approvals.pending.collectAsState()
     SharedApproval(approvals.firstOrNull(), app.approvals, dialog = true)
     if (batching) {
-        BatchDialog(onDismiss = { batching = false }, onCreate = { draft ->
-            app.tasks.enqueueBatch(draft.name, draft.prompt, draft.items(), draft.allowedTools)
-            batching = false
-        })
+        FormWindow({ batching = false }) {
+            BatchForm(onBack = { batching = false }, onCreate = { draft ->
+                app.tasks.enqueueBatch(draft.name, draft.prompt, draft.items(), draft.allowedTools)
+                batching = false
+            })
+        }
     }
     editing?.let { t ->
         val saved = tasks.firstOrNull { it.id == t.id }
-        TaskEditorPage(
-            onRun = saved?.let { job ->
-                {
+        FormWindow({ editing = null }) {
+            TaskEditorContent(
+                onRun = saved?.let { job ->
+                    {
+                        editing = null
+                        if (fillInFields(job.prompt).isEmpty()) app.tasks.run(job.id) else filling = job
+                    }
+                },
+                onToggle = saved?.let { job ->
+                    { enabled -> app.tasks.upsert(job.copy(enabled = enabled)); editing = null }
+                },
+                initial = t,
+                title = taskDialogTitle(t, app.tasks.tasks.value),
+                onDismiss = { editing = null },
+                onSave = {
+                    app.tasks.upsert(it)
                     editing = null
-                    if (fillInFields(job.prompt).isEmpty()) app.tasks.run(job.id) else filling = job
-                }
-            },
-            onToggle = saved?.let { job ->
-                { enabled -> app.tasks.upsert(job.copy(enabled = enabled)); editing = null }
-            },
-            initial = t,
-            title = taskDialogTitle(t, app.tasks.tasks.value),
-            onDismiss = { editing = null },
-            onSave = {
-                app.tasks.upsert(it)
-                editing = null
-            },
-            recentRuns = runHistory.filter { it.taskId == t.id }.take(EDITOR_RECENT_RUNS),
-        )
+                },
+                recentRuns = runHistory.filter { it.taskId == t.id }.take(EDITOR_RECENT_RUNS),
+            )
+        }
     }
     filling?.let { t ->
-        FillInDialog(t, onDismiss = { filling = null }, onRun = { tmp ->
-            app.tasks.upsert(tmp)
-            queuedFill = tmp.id
-            app.tasks.run(tmp.id)
-            filling = null
-        })
+        FormWindow({ filling = null }) {
+            FillForm(t, onBack = { filling = null }, onRun = { tmp ->
+                app.tasks.upsert(tmp)
+                queuedFill = tmp.id
+                app.tasks.run(tmp.id)
+                filling = null
+            })
+        }
     }
     deleting?.let { t ->
         AlertDialog(
@@ -269,11 +267,13 @@ fun AutomationScreen(
         )
     }
     editingTemplate?.let { t ->
-        TemplateDialog(t, onDismiss = { editingTemplate = null }, onSave = { saved ->
-            templateStore.upsert(saved)
-            templates = templateStore.all()
-            editingTemplate = null
-        })
+        FormWindow({ editingTemplate = null }) {
+            StepsForm(t, onBack = { editingTemplate = null }, onSave = { saved ->
+                templateStore.upsert(saved)
+                templates = templateStore.all()
+                editingTemplate = null
+            })
+        }
     }
     deletingTemplate?.let { t ->
         AlertDialog(
@@ -290,82 +290,6 @@ fun AutomationScreen(
             dismissButton = { TextButton(onClick = { deletingTemplate = null }) { Text(stringResource(R.string.dialog_cancel)) } },
         )
     }
-}
-
-@Composable
-private fun BatchDialog(
-    onDismiss: () -> Unit,
-    onCreate: (BatchDraft) -> Unit,
-) {
-    var name by remember { mutableStateOf("") }
-    var prompt by remember { mutableStateOf("") }
-    var items by remember { mutableStateOf("") }
-    var allowedTools by remember { mutableStateOf(emptyList<String>()) }
-    val draft = BatchDraft(name.trim(), prompt.trim(), items, allowedTools)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.batch_new)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.mcp_name)) }, singleLine = true)
-                OutlinedTextField(
-                    prompt,
-                    { prompt = it.take(dev.clavent.automation.BatchLimits.MAX_PROMPT_CHARS) },
-                    label = { Text(stringResource(R.string.batch_prompt)) },
-                    supportingText = { Text(stringResource(R.string.batch_prompt_hint)) },
-                    minLines = 3,
-                )
-                OutlinedTextField(
-                    items,
-                    { items = it },
-                    label = { Text(stringResource(R.string.batch_items)) },
-                    supportingText = { Text(stringResource(R.string.batch_items_hint, dev.clavent.automation.BatchLimits.MAX_ITEMS)) },
-                    minLines = 5,
-                )
-                Text(stringResource(R.string.task_allowed_tools), style = MaterialTheme.typography.labelLarge)
-                ToolChips(allowedTools) { allowedTools = it }
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = draft.valid(), onClick = { onCreate(draft) }) { Text(stringResource(R.string.batch_create)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
-}
-
-/** Ask for a task's {fill-in} values before running it (M-5). At most the first 12 fields are shown. */
-@Composable
-private fun FillInDialog(
-    task: AgentTask,
-    onDismiss: () -> Unit,
-    onRun: (AgentTask) -> Unit,
-) {
-    val fields = remember(task.prompt) { fillInFields(task.prompt).take(12) }
-    val values = remember(task.prompt) { mutableStateMapOf<String, String>() }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.task_fill_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Text(stringResource(R.string.task_fill_hint), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelTertiary)
-                fields.forEach { name ->
-                    OutlinedTextField(
-                        values[name].orEmpty(),
-                        { values[name] = it },
-                        label = { Text(name) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onRun(task.copy(id = FILL_ID + System.currentTimeMillis(), prompt = fillIn(task.prompt, values), enabled = false))
-            }) { Text(stringResource(R.string.task_fill_run)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
 }
 
 internal fun triggerIcon(t: Trigger) =
@@ -418,74 +342,6 @@ private fun TaskTemplateRow(
         }
     }
     if (divider) RowDivider()
-}
-
-/** Editor for a multi-step template. Invalid input is reported here instead of closing the dialog (M-6). */
-@Composable
-private fun TemplateDialog(
-    initial: TaskTemplate,
-    onDismiss: () -> Unit,
-    onSave: (TaskTemplate) -> Unit,
-) {
-    var name by remember { mutableStateOf(initial.name) }
-    val steps = remember { mutableStateListOf<TaskStep>().apply { addAll(initial.steps) } }
-    var allowedTools by remember { mutableStateOf(initial.allowedTools) }
-    var showError by remember { mutableStateOf(false) }
-    val draft =
-        TaskTemplate(
-            initial.id,
-            name.trim(),
-            steps.map {
-                it.copy(name = it.name.trim(), prompt = it.prompt.trim())
-            },
-            allowedTools,
-        )
-    val valid = name.isNotBlank() && validTemplate(draft)
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (initial.name.isBlank()) R.string.tpl_new else R.string.auto_edit)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.mcp_name)) }, singleLine = true)
-                Text(stringResource(R.string.task_allowed_tools), style = MaterialTheme.typography.labelLarge)
-                ToolChips(allowedTools) { allowedTools = it }
-                steps.forEachIndexed { i, step ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        OutlinedTextField(
-                            step.name,
-                            { steps[i] = step.copy(name = it) },
-                            label = { Text(stringResource(R.string.tpl_step_name)) },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                        CpIconButton(CpIcons.Trash, stringResource(R.string.tpl_delete), { steps.removeAt(i) }, tint = Cp.colors.error)
-                    }
-                    OutlinedTextField(
-                        step.prompt,
-                        { steps[i] = step.copy(prompt = it) },
-                        label = { Text(stringResource(R.string.tpl_step_prompt)) },
-                        minLines = 3,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                TextButton(onClick = { steps.add(TaskStep("", "")) }, enabled = steps.size < TemplateStore.MAX_STEPS) {
-                    Text(stringResource(R.string.tpl_add_step))
-                }
-                if (showError) {
-                    Text(
-                        stringResource(R.string.tpl_invalid),
-                        color = Cp.colors.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { if (valid) onSave(draft) else showError = true }) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_close)) } },
-    )
 }
 
 /** A starter task: name and schedule; [added] once the list already has it. */
@@ -545,22 +401,6 @@ internal fun PickRow(
     }
 }
 
-@Composable
-internal fun SwitchLine(
-    title: String,
-    desc: String?,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title)
-            desc?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelTertiary) }
-        }
-        CpSwitch(checked = checked, onCheckedChange = onChange)
-    }
-}
-
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun DatePick(
@@ -602,44 +442,6 @@ internal fun TimePick(
             }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
-}
-
-/** Installed apps to pick a notification source from; "any app" clears it. */
-@Composable
-internal fun AppPicker(
-    onPick: (String?) -> Unit,
-    onDone: () -> Unit,
-) {
-    val ctx = LocalContext.current
-    val apps by androidx.compose.runtime.produceState<List<dev.clavent.tools.apps.InstalledApps.App>>(emptyList()) {
-        value =
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                dev.clavent.tools.apps.InstalledApps(ctx).launchable()
-            }
-    }
-    var query by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text(stringResource(R.string.task_pick_app)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.task_search_apps)) }, singleLine = true)
-                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                    PickRow(stringResource(R.string.task_any_app), "") {
-                        onPick(null)
-                        onDone()
-                    }
-                    apps.filter { query.isBlank() || it.label.contains(query, true) }.forEach { a ->
-                        PickRow(a.label, "") {
-                            onPick(a.packageName)
-                            onDone()
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.dialog_cancel)) } },
     )
 }
 

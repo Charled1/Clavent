@@ -26,8 +26,8 @@ class SecurityPageJankTest {
 
     @Test
     fun the_vault_picker_lists_apps_off_the_main_thread() {
-        val b = body("ui/settings/UnlockVaultSection.kt", "if (picking) {", "editing?.let")
-        assertFalse(b.contains("remember(exempt) {"))
+        assertFalse(body("ui/settings/UnlockVaultSection.kt", "if (picking) {", "editing?.let").contains("launchable()"))
+        val b = body("ui/FormPage.kt", "internal fun AppPickPage(", "\n}\n")
         assertTrue(b.contains("produceState"))
         assertTrue(b.contains("Dispatchers.IO"))
     }

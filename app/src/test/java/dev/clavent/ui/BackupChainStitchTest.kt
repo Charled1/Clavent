@@ -5,7 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import java.text.DateFormat
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -51,30 +50,10 @@ class BackupChainStitchTest {
         assertEquals(DshRoute.DEFAULT.model, entries[0].model)
     }
 
-    private val section = File("src/main/java/dev/clavent/ui/BackupModelsSection.kt").readText()
-    private val stitch = File("src/main/java/dev/clavent/ui/BackupChainStitch.kt").readText()
-    private val host = File("src/main/java/dev/clavent/ui/DshModelServices.kt").readText()
-    private val page = File("src/main/java/dev/clavent/ui/ModelPage.kt").readText()
-    private val picker = File("src/main/java/dev/clavent/ui/ModelPicker53.kt").readText()
-
-    @Test fun `host wires real state into the stateless slot rows`() {
-        assertTrue(host.contains("backupChainEntries("))
-        assertTrue(stitch.contains("internal fun backupChainEntries("))
-        assertTrue(section.contains("internal fun OfflineNanoSwitchRow("))
-        assertTrue(section.contains("internal fun recentFailoversUi("))
-        assertTrue(section.contains("failoverHistory"))
-    }
-
-    @Test fun `add, reorder and remove paths stay wired`() {
-        val all = section + stitch + host + page + picker
-        assertTrue(host.contains("shownBackups.moved(1, 0)"))
-        assertTrue(host.contains("app.settings.setBackupRoutes(next)"))
-        assertTrue(picker.contains("internal fun backupAfterPick("))
-        assertTrue(all.contains("MAX_BACKUP_ROUTES"))
-        assertTrue(all.contains("R.string.dsh_backup_add"))
-        assertTrue(all.contains("R.string.model_backup_swap"))
-        assertTrue(all.contains("R.string.dsh_backup_remove"))
-        assertTrue(all.contains("backupProviderAvailable"))
+    @Test fun `a backup changes places with the one above it`() {
+        val first = DshRoute("openai", "gpt-4.1-mini")
+        val second = DshRoute("gemini", "gemini-2.5-flash")
+        assertEquals(listOf(second, first), listOf(first, second).moved(1, 0))
     }
 
     @Test fun `the token limit wins over the request limit when both are set`() {

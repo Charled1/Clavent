@@ -79,7 +79,6 @@
     <string name="health_add">Ekle</string>
     <string name="health_entry_title">Başlık</string>
     <string name="health_entry_body">Ayrıntı</string>
-    <string name="health_entry_add_title">%1$s · yeni kayıt</string>
     <string name="health_complaint_end">Geçti</string>
     <string name="health_complaint_ongoing">sürüyor</string>
     <string name="health_complaint_ended">geçti · %1$s</string>

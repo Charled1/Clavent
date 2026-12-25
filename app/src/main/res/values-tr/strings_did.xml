@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trace_small">Küçük bir arka plan işi</string>
+    <string name="did_today_none">Bugün henüz bir iş yapmadım</string>
+    <plurals name="did_today"><item quantity="one">Bugün %1$d iş yaptım.</item><item quantity="other">Bugün %1$d iş yaptım.</item></plurals>
+    <plurals name="did_half"><item quantity="one">%1$d iş yarım kaldı</item><item quantity="other">%1$d iş yarım kaldı</item></plurals>
+    <string name="did_all_done">Hepsi bitti.</string>
+    <string name="did_worked">Toplam %1$s çalıştım.</string>
+    <string name="did_show_all">Hepsini göster</string>
+    <string name="did_running">Şu an çalışıyorum</string>
+    <string name="did_failed">Yarım kaldı</string>
+    <string name="did_stopped">Durduruldu</string>
+    <plurals name="did_times"><item quantity="one">%1$d kez</item><item quantity="other">%1$d kez</item></plurals>
+    <plurals name="did_times_half"><item quantity="one">%1$d kez, %2$d tanesi yarım kaldı</item><item quantity="other">%1$d kez, %2$d tanesi yarım kaldı</item></plurals>
+    <string name="did_step_times">%1$s, %2$d kez</string>
+    <string name="did_step_failed">%1$s, olmadı</string>
+    <string name="did_no_steps">Araç kullanmadan yanıtladım.</string>
+    <string name="did_ribbon">Bugünün çalışma saatleri</string>
+    <string name="did_open">Adımları göster</string>
+    <string name="did_close">Adımları gizle</string>
+</resources>

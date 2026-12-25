@@ -48,7 +48,11 @@ class TaskEngine(
     private val taskRoute: ((String) -> DshRoute)? = null,
     /** Raw engine events for durable task history; never log secrets here. */
     private val onEvent: (String, JsonObject) -> Unit = { _, _ -> },
+    /** The same events as the chat reads them. The mapper adds up a turn's tokens, so each event goes through it once, here. */
+    private val onStream: (String, List<StreamEvent>) -> Unit = { _, _ -> },
     private val trace: TraceRecorder? = null,
+    /** What the user calls a task, by its id; its record carries this name. */
+    private val nameOf: (String) -> String = { it },
     /** Same-uid descendants of a pid (production: strict /proc walk, `descendantsOfStrict`). */
     private val descendants: (Long) -> List<Long> = { dev.clavent.chat.descendantsOfStrict(it).getOrThrow() },
     /** All visible same-uid pid -> parent links; task lifetime tracking diffs these against a pre-run baseline. */
@@ -142,7 +146,7 @@ class TaskEngine(
             // `/` separates subagent sessions; keep the task id a single segment.
             val sessionId = "auto_${taskId.replace(UNSAFE_ID, "-")}_${UUID.randomUUID()}"
             val tracker = SameUidTracker(processSnapshot)
-            val traceId = trace?.start("dsh", "Görev $taskId")
+            val traceId = trace?.start("dsh", nameOf(taskId))
             val traceToolStarts = HashMap<String, Long>()
             var traceFinished = false
             taskCalls.enterTask()
@@ -182,7 +186,9 @@ class TaskEngine(
                             is DshUpdate.Event ->
                                 if (u.sessionId == sessionId) {
                                     onEvent(u.sessionId, u.event)
-                                    DshEventMapper.map(u.sessionId, u.event).forEach { e ->
+                                    val events = DshEventMapper.map(u.sessionId, u.event)
+                                    onStream(u.sessionId, events)
+                                    events.forEach { e ->
                                         when (e) {
                                             is StreamEvent.Text -> lastText.set(e.text)
                                             is StreamEvent.ToolUse -> {

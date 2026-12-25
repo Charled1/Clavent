@@ -4,18 +4,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,19 +18,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import dev.clavent.ClaventApp
 import dev.clavent.R
-import dev.clavent.budget.ui.MoneyGo
+import dev.clavent.budget.ui.MoneyNote
+import dev.clavent.budget.ui.MoneyText
 import dev.clavent.chat.SkillImport
 import dev.clavent.mcp.McpSkills
+import dev.clavent.ui.FormDone
+import dev.clavent.ui.FormPage
 import dev.clavent.ui.theme.Cp
-import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Space
 
 /** The sheet's live flags, bundled so the content stays under the parameter limit. */
@@ -99,7 +93,7 @@ internal fun SkillImportHost(
     }
     DiagGo(stringResource(R.string.skill_import), onClick = { picker.launch(mimeTypes) })
     state.preview?.let { current ->
-        SkillImportSheet(
+        SkillImportPage(
             preview = current,
             sourceLabel = state.sourceLabel,
             flags = SkillImportFlags(busy, state.duplicateDraft, state.duplicateSkill),
@@ -158,23 +152,15 @@ private fun SkillImportDialogs(
     }
 }
 
-/** The import sheet (Stitch 44): title, untrusted source line, warnings, full preview, actions. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The picked file's page: where it came from, what is odd about it, its whole text, and taking it in as a draft. */
 @Composable
-internal fun SkillImportSheet(
+internal fun SkillImportPage(
     preview: SkillImport.Preview,
     sourceLabel: String,
     flags: SkillImportFlags,
     onImport: () -> Unit,
     onDismiss: () -> Unit,
-) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
-        SkillImportContent(preview, sourceLabel, flags, onImport, onDismiss)
-    }
-}
+) = FormPage(preview.name, onDismiss) { SkillImportContent(preview, sourceLabel, flags, onImport) }
 
 @Composable
 internal fun SkillImportContent(
@@ -182,64 +168,21 @@ internal fun SkillImportContent(
     sourceLabel: String,
     flags: SkillImportFlags,
     onImport: () -> Unit,
-    onDismiss: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(horizontal = Space.lg, vertical = Space.md),
-        verticalArrangement = Arrangement.spacedBy(Space.md),
-    ) {
-        SkillImportHeader(preview, sourceLabel)
-        Text(preview.description, style = MaterialTheme.typography.bodyMedium, color = Cp.colors.labelPrimary)
-        Text(
-            stringResource(R.string.skill_draft_hash, preview.sha256),
-            style = MaterialTheme.typography.labelSmall,
-            color = Cp.colors.labelSecondary,
-            fontFamily = FontFamily.Monospace,
-        )
-        SkillImportWarnings(preview, flags)
-        SkillImportPreviewBox(preview)
-        if (flags.busy) {
-            Text(
-                stringResource(R.string.mcp_skills_busy),
-                style = MaterialTheme.typography.bodySmall,
-                color = Cp.colors.labelSecondary,
-            )
-        }
-        CpButton(
-            stringResource(R.string.skill_import_confirm),
-            onClick = onImport,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !flags.busy,
-        )
-        MoneyGo(stringResource(R.string.dialog_cancel), Modifier, Cp.colors.labelSecondary, onDismiss)
-    }
-}
-
-@Composable
-private fun SkillImportHeader(
-    preview: SkillImport.Preview,
-    sourceLabel: String,
-) {
-    val shown = sourceLabel.ifBlank { stringResource(R.string.skill_import_source_fallback) }
-    Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-            Text(
-                stringResource(R.string.skill_import_title_prefix),
-                style = MaterialTheme.typography.titleLarge,
-                color = Cp.colors.labelPrimary,
-            )
-            Text(
-                preview.name,
-                style = MaterialTheme.typography.titleLarge,
-                color = Cp.colors.accentText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-        }
-        Text(stringResource(R.string.skill_import_untrusted, shown), style = MaterialTheme.typography.bodySmall, color = Cp.colors.warn)
-    }
+    MoneyText(preview.description)
+    Text(
+        stringResource(R.string.skill_import_untrusted, sourceLabel.ifBlank { stringResource(R.string.skill_import_source_fallback) }),
+        Modifier.padding(vertical = Space.sm),
+        style = MaterialTheme.typography.bodyMedium,
+        color = Cp.colors.warn,
+    )
+    MoneyNote(stringResource(R.string.skill_draft_hash, preview.sha256))
+    Spacer(Modifier.height(Space.lg))
+    SkillImportWarnings(preview, flags)
+    Spacer(Modifier.height(Space.lg))
+    SkillImportPreviewBox(preview)
+    if (flags.busy) MoneyNote(stringResource(R.string.mcp_skills_busy), Modifier.padding(top = Space.sm))
+    FormDone(stringResource(R.string.skill_import_confirm), enabled = !flags.busy, onClick = onImport)
 }
 
 @Composable

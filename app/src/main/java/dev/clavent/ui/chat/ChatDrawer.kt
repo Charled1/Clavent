@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,7 +22,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,37 +36,40 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
-import dev.clavent.proactive.R as PR
 import dev.clavent.R
 import dev.clavent.chat.ChatHistory
+import dev.clavent.proactive.R as PR
 import dev.clavent.ui.ago
 import dev.clavent.ui.label
 import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.theme.Cp
-import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.CpSearchField
 import dev.clavent.ui.theme.Radius
+import dev.clavent.ui.theme.SayAsk
+import dev.clavent.ui.theme.SayDialog
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.StateDot
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.ZoneId
 
 /**
  * The app's main navigation: new chat, the other destinations, then the chat list (running chats first, then saved
  * ones with relative time and a ⋯ menu). [open] reloads the list each time the drawer opens.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ChatDrawerContent(
     app: ClaventApp,
@@ -107,159 +112,165 @@ fun ChatDrawerContent(
     val now = remember(open) { System.currentTimeMillis() }
     val zone = remember { ZoneId.systemDefault() }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = Space.md, vertical = Space.lg)) {
-        Row(Modifier.fillMaxWidth().padding(start = Space.sm), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.history_title),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.headlineSmall,
-                color = Cp.colors.labelPrimary,
-            )
-            CpIconButton(CpIcons.Plus, stringResource(R.string.chat_new), {
-                app.chat.newChat()
-                onClose()
-            }, tint = Cp.colors.accentText)
-        }
-        AgentRow(attentionCards(app).count { it.pending }, app.chat.isPersonal(currentRun)) {
-            app.chat.openMain()
-            onClose()
-        }
-        // Design plan Faz 1: the app's own areas as tiles with a live value; a badge means something waits there.
-        val proactiveCards by app.proactiveFeed.cards.collectAsState()
-        val unseen = remember(proactiveCards) { proactiveCards.count { !it.seen } }
-        val runningTask by app.tasks.running.collectAsState()
-        val facts by androidx.compose.runtime.produceState(DayFacts(), open) {
-            if (open) value = withContext(Dispatchers.IO) { DayFacts.read(app) }
-        }
-        val goalsMenu by app.settings.goals.menu.collectAsState()
-        val browserCtx = androidx.compose.ui.platform.LocalContext.current
-        val tiles =
-            listOfNotNull(
-                Tile(
-                    CpIcons.Wallet,
-                    stringResource(R.string.nav_budget),
-                    listOfNotNull(facts.mainMoney?.let { stringResource(R.string.mm_widget, it) }, facts.budgetLeft).joinToString(" · ").ifEmpty { null },
-                    0,
-                ) { onNavigate(Destination.BUDGET) },
-                Tile(
-                    CpIcons.ArrowUp,
-                    stringResource(R.string.nav_futures),
-                    facts.openPositions.takeIf { it > 0 }?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.day_positions, it, it) },
-                    0,
-                ) { onNavigate(Destination.FUTURES) },
-                Tile(CpIcons.Chart, stringResource(R.string.settings_health), facts.pressure, 0) { onNavigate(Destination.HEALTH) },
-                Tile(CpIcons.Ball, stringResource(R.string.sports_title), null, 0) { onNavigate(Destination.SPORTS) },
-                // Hedefler has its own tile; the user may keep it under Proaktif instead.
-                if (goalsMenu) Tile(CpIcons.ListChecks, stringResource(R.string.goals_title), null, 0) { onNavigate(Destination.GOALS) } else null,
-                Tile(CpIcons.Bulb, stringResource(R.string.opp_title), null, 0) { onNavigate(Destination.OPPORTUNITY) },
-                Tile(CpIcons.Grid, stringResource(R.string.apps_title), null, 0) { onNavigate(Destination.APPS) },
-                Tile(CpIcons.Mic, stringResource(R.string.clavent_live), null, 0) {
-                    onClose()
-                    browserCtx.startActivity(dev.clavent.assistant.VoiceModeActivity.live(browserCtx))
-                },
-                Tile(
-                    CpIcons.Clock,
-                    stringResource(R.string.tile_tasks),
-                    if (runningTask != null) {
-                        stringResource(R.string.tile_running)
-                    } else {
-                        facts.tasks.takeIf { it > 0 }?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.day_task_count, it, it) }
-                    },
-                    if (runningTask != null) 1 else 0,
-                ) { onNavigate(Destination.AUTOMATION) },
-                Tile(CpIcons.Bell, stringResource(PR.string.proactive_title), null, unseen) { onNavigate(Destination.PROACTIVE) },
-                Tile(CpIcons.Notebook, stringResource(R.string.nav_memory), null, 0) { onNavigate(Destination.MEMORY) },
-                Tile(CpIcons.Check, stringResource(R.string.tile_lists), null, 0) { onNavigate(Destination.CHECKLISTS) },
-                // The in-app browser (M-2): sign in here and the agent can use those sites too.
-                Tile(CpIcons.Globe, stringResource(R.string.nav_browser), null, 0) {
-                    onClose()
-                    browserCtx.startActivity(dev.clavent.browser.BrowserActivity.intent(browserCtx, null))
-                },
-                Tile(CpIcons.Chart, stringResource(R.string.nav_traces), null, 0) {
-                    onClose()
-                    onOpenTraces()
-                },
-            )
-        // User 2026-12-06: the tiles took the space the chats need. They fold behind one header (folded by default);
-        // the choice is kept, and a waiting badge still shows on the folded header.
-        val uiPrefs = remember { app.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE) }
-        var appsOpen by remember { mutableStateOf(uiPrefs.getBoolean("drawer_apps_open", false)) }
-        val waiting = tiles.sumOf { it.badge }
-        val toggleLabel = stringResource(if (appsOpen) R.string.drawer_apps_collapse else R.string.drawer_apps_expand)
-        Row(
-            Modifier.fillMaxWidth().clip(Radius.md).clickable(role = Role.Button, onClickLabel = toggleLabel) {
-                appsOpen = !appsOpen
-                uiPrefs.edit().putBoolean("drawer_apps_open", appsOpen).apply()
-            }.padding(start = Space.sm, top = Space.md, bottom = Space.sm, end = Space.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.sm),
-        ) {
-            Text(
-                stringResource(R.string.drawer_apps_title),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.labelLarge,
-                color = Cp.colors.labelTertiary,
-            )
-            if (!appsOpen && waiting > 0) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var inSearch by remember { mutableStateOf(false) }
+    // The keyboard takes half of the drawer: while a chat is looked for, only the search and what it found stay.
+    val searching = query.isNotBlank() || (inSearch && WindowInsets.isImeVisible)
+
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = Space.md, vertical = Space.lg)) {
+        if (!searching) {
+            Row(Modifier.fillMaxWidth().padding(start = Space.sm), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    waiting.toString(),
-                    Modifier.clip(Radius.sm).background(Cp.colors.accent).padding(horizontal = Space.xs),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Cp.colors.onAccent,
+                    stringResource(R.string.history_title),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Cp.colors.labelPrimary,
+                )
+                CpIconButton(CpIcons.Plus, stringResource(R.string.chat_new), {
+                    app.chat.newChat()
+                    onClose()
+                }, tint = Cp.colors.accentText)
+            }
+            AgentRow(attentionCards(app).count { it.pending }, app.chat.isPersonal(currentRun)) {
+                app.chat.openMain()
+                onClose()
+            }
+            // Design plan Faz 1: the app's own areas as tiles with a live value; a badge means something waits there.
+            val proactiveCards by app.proactiveFeed.cards.collectAsState()
+            val unseen = remember(proactiveCards) { proactiveCards.count { !it.seen } }
+            val runningTask by app.tasks.running.collectAsState()
+            val facts by androidx.compose.runtime.produceState(DayFacts(), open) {
+                if (open) value = withContext(Dispatchers.IO) { DayFacts.read(app) }
+            }
+            val goalsMenu by app.settings.goals.menu.collectAsState()
+            val browserCtx = androidx.compose.ui.platform.LocalContext.current
+            val tiles =
+                listOfNotNull(
+                    Tile(
+                        CpIcons.Wallet,
+                        stringResource(R.string.nav_budget),
+                        listOfNotNull(facts.mainMoney?.let { stringResource(R.string.mm_widget, it) }, facts.budgetLeft).joinToString(" · ").ifEmpty { null },
+                        0,
+                    ) { onNavigate(Destination.BUDGET) },
+                    Tile(
+                        CpIcons.ArrowUp,
+                        stringResource(R.string.nav_futures),
+                        facts.openPositions.takeIf { it > 0 }?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.day_positions, it, it) },
+                        0,
+                    ) { onNavigate(Destination.FUTURES) },
+                    Tile(CpIcons.Chart, stringResource(R.string.settings_health), facts.pressure, 0) { onNavigate(Destination.HEALTH) },
+                    Tile(CpIcons.Ball, stringResource(R.string.sports_title), null, 0) { onNavigate(Destination.SPORTS) },
+                    // Hedefler has its own tile; the user may keep it under Proaktif instead.
+                    if (goalsMenu) Tile(CpIcons.ListChecks, stringResource(R.string.goals_title), null, 0) { onNavigate(Destination.GOALS) } else null,
+                    Tile(CpIcons.Bulb, stringResource(R.string.opp_title), null, 0) { onNavigate(Destination.OPPORTUNITY) },
+                    Tile(CpIcons.Grid, stringResource(R.string.apps_title), null, 0) { onNavigate(Destination.APPS) },
+                    Tile(CpIcons.Mic, stringResource(R.string.clavent_live), null, 0) {
+                        onClose()
+                        browserCtx.startActivity(dev.clavent.assistant.VoiceModeActivity.live(browserCtx))
+                    },
+                    Tile(
+                        CpIcons.Clock,
+                        stringResource(R.string.tile_tasks),
+                        if (runningTask != null) {
+                            stringResource(R.string.tile_running)
+                        } else {
+                            facts.tasks.takeIf { it > 0 }?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.day_task_count, it, it) }
+                        },
+                        if (runningTask != null) 1 else 0,
+                    ) { onNavigate(Destination.AUTOMATION) },
+                    Tile(CpIcons.Bell, stringResource(PR.string.proactive_title), null, unseen) { onNavigate(Destination.PROACTIVE) },
+                    Tile(CpIcons.Notebook, stringResource(R.string.nav_memory), null, 0) { onNavigate(Destination.MEMORY) },
+                    Tile(CpIcons.Check, stringResource(R.string.tile_lists), null, 0) { onNavigate(Destination.CHECKLISTS) },
+                    // The in-app browser (M-2): sign in here and the agent can use those sites too.
+                    Tile(CpIcons.Globe, stringResource(R.string.nav_browser), null, 0) {
+                        onClose()
+                        browserCtx.startActivity(dev.clavent.browser.BrowserActivity.intent(browserCtx, null))
+                    },
+                    Tile(CpIcons.Chart, stringResource(R.string.nav_traces), null, 0) {
+                        onClose()
+                        onOpenTraces()
+                    },
+                )
+            // User 2026-12-06: the tiles took the space the chats need. They fold behind one header (folded by default);
+            // the choice is kept, and a waiting badge still shows on the folded header.
+            val uiPrefs = remember { app.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE) }
+            var appsOpen by remember { mutableStateOf(uiPrefs.getBoolean("drawer_apps_open", false)) }
+            val waiting = tiles.sumOf { it.badge }
+            val toggleLabel = stringResource(if (appsOpen) R.string.drawer_apps_collapse else R.string.drawer_apps_expand)
+            Row(
+                Modifier.fillMaxWidth().clip(Radius.md).clickable(role = Role.Button, onClickLabel = toggleLabel) {
+                    appsOpen = !appsOpen
+                    uiPrefs.edit().putBoolean("drawer_apps_open", appsOpen).apply()
+                }.padding(start = Space.sm, top = Space.md, bottom = Space.sm, end = Space.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+            ) {
+                Text(
+                    stringResource(R.string.drawer_apps_title),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Cp.colors.labelTertiary,
+                )
+                if (!appsOpen && waiting > 0) {
+                    Text(
+                        waiting.toString(),
+                        Modifier.clip(Radius.sm).background(Cp.colors.accent).padding(horizontal = Space.xs),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Cp.colors.onAccent,
+                    )
+                }
+                Icon(
+                    CpIcons.ChevronDown,
+                    toggleLabel,
+                    Modifier.size(18.dp).rotate(if (appsOpen) 180f else 0f),
+                    tint = Cp.colors.labelTertiary,
                 )
             }
-            Icon(
-                CpIcons.ChevronDown,
-                toggleLabel,
-                Modifier.size(18.dp).rotate(if (appsOpen) 180f else 0f),
-                tint = Cp.colors.labelTertiary,
-            )
-        }
-        if (appsOpen) {
-            tiles.chunked(4).forEach { row ->
-                Row(Modifier.fillMaxWidth().padding(vertical = Space.xxs)) {
-                    row.forEach { t -> DrawerTile(t, Modifier.weight(1f)) }
-                    repeat(4 - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+            if (appsOpen) {
+                tiles.chunked(4).forEach { row ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = Space.xxs)) {
+                        row.forEach { t -> DrawerTile(t, Modifier.weight(1f)) }
+                        repeat(4 - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
-        }
 
-        // Report §4.8: a corrupt projects.json is preserved and (when possible) restored — say so once.
-        val projectNotice by app.projects.corruption.collectAsState()
-        projectNotice?.let { notice ->
-            Text(
-                stringResource(
-                    if (notice.restoredFromBackup) R.string.auto_corrupt_restored else R.string.auto_corrupt_lost,
-                    notice.fileName,
-                    notice.preservedName,
-                ),
-                color = Cp.colors.error,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = Space.sm),
-            )
-            TextButton(onClick = { app.projects.acknowledgeCorruption() }) {
-                Text(stringResource(R.string.auto_corrupt_dismiss))
+            // Report §4.8: a corrupt projects.json is preserved and (when possible) restored — say so once.
+            val projectNotice by app.projects.corruption.collectAsState()
+            projectNotice?.let { notice ->
+                Text(
+                    stringResource(
+                        if (notice.restoredFromBackup) R.string.auto_corrupt_restored else R.string.auto_corrupt_lost,
+                        notice.fileName,
+                        notice.preservedName,
+                    ),
+                    color = Cp.colors.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = Space.sm),
+                )
+                TextButton(onClick = { app.projects.acknowledgeCorruption() }) {
+                    Text(stringResource(R.string.auto_corrupt_dismiss))
+                }
             }
+
+            ProjectSection(
+                projects,
+                projectCounts,
+                projectFilter,
+                onPick = { slug -> projectFilter = if (projectFilter == slug) null else slug },
+                onNew = { newProject = true },
+                onRemove = { removeProject = it },
+                onChatHere = { slug ->
+                    app.chat.newChat()
+                    app.chat.setProject(slug)
+                    onClose()
+                },
+            )
         }
 
-        ProjectSection(
-            projects,
-            projectCounts,
-            projectFilter,
-            onPick = { slug -> projectFilter = if (projectFilter == slug) null else slug },
-            onNew = { newProject = true },
-            onRemove = { removeProject = it },
-            onChatHere = { slug ->
-                app.chat.newChat()
-                app.chat.setProject(slug)
-                onClose()
-            },
-        )
+        CpSearchField(query, { query = it }, stringResource(R.string.history_search), Modifier.padding(top = Space.md, bottom = Space.sm).onFocusChanged { inSearch = it.hasFocus })
 
-        var query by rememberSaveable { mutableStateOf("") }
-        CpSearchField(query, { query = it }, stringResource(R.string.history_search), Modifier.padding(top = Space.md, bottom = Space.sm))
-
-        if (background.isNotEmpty()) {
+        if (background.isNotEmpty() && !searching) {
             Text(
                 stringResource(R.string.history_running),
                 Modifier.padding(start = Space.sm, top = Space.sm),
@@ -467,25 +478,18 @@ fun ChatDrawerContent(
             }
         }
 
-        DrawerFooter({ onNavigate(Destination.AUTOMATION) }, onNotebook, { onNavigate(Destination.SETTINGS) })
+        if (!searching) DrawerFooter({ onNavigate(Destination.AUTOMATION) }, onNotebook, { onNavigate(Destination.SETTINGS) })
 
         renaming?.let { e ->
-            var name by remember(e.id) { mutableStateOf(e.title) }
-            AlertDialog(
-                onDismissRequest = { renaming = null },
-                title = { Text(stringResource(R.string.history_rename)) },
-                text = { OutlinedTextField(name, { name = it }, singleLine = true) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        renaming = null
-                        scope.launch {
-                            withContext(Dispatchers.IO) { app.chat.history.rename(e.id, name) }
-                            refresh()
-                        }
-                    }) { Text(stringResource(R.string.dialog_save)) }
-                },
-                dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.dialog_cancel)) } },
-            )
+            val title = stringResource(R.string.history_rename)
+            SayDialog(SayAsk(title, title, stringResource(R.string.dialog_save), e.title), { renaming = null }) { name ->
+                renaming = null
+                scope.launch {
+                    withContext(Dispatchers.IO) { app.chat.history.rename(e.id, name) }
+                    refresh()
+                }
+                null
+            }
         }
         deleting?.let { e ->
             AlertDialog(

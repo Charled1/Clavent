@@ -91,7 +91,7 @@ private fun NewJobMenu(
 internal fun InstalledJob(
     task: AgentTask,
     running: Boolean,
-    actions: ReminderCardActions,
+    actions: JobActions,
 ) {
     val context = LocalContext.current
     val schedule =
@@ -122,11 +122,11 @@ internal fun InstalledJob(
         )
         Column(Modifier.weight(1f)) {
             RowText(task.name, listOfNotNull(schedule, nextLine).joinToString("\n"))
-            reminderSkipReasonRes(task.lastSkipReason)?.let {
+            jobSkipRes(task.lastSkipReason)?.let {
                 Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = Cp.colors.warn)
             }
         }
-        ReminderMenu(true, actions)
+        JobMenu(actions)
         CpSwitch(task.enabled, actions.onToggle, Modifier.semantics { contentDescription = label })
     }
 }

@@ -86,11 +86,10 @@
     <!-- Stitch 34: why this card appeared (only facts the card itself carries). -->
     <string name="proactive_why_action">Why?</string>
     <string name="proactive_why_title">Why did this card appear?</string>
-    <string name="proactive_why_local_detector">An on-device detector noticed this</string>
-    <string name="proactive_why_scheduled_task">The result of a scheduled task</string>
-    <string name="proactive_why_notified">Also shown as a notification</string>
-    <string name="proactive_why_feed_only">Shown only in this feed</string>
-    <string name="proactive_why_created">Appeared at: %1$s</string>
+    <string name="proactive_why_local_detector">I noticed this on the phone myself.</string>
+    <string name="proactive_why_scheduled_task">A task whose time had come brought this.</string>
+    <string name="proactive_why_notified">I showed it as a notification too.</string>
+    <string name="proactive_why_feed_only">I sent no notification, it only stood here.</string>
     <string name="night_card_title">Overnight check · %1$s, on the charger</string>
     <string name="night_all_good">Self-check: all good (engine, phone-mcp and Shizuku up)</string>
     <string name="night_engine_down">Self-check: the engine was not running</string>

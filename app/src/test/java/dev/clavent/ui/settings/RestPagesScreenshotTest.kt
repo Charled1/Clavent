@@ -186,7 +186,7 @@ class RestPagesScreenshotTest {
                     ignoredKeys = listOf("permissions", "version"),
                     fromPackage = false,
                 )
-            SkillImportContent(preview, "SKILL.md", SkillImportFlags(busy = false, duplicateDraft = false, duplicateSkill = false), {}) {}
+            SkillImportContent(preview, "SKILL.md", SkillImportFlags(busy = false, duplicateDraft = false, duplicateSkill = false)) {}
         }
 
     private val hits =

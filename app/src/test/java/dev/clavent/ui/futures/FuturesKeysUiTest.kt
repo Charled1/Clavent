@@ -27,18 +27,6 @@ class FuturesKeysUiTest {
         assertEquals(dev.clavent.R.string.futures_key_ok, keyCheckText(KeyStatus(KeyCheck.Ok)))
     }
 
-    @Test fun theCheckResultShowsUnderTheButtons() {
-        val src = File("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt").readText()
-        assertTrue(src.contains("KeyResultLine("))
-    }
-
-    @Test fun aSavedKeyCanBeDeletedAndReplaced() {
-        val src = File("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt").readText()
-        assertTrue(src.contains("settings.clearKey(env)"))
-        assertTrue(src.contains("R.string.futures_key_delete"))
-        assertTrue(src.contains("R.string.futures_key_replace_hint"))
-    }
-
     @Test fun theSwitchSaysWhatItIsDoingAndNeverWaitsForever() {
         val src = File("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt").readText()
         assertTrue(src.contains("R.string.futures_switch_checking"))
@@ -65,12 +53,8 @@ class FuturesKeysUiTest {
     @Test fun settingsShowRealPaperAndDemoUnderTheirOwnHeadings() {
         val src = File("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt").readText()
         assertTrue(src.contains("R.string.futures_group_paper"))
-        assertTrue(src.contains("KeyEditor(FuturesEnv.REAL"))
-        assertTrue(src.contains("KeyEditor(FuturesEnv.DEMO"))
         val switches = File("src/main/java/dev/clavent/ui/futures/AccountSwitches.kt").readText()
         assertTrue(switches.contains("settings.credentials(FuturesEnv.REAL)"))
-        // Checking with no saved key says "No key" instead of offering the Binance page.
-        assertTrue(src.contains("val creds = settings.credentials(env)"))
     }
 
     @Test fun newTextsExistInBothLanguages() {

@@ -30,6 +30,9 @@ import dev.clavent.ui.settings.SettingsPart
 import dev.clavent.ui.settings.durationText
 import dev.clavent.ui.settings.said
 import dev.clavent.ui.theme.Space
+import dev.clavent.engine.DshRoute
+import dev.clavent.ui.settings.PlainActs
+import dev.clavent.ui.theme.CpButton
 
 /** What the model page says. A role left null is done by the main model. */
 internal data class ModelPageUi(
@@ -48,6 +51,9 @@ internal data class ModelPageUi(
     val switches: List<FailoverEventUi>,
     val capabilities: List<CapabilityRowUi>,
     val providers: List<ProviderRowUi>,
+    /** The services are being asked again what their models can do, and what came of it. */
+    val scanning: Boolean = false,
+    val scanLine: String? = null,
 )
 
 /** A model that can write the answers and how its work of the last thirty days went; null when it has none. */
@@ -93,7 +99,8 @@ internal data class ModelPageActs(
     val removeBackup: (Int) -> Unit = {},
     val provider: (String) -> Unit = {},
     val addProvider: () -> Unit = {},
-    val compare: () -> Unit = {},
+    val advice: () -> Unit = {},
+    val scan: () -> Unit = {},
     val part: (SettingsPart) -> Unit = {},
     /** The keys of sites and other services, and the small decision model; null where there is no such page (the first setup). */
     val siteKeys: (() -> Unit)? = null,
@@ -280,5 +287,24 @@ internal fun ModelOtherPart(
         ) { acts.pick(PickerTarget.CapabilityKind(row.capability)) }
     }
     acts.decisions?.let { PlainDoor(stringResource(R.string.decision_title), stringResource(R.string.model_decisions_text), last = true, onClick = it) }
-    MoneyGo(stringResource(R.string.capability_compare), Modifier, onClick = acts.compare)
+    PlainActs {
+        MoneyGo(stringResource(R.string.mc_advice), Modifier, onClick = acts.advice)
+        if (!ui.scanning) MoneyGo(stringResource(R.string.ma_scan_all), Modifier, onClick = acts.scan)
+    }
+    if (ui.scanning) MoneyNote(stringResource(R.string.model_fetching)) else ui.scanLine?.let { MoneyNote(it) }
+}
+
+/** What would change if the work were shared out by what is known of the models; nothing changes before the user says so. */
+@Composable
+internal fun AdviceSheet(
+    advice: Map<PickerTarget, DshRoute>,
+    onClose: () -> Unit,
+    onYes: () -> Unit,
+) = AskSheet(stringResource(R.string.mc_advice), onClose) {
+    if (advice.isEmpty()) {
+        MoneyText(stringResource(R.string.mc_advice_none))
+    } else {
+        advice.entries.forEachIndexed { i, (target, route) -> MoneyLine(questionOf(target), route.model, last = i == advice.size - 1) }
+        CpButton(stringResource(R.string.mc_advice_yes), onYes, Modifier.padding(top = Space.lg))
+    }
 }

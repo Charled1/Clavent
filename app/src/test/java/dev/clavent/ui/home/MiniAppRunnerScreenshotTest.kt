@@ -56,7 +56,7 @@ class MiniAppRunnerScreenshotTest {
             ClaventTheme(AppSettings.Theme.DARK) {
                 val c = Cp.colors
                 Column(Modifier.width(390.dp).height(884.dp).background(c.bgBase)) {
-                    MiniAppFrame(entry, RunnerActions({}, {}, {}), Modifier.weight(1f)) {
+                    MiniAppFrame(entry, {}, {}, Modifier.weight(1f)) {
                         // A deterministic stand-in for the installed HTML in the WebView slot.
                         Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                             listOf("Süt", "Ekmek", "Yumurta").forEach { item ->

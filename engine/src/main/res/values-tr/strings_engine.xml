@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="trace_running">sürüyor</string>
-    <string name="trace_done">bitti</string>
-    <string name="trace_failed">başarısız</string>
-    <string name="trace_stopped">durduruldu</string>
     <string name="chat_need_key">Bu model API anahtarı istiyor ama kayıtlı anahtar yok. Ayarlar › Model sayfasından ekle, sonra yeniden dene.</string>
     <string name="chat_need_sign_in">DeepSeek hesabına giriş yapılmamış. Ayarlar › Model sayfasından giriş yap ya da API anahtarı ekle, sonra yeniden dene.</string>
     <string name="ready_offline">İnternet bağlantısı yok: model şu an ulaşılamıyor. Motor sağlam; bağlanınca yeniden dene.</string>

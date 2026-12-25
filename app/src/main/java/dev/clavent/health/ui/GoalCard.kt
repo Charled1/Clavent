@@ -1,15 +1,12 @@
 package dev.clavent.health.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,7 +14,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +28,8 @@ import dev.clavent.ui.settings.HEALTH_METRIC_LABELS
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Radius
+import dev.clavent.ui.theme.SayAsk
+import dev.clavent.ui.theme.SayDialog
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
 import dev.clavent.ui.theme.panelFill
@@ -79,26 +77,19 @@ fun GoalCards(prefs: HealthPrefs) {
                     else -> R.string.health_goal_unit_min
                 },
             )
-        var text by rememberSaveable(m) { mutableStateOf(v.toLong().toString()) }
-        AlertDialog(
-            onDismissRequest = { editing = null },
-            title = { Text(stringResource(HEALTH_METRIC_LABELS.getValue(m))) },
-            text = {
-                OutlinedTextField(
-                    text,
-                    { text = it.filter(Char::isDigit) },
-                    singleLine = true,
-                    label = { Text(unit) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
-            },
-            confirmButton = {
-                TextButton({
-                    text.toDoubleOrNull()?.takeIf { it > 0 }?.let { prefs.accept(m, it) }
-                    editing = null
-                }, enabled = (text.toDoubleOrNull() ?: 0.0) > 0) { Text(stringResource(R.string.health_goal_accept)) }
-            },
-            dismissButton = { TextButton({ editing = null }) { Text(stringResource(R.string.health_close)) } },
-        )
+        val ask =
+            SayAsk(
+                stringResource(HEALTH_METRIC_LABELS.getValue(m)),
+                unit,
+                stringResource(R.string.health_goal_accept),
+                v.toLong().toString(),
+                note = unit,
+                keyboard = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        SayDialog(ask, { editing = null }, ready = { (it.toLongOrNull() ?: 0) > 0 }) {
+            it.toDoubleOrNull()?.let { goal -> prefs.accept(m, goal) }
+            editing = null
+            null
+        }
     }
 }

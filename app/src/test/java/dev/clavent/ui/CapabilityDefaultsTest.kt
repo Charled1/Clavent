@@ -34,8 +34,11 @@ class AssignedRoutesTest {
                 speechToText = dev.clavent.engine.CapabilityPick("opengo", "whisper-1"),
                 embedding = dev.clavent.engine.CapabilityPick("opengo", "gemini-embedding-2"),
             )
-        val routes = assignedRoutes(primary, null, picks) { _, pick -> pick.model != "whisper-1" }
-        assertFalse(dev.clavent.engine.ModelFeature.STT in routes)
-        assertTrue(routes[dev.clavent.engine.ModelFeature.EMBEDDING]?.model == "gemini-embedding-2")
+        val now = ModelsNow(emptyList(), emptyMap(), primary, null, null, emptyList(), picks)
+
+        fun holder(kind: Capability) = now.holder(PickerTarget.CapabilityKind(kind)) { _, pick -> pick.model != "whisper-1" }
+        assertTrue(holder(Capability.SPEECH_TO_TEXT) == null)
+        assertTrue(holder(Capability.EMBEDDING)?.model == "gemini-embedding-2")
+        assertTrue(now.holder(PickerTarget.Main) { _, _ -> false } == primary)
     }
 }

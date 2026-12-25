@@ -1,20 +1,17 @@
 package dev.clavent.ui
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,7 +19,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,33 +27,35 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.budget.ui.MoneyNote
+import dev.clavent.budget.ui.MoneySection
+import dev.clavent.budget.ui.MoneyText
 import dev.clavent.checklist.Checklist
 import dev.clavent.checklist.ChecklistDiffer
 import dev.clavent.checklist.ChecklistDrafts
 import dev.clavent.checklist.ChecklistEditDraft
 import dev.clavent.checklist.ChecklistStore
+import dev.clavent.ui.FormDone
+import dev.clavent.ui.FormField
+import dev.clavent.ui.FormPage
+import dev.clavent.ui.FormTrouble
 import dev.clavent.ui.theme.ActionRow
 import dev.clavent.ui.theme.CardNote
 import dev.clavent.ui.theme.Cp
-import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Group
-import dev.clavent.ui.theme.GroupCard
 import dev.clavent.ui.theme.PageNote
 import dev.clavent.ui.theme.RowDivider
-import dev.clavent.ui.theme.RowText
 import dev.clavent.ui.theme.Space
-import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.delay
 
 /** Mika-style reusable checklists with encrypted local storage and version history. */
 @Composable
@@ -214,57 +212,30 @@ fun ChecklistScreen(
     }
 
     history?.let { item ->
-        AlertDialog(
-            onDismissRequest = { history = null },
-            title = { Text(stringResource(R.string.checklist_history)) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                    item.versions.asReversed().forEachIndexed { index, version ->
-                        val originalIndex = item.versions.lastIndex - index
-                        val previous = item.versions.getOrNull(originalIndex - 1)?.content.orEmpty()
-                        val diff = ChecklistDiffer.diff(previous, version.content)
-                        Text(
-                            stringResource(
-                                R.string.checklist_version,
-                                item.versions.size - index,
-                                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(version.savedAt)),
-                            ),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        diff.removed.forEach { Text("− $it", color = Cp.colors.error, style = MaterialTheme.typography.bodySmall) }
-                        diff.added.forEach { Text("+ $it", color = Cp.colors.success, style = MaterialTheme.typography.bodySmall) }
-                        if (diff.added.isEmpty() && diff.removed.isEmpty()) {
-                            Text(version.content, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
+        FormPage(item.title, { history = null }) {
+            item.versions.asReversed().forEachIndexed { index, version ->
+                val originalIndex = item.versions.lastIndex - index
+                val previous = item.versions.getOrNull(originalIndex - 1)?.content.orEmpty()
+                val diff = ChecklistDiffer.diff(previous, version.content)
+                MoneySection(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(version.savedAt))) {
+                    diff.removed.forEach { Text("− $it", color = Cp.colors.error, style = MaterialTheme.typography.bodyLarge) }
+                    diff.added.forEach { Text("+ $it", color = Cp.colors.success, style = MaterialTheme.typography.bodyLarge) }
+                    if (diff.added.isEmpty() && diff.removed.isEmpty()) MoneyText(version.content)
                 }
-            },
-            confirmButton = { TextButton(onClick = { history = null }) { Text(stringResource(R.string.dialog_close)) } },
-        )
+            }
+        }
     }
 
     useNext?.let { item ->
         var instruction by remember(item.id) { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { useNext = null },
-            title = { Text(stringResource(R.string.checklist_use_next)) },
-            text = {
-                OutlinedTextField(
-                    instruction,
-                    { instruction = it },
-                    label = { Text(stringResource(R.string.checklist_instruction)) },
-                    minLines = 2,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    store.useNext(item.id, instruction)?.let(app.chatDraft::offer)
-                    useNext = null
-                    onBack()
-                }) { Text(stringResource(R.string.checklist_use_confirm)) }
-            },
-            dismissButton = { TextButton(onClick = { useNext = null }) { Text(stringResource(R.string.dialog_cancel)) } },
-        )
+        FormPage(item.title, { useNext = null }) {
+            FormField(stringResource(R.string.checklist_instruction), instruction, { instruction = it }, lines = 3, most = 10)
+            FormDone(stringResource(R.string.checklist_use_confirm)) {
+                store.useNext(item.id, instruction)?.let(app.chatDraft::offer)
+                useNext = null
+                onBack()
+            }
+        }
     }
 
     deleting?.let { item ->
@@ -357,39 +328,14 @@ private fun ChecklistEditor(
         onDismiss()
     }
 
-    AlertDialog(
-        onDismissRequest = { dismiss() },
-        title = { Text(stringResource(if (item.id.isBlank()) R.string.checklist_new else R.string.checklist_name)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                if (draft.isFailure) {
-                    Text(stringResource(R.string.checklist_corrupt), color = Cp.colors.error, style = MaterialTheme.typography.bodySmall)
-                } else {
-                    if (restored != null) {
-                        Text(
-                            stringResource(R.string.checklist_draft_restored),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Cp.colors.labelSecondary,
-                        )
-                    }
-                    OutlinedTextField(title, {
-                        title = it.take(ChecklistStore.MAX_TITLE)
-                    }, label = { Text(stringResource(R.string.checklist_name)) }, singleLine = true)
-                    OutlinedTextField(
-                        content,
-                        { content = it.take(ChecklistStore.MAX_CONTENT) },
-                        label = { Text(stringResource(R.string.checklist_content)) },
-                        minLines = 8,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = valid,
-                onClick = { onSave(title.trim(), content.trim(), baseUpdatedAt) },
-            ) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = { dismiss() }) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
+    FormPage(if (item.id.isBlank()) stringResource(R.string.checklist_new) else item.title, { dismiss() }) {
+        if (draft.isFailure) {
+            FormTrouble(stringResource(R.string.checklist_corrupt))
+        } else {
+            if (restored != null) MoneyNote(stringResource(R.string.checklist_draft_restored))
+            FormField(stringResource(R.string.checklist_name), title, { title = it.take(ChecklistStore.MAX_TITLE) })
+            FormField(stringResource(R.string.checklist_content), content, { content = it.take(ChecklistStore.MAX_CONTENT) }, lines = 8, most = Int.MAX_VALUE)
+        }
+        FormDone(stringResource(R.string.save), enabled = valid) { onSave(title.trim(), content.trim(), baseUpdatedAt) }
+    }
 }

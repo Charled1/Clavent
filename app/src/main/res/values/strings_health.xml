@@ -79,7 +79,6 @@
     <string name="health_add">Add</string>
     <string name="health_entry_title">Title</string>
     <string name="health_entry_body">Details</string>
-    <string name="health_entry_add_title">%1$s · new entry</string>
     <string name="health_complaint_end">It passed</string>
     <string name="health_complaint_ongoing">ongoing</string>
     <string name="health_complaint_ended">passed · %1$s</string>

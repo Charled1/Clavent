@@ -39,7 +39,7 @@
     <string name="iv_set">Hedef koy</string>
     <string name="iv_edit">%1$s hedefi (%%)</string>
     <string name="iv_save">Kaydet</string>
-    <string name="iv_clear">Hedefi kaldır</string>
+    <string name="iv_clear">Hedefi kaldırmak için kutuyu boşalt.</string>
     <string name="iv_since">Bu dönem için yalnızca %1$s değeri biliniyor.</string>
     <string name="iv_no_history">Bu dönem için fiyat geçmişi eksik.</string>
     <string name="iv_pending">%1$s birikimin henüz bir varlığa yazılmadı</string>

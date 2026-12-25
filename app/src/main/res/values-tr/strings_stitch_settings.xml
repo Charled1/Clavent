@@ -39,6 +39,14 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.7.0|2026-12-25|new|“Ne yaptı?”, mini uygulamalar, görevler ve spor yeniden çizildi: her sayfa durumu tek cümleyle söyleyerek açılıyor</item>
+        <item>1.7.0|2026-12-25|new|Model seçimi tek sayfada: “Cevapları kim yazsın?” Her modelin neler yapabildiği kendi sayfasında düz cümleyle yazıyor</item>
+        <item>1.7.0|2026-12-25|new|Maçın kendi sayfası var; lig, cümlenin içindeki sözcüğe dokunularak değişiyor</item>
+        <item>1.7.0|2026-12-25|new|Vadeli cüzdanı ve “bu kart neden çıktı” düz cümleyle anlatılıyor</item>
+        <item>1.7.0|2026-12-25|new|Formlar artık küçük pencere değil, tam sayfa: sunucu, beceri, liste, hafıza, parola, yedek ve Binance anahtarı</item>
+        <item>1.7.0|2026-12-25|fixed|Menüde sohbet ararken klavye arama kutusunu ve sonuçları kapatmıyor</item>
+        <item>1.7.0|2026-12-25|fixed|Görev sınırlarındaki saatler yeniden seçilebiliyor</item>
+        <item>1.7.0|2026-12-25|fixed|Süren bir piyasa taraması ana sayfadaki ve menüdeki bilgileri bekletmiyor</item>
         <item>1.6.1|2026-12-25|fixed|Zamanlı görev yalnız kullanabileceği araçları görüyor ve onları baştan hazır buluyor; reddedilecek denemelere süre gitmiyor</item>
         <item>1.6.1|2026-12-25|fixed|Bir dosyayı ya da sayfayı başka yoldan okuyup işini bitiren görev artık “doğrulanamadı” diye başarısız sayılmıyor</item>
         <item>1.6.1|2026-12-25|fixed|Sınavım iki iş arasında on dakika beklemiyor</item>

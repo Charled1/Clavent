@@ -195,7 +195,7 @@ class TodayAppsLogicTest {
                 { "▲ +$it USDT" },
                 { "▼ $it USDT" },
             )
-        assertEquals("▲ +12.40 USDT" to AreaValueTone.POSITIVE, up)
+        assertEquals("▲ +12.40 USDT", up)
         val down =
             futuresPnlLine(
                 listOf(position(unrealized = -3.5), position(closedAt = 5, unrealized = 50.0)),
@@ -203,7 +203,7 @@ class TodayAppsLogicTest {
                 { "▲ +$it USDT" },
                 { "▼ $it USDT" },
             )
-        assertEquals("▼ -3.50 USDT" to AreaValueTone.NEGATIVE, down)
+        assertEquals("▼ -3.50 USDT", down)
         assertNull(futuresPnlLine(listOf(position()), Locale.US, { it }, { it }))
         assertNull(futuresPnlLine(emptyList(), Locale.US, { it }, { it }))
     }
@@ -242,7 +242,7 @@ class TodayAppsLogicTest {
             )
         assertEquals("Günlük su hedefi", entry.description)
         assertEquals(CpIcons.Droplet, miniAppIcon(entry.iconKey))
-        assertEquals("Günlük su hedefi", miniAppDescription(entry, fallback = "Uses no phone tools"))
+        assertEquals("Günlük su hedefi", entry.description)
     }
 
     @Test fun miniAppTile_legacyEntryWithoutIconOrDescription_neverShowsEmpty() {
@@ -251,25 +251,9 @@ class TodayAppsLogicTest {
         assertEquals("", entry.iconKey)
         assertNull(miniAppIcon(entry.iconKey))
         assertNull(miniAppIcon("no-such-icon"))
-        assertEquals("Uses no phone tools", miniAppDescription(entry, fallback = "Uses no phone tools"))
         assertEquals("E", miniAppTileInitial(entry))
-        assertTrue(miniAppDescription(entry, "fallback").isNotBlank())
-    }
-
-    @Test fun areaLine_fallsBackToTheOneLineDescription_whenNoLiveValue() {
-        val sports =
-            AreaEntry(
-                CpIcons.Ball,
-                "Sports",
-                null,
-                AreaValueTone.NORMAL,
-                dev.clavent.ui.nav.Destination.SPORTS,
-                AreaHue.AMBER,
-                description = "Live scores of the leagues you follow",
-            )
-        assertEquals("Live scores of the leagues you follow", areaLine(sports))
-        assertEquals("Live scores of the leagues you follow", areaLine(sports.copy(value = " ")))
-        assertEquals("GS 2–1 FB 67'", areaLine(sports.copy(value = "GS 2–1 FB 67'")))
+        assertNull("no earlier version, nothing to go back to", entry.copy(versions = listOf("1.2.3")).earlier)
+        assertEquals("1.0.0", entry.copy(versions = listOf("1.2.3", "1.0.0")).earlier)
     }
 
     private fun game(
@@ -316,14 +300,6 @@ class TodayAppsLogicTest {
         assertEquals(
             "GS 2–1 FB 67'",
             sportsLiveLine(listOf(game(state = GameState.PRE, homeScore = null, awayScore = null), game()), all),
-        )
-    }
-
-    @Test fun miniAppNetworkLine_namesTheFirstHost() {
-        assertEquals("none", miniAppNetworkLine(emptyList(), "none") { c, h -> "$c:$h" })
-        assertEquals(
-            "2:tcmb.gov.tr",
-            miniAppNetworkLine(listOf("tcmb.gov.tr", "orion.local"), "none") { c, h -> "$c:$h" },
         )
     }
 

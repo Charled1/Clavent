@@ -2,11 +2,10 @@ package dev.clavent.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -14,26 +13,33 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.mcp.LocalMcpProbe
 import dev.clavent.mcp.RemoteMcpKind
 import dev.clavent.mcp.RemoteMcpServer
 import dev.clavent.runtime.LocalMcpUrls
+import dev.clavent.ui.FormDone
+import dev.clavent.ui.FormField
+import dev.clavent.ui.FormPage
+import dev.clavent.ui.FormTrouble
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.Space
+import java.net.URI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.URI
 
 private const val LOCAL_DEFAULT_PORT = "8800"
 private const val LOCAL_DEFAULT_PATH = "/mcp"
 
 /**
- * What follows the remote servers on the page: the local (Termux) servers, their add row and the help text. The dialog checks the
+ * What follows the remote servers on the page: the local (Termux) servers, their add row and the help text. The form checks the
  * connection first; a new local server cannot be saved until the probe answered, so the user sees
  * the server's reported name/version and tool list before anything is enabled.
  */
@@ -57,7 +63,7 @@ internal fun LocalServersSection(
         onAdd = { adding = true },
     )
     if (adding || editing != null) {
-        LocalServerDialog(app, editing, onDone = onChanged) {
+        LocalServerPage(app, editing, onDone = onChanged) {
             adding = false
             editing = null
         }
@@ -90,7 +96,7 @@ private fun LocalServersBlock(
     }
 }
 
-/** The dialog's four text fields as one value, so the fields block stays a small composable. */
+/** The form's four text fields as one value, so the fields block stays a small composable. */
 private data class LocalFormValues(
     val name: String,
     val port: String,
@@ -100,7 +106,7 @@ private data class LocalFormValues(
 
 /** Add or edit a local server: name, port, path and optional key, with the connection check first. */
 @Composable
-private fun LocalServerDialog(
+private fun LocalServerPage(
     app: ClaventApp,
     editing: RemoteMcpServer?,
     onDone: (Boolean) -> Unit,
@@ -136,33 +142,21 @@ private fun LocalServerDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(editing?.name ?: stringResource(R.string.mcp_local_add)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                LocalServerFields(form, editing != null, editing?.let { app.mcpSkills.hasKey(it.id) } == true) {
-                    form = it
-                    outcome = null
-                }
-                ProbeSection(outcome, checking, editing == null, invalid) { checkConnection() }
+    FormPage(editing?.name ?: stringResource(R.string.mcp_local_add), onClose) {
+        LocalServerFields(form, editing != null, editing?.let { app.mcpSkills.hasKey(it.id) } == true) {
+            form = it
+            outcome = null
+        }
+        ProbeSection(outcome, checking, editing == null, invalid) { checkConnection() }
+        FormDone(stringResource(R.string.save), enabled = localSaveEnabled(form.name, checking, editing != null, outcome)) {
+            if (saveLocalForm(app, form)) {
+                onDone(true)
+                onClose()
+            } else {
+                invalid = true
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = localSaveEnabled(form.name, checking, editing != null, outcome),
-                onClick = {
-                    if (saveLocalForm(app, form)) {
-                        onDone(true)
-                        onClose()
-                    } else {
-                        invalid = true
-                    }
-                },
-            ) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
+        }
+    }
 }
 
 /** A first save waits for the probe's confirmation; an edit of a saved server does not. */
@@ -190,44 +184,17 @@ private fun LocalServerFields(
     keySaved: Boolean,
     onChange: (LocalFormValues) -> Unit,
 ) {
-    OutlinedTextField(
-        form.name,
-        { onChange(form.copy(name = it)) },
-        label = { Text(stringResource(R.string.mcp_name)) },
-        singleLine = true,
-        enabled = !nameLocked,
-    )
-    OutlinedTextField(
-        form.port,
-        { onChange(form.copy(port = it)) },
-        label = { Text(stringResource(R.string.mcp_local_port)) },
-        singleLine = true,
-    )
-    OutlinedTextField(
+    if (!nameLocked) FormField(stringResource(R.string.mcp_name), form.name, { onChange(form.copy(name = it)) })
+    FormField(stringResource(R.string.mcp_local_port), form.port, { onChange(form.copy(port = it)) }, keyboard = KeyboardOptions(keyboardType = KeyboardType.Number))
+    FormField(
+        stringResource(R.string.mcp_local_path),
         form.path,
         { onChange(form.copy(path = it)) },
-        label = { Text(stringResource(R.string.mcp_local_path)) },
-        singleLine = true,
+        keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
     )
-    OutlinedTextField(
-        form.key,
-        { onChange(form.copy(key = it.trim())) },
-        label = { Text(stringResource(R.string.mcp_key)) },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-    )
-    if (keySaved) {
-        Text(
-            stringResource(R.string.mcp_key_saved),
-            style = MaterialTheme.typography.bodySmall,
-            color = Cp.colors.labelSecondary,
-        )
-    }
-    Text(
-        stringResource(R.string.mcp_local_token_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = Cp.colors.labelSecondary,
-    )
+    FormField(stringResource(R.string.mcp_key), form.key, { onChange(form.copy(key = it.trim())) }, secret = true)
+    if (keySaved) MoneyNote(stringResource(R.string.mcp_key_saved), Modifier.padding(top = Space.sm))
+    MoneyNote(stringResource(R.string.mcp_local_token_hint), Modifier.padding(top = Space.sm))
 }
 
 /** The check button, its answer, and the hints that gate a first save. */
@@ -239,24 +206,10 @@ private fun ProbeSection(
     invalid: Boolean,
     onCheck: () -> Unit,
 ) {
-    TextButton(enabled = !checking, onClick = onCheck) {
-        Text(stringResource(R.string.mcp_local_check))
-    }
+    DiagGo(stringResource(R.string.mcp_local_check), Modifier.padding(top = Space.sm), enabled = !checking, onClick = onCheck)
     outcome?.let { ProbeOutcomeText(it) }
-    if (showConfirmHint && outcome !is LocalMcpProbe.Outcome.Ok) {
-        Text(
-            stringResource(R.string.mcp_local_confirm_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = Cp.colors.labelSecondary,
-        )
-    }
-    if (invalid) {
-        Text(
-            stringResource(R.string.mcp_local_invalid),
-            style = MaterialTheme.typography.bodySmall,
-            color = Cp.colors.warn,
-        )
-    }
+    if (showConfirmHint && outcome !is LocalMcpProbe.Outcome.Ok) MoneyNote(stringResource(R.string.mcp_local_confirm_hint))
+    if (invalid) FormTrouble(stringResource(R.string.mcp_local_invalid))
 }
 
 /** The probe's answer in the user's language: who answered and what it offers, or why it did not. */
