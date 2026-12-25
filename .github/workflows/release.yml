@@ -1,0 +1,81 @@
+name: Release
+
+# A merge into main that raises the number in version.properties goes out as a signed release with its notes.
+# A merge that keeps the number publishes nothing. The suite already ran on the pull request (ADR-0119).
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^name=//p' version.properties | tr -d '[:space:]')
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -qxF "v$version" <<< "$tags"; then publish=false; else publish=true; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "Version $version, publish: $publish" >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # The signing key lives in this environment and only the main branch may open it.
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PROPERTIES: ${{ secrets.KEYSTORE_PROPERTIES }}
+        run: |
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          { printf '%s\n' "$KEYSTORE_PROPERTIES"; echo "storeFile=$RUNNER_TEMP/release.jks"; } > keystore.properties
+      - name: Signed release APK
+        run: ./gradlew :app:assembleRelease --console=plain
+      - name: Remove the signing key
+        if: always()
+        run: rm -f keystore.properties "$RUNNER_TEMP/release.jks"
+      - name: Check the APK
+        run: |
+          mkdir dist && cp app/build/outputs/apk/release/app-release.apk "dist/Clavent-$VERSION.apk"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          # Phones accept an update only with the certificate they already have.
+          "$tools/apksigner" verify --print-certs "dist/Clavent-$VERSION.apk" | grep -q 'SHA-256 digest: 6891b0fb02656c1f062d77572baaeb542da8173975bf4f9216a20a95d75b3db2'
+          "$tools/aapt2" dump badging "dist/Clavent-$VERSION.apk" > badging.txt
+          grep -q "^package: name='dev.clavent' versionCode='[0-9]*' versionName='$VERSION-" badging.txt
+          cd dist && sha256sum "Clavent-$VERSION.apk" > "Clavent-$VERSION.apk.sha256" && cat ./*.sha256
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/release-notes.mjs > notes.md
+          gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Clavent $VERSION" --notes-file notes.md --latest

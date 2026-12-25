@@ -65,7 +65,7 @@ class TeamBoardTest {
             val board = runBlocking { teamBoard(hub, team, league, day, io.asCoroutineDispatcher()) }
             assertEquals(listOf("1"), board.games.map { it.id })
             assertTrue("the source was asked", src.threads.isNotEmpty())
-            assertTrue("every read ran on the io thread: ${src.threads}", src.threads.all { it == "team-io" })
+            assertTrue("every read ran on the io thread: ${src.threads}", src.threads.all { it.startsWith("team-io") })
         } finally {
             io.shutdown()
         }

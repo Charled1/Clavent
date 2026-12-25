@@ -2,7 +2,7 @@
 
 Gerçek cihazda koşulan görev/soru dosyaları: her görev tek bir JSON, `eval/tasks/<kategori>/<id>.json`, dosya adı id'dir.
 Yapısal doğrulama JVM testiyle koşar (`EvalTaskSetTest`, CI'da zorunlu); cihaz koşusu `EvalRunTest` ile elle yapılır (kota harcattığı için CI'da koşmaz). Kaynak: PLAN §13, ADR-0020 (Mika metodolojisinden uyarlandı).
-Haftalık duman koşusu (`.github/workflows/eval-smoke.yml`, G2/A4): her Pazartesi yapısal doğrulamayı + tam JVM/engine testlerini + JaCoCo raporunu koşup artefakt olarak yayınlar; cihaz koşusu yine elle yapılır.
+Haftalık duman koşusu (`.github/workflows/ci.yml`, G2/A4): her Pazartesi yapısal doğrulamayı + tam JVM/engine testlerini + JaCoCo raporunu koşup artefakt olarak yayınlar; cihaz koşusu yine elle yapılır.
 
 ## Kategoriler
 

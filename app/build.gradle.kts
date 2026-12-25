@@ -12,13 +12,6 @@ val gitShortHash: String =
         commandLine("git", "rev-parse", "--short", "HEAD")
     }.standardOutput.asText.get().trim()
 
-// ADR-0077: versionCode is the git commit count, so every commit (and therefore every release) increases it;
-// the old constant 8 meant two different builds could claim the same code and no update check could tell them apart.
-val gitCommitCount: Int =
-    providers.exec {
-        commandLine("git", "rev-list", "--count", "HEAD")
-    }.standardOutput.asText.get().trim().toInt()
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -35,10 +28,18 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
-// version.properties holds the version's name; the public copy has no history, so there it also carries the commit count.
+// version.properties holds the version's name.
 val versionFile =
     Properties().apply { load(providers.fileContents(rootProject.layout.projectDirectory.file("version.properties")).asText.get().reader()) }
-val appVersionCode: Int = maxOf(gitCommitCount, versionFile.getProperty("code")?.trim()?.toInt() ?: 0)
+val appVersionName: String = versionFile.getProperty("name").trim()
+
+// ADR-0119: the code comes from the name (1.2.3 -> 1002003), so every computer that builds a version gives it the same
+// code and a raised name always raises the code. A commit count differs between this repo and its public copy.
+val appVersionCode: Int =
+    appVersionName.split(".").map { it.toInt() }.let { (major, minor, patch) ->
+        require(minor < 1000 && patch < 1000) { "Version $appVersionName does not fit its code" }
+        major * 1_000_000 + minor * 1_000 + patch
+    }
 
 android {
     namespace = "dev.clavent"
@@ -52,9 +53,8 @@ android {
         minSdk = 29
         // 28 on purpose: targetSdk >= 29 forbids executing binaries from app storage, which proot needs (ADR-0008).
         targetSdk = 28
-        // ADR-0077: grows with every commit; a shallow checkout would shrink it, so release builds need full history.
         versionCode = appVersionCode
-        versionName = "${versionFile.getProperty("name").trim()}-$gitShortHash"
+        versionName = "$appVersionName-$gitShortHash"
         ndk { abiFilters += "arm64-v8a" }
         // The golden-task runner (ADR-0020) drives a real chat turn; invoked one task at a time via -e evalTask.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -390,22 +390,6 @@ val verifyReleaseSigning by tasks.registering {
 }
 
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyReleaseSigning) }
-
-// ---- Version code (ADR-0077): the git commit count must keep beating the retired constant ----
-// Installs built with the old constant 8 can only update to a strictly higher versionCode; a shallow checkout
-// (or a reverted build script) would silently shrink gitCommitCount back under it.
-val verifyVersionCode by tasks.registering {
-    description = "Fails when versionCode (git commit count) does not beat the retired constant 8 (ADR-0077)."
-    doLast {
-        check(appVersionCode > 8) {
-            "versionCode would be $appVersionCode, which does not beat the retired constant 8: " +
-                "a full-history checkout is required (git fetch --unshallow) so every release increases it."
-        }
-    }
-}
-
-tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyVersionCode) }
-tasks.matching { it.name == "assembleRelease" }.configureEach { dependsOn(verifyVersionCode) }
 
 // ---- Release APK native libraries: the packaged APK is the contract ----
 // verifyForgeNative checks jniLibs before packaging; this finalizer opens the packaged release APK and

@@ -104,11 +104,6 @@ try {
     Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
 }
 
-# The public copy has no history to count, so the version code travels in version.properties.
-$commitCount = (& git rev-list --count HEAD).Trim()
-CheckGit "git rev-list"
-[IO.File]::AppendAllText((Join-Path $outFull 'version.properties'), "code=$commitCount`n")
-
 # --- Final scan over the exported files -------------------------------------
 $patterns = @(
     @{ Name = "gmail-address";    Regex = [regex]::new('(?<![A-Za-z0-9._%+\-])(?!claventofficial@)[A-Za-z0-9._%+\-]+@gmail\.com') }
@@ -180,6 +175,9 @@ CheckGit "git config user.email"
 # covered every exported file, and the directory holds only git-archive output (tracked HEAD files).
 & git -C $outFull add -A -f
 CheckGit "git add"
+# Windows files carry no executable bit; without it a Linux build stops at "./gradlew: Permission denied".
+& git -C $outFull update-index --chmod=+x gradlew
+CheckGit "git update-index"
 & git -C $outFull commit -m "Initial public release"
 CheckGit "git commit"
 
