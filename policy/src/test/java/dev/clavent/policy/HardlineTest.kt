@@ -152,6 +152,72 @@ class HardlineTest {
         assertTrue(Hardline.blockedShell("echo " + "$" + "HOME", allowVariables = true) == null)
     }
 
+    /** ADR-0117 keeps programs visible in the command blocked; `-c` may be combined with other options. */
+    @Test fun `combined shell options do not hide the inner command`() {
+        listOf(
+            "sh -ec \"reboot\"",
+            "sh -ce reboot",
+            "bash -lc 'echo hi; reboot'",
+            "sh -e -xc 'pm uninstall com.x'",
+            "sh -eo pipefail -c reboot",
+            "bash -o pipefail -ec reboot",
+            "sh +e -uc reboot",
+            "sh -c -e reboot",
+            "sh -ec -- reboot",
+            "/system/bin/sh -ec reboot",
+            "env sh -ec reboot",
+            "sh -ec \"sh -xc 'reboot'\"",
+            "su -lc reboot",
+            "su root -lc reboot",
+            "su --command reboot",
+            "su --command=reboot",
+            "su -creboot",
+            "su 0 sh -ec reboot",
+            "su 0 sh -c reboot",
+        ).forEach {
+            assertTrue(it, Hardline.blockedShell(it) != null)
+            assertTrue(it, Hardline.blockedShell(it, allowVariables = true) != null)
+        }
+        listOf(
+            "sh -ec 'ls /sdcard'",
+            "bash -lc 'dumpsys battery | grep level'",
+            "bash -eo pipefail -c 'ls /sdcard'",
+            "sh -e /sdcard/bot.sh",
+            "sh /sdcard/bot.sh",
+            // The script's own arguments are not shell options (scripts are free, ADR-0117).
+            "sh /sdcard/bot.sh -rc reboot",
+            "su -lc 'input tap 5 5'",
+            "su 0 sh -ec 'input tap 5 5'",
+            "su 0 find /sdcard -exec ls {} +",
+        ).forEach { assertTrue(it, Hardline.blockedShell(it) == null) }
+    }
+
+    @Test fun `lock and accessibility settings stay blocked wherever the user option stands`() {
+        listOf(
+            "settings put secure lockscreen.disabled 1",
+            "settings put --user 0 secure lockscreen.disabled 1",
+            "settings --user 0 put secure enabled_accessibility_services x",
+            "settings put secure --user current accessibility_enabled 1",
+            "settings put secure lockscreen.disabled 1 --user 0",
+            "settings PUT Secure lockscreen.disabled 1",
+            "cmd settings put secure lockscreen.disabled 1",
+            "cmd settings put --user 0 secure enabled_accessibility_services x",
+            "sh -ec 'settings put --user 0 secure lockscreen.disabled 1'",
+        ).forEach {
+            assertTrue(it, Hardline.blockedShell(it) != null)
+            assertTrue(it, Hardline.blockedShell(it, allowVariables = true) != null)
+        }
+        listOf(
+            "settings put --user 0 secure screensaver_enabled 1",
+            "settings put --user 0 system screen_brightness 80",
+            "settings get --user 0 secure lockscreen.disabled",
+            "settings get secure enabled_accessibility_services",
+            "settings list --user 0 secure",
+            "settings put --user",
+            "cmd settings put global airplane_mode_on 0",
+        ).forEach { assertTrue(it, Hardline.blockedShell(it) == null) }
+    }
+
     @Test fun `search fields`() {
         assertTrue(Hardline.isSearchField("Ara…", null))
         assertTrue(Hardline.isSearchField(null, "com.google:id/search_box"))

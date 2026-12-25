@@ -127,11 +127,16 @@ object Hardline {
                 "timeout" -> index = skipTimeout(words, index + 1) ?: return null
                 "xargs" -> index = skipXargs(words, index + 1) ?: return null
                 "sh", "bash", "su" -> {
-                    val cIndex = (index + 1 until words.size).firstOrNull { words[it] == "-c" } ?: break
-                    if (cIndex + 1 >= words.size) return null
+                    val line = words.subList(index, words.size)
+                    val su = programName(words, index) == "su"
+                    val behindSu = if (su) ShellText.suCommand(line) else null
+                    // A bare `-c` counts anywhere on the line; combined options (`-ec`) only where options stand.
+                    val inner = setOfNotNull(if (su) null else ShellText.shellCommand(line), ShellText.afterBareC(line))
+                    if (behindSu == null && inner.isEmpty()) break
                     blockedAssignment(words.subList(0, index))?.let { return it }
+                    behindSu?.let { blockedWords(it, depth + 1) }?.let { return it }
                     // The inner command arrives as one quoted word; re-tokenize and check it too.
-                    return blockedShellInner(words.subList(cIndex + 1, words.size).joinToString(" "), depth + 1)
+                    return inner.firstNotNullOfOrNull { blockedShellInner(it, depth + 1) }
                 }
                 else -> break
             }
@@ -199,21 +204,34 @@ object Hardline {
                     }
                 if (op in PACKAGE_BLOCKED) return "matches hardline rule: package $op"
             }
-            "settings" -> {
-                val key = effective.getOrNull(3)
-                if (effective.getOrNull(1) == "put" && effective.getOrNull(2) == "secure" && key != null &&
-                    (key.startsWith("enabled_accessibility") || key.startsWith("lockscreen") || key == "accessibility_enabled")
-                ) {
-                    return "matches hardline rule: settings put secure accessibility/lock"
-                }
-            }
             "am" -> if (effective.any { it == "MASTER_CLEAR" }) return "matches hardline rule: factory reset"
             "svc" ->
                 if (effective.getOrNull(1) == "power" && effective.getOrNull(2) in listOf("shutdown", "reboot")) {
                     return "matches hardline rule: svc power"
                 }
         }
-        return null
+        return blockedSetting(program, effective)
+    }
+
+    /**
+     * `settings put secure` on the lock screen or accessibility keys, also as `cmd settings`. Android takes
+     * `--user N` at any place and reads the verb and the table in any case, so neither may move or hide the key.
+     */
+    private fun blockedSetting(
+        program: String,
+        effective: List<String>,
+    ): String? {
+        val args =
+            when {
+                program == "settings" -> effective.drop(1)
+                program == "cmd" && effective.getOrNull(1) == "settings" -> effective.drop(2)
+                else -> return null
+            }
+        val plain = args.filterIndexed { i, word -> word != "--user" && args.getOrNull(i - 1) != "--user" }
+        val key = plain.getOrNull(2) ?: return null
+        val putsSecure = plain[0].equals("put", ignoreCase = true) && plain[1].equals("secure", ignoreCase = true)
+        val guarded = key.startsWith("enabled_accessibility") || key.startsWith("lockscreen") || key == "accessibility_enabled"
+        return "matches hardline rule: settings put secure accessibility/lock".takeIf { putsSecure && guarded }
     }
 
     /**
