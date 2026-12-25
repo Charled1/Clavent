@@ -72,9 +72,9 @@ class BubbleLogicTest {
     }
 
     @Test fun `card shows screen actions only over an idle app`() {
-        assertEquals(listOf(CardAction.SUMMARIZE, CardAction.TRANSLATE, CardAction.OPEN_APP, CardAction.HIDE), cardActions("Chrome", false))
-        assertEquals(listOf(CardAction.OPEN_APP, CardAction.HIDE), cardActions(null, false))
-        assertEquals(listOf(CardAction.OPEN_APP, CardAction.HIDE), cardActions("Chrome", true))
+        assertEquals(listOf(CardAction.SUMMARIZE, CardAction.TRANSLATE), cardActions("Chrome", false))
+        assertEquals(emptyList<CardAction>(), cardActions(null, false))
+        assertEquals(emptyList<CardAction>(), cardActions("Chrome", true))
     }
 
     @Test fun `step counter shows the step under way, never past the total`() {

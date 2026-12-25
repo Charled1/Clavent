@@ -60,6 +60,10 @@
     <string name="quick_expand">Büyüt</string>
     <string name="quick_shrink">Küçült</string>
     <string name="quick_open_app">Uygulamada aç</string>
+    <string name="quick_reading">Mesajına bakıyorum.</string>
+    <string name="quick_more">Diğer</string>
+    <string name="quick_hide_bubble">Balonu gizle</string>
+    <string name="chat_sent_picture">Gönderdiğin resim</string>
     <string name="slash_new">yeni sohbet</string>
     <string name="slash_history">sohbet geçmişi</string>
     <string name="slash_mcp">MCP sunucuları</string>

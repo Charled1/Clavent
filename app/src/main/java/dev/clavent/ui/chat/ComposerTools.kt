@@ -115,7 +115,7 @@ private fun DshModelPicker(app: ClaventApp) {
                 )
             }
             Text(
-                stringResource(R.string.cl_model),
+                model.substringAfterLast('/').ifBlank { stringResource(R.string.cl_model) },
                 Modifier.widthIn(max = 120.dp),
                 style = MaterialTheme.typography.labelLarge,
                 color = Cp.colors.labelSecondary,

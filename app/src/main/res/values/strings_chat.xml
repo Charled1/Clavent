@@ -60,6 +60,10 @@
     <string name="quick_expand">Expand</string>
     <string name="quick_shrink">Shrink</string>
     <string name="quick_open_app">Open in app</string>
+    <string name="quick_reading">Looking at your message.</string>
+    <string name="quick_more">More</string>
+    <string name="quick_hide_bubble">Hide the bubble</string>
+    <string name="chat_sent_picture">Picture you sent</string>
     <string name="slash_new">new chat</string>
     <string name="slash_history">chat history</string>
     <string name="slash_mcp">MCP servers</string>

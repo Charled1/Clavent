@@ -10,4 +10,4 @@ private val UNTRUSTED_BLOCK = Regex("""<untrusted source="([^"]*)">\n[\s\S]*?\n<
 fun displayText(
     text: String,
     label: (source: String) -> String,
-): String = UNTRUSTED_BLOCK.replace(dev.clavent.chat.displayPrompt(text)) { "📎 " + label(it.groupValues[1]) }
+): String = UNTRUSTED_BLOCK.replace(withoutFileNotes(dev.clavent.chat.displayPrompt(text))) { "📎 " + label(it.groupValues[1]) }

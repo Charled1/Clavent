@@ -39,6 +39,9 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.2.3|2026-12-25|new|Uygulamaların üstünde açılan küçük sohbet yeniden çizildi: Clavent\'in yüzü, ne yaptığını söyleyen tek cümle, süre ve Durdur düğmesi</item>
+        <item>1.2.3|2026-12-25|new|Gönderdiğin resim artık resim olarak görünüyor; küçük sohbette de uygulamada da</item>
+        <item>1.2.3|2026-12-25|fixed|Küçük sohbette dosya yolu, boş düşünce satırları ve ikinci \"durduruldu\" yazısı çıkmıyor</item>
         <item>1.2.2|2026-12-25|fixed|Spor\'da Takımlarım açılınca uygulama kapanmıyor; veri okunamazsa yeniden deneme düğmesi çıkıyor</item>
         <item>1.2.2|2026-12-25|fixed|Maç ayrıntısı, canlı yenileme başarısız olunca uygulamayı kapatmıyor</item>
         <item>1.2.1|2026-12-24|new|Balon artık uygulama ikonundaki yüzü taşıyor; yüzünden dinlediği, düşündüğü, çalıştığı, seni beklediği, bitirdiği ya da bitiremediği anlaşılıyor</item>

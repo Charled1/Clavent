@@ -46,9 +46,14 @@ import dev.clavent.ClaventApp
 import dev.clavent.ui.theme.CpChip
 import kotlinx.coroutines.flow.first
 import dev.clavent.R
+import dev.clavent.chat.ChatItem
 import dev.clavent.ui.ChatComposer
 import dev.clavent.ui.ChatRow
 import dev.clavent.ui.PendingApprovals
+import dev.clavent.mcp.PauseGate
+import dev.clavent.ui.chat.jobClock
+import dev.clavent.ui.chat.jobDuration
+import dev.clavent.ui.chat.workNow
 
 /**
  * Small chat sheet over whatever app is open: from the bubble, the Quick Settings tile, "Claude'a sor" in the text
@@ -84,7 +89,7 @@ class QuickChatActivity : ComponentActivity() {
                 val items by app.chat.items.collectAsState()
                 val busy by app.chat.busy.collectAsState()
                 val current by app.chat.current.collectAsState()
-                val status by dev.clavent.mcp.AgentStatus.status.collectAsState()
+                val pending by app.approvals.pending.collectAsState()
                 var expanded by rememberSaveable { mutableStateOf(false) }
                 var sent by rememberSaveable { mutableStateOf(false) }
                 // Open after sending so a second message can follow; gone once Clavent works on the screen, where its
@@ -102,51 +107,45 @@ class QuickChatActivity : ComponentActivity() {
                     Surface(
                         Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) {}
                             .imePadding().navigationBarsPadding(),
-                        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                         tonalElevation = 6.dp,
                     ) {
                         Column(
-                            Modifier.padding(top = 4.dp).then(if (expanded) Modifier.fillMaxHeight(0.92f) else Modifier),
+                            Modifier.then(if (expanded) Modifier.fillMaxHeight(0.92f) else Modifier),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(Modifier.weight(1f))
-                                val sizeLabel = stringResource(if (expanded) R.string.quick_shrink else R.string.quick_expand)
-                                val openLabel = stringResource(R.string.quick_open_app)
-                                val closeLabel = stringResource(R.string.dialog_close)
-                                dev.clavent.ui.theme.CpIconButton(
-                                    if (expanded) dev.clavent.ui.theme.CpIcons.Collapse else dev.clavent.ui.theme.CpIcons.Expand,
-                                    sizeLabel,
-                                    {
-                                        expanded = !expanded
+                            val steps = remember(items) { turnTools(items) }
+                            val head = remember(steps, pending.isEmpty()) { workNow(steps, emptyList(), pending.isNotEmpty()).head }
+                            val clock = jobClock(busy)
+                            QuickHead(
+                                quickMood(busy, head),
+                                when {
+                                    busy && current.turnStartedAt > 0 -> jobDuration(current.turnStartedAt, clock)
+                                    else -> context?.let { stringResource(R.string.chat_context, it) }
+                                },
+                                expanded,
+                                QuickActions(
+                                    onSize = { expanded = !expanded },
+                                    onOpenApp = { openInApp() },
+                                    onHideBubble = {
+                                        app.bubble.hideByUser()
+                                        if (!isFinishing) finish()
                                     },
-                                )
-                                dev.clavent.ui.theme.CpIconButton(dev.clavent.ui.theme.CpIcons.OpenInNew, openLabel, { openInApp() })
-                                dev.clavent.ui.theme.CpIconButton(dev.clavent.ui.theme.CpIcons.Close, closeLabel, { finish() })
-                            }
-                            context?.let {
-                                Text(
-                                    stringResource(R.string.chat_context, it),
-                                    Modifier.padding(horizontal = 16.dp),
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            }
+                                    onClose = { finish() },
+                                    onStop =
+                                        if (busy) {
+                                            { if (PauseGate.shared.paused.value) app.stopEverything() else app.chat.stop() }
+                                        } else {
+                                            null
+                                        },
+                                ),
+                            )
                             // Only the conversation here: tool steps would push the reply out of this small sheet.
-                            val visible =
-                                items.filter { it !is dev.clavent.chat.ChatItem.Tool }.let {
-                                    if (expanded) {
-                                        it.takeLast(
-                                            60,
-                                        )
-                                    } else {
-                                        it.takeLast(8)
-                                    }
-                                }
+                            val stopped = stringResource(R.string.chat_stopped)
+                            val visible = remember(items, expanded) { quickRows(items, stopped, if (expanded) MOST_LARGE else MOST_SMALL) }
                             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-                            LaunchedEffect(visible.size) { if (visible.isNotEmpty()) listState.scrollToItem(visible.size - 1) }
+                            // To the very end, past a tall picture, and again when the keyboard or the "now" line changes the room.
+                            LaunchedEffect(visible.size, busy) { if (visible.isNotEmpty()) listState.scrollToItem(visible.size - (if (busy) 0 else 1), Int.MAX_VALUE / 2) }
                             LazyColumn(
                                 // fill=false: the list shrinks when the keyboard takes space, so the composer stays above it.
                                 Modifier.fillMaxWidth().then(
@@ -155,15 +154,9 @@ class QuickChatActivity : ComponentActivity() {
                                 state = listState,
                             ) {
                                 items(visible, key = { it.key }) { ChatRow(it) }
-                                if (busy) {
-                                    item {
-                                        Text(
-                                            (status?.let { "$it…" } ?: stringResource(R.string.bubble_thinking)),
-                                            Modifier.padding(vertical = 4.dp),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
+                                // The reply being written says enough by itself.
+                                if (busy && visible.lastOrNull() !is ChatItem.Assistant) {
+                                    item(key = "now") { QuickNow(quickSentence(head, steps.isNotEmpty())) }
                                 }
                             }
                             var pendingPreview by remember { mutableStateOf(app.bubble.pendingScreenPreview()) }
@@ -217,39 +210,18 @@ class QuickChatActivity : ComponentActivity() {
                                 )
                             }
                             // The bubble's old long-press menu lives here now (spec 2026-11-27-orion-bubble-design §3).
-                            Row(
-                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                cardActions(context, busy).forEach { action ->
-                                    CpChip(
-                                        stringResource(cardActionLabel(action)),
-                                        onClick = {
-                                            when (action) {
-                                                CardAction.SUMMARIZE ->
-                                                    onLookOutcome(
-                                                        app.bubble.prepareScreenLook(
-                                                            context!!,
-                                                            getString(R.string.bubble_prompt_summarize),
-                                                        ),
-                                                        context!!,
-                                                    ) { pendingPreview = it }
-                                                CardAction.TRANSLATE ->
-                                                    onLookOutcome(
-                                                        app.bubble.prepareScreenLook(
-                                                            context!!,
-                                                            getString(R.string.bubble_prompt_translate),
-                                                        ),
-                                                        context!!,
-                                                    ) { pendingPreview = it }
-                                                CardAction.OPEN_APP -> openInApp()
-                                                CardAction.HIDE -> {
-                                                    app.bubble.hideByUser()
-                                                    if (!isFinishing) finish()
-                                                }
-                                            }
-                                        },
-                                    )
+                            val quick = cardActions(context, busy)
+                            if (quick.isNotEmpty()) {
+                                Row(
+                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    quick.forEach { action ->
+                                        CpChip(stringResource(cardActionLabel(action)), onClick = {
+                                            val prompt = if (action == CardAction.SUMMARIZE) R.string.bubble_prompt_summarize else R.string.bubble_prompt_translate
+                                            onLookOutcome(app.bubble.prepareScreenLook(context!!, getString(prompt)), context!!) { pendingPreview = it }
+                                        })
+                                    }
                                 }
                             }
                             PendingApprovals(app.approvals)
@@ -351,8 +323,6 @@ class QuickChatActivity : ComponentActivity() {
         when (action) {
             CardAction.SUMMARIZE -> R.string.card_act_summarize
             CardAction.TRANSLATE -> R.string.card_act_translate
-            CardAction.OPEN_APP -> R.string.card_act_open
-            CardAction.HIDE -> R.string.card_act_hide
         }
 
     private fun sharedUris(intent: Intent): List<Uri> =
@@ -379,6 +349,8 @@ class QuickChatActivity : ComponentActivity() {
         }
 
     companion object {
+        private const val MOST_SMALL = 8
+        private const val MOST_LARGE = 60
         const val EXTRA_CONTEXT = "context"
         const val EXTRA_VOICE = "voice"
         const val EXTRA_PROMPT = "prompt"
