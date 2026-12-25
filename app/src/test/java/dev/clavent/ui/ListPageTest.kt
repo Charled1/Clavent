@@ -1,6 +1,5 @@
 package dev.clavent.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -18,6 +17,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import dev.clavent.checklist.Checklist
+import dev.clavent.ui.theme.page
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -30,7 +30,7 @@ class ListPageTest {
     private fun shot(name: String, light: Boolean = false, tall: Int = 844, content: @Composable () -> Unit) =
         captureRoboImage(File("src/test/screenshots/$name.png")) {
             ClaventTheme(if (light) AppSettings.Theme.LIGHT else AppSettings.Theme.DARK) {
-                Box(Modifier.width(392.dp).height(tall.dp).background(Cp.colors.bgBase)) { content() }
+                Box(Modifier.width(392.dp).height(tall.dp).page()) { content() }
             }
         }
 

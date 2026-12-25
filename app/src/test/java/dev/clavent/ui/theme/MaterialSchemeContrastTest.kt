@@ -2,6 +2,7 @@ package dev.clavent.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import dev.clavent.settings.AppSettings.Look
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.pow
@@ -62,7 +63,7 @@ class MaterialSchemeContrastTest {
         assertTrue(weak.joinToString("\n"), weak.isEmpty())
     }
 
-    @Test fun `text buttons and other material text are readable in the light theme`() = check("light", LightCp)
+    @Test fun `text buttons and other material text are readable in the light theme`() = Look.entries.forEach { check("$it light", Looks.of(it).light) }
 
-    @Test fun `text buttons and other material text are readable in the dark theme`() = check("dark", DarkCp)
+    @Test fun `text buttons and other material text are readable in the dark theme`() = Look.entries.forEach { check("$it dark", Looks.of(it).dark) }
 }

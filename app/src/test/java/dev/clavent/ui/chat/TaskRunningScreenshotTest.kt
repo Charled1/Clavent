@@ -1,12 +1,12 @@
 package dev.clavent.ui.chat
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,7 +33,7 @@ class TaskRunningScreenshotTest {
     fun personalAgentBarWithStop() =
         captureRoboImage(java.io.File("src/test/screenshots/personal-agent-stop.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
-                Column(Modifier.background(Cp.colors.bgBase)) {
+                Column(Modifier.page()) {
                     ThreadBar(0, false, {}, {}, onStop = {}) {}
                     ThreadBar(2, false, {}, {}, onStop = {}) {}
                 }

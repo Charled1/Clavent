@@ -45,6 +45,8 @@ import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Motion
+import dev.clavent.ui.theme.page
+import dev.clavent.ui.theme.pageGround
 import dev.clavent.proactive.R as PR
 
 class MainActivity : ComponentActivity() {
@@ -144,10 +146,10 @@ class MainActivity : ComponentActivity() {
                     val states = rememberSaveableStateHolder()
                     // Surface, not a bare Box: it sets the default text colour that Scaffold used to provide.
                     androidx.compose.material3.Surface(
-                        Modifier.fillMaxSize()
+                        Modifier.fillMaxSize().page()
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
                             .navigationBarsPadding().imePadding(),
-                        color = Cp.colors.bgBase,
+                        color = pageGround,
                         contentColor = Cp.colors.labelPrimary,
                     ) {
                         // Each destination keeps its own saved state (draft, scroll position, open sections) while another is shown.

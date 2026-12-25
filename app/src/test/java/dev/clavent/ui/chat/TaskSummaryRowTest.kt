@@ -1,6 +1,5 @@
 package dev.clavent.ui.chat
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -12,6 +11,7 @@ import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,7 +32,7 @@ class TaskSummaryRowTest {
         val done = ChatItem.TaskSummary("1", emptyList(), 4, 4, stopped = false, elapsedMs = 95_000)
         captureRoboImage(java.io.File("src/test/screenshots/task-summary-self-check.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
-                Column(Modifier.width(360.dp).background(Cp.colors.bgBase).padding(Space.page)) {
+                Column(Modifier.width(360.dp).page().padding(Space.page)) {
                     TaskSummaryRow(done)
                     TaskSummaryRow(done.copy(key = "2", checked = true))
                     TaskSummaryRow(

@@ -1,6 +1,5 @@
 package dev.clavent.sports.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
@@ -15,6 +14,7 @@ import dev.clavent.sports.Side
 import dev.clavent.sports.Sport
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -54,7 +54,7 @@ class SportsScreenshotTest {
     @Test fun liveHeroDark() {
         captureRoboImage(java.io.File("src/test/screenshots/sports-live.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
-                Column(Modifier.background(Cp.colors.bgBase).width(411.dp)) {
+                Column(Modifier.page().width(411.dp)) {
                     sportPills(listOf(Sport.FOOTBALL, Sport.BASKETBALL, Sport.VOLLEYBALL), Sport.FOOTBALL, {})
                     segmentedTabs(0, {})
                     liveHeroCard(liveGame, "67'", watched = false, {}, {})

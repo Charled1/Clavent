@@ -26,6 +26,8 @@ import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
+import dev.clavent.ui.theme.pageGround
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -48,7 +50,7 @@ class ConnectionsShotsTest {
         content: @Composable () -> Unit,
     ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
         ClaventTheme(theme) {
-            Surface(color = Cp.colors.bgBase, contentColor = Cp.colors.labelPrimary) {
+            Surface(Modifier.page(), color = pageGround, contentColor = Cp.colors.labelPrimary) {
                 Column {
                     CpTopBar(stringResource(title))
                     Column(Modifier.padding(horizontal = Space.page, vertical = Space.sm)) { content() }

@@ -43,6 +43,7 @@ import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.StateDot
 import dev.clavent.ui.theme.hairline
+import dev.clavent.ui.theme.panelFill
 
 /** Opens Settings › App access from chat (null where that navigation is unavailable). */
 internal typealias AppAccessOpener = () -> Unit
@@ -240,7 +241,7 @@ private fun effectText(line: ApprovalWhy.Line): String {
 private fun ModeTable(rows: List<ApprovalWhy.ModeRow>) {
     val c = Cp.colors
     Column(
-        Modifier.fillMaxWidth().clip(Radius.xl).background(c.bgLayer1).hairline(Radius.xl, c.border),
+        Modifier.fillMaxWidth().clip(Radius.xl).panelFill().hairline(Radius.xl, c.border),
     ) {
         Row(
             Modifier.fillMaxWidth().padding(Space.md),

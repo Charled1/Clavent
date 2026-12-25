@@ -1,7 +1,6 @@
 package dev.clavent.health.ui
 
 import android.content.Context
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -46,6 +45,7 @@ import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -98,7 +98,7 @@ class WeekAndLabScreensTest {
     ) = captureRoboImage(java.io.File("src/test/screenshots/$name.png")) {
         ClaventTheme(theme) {
             Column(
-                Modifier.background(Cp.colors.bgBase).width(411.dp).padding(horizontal = Space.page, vertical = Space.sm),
+                Modifier.page().width(411.dp).padding(horizontal = Space.page, vertical = Space.sm),
                 verticalArrangement = Arrangement.spacedBy(Space.xs),
             ) { content() }
         }

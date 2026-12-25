@@ -1,6 +1,5 @@
 package dev.clavent.ui.futures
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -55,6 +54,7 @@ import dev.clavent.settings.AppSettings
 import dev.clavent.ui.settings.AskBody
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -300,7 +300,7 @@ class VadeliPagesTest {
         height: Int = 1900,
         content: @Composable () -> Unit,
     ) = captureRoboImage(File("src/test/screenshots/vadeli_$name.png")) {
-        ClaventTheme(theme) { Box(Modifier.width(width.dp).height(height.dp).background(Cp.colors.bgBase)) { content() } }
+        ClaventTheme(theme) { Box(Modifier.width(width.dp).height(height.dp).page()) { content() } }
     }
 
     @Test fun everyPageDark() = pages().forEach { (name, height, page) -> shot("${name}_dark", height = height, content = page) }

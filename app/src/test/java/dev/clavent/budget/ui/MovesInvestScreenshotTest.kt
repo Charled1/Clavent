@@ -1,6 +1,5 @@
 package dev.clavent.budget.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -27,6 +26,7 @@ import dev.clavent.money.SlipSort
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -63,7 +63,7 @@ class MovesInvestScreenshotTest {
         captureRoboImage(File("src/test/screenshots/$name.png")) {
             ClaventTheme(if (dark) AppSettings.Theme.DARK else AppSettings.Theme.LIGHT) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale), LocalHideAmounts provides hidden) {
-                    Box(Modifier.width(360.dp).height(height.dp).background(Cp.colors.bgBase)) { content() }
+                    Box(Modifier.width(360.dp).height(height.dp).page()) { content() }
                 }
             }
         }

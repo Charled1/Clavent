@@ -1,6 +1,5 @@
 package dev.clavent.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +19,7 @@ import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -42,7 +42,7 @@ class RemindersScreenshotTest {
     @Test fun remindersList() {
         captureRoboImage(java.io.File("src/test/screenshots/reminders-stitch48.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
-                Box(Modifier.width(390.dp).background(Cp.colors.bgBase)) {
+                Box(Modifier.width(390.dp).page()) {
                     Column {
                         CpTopBar(
                             stringResource(R.string.reminders_title),

@@ -51,6 +51,7 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.pageGround
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -322,7 +323,7 @@ fun BudgetScreen(
             } else {
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    SecondaryTabRow(selectedTabIndex = tab, modifier = Modifier.weight(1f), containerColor = Cp.colors.bgBase) {
+                    SecondaryTabRow(selectedTabIndex = tab, modifier = Modifier.weight(1f), containerColor = pageGround) {
                         Tab(tab == 0, { tab = 0 }, text = { Text(stringResource(R.string.budget_tab_summary)) })
                         Tab(tab == 1, { tab = 1 }, text = { Text(stringResource(R.string.budget_tab_records)) })
                         Tab(tab == 2, { tab = 2 }, text = { Text(stringResource(R.string.budget_tab_invest)) })

@@ -113,6 +113,7 @@ import dev.clavent.ui.theme.hairline
 import dev.clavent.voice.VoiceError
 import dev.clavent.voice.VoiceState
 import dev.clavent.ui.chat.inPlainWords
+import dev.clavent.ui.theme.panelFill
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -704,7 +705,7 @@ fun ChatScreen(
                     if (mainThread) {
                         val fade =
                             androidx.compose.ui.graphics.Brush.verticalGradient(
-                                listOf(Color.Transparent, Cp.colors.bgBase),
+                                listOf(Color.Transparent, dev.clavent.ui.theme.pageGround),
                             )
                         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(16.dp).background(fade))
                     }
@@ -1069,7 +1070,7 @@ private fun ScreenChangedCard(
         }
     Box(
         Modifier.fillMaxWidth().padding(horizontal = Space.sm, vertical = Space.xs).clip(Radius.lg)
-            .background(Cp.colors.bgLayer1).hairline(Radius.lg, tone.copy(alpha = 0.5f)),
+            .panelFill().hairline(Radius.lg, tone.copy(alpha = 0.5f)),
     ) {
         Row(Modifier.fillMaxWidth().padding(Space.md), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {

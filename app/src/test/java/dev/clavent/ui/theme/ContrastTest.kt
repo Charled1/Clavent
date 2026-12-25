@@ -1,7 +1,9 @@
 package dev.clavent.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
+import dev.clavent.settings.AppSettings.Look
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.pow
@@ -95,11 +97,21 @@ class ContrastTest {
         checkAll(theme, surfaces(t).map { (surfaceName, bg) -> Triple("accent/$surfaceName", t.accent, bg) }, 3.0)
     }
 
-    @Test fun `light theme text pairs meet wcag`() {
-        checkTheme("light", LightCp)
+    /** Every light at its brightest, alone and between two, bare and under a panel's thickest and thinnest fill. */
+    @Test fun `words stay readable where the glass look shines`() {
+        for (dark in listOf(false, true)) {
+            val style = Looks.of(Look.GLASS)
+            val t = style.colors(dark)
+            val glass = style.glass(dark)!!
+            // No light reaches another's centre; halfway between two each has less than half its strength left.
+            fun half(l: Light) = l.color.copy(alpha = l.color.alpha * 0.45f)
+            val pages = glass.lights.map { it.color.compositeOver(t.bgBase) } + glass.lights.zipWithNext { a, b -> half(a).compositeOver(half(b).compositeOver(t.bgBase)) }
+            val grounds = pages.flatMap { listOf(it, glass.top.compositeOver(it), glass.bottom.compositeOver(it)) }
+            checkAll("glass dark=$dark", textColors(t).flatMap { (n, fg) -> grounds.map { Triple("$n on ${Integer.toHexString(c(it))}", fg, it) } }, 4.5)
+        }
     }
 
-    @Test fun `dark theme text pairs meet wcag`() {
-        checkTheme("dark", DarkCp)
-    }
+    @Test fun `text pairs of every look meet wcag by day`() = Look.entries.forEach { checkTheme("$it light", Looks.of(it).light) }
+
+    @Test fun `text pairs of every look meet wcag by night`() = Look.entries.forEach { checkTheme("$it dark", Looks.of(it).dark) }
 }

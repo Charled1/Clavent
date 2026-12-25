@@ -40,6 +40,8 @@ import dev.clavent.ui.settings.SettingsPage
 import dev.clavent.ui.setup.SetupScreen
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
+import dev.clavent.ui.theme.pageGround
 import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -71,7 +73,7 @@ class PageShotsTest {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         controller.get().setContent {
             ClaventTheme(theme) {
-                Surface(Modifier.fillMaxSize(), color = Cp.colors.bgBase, contentColor = Cp.colors.labelPrimary) { content(app) }
+                Surface(Modifier.fillMaxSize().page(), color = pageGround, contentColor = Cp.colors.labelPrimary) { content(app) }
             }
         }
         repeat(12) {

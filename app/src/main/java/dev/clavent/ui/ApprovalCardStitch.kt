@@ -21,6 +21,8 @@ import dev.clavent.R
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.StateDot
+import dev.clavent.ui.theme.panelFill
+import dev.clavent.ui.theme.panelLine
 
 /** "Neden soruyorum?" under the panel; the reasons fold open from it. */
 @Composable
@@ -43,7 +45,7 @@ internal fun ApprovalChatModePill(
 ) {
     val c = Cp.colors
     Row(
-        Modifier.heightIn(min = Space.touch).clip(CircleShape).background(c.bgLayer1)
+        Modifier.heightIn(min = Space.touch).clip(CircleShape).panelFill().panelLine(CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .padding(horizontal = Space.md, vertical = Space.sm),
         verticalAlignment = Alignment.CenterVertically,

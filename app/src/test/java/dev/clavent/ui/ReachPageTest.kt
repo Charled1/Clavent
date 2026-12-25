@@ -1,6 +1,5 @@
 package dev.clavent.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,6 +18,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import dev.clavent.ui.settings.*
 import dev.clavent.mcp.UndoEntry
+import dev.clavent.ui.theme.page
 import java.time.*
 
 /** How the page says a deleted file. */
@@ -35,7 +35,7 @@ class ReachPageTest {
     private fun shot(name: String, light: Boolean = false, tall: Int = 844, content: @Composable () -> Unit) =
         captureRoboImage(File("src/test/screenshots/$name.png")) {
             ClaventTheme(if (light) AppSettings.Theme.LIGHT else AppSettings.Theme.DARK) {
-                Box(Modifier.width(392.dp).height(tall.dp).background(Cp.colors.bgBase)) { content() }
+                Box(Modifier.width(392.dp).height(tall.dp).page()) { content() }
             }
         }
 

@@ -1,6 +1,5 @@
 package dev.clavent.ui.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +16,7 @@ import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,7 +63,7 @@ class AgentPerformanceCardTest {
         content: @Composable () -> Unit,
     ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
         ClaventTheme(theme) {
-            Box(Modifier.width(390.dp).background(Cp.colors.bgBase).padding(Space.page)) {
+            Box(Modifier.width(390.dp).page().padding(Space.page)) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.md)) { content() }
             }
         }

@@ -1,6 +1,5 @@
 package dev.clavent.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -13,6 +12,7 @@ import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.chat.ThreadPhase
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -54,7 +54,7 @@ class HomePageTest {
         theme: AppSettings.Theme = AppSettings.Theme.DARK,
         tall: Int = 844,
     ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
-        ClaventTheme(theme) { Box(Modifier.width(392.dp).height(tall.dp).background(Cp.colors.bgBase)) { HomePageView(ui, HomePageActions()) } }
+        ClaventTheme(theme) { Box(Modifier.width(392.dp).height(tall.dp).page()) { HomePageView(ui, HomePageActions()) } }
     }
 
     @Test fun homeDark() = shot("home-dark")

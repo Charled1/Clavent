@@ -37,6 +37,7 @@ import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.StateDot
 import dev.clavent.ui.theme.captionCase
 import dev.clavent.ui.theme.hairline
+import dev.clavent.ui.theme.panelFill
 
 private const val WEEKDAY_FIRST = 1
 private const val WEEKDAY_LAST = 7
@@ -82,7 +83,7 @@ internal fun TimelineSection(
 internal fun EditorCard(content: @Composable ColumnScope.() -> Unit) {
     val c = Cp.colors
     Column(
-        Modifier.fillMaxWidth().clip(Radius.xl).background(c.bgLayer1).hairline(Radius.xl, c.border)
+        Modifier.fillMaxWidth().clip(Radius.xl).panelFill().hairline(Radius.xl, c.border)
             .padding(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.md),
         content = content,

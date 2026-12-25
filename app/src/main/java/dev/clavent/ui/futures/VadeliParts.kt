@@ -36,6 +36,8 @@ import dev.clavent.ui.theme.CpFilterChip
 import dev.clavent.ui.theme.CpSwitch
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.panelFill
+import dev.clavent.ui.theme.panelLine
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -129,7 +131,7 @@ internal fun VadeliCard(
 ) {
     val c = Cp.colors
     Column(
-        Modifier.fillMaxWidth().padding(top = Space.lg).clip(Radius.lg).background(c.bgLayer1).padding(Space.lg),
+        Modifier.fillMaxWidth().padding(top = Space.lg).clip(Radius.lg).panelFill().panelLine(Radius.lg).padding(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = c.labelPrimary)

@@ -75,6 +75,7 @@ import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.GroupCard
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.loadingBlock
+import dev.clavent.ui.theme.page
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -138,7 +139,7 @@ internal fun TrialPage(
             habit = { onAsk(context.getString(R.string.trial_habit_ask, trialName(context, it))) },
         )
     BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().background(Cp.colors.bgBase)) {
+    Column(Modifier.fillMaxSize().page()) {
         CpTopBar(stringResource(R.string.trial_title), leading = { CpIconButton(CpIcons.ArrowBack, stringResource(R.string.back), onBack, tint = Cp.colors.labelPrimary) })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.page).padding(bottom = Space.xxl)) {
             state?.let { s -> TrialBody(s, spread, { app.healthPrefs.tracked(it.metric) }, actions) } ?: loadingBlock()

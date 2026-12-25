@@ -1,6 +1,5 @@
 package dev.clavent.goals.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -28,6 +27,7 @@ import dev.clavent.health.HealthMetric
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -158,7 +158,7 @@ class GoalPagesTest {
         wide: Int = 392,
         page: @Composable () -> Unit,
     ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
-        ClaventTheme(theme) { Box(Modifier.width(wide.dp).height(tall.dp).background(Cp.colors.bgBase)) { page() } }
+        ClaventTheme(theme) { Box(Modifier.width(wide.dp).height(tall.dp).page()) { page() } }
     }
 
     private val ended get() = listOf(food.copy(id = "a", state = GoalState.DONE, endedOn = today.minusDays(9)), food.copy(id = "b", state = GoalState.DROPPED, endedOn = today.minusDays(30)))

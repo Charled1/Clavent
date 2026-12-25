@@ -13,6 +13,8 @@ import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.page
+import dev.clavent.ui.theme.pageGround
 import dev.clavent.usage.ModelUse
 import dev.clavent.usage.UsageStore
 import org.junit.After
@@ -65,7 +67,7 @@ class UsagePageTest {
         theme: AppSettings.Theme,
         ui: UsagePageUi,
     ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
-        ClaventTheme(theme) { Surface(color = Cp.colors.bgBase, contentColor = Cp.colors.labelPrimary) { Page(ui) } }
+        ClaventTheme(theme) { Surface(Modifier.page(), color = pageGround, contentColor = Cp.colors.labelPrimary) { Page(ui) } }
     }
 
     @Test fun dark() = shoot("usage-dark", AppSettings.Theme.DARK, used)

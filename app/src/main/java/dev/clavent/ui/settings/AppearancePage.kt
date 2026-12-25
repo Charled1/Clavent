@@ -72,7 +72,7 @@ private val THUMB_LIGHT_BAR = Color(THUMB_LIGHT_BAR_VALUE)
 private val THUMB_LIGHT_ACCENT = Color(THUMB_LIGHT_ACCENT_VALUE)
 
 /** The words of the page's sentence. */
-internal enum class LookWord { THEME, LAUNCH }
+internal enum class LookWord { THEME, STYLE, LAUNCH }
 
 /** The screens the app can open on, in the order they are offered. */
 internal val LAUNCH_SCREENS = listOf(AppSettings.LaunchScreen.PERSONAL_AGENT, AppSettings.LaunchScreen.HOME)
@@ -85,12 +85,13 @@ internal val LAUNCH_SCREENS = listOf(AppSettings.LaunchScreen.PERSONAL_AGENT, Ap
 fun AppearancePage(app: ClaventApp) {
     val nav = LocalSettingsNav.current
     val theme by app.settings.theme.collectAsState()
+    val look by app.settings.look.collectAsState()
     val launchScreen by app.settings.launchScreen.collectAsState()
     val showPreview by app.settings.screenLookShowPreview.collectAsState()
     val backupAt by app.settings.lastBackupAt.collectAsState()
     LookView(
-        LookUi(theme, launchScreen, showPreview, backupAt),
-        LookActs(app.settings::setTheme, app.settings::setLaunchScreen, app.settings::setScreenLookShowPreview) { nav.open(it) },
+        LookUi(theme, launchScreen, showPreview, backupAt, look),
+        LookActs(app.settings::setTheme, app.settings::setLaunchScreen, app.settings::setScreenLookShowPreview, app::setLook) { nav.open(it) },
     )
 }
 
@@ -101,12 +102,14 @@ internal class LookUi(
     val preview: Boolean,
     /** When the last backup was made here, 0 for never. */
     val backupAt: Long,
+    val look: AppSettings.Look = AppSettings.Look.CLAVENT,
 )
 
 internal class LookActs(
     val theme: (AppSettings.Theme) -> Unit = {},
     val launch: (AppSettings.LaunchScreen) -> Unit = {},
     val preview: (Boolean) -> Unit = {},
+    val look: (AppSettings.Look) -> Unit = {},
     val page: (SettingsPage) -> Unit = {},
 )
 
@@ -132,6 +135,7 @@ internal fun LookView(
         PageSaid(
             listOf(
                 said(stringResource(R.string.look_theme), stringResource(lookThemeWord(ui.theme))) { open = LookWord.THEME },
+                said(stringResource(R.string.look_style), stringResource(lookName(ui.look))) { open = LookWord.STYLE },
                 said(stringResource(R.string.look_launch), stringResource(lookLaunchWord(ui.launch))) { open = LookWord.LAUNCH },
             ),
             Modifier.searchAnchor(launchTitle),
@@ -142,6 +146,7 @@ internal fun LookView(
     }
     when (open) {
         LookWord.THEME -> AskSheet(stringResource(R.string.set_appearance), close) { ThemeChoiceRow(ui.theme, acts.theme) }
+        LookWord.STYLE -> AskSheet(stringResource(R.string.look_style_title), close) { LookChoices(ui.look, Cp.colors.isDark, acts.look) }
         LookWord.LAUNCH -> AskSheet(launchTitle, close) { LaunchWays(ui.launch) {
             close()
             acts.launch(it)

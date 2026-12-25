@@ -39,6 +39,8 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.4.0|2026-12-25|new|Five styles: Clavent, Glass, Plain, Notebook and Contrast. Pick one on the Appearance page in Settings</item>
+        <item>1.4.0|2026-12-25|new|A style changes the colours, corners and letters of the whole app, in the light and the dark theme</item>
         <item>1.3.0|2026-12-25|new|The bubble, sharing, the power button and “Hey Clavent” now open the same small chat</item>
         <item>1.3.0|2026-12-25|new|The text field has one button: the microphone while it is empty, send once you write</item>
         <item>1.3.0|2026-12-25|new|The voice chat is now the written chat spoken: what was said stands in bubbles, and your words appear as you say them</item>

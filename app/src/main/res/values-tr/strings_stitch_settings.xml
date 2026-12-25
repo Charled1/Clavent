@@ -39,6 +39,8 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.4.0|2026-12-25|new|Beş stil: Clavent, Cam, Sade, Defter ve Kontrast. Ayarlar’daki Görünüm sayfasından seçiliyor</item>
+        <item>1.4.0|2026-12-25|new|Stil bütün uygulamada renkleri, köşeleri ve harfleri değiştiriyor; açık ve koyu temada çalışıyor</item>
         <item>1.3.0|2026-12-25|new|Baloncuk, paylaşma, güç tuşu ve “Hey Clavent” artık aynı küçük sohbeti açıyor</item>
         <item>1.3.0|2026-12-25|new|Yazma alanında tek düğme var: boşken mikrofon, yazınca gönder</item>
         <item>1.3.0|2026-12-25|new|Sesli sohbet, yazılı sohbetin aynısı oldu: konuşulanlar baloncuk olarak görünüyor, söylediğin söz yazılırken okunuyor</item>

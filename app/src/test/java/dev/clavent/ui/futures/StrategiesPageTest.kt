@@ -1,6 +1,5 @@
 package dev.clavent.ui.futures
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -10,6 +9,7 @@ import dev.clavent.futures.StrategyWorkshop
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -77,6 +77,6 @@ class StrategiesPageTest {
         theme: AppSettings.Theme,
         content: @Composable () -> Unit,
     ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
-        ClaventTheme(theme) { Box(Modifier.fillMaxSize().background(Cp.colors.bgBase)) { content() } }
+        ClaventTheme(theme) { Box(Modifier.fillMaxSize().page()) { content() } }
     }
 }

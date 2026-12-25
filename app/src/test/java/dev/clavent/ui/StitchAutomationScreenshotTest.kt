@@ -1,6 +1,5 @@
 package dev.clavent.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -16,6 +15,7 @@ import dev.clavent.automation.Trigger
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -57,7 +57,7 @@ class StitchAutomationScreenshotTest {
             )
         captureRoboImage(java.io.File("src/test/screenshots/task-editor-stitch.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
-                Box(Modifier.width(390.dp).height(844.dp).background(Cp.colors.bgBase)) {
+                Box(Modifier.width(390.dp).height(844.dp).page()) {
                     TaskEditorContent(task, R.string.auto_edit, runs, onDismiss = {}, onSave = {})
                 }
             }

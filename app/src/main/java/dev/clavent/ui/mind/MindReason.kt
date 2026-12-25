@@ -34,6 +34,8 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.panelFill
+import dev.clavent.ui.theme.panelLine
 import java.time.LocalDate
 
 private const val RECENT_DAYS = 14L
@@ -78,7 +80,7 @@ internal fun MindReason(
             Section(stringResource(R.string.mind_reason_if), stringResource(R.string.mind_reason_if_body)) {
                 Text(
                     look.show(s.request),
-                    Modifier.fillMaxWidth().clip(Radius.lg).background(Cp.colors.bgLayer1).padding(Space.lg),
+                    Modifier.fillMaxWidth().clip(Radius.lg).panelFill().panelLine(Radius.lg).padding(Space.lg),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Cp.colors.labelPrimary,
                 )

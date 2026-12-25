@@ -1,7 +1,6 @@
 package dev.clavent.ui.mind
 
 import android.content.Context
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -23,6 +22,7 @@ import dev.clavent.ui.ProactiveCardActions
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -64,7 +64,7 @@ class MindScreenTest {
         theme: AppSettings.Theme = AppSettings.Theme.DARK,
         content: @Composable () -> Unit,
     ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
-        ClaventTheme(theme) { Box(Modifier.width(390.dp).height(height.dp).background(Cp.colors.bgBase)) { content() } }
+        ClaventTheme(theme) { Box(Modifier.width(390.dp).height(height.dp).page()) { content() } }
     }
 
     @Test fun page() = shoot("mind-page", PAGE) { MindContent(MindUi(true, memory, waiting(), 11, false, now), look(), actions) }

@@ -1,6 +1,5 @@
 package dev.clavent.sports.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -31,6 +30,7 @@ import dev.clavent.sports.Sport
 import dev.clavent.sports.StatLine
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -71,7 +71,7 @@ class SportsPagesTest {
         captureRoboImage(File("src/test/screenshots/sports-$name.png")) {
             ClaventTheme(if (light) AppSettings.Theme.LIGHT else AppSettings.Theme.DARK) {
                 Column(
-                    Modifier.width(width.dp).background(Cp.colors.bgBase).padding(16.dp),
+                    Modifier.width(width.dp).page().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) { page() }
             }
