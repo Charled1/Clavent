@@ -39,6 +39,8 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.8.1|2026-12-26|security|MCP sunucuları: sunucu başka bir adrese yönlendirirse erişim anahtarın artık oraya gönderilmiyor</item>
+        <item>1.8.1|2026-12-26|security|Küçücük görünüp belleği dolduran bir zip ya da Excel dosyası artık uygulamayı kapatamıyor, dosya reddediliyor</item>
         <item>1.8.0|2026-12-25|new|Uygulamanın içi baştan sona düzenlendi: görünüş ve kullanım aynı, sonraki yenilikler daha hızlı gelecek</item>
         <item>1.7.0|2026-12-25|new|“Ne yaptı?”, mini uygulamalar, görevler ve spor yeniden çizildi: her sayfa durumu tek cümleyle söyleyerek açılıyor</item>
         <item>1.7.0|2026-12-25|new|Model seçimi tek sayfada: “Cevapları kim yazsın?” Her modelin neler yapabildiği kendi sayfasında düz cümleyle yazıyor</item>
