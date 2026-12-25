@@ -58,6 +58,20 @@ class ClaimCountsTest {
     }
 
     @Test
+    fun `a reading that failed is settled by a later reading and by nothing else`() {
+        val refused = Triple("read", "The call to \"read\" was not run", true)
+        val file = Triple("mcp__phone__file_read", "1;2\n\neffect: NO_CHANGE", false)
+        val done = Triple("radio_set", "on\n\neffect: CHANGED, verification: VERIFIED", false)
+        assertEquals("another way to the same file", false, evidence(refused, file).needsCheck)
+        assertEquals("another page", false, evidence(Triple("web_fetch", "Error: blocked", true), Triple("web_search", "three hits", false)).needsCheck)
+        assertEquals("nothing was read", true, evidence(refused).needsCheck)
+        assertEquals("the reading before it is no answer", true, evidence(file, refused).needsCheck)
+        assertEquals("an action reads nothing", true, evidence(refused, done).needsCheck)
+        val tap = Triple("mcp__phone__screen_tap", "no such button\n\neffect: FAILED", true)
+        assertEquals("an action that failed is not made good by looking", true, evidence(tap, file).needsCheck)
+    }
+
+    @Test
     fun `uses the last effect line`() {
         val c = claimCounts(listOf("screen says\neffect: CHANGED\nmore\n\neffect: NO_CHANGE"))
         assertEquals(ClaimCounts(0, 0, 0, 0, 0), c)

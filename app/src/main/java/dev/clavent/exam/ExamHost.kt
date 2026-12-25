@@ -77,20 +77,33 @@ class ExamHost(private val app: ClaventApp) {
     fun auto(on: Boolean) = act { exam.auto(on) }
 
     private suspend fun sit() {
-        while (exam.tick() == Pace.SOON) {
+        var later = 0
+        while (true) {
+            when (exam.tick()) {
+                Pace.SOON -> later = 0
+                // A sitting nobody can go on with is left to the heartbeat.
+                Pace.LATER -> if (++later > LATER_MOST) break
+                Pace.REST -> break
+            }
             show()
-            delay(LOOK_MS)
+            halted(later >= LATER_SAID)
+            delay(if (later > 0) LATER_MS else LOOK_MS)
         }
+        halted(true)
         val doc = exam.store.open()
-        val now = doc.now
+        val last = doc.done.lastOrNull()?.takeIf { doc.news } ?: return
+        if (app.mind.tell("exam-${last.id}", app.getString(R.string.exam_notify, last.good, last.counted), PAGE)) exam.seen()
+    }
+
+    /** A few seconds between two jobs are no news, so it is only said when it [stands]. */
+    private fun halted(stands: Boolean) {
+        val now = exam.store.open().now
         _halt.value =
             when {
-                now == null -> null
+                now == null || !stands -> null
                 exam.stuck != null -> exam.stuck
                 else -> app.getString(if (now.byUser) R.string.exam_wait_free else R.string.exam_wait_night)
             }
-        val last = doc.done.lastOrNull()?.takeIf { doc.news } ?: return
-        if (app.mind.tell("exam-${last.id}", app.getString(R.string.exam_notify, last.good, last.counted), PAGE)) exam.seen()
     }
 
     private fun show() {
@@ -162,6 +175,9 @@ class ExamHost(private val app: ClaventApp) {
         const val PAGE = "clavent://open/exam"
         private const val FOLDER = "sinav"
         private const val LOOK_MS = 2_000L
+        private const val LATER_MS = 5_000L
+        private const val LATER_SAID = 3
+        private const val LATER_MOST = 60
     }
 }
 
