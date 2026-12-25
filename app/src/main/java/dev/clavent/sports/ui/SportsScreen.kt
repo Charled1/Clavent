@@ -91,6 +91,8 @@ import dev.clavent.ui.theme.emptyState
 import dev.clavent.ui.theme.errorState
 import dev.clavent.ui.theme.hairline
 import dev.clavent.ui.theme.loadingBlock
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -473,14 +475,7 @@ private fun TeamsTab(
     var tick by remember { mutableIntStateOf(0) }
     val board by produceState<Board?>(null, team, reload, version, tick) {
         value = null
-        if (hub.prefs.espnCode(league) != null) {
-            val season = hub.season(league, team.id)
-            val recent = hub.gamesOf(listOf(league), today.minusDays(14), today.plusDays(14))
-            val games = (recent.games + season.getOrNull().orEmpty()).filter { it.has(team.id) }.distinctBy { it.id }
-            value = recent.copy(games = games.sortedBy { it.start })
-        } else {
-            value = hub.gamesOf(listOf(league), today)
-        }
+        value = teamBoard(hub, team, league, today)
     }
     val list = board
     if (list == null) {
@@ -490,6 +485,34 @@ private fun TeamsTab(
     }
     CpButton(stringResource(R.string.sports_team_add), onSettings, primary = false)
 }
+
+/**
+ * The team page's read. It runs on [io], never on the main thread: the keyed source looks its host up before the
+ * request, and Android stops that lookup on the main thread with NetworkOnMainThreadException, which crashed
+ * "My teams". A read that still fails shows as the league's failed line with a retry instead of a crash.
+ */
+internal suspend fun teamBoard(
+    hub: SportsHub,
+    team: FavTeam,
+    league: League,
+    today: LocalDate,
+    io: CoroutineDispatcher = Dispatchers.IO,
+): Board =
+    withContext(io) {
+        runCatching {
+            if (hub.prefs.espnCode(league) != null) {
+                val season = hub.season(league, team.id)
+                val recent = hub.gamesOf(listOf(league), today.minusDays(14), today.plusDays(14))
+                val games = (recent.games + season.getOrNull().orEmpty()).filter { it.has(team.id) }.distinctBy { it.id }
+                recent.copy(games = games.sortedBy { it.start })
+            } else {
+                hub.gamesOf(listOf(league), today)
+            }
+        }.getOrElse { error ->
+            if (error is CancellationException) throw error
+            Board(games = emptyList(), failed = listOf(league))
+        }
+    }
 
 @Composable
 internal fun TeamResults(
@@ -1069,7 +1092,7 @@ private fun GameSheet(
         if (tick > 0) {
             val day = Instant.ofEpochMilli(g.start).atZone(hub.zone).toLocalDate()
             val league = hub.leagueById(g.leagueId) ?: return@produceState
-            val board = hub.gamesOf(listOf(league), day)
+            val board = withContext(Dispatchers.IO) { runCatching { hub.gamesOf(listOf(league), day) }.getOrNull() } ?: return@produceState
             stale = board.staleAtMs
             board.games.firstOrNull { it.id == g.id }?.let { value = it }
         }
@@ -1078,7 +1101,7 @@ private fun GameSheet(
     val summary by produceState<dev.clavent.sports.MatchSummary?>(null, g.id, tick, detailTab) {
         val league = hub.leagueById(g.leagueId) ?: return@produceState
         if (hub.prefs.espnCode(league) != null || (detailTab != 0 && tick == 0)) {
-            hub.summary(current).getOrNull()?.let { value = it }
+            withContext(Dispatchers.IO) { runCatching { hub.summary(current).getOrNull() }.getOrNull() }?.let { value = it }
         }
     }
     val moments = remember(version) { hub.prefs.moments(g.id) }
