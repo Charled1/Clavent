@@ -195,6 +195,26 @@ class ExamTest {
     }
 
     @Test
+    fun `who asked for it does not wait for the next heartbeat`() {
+        fun tick() = runBlocking { exam.tick() }
+        exam.start()
+        phone.quiet = false
+        assertEquals("the job before is just being put away", Pace.LATER, tick())
+        phone.quiet = true
+        phone.dead += Subject.SUM
+        assertEquals(Pace.SOON, tick())
+        assertEquals("a service that failed once", Pace.LATER, tick())
+        exam.stop()
+        exam.auto(true)
+        phone.night = true
+        phone.dead += Subject.SUM
+        assertEquals(Pace.SOON, tick())
+        assertEquals("nobody waits by night", Pace.REST, tick())
+        phone.night = false
+        assertEquals(Pace.REST, tick())
+    }
+
+    @Test
     fun `nothing is asked while no model can be reached and the reason is kept`() {
         phone.why = "Anahtar yok"
         exam.start()

@@ -47,6 +47,7 @@ private fun selfCheckOf(text: String): SelfCheck? {
 
 /** A later successful attempt of the same tool can recover a failure. An unrelated
  * read cannot, and no later attempt rules out an earlier uncertain side effect.
+ * A reading of the engine's own that failed changed nothing: any later reading that worked was the way around it.
  * Only the agent's own check, held to the same evidence by the engine, settles both. */
 class ToolEvidence {
     private var uncertain = false
@@ -75,6 +76,7 @@ class ToolEvidence {
             failures.add(name)
         } else if (name.isNotBlank() && text.isNotBlank()) {
             failures.remove(name)
+            if (name in READS || effect == Effect.NO_CHANGE.name) failures.removeAll(READS)
         }
     }
 
@@ -90,6 +92,7 @@ class ToolEvidence {
 
     private companion object {
         const val TASK_DONE = "task_done"
+        val READS = setOf("read", "read_image", "glob", "grep", "web_search", "web_fetch", "load_tools")
         val BOOKKEEPING = setOf("todo_write", TASK_DONE, "task_abort")
     }
 }

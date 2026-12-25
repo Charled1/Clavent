@@ -39,6 +39,9 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.6.1|2026-12-25|fixed|Zamanlı görev yalnız kullanabileceği araçları görüyor ve onları baştan hazır buluyor; reddedilecek denemelere süre gitmiyor</item>
+        <item>1.6.1|2026-12-25|fixed|Bir dosyayı ya da sayfayı başka yoldan okuyup işini bitiren görev artık “doğrulanamadı” diye başarısız sayılmıyor</item>
+        <item>1.6.1|2026-12-25|fixed|Sınavım iki iş arasında on dakika beklemiyor</item>
         <item>1.6.0|2026-12-25|new|Binance anahtarı reddedince bildirim gördüğü adresi yazıyor, tek dokunuşla kopyalıyor</item>
         <item>1.6.0|2026-12-25|new|Teşhis, düşünme süremin nereye gittiğini söylüyor: modele kaç kez sorduğum, her birinin süresi, önbellekten gelen pay</item>
         <item>1.6.0|2026-12-25|fixed|Uygulama, ne işe yaradığıyla da bulunuyor: üreticisi ne ad verirse versin “hesap makinesi” açılıyor; bilinmeyen adda benzerlerini hemen söylüyor</item>

@@ -247,7 +247,7 @@ class TaskEngine(
                         val r = routeOverride ?: taskRoute?.invoke(taskModel) ?: route()
                         client.initialize(r.provider, r.model, r.effort, cwd)
                         decisions?.request = prompt
-                        client.prompt(sessionId, prompt, emptyList(), steer = false)
+                        client.prompt(sessionId, prompt, emptyList(), steer = false, mode = TaskTools.mode(allowedTools))
                         outcome.await()
                     }
                 if (done == null) {

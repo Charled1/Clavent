@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -251,6 +252,20 @@ class TaskEngineTest {
             assertFalse(procs.single().destroyed)
             // The per-run phone-mcp token is gone once the run ends.
             assertEquals(0, taskCalls.activeGrants())
+        }
+
+    @Test fun aTaskSeesOnlyTheAskedToolsItsRuleApproved() =
+        runBlocking {
+            fun mode() =
+                lastScript!!.requests.last { it["method"]!!.jsonPrimitive.content == "android/session/mode" }["params"]!!.jsonObject["mode"]!!.jsonObject
+
+            fun list(name: String) = mode()[name]!!.jsonArray.map { it.jsonPrimitive.content }
+            withTimeout(10_000) { engine(simple("done")).run("t1", "do it", setOf("file_read", "bash"), 5_000) }
+            assertEquals(listOf("read", "read_image", "glob", "grep", "write", "edit"), list("hide"))
+            assertEquals(listOf("file_read"), list("load"))
+            assertTrue(mode()["prompt"]!!.jsonPrimitive.content, "file_read" in mode()["prompt"]!!.jsonPrimitive.content)
+            withTimeout(10_000) { engine(simple("done")).run("t2", "do it", (1..30).map { "tool_$it" }.toSet(), 5_000) }
+            assertEquals("a long list is loaded as it is needed", emptyList<String>(), list("load"))
         }
 
     @Test fun taskModelSelectsRouteAndRawEventsReachHistory() =

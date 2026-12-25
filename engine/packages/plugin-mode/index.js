@@ -19,6 +19,9 @@
 // tool is read-only.
 // A conversation the app has not described (or `mode: null`) is unrestricted.
 //
+// `hide` names single tools to hide and `load` tools that are there from the start (an unattended task: what its rule
+// did not approve would only be refused, and what it approved needs no load_tools turn first).
+//
 // Deferred tools (deferred.js, issue #36): device, extension and rarely used built-in tools are
 // hidden the same way until `load_tools` loads them; a catalog section lists them. Config
 // `deferTools: false` loads everything up front.
@@ -48,6 +51,7 @@ export const CATEGORIES = Object.freeze({
 export const EXTENSIONS = 'extensions'
 const CATEGORY_IDS = new Set([...Object.keys(CATEGORIES), EXTENSIONS])
 const MCP_PREFIX = 'mcp__'
+const PHONE_PREFIX = 'mcp__phone__'
 export const SKILL_TOOL = 'skill'
 export const RECORD_TYPE = 'plugin:android-mode/selected'
 /** After the phone context (plugin-guard, 130), before plan/team policy (500). */
@@ -80,7 +84,7 @@ const stringList = (value, field) => {
 /** Validate the app's mode payload; returns a frozen normalized mode. Throws TypeError on bad input. */
 export function normalizeMode(raw) {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new TypeError('android/session/mode: mode must be an object or null')
-  const { id, name: label, prompt, deviceGroups, tools, skills } = raw
+  const { id, name: label, prompt, deviceGroups, tools, skills, hide, load } = raw
   if (typeof id !== 'string' || id === '' || id.length > 64) throw new TypeError('android/session/mode: mode.id must be a non-empty string')
   if (label !== undefined && typeof label !== 'string') throw new TypeError('android/session/mode: mode.name must be a string')
   if (prompt !== undefined && prompt !== null && typeof prompt !== 'string') throw new TypeError('android/session/mode: mode.prompt must be a string')
@@ -95,11 +99,16 @@ export function normalizeMode(raw) {
     deviceGroups: stringList(deviceGroups, 'mode.deviceGroups'),
     tools: categories,
     skills: skills !== false,
+    hide: stringList(hide, 'mode.hide') ?? new Set(),
+    load: stringList(load, 'mode.load') ?? new Set(),
   })
 }
 
 /** Whether the mode limits tools at all. */
-export const restricts = mode => mode !== undefined && (mode.deviceGroups !== null || mode.tools !== null || !mode.skills)
+export const restricts = mode => mode !== undefined && (limits(mode) || mode.hide.size > 0)
+
+/** Whether it leaves out whole families, as the modes the user picks do. */
+const limits = mode => mode.deviceGroups !== null || mode.tools !== null || !mode.skills
 
 /**
  * Whether [mode] excludes the tool [toolName]. [descriptorOf] returns the device descriptor
@@ -107,6 +116,7 @@ export const restricts = mode => mode !== undefined && (mode.deviceGroups !== nu
  */
 export function excludes(mode, toolName, descriptorOf = () => undefined, isExtension = () => false) {
   if (mode === undefined) return false
+  if (mode.hide.has(toolName)) return true
   if (toolName === SKILL_TOOL) return !mode.skills
   const device = descriptorOf(toolName)
   if (device !== undefined) return mode.deviceGroups !== null && !mode.deviceGroups.has(device.group)
@@ -117,7 +127,7 @@ export function excludes(mode, toolName, descriptorOf = () => undefined, isExten
 /** The model-facing section for a mode, or '' when it adds nothing. */
 export function modeSection(mode) {
   if (mode === undefined) return ''
-  const limited = restricts(mode)
+  const limited = limits(mode)
   if (mode.prompt === '' && !limited) return ''
   const parts = [`# Conversation mode: ${mode.name}`]
   if (mode.prompt !== '') parts.push(mode.prompt)
@@ -129,6 +139,7 @@ export function modeSection(mode) {
 }
 
 export function refusalText(toolName, mode) {
+  if (mode.hide.has(toolName)) return `"${toolName}" was not approved for this task, so the call was not run. Do not retry it; use an approved tool, or finish without it and say that it was needed.`
   return `"${toolName}" is not available in this conversation's mode (${mode.name}), so the call was not run. ` +
     'Do not retry it or work around it with another tool. Tell the user, and suggest a new conversation in a mode that includes it if they need it.'
 }
@@ -260,6 +271,9 @@ export function apply(ctx, config = {}) {
     const root = rootSessionId(ctx, agent)
     const groups = catalogOf(names, mode)
     const loaded = groups.length === 0 || root === undefined ? new Set() : loadedOf(root)
+    if (mode !== undefined) {
+      for (const n of groups.flatMap(g => g.tools)) if (mode.load.has(n) || mode.load.has(n.replace(PHONE_PREFIX, ''))) loaded.add(n)
+    }
     const deny = names.filter(n =>
       excludes(mode, n, descriptorOf, isExtension) ||
       (deferTools && n === LOADER && groups.length === 0) ||

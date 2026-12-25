@@ -194,6 +194,9 @@ enum class Pace {
     /** Look again in a moment. */
     SOON,
 
+    /** Someone waits for it, but not this very moment. */
+    LATER,
+
     /** Nothing to do or not now. */
     REST,
 }
@@ -253,7 +256,7 @@ class Exam(
         val open = s.asked.lastOrNull { it.open }
         if (open != null) return settle(open)
         val subject = s.next ?: return finish()
-        if (!port.free(!s.byUser)) return Pace.REST
+        if (!port.free(!s.byUser)) return later(s)
         stuck = port.blocked()
         if (stuck != null) return Pace.REST
         return put(s, subject)
@@ -301,8 +304,10 @@ class Exam(
             doc.copy(now = if (grade == null) s.copy(asked = all) else s.copy(asked = emptyList(), marks = s.marks + Mark(a.subject, grade, all.sumOf { it.seconds }, all.sumOf { it.tokens })))
         }
         // The service that is down now will be down for the next job too.
-        return if (end.ok) Pace.SOON else Pace.REST
+        return if (end.ok) Pace.SOON else later(store.open().now)
     }
+
+    private fun later(s: Sitting?) = if (s?.byUser == true) Pace.LATER else Pace.REST
 
     private fun finish(): Pace {
         store.update { doc ->
