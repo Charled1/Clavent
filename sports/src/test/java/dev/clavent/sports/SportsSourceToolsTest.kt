@@ -11,7 +11,9 @@ import dev.clavent.apivault.Param
 import dev.clavent.apivault.ServiceDefinition
 import dev.clavent.apivault.UsageSnapshot
 import dev.clavent.mcp.Effect
+import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.Risk
+import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolContext
 import dev.clavent.policy.AutoPolicy
 import kotlinx.coroutines.runBlocking
@@ -72,7 +74,7 @@ class SportsSourceToolsTest {
     private fun harness(
         exec: FakeExecutor = FakeExecutor(),
         vault: FakeVault = FakeVault(),
-    ): Triple<List<dev.clavent.mcp.PhoneTool>, SportsSourceMappingStore, MutableList<String>> {
+    ): Triple<List<PhoneTool>, SportsSourceMappingStore, MutableList<String>> {
         val audit = mutableListOf<String>()
         val store = SportsSourceMappingStore(MemoryKv(), audit::add)
         val hub =
@@ -87,7 +89,7 @@ class SportsSourceToolsTest {
     }
 
     private fun call(
-        tools: List<dev.clavent.mcp.PhoneTool>,
+        tools: List<PhoneTool>,
         name: String,
         args: JsonObject,
     ) = runBlocking { tools.first { it.name == name }.execute(args, ctx) }
@@ -158,7 +160,7 @@ class SportsSourceToolsTest {
         assertFalse(rejectedSecret.text.contains("SENTINEL"))
         val missingThrew =
             runCatching { call(tools, "sports_source_set", JsonObject(emptyMap())) }.exceptionOrNull()
-        assertTrue(missingThrew is dev.clavent.mcp.ToolArgumentException)
+        assertTrue(missingThrew is ToolArgumentException)
         assertTrue(store.list().isEmpty())
         assertTrue(exec.calls.isEmpty())
     }

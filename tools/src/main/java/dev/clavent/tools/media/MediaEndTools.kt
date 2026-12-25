@@ -10,6 +10,7 @@ import dev.clavent.mcp.Verification
 import dev.clavent.mcp.untrusted
 import dev.clavent.tools.files.AgentFolder
 import dev.clavent.tools.files.FileRules
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -150,7 +151,7 @@ class MediaEndSaveTool(
         val reply =
             try {
                 withContext(Dispatchers.IO) { if (video) run.start(end, key, model, prompt) else run.make(end, key, model, prompt) }
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 return ToolResult(
@@ -237,8 +238,7 @@ class MediaEndSaveTool(
         const val ID_CHARS = 8
         const val FTYP_AT = 4
 
-        fun isMp4(bytes: ByteArray): Boolean =
-            bytes.size > FTYP_AT * 2 && String(bytes, FTYP_AT, FTYP_AT, Charsets.US_ASCII) == "ftyp"
+        fun isMp4(bytes: ByteArray): Boolean = bytes.size > FTYP_AT * 2 && String(bytes, FTYP_AT, FTYP_AT, Charsets.US_ASCII) == "ftyp"
     }
 }
 

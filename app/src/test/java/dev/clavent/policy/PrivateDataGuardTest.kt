@@ -8,6 +8,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.Paths
 
 /**
  * OpenCode audit P0.0: the threat model says engine tools may write app data only inside the workspace (`files/home`),
@@ -123,18 +126,18 @@ class PrivateDataGuardTest {
 
     @Test
     fun `a symlink from the workspace into app data is followed`() {
-        val tmp = java.nio.file.Files.createTempDirectory("privguard").toFile()
+        val tmp = Files.createTempDirectory("privguard").toFile()
         try {
-            val filesDir = java.io.File(tmp, "files")
-            val ws = java.io.File(filesDir, "home").apply { mkdirs() }
-            java.io.File(filesDir, "logs").mkdirs()
+            val filesDir = File(tmp, "files")
+            val ws = File(filesDir, "home").apply { mkdirs() }
+            File(filesDir, "logs").mkdirs()
             val linked =
                 try {
-                    java.nio.file.Files.createSymbolicLink(java.io.File(ws, "up").toPath(), java.nio.file.Paths.get(".."))
+                    Files.createSymbolicLink(File(ws, "up").toPath(), Paths.get(".."))
                     true
                 } catch (e: Exception) {
                     System.getProperty("os.name").startsWith("Windows") &&
-                        ProcessBuilder("cmd", "/c", "mklink", "/J", java.io.File(ws, "up").path, filesDir.path)
+                        ProcessBuilder("cmd", "/c", "mklink", "/J", File(ws, "up").path, filesDir.path)
                             .redirectErrorStream(true).start().waitFor() == 0
                 }
             org.junit.Assume.assumeTrue("host file system cannot create symlinks", linked)
@@ -144,8 +147,8 @@ class PrivateDataGuardTest {
                     audit = { audit += it },
                     taskAllow = { null },
                     strings = { _, _ -> "t" },
-                    dshHome = java.io.File(filesDir, "dsh-home").path,
-                    engineRoot = java.io.File(filesDir, "engine").path,
+                    dshHome = File(filesDir, "dsh-home").path,
+                    engineRoot = File(filesDir, "engine").path,
                 )
             assertFalse(runBlocking { d.decide(req("write", "path" to "up/logs/audit.log", "cwd" to ws.path)) })
             assertTrue(runBlocking { d.decide(req("write", "path" to "notes.md", "cwd" to ws.path)) })

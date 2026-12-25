@@ -39,7 +39,12 @@ class BackgroundJobsTest {
 
     @Test fun aFinishedStepLooksFinishedWithoutItsResult() {
         val live = JobSteps()
-        fun step(id: String, text: String, error: Boolean = false) {
+
+        fun step(
+            id: String,
+            text: String,
+            error: Boolean = false,
+        ) {
             live.accept("a", StreamEvent.ToolUse(id, "web_fetch", "url: https://www.example.org/a/private?q=1"))
             live.accept("a", StreamEvent.ToolResult(id, text, error))
         }

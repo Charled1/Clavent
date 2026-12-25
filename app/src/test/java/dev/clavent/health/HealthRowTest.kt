@@ -38,11 +38,12 @@ class HealthRowTest {
 
     @Test
     fun aRowThatCannotBeDecryptedOrHasAnUnknownMetricIsSkipped() {
-        val broken = object : FieldCipher {
-            override fun encrypt(plain: String) = plain
+        val broken =
+            object : FieldCipher {
+                override fun encrypt(plain: String) = plain
 
-            override fun decrypt(cipher: String): String = throw IllegalStateException("key gone")
-        }
+                override fun decrypt(cipher: String): String = throw IllegalStateException("key gone")
+            }
         assertNull(m.toRow(cipher).toMeasurement(broken))
         assertNull(MeasurementRow(1, "mood", 0, 0, "x", "x", "{}").toMeasurement(cipher))
     }

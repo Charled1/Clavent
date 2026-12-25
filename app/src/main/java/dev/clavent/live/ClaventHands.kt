@@ -137,68 +137,69 @@ class ClaventHands(
         text: String,
         others: List<String>,
         report: (LiveStep) -> Unit,
-    ): LiveOutcome = coroutineScope {
-        val before = chat.items.value.mapTo(HashSet()) { it.key }
-        val began = now()
-        chat.send(VoiceNarration.livePrefix(text, others))
-        val mine =
-            withTimeoutOrNull(SEND_MS) {
-                chat.items.mapNotNull { list -> list.firstOrNull { it is ChatItem.User && it.key !in before } }.first().key
-            } ?: return@coroutineScope LiveOutcome(LiveText.FAILED, Effect.FAILED)
-        running = Running(chat, report, text.take(TITLE_CHARS))
-        var quiet = true
-        var spoke = false
-        var step: String? = null
-        val waiting =
-            launch {
-                delay(PATIENCE_MS)
-                if (quiet && patience.isNotBlank()) report(LiveStep.Line(patience))
-                var told: String? = null
-                while (true) {
-                    spoke = false
-                    delay(NEWS_MS)
-                    val news = step?.takeIf { !spoke && it != told && cards.value.none { card -> card.session == chat.session() } } ?: continue
-                    told = news
-                    report(LiveStep.Line(news))
-                }
-            }
-        val act =
-            launch {
-                status.filterNotNull().collect {
-                    if (step == null) log("first step after ${now() - began} ms")
-                    step = it
-                }
-            }
-        val turn = SpokenTurn()
-        var worked = false
-        var end: LiveOutcome? = null
-        combine(chat.items, chat.busy) { items, busy -> items to busy }.first { (items, busy) ->
-            worked = worked || busy
-            val reply = if (busy) null else VoiceNarration.reply(items, mine)
-            val failure = if (busy) null else VoiceNarration.failure(items, mine)
-            val over = !busy && (worked || reply != null || failure != null)
-            turn.next(items, mine, narration(), finished = over && failure == null).forEach {
-                if (quiet) log("first words after ${now() - began} ms")
-                quiet = false
-                spoke = true
-                report(LiveStep.Line(it))
-            }
-            if (over) {
-                failure?.let { report(LiveStep.Line(it)) }
-                end =
-                    when {
-                        failure != null -> LiveOutcome(failure, Effect.FAILED)
-                        reply != null -> LiveOutcome(reply, Effect.CHANGED)
-                        else -> LiveOutcome(LiveText.STOPPED, Effect.UNKNOWN)
+    ): LiveOutcome =
+        coroutineScope {
+            val before = chat.items.value.mapTo(HashSet()) { it.key }
+            val began = now()
+            chat.send(VoiceNarration.livePrefix(text, others))
+            val mine =
+                withTimeoutOrNull(SEND_MS) {
+                    chat.items.mapNotNull { list -> list.firstOrNull { it is ChatItem.User && it.key !in before } }.first().key
+                } ?: return@coroutineScope LiveOutcome(LiveText.FAILED, Effect.FAILED)
+            running = Running(chat, report, text.take(TITLE_CHARS))
+            var quiet = true
+            var spoke = false
+            var step: String? = null
+            val waiting =
+                launch {
+                    delay(PATIENCE_MS)
+                    if (quiet && patience.isNotBlank()) report(LiveStep.Line(patience))
+                    var told: String? = null
+                    while (true) {
+                        spoke = false
+                        delay(NEWS_MS)
+                        val news = step?.takeIf { !spoke && it != told && cards.value.none { card -> card.session == chat.session() } } ?: continue
+                        told = news
+                        report(LiveStep.Line(news))
                     }
+                }
+            val act =
+                launch {
+                    status.filterNotNull().collect {
+                        if (step == null) log("first step after ${now() - began} ms")
+                        step = it
+                    }
+                }
+            val turn = SpokenTurn()
+            var worked = false
+            var end: LiveOutcome? = null
+            combine(chat.items, chat.busy) { items, busy -> items to busy }.first { (items, busy) ->
+                worked = worked || busy
+                val reply = if (busy) null else VoiceNarration.reply(items, mine)
+                val failure = if (busy) null else VoiceNarration.failure(items, mine)
+                val over = !busy && (worked || reply != null || failure != null)
+                turn.next(items, mine, narration(), finished = over && failure == null).forEach {
+                    if (quiet) log("first words after ${now() - began} ms")
+                    quiet = false
+                    spoke = true
+                    report(LiveStep.Line(it))
+                }
+                if (over) {
+                    failure?.let { report(LiveStep.Line(it)) }
+                    end =
+                        when {
+                            failure != null -> LiveOutcome(failure, Effect.FAILED)
+                            reply != null -> LiveOutcome(reply, Effect.CHANGED)
+                            else -> LiveOutcome(LiveText.STOPPED, Effect.UNKNOWN)
+                        }
+                }
+                over
             }
-            over
+            waiting.cancel()
+            act.cancel()
+            log("request took ${now() - began} ms")
+            checkNotNull(end)
         }
-        waiting.cancel()
-        act.cancel()
-        log("request took ${now() - began} ms")
-        checkNotNull(end)
-    }
 
     override fun hold() = hold.hold()
 

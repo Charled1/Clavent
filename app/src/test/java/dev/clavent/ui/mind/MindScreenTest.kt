@@ -21,8 +21,8 @@ import dev.clavent.signal.Wording
 import dev.clavent.ui.ProactiveCardActions
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.page
+import dev.clavent.ui.waitingCards
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -46,8 +46,7 @@ class MindScreenTest {
     private val memory = MindSample.memory()
     private val context: Context get() = RuntimeEnvironment.getApplication()
 
-    private fun look(hidden: Boolean = false) =
-        MindLook(MindWords({ Locale.forLanguageTag("tr") }) { id, args -> context.getString(id, *args.toTypedArray()) }, hidden)
+    private fun look(hidden: Boolean = false) = MindLook(MindWords({ Locale.forLanguageTag("tr") }) { id, args -> context.getString(id, *args.toTypedArray()) }, hidden)
 
     private val cards = ProactiveCardActions(onOpen = {}, onDismiss = {}, onMute = {}, onCallBack = {})
     private val actions = MindActions({}, {}, { _, _ -> }, {}, {}, {}, {}, cards)
@@ -69,8 +68,7 @@ class MindScreenTest {
 
     @Test fun page() = shoot("mind-page", PAGE) { MindContent(MindUi(true, memory, waiting(), 11, false, now), look(), actions) }
 
-    @Test fun pageLight() =
-        shoot("mind-page-light", PAGE, AppSettings.Theme.LIGHT) { MindContent(MindUi(true, memory, waiting(), 11, false, now), look(), actions) }
+    @Test fun pageLight() = shoot("mind-page-light", PAGE, AppSettings.Theme.LIGHT) { MindContent(MindUi(true, memory, waiting(), 11, false, now), look(), actions) }
 
     @Test fun reason() = shoot("mind-reason", REASON) { MindReason(memory.view!!.best!!, memory, look(), { _, _ -> }, {}) }
 
@@ -116,7 +114,7 @@ class MindScreenTest {
     @Test fun `old cards and balance news do not wait for the user`() {
         val old = waiting()[0].copy(id = "old", createdAt = now - 49 * 3_600_000L)
         val news = waiting()[1].copy(id = "news", kind = Kinds.MONTH_SAVING)
-        assertEquals(listOf("c1", "c2"), dev.clavent.ui.waitingCards(waiting() + old + news, now).map { it.id })
+        assertEquals(listOf("c1", "c2"), waitingCards(waiting() + old + news, now).map { it.id })
     }
 
     @Test fun `only the days the change was seen on are marked`() {

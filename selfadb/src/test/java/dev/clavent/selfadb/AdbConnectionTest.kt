@@ -9,6 +9,7 @@ import java.io.DataInputStream
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.net.Socket
 
 /** A fake adbd over plain loopback (CNXN branch): OPEN -> OKAY -> WRTE (with exit marker) -> CLSE. */
 class AdbConnectionTest {
@@ -36,7 +37,7 @@ class AdbConnectionTest {
     private enum class Mode { ANSWERS, STALLS, BIG_OUTPUT }
 
     private fun serve(
-        socket: java.net.Socket,
+        socket: Socket,
         mode: Mode,
         seenDestination: (String) -> Unit,
     ) {

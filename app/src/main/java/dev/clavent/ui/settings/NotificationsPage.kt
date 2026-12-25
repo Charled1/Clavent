@@ -11,8 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.app.NotificationManagerCompat
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.keepalive.DashPrefsStore
 import dev.clavent.notify.NotificationChannels
 import dev.clavent.notify.NotifyKind
 import dev.clavent.ui.theme.searchAnchor
@@ -94,21 +96,21 @@ internal fun KindsFold(
 
 /** Gece tasarımı B: which lines the one status notification shows, and hiding amounts while locked. */
 @Composable
-private fun StatusDashBlock(store: dev.clavent.keepalive.DashPrefsStore) {
+private fun StatusDashBlock(store: DashPrefsStore) {
     val version by store.changes.collectAsState()
     val p = remember(version) { store.get() }
     val lines =
         listOf(
-            Triple(R.string.dash_show_match, p.match, dev.clavent.keepalive.DashPrefsStore.MATCH),
-            Triple(R.string.dash_show_health, p.health, dev.clavent.keepalive.DashPrefsStore.HEALTH),
-            Triple(R.string.dash_show_spend, p.spend, dev.clavent.keepalive.DashPrefsStore.SPEND),
-            Triple(R.string.dash_show_money, p.money, dev.clavent.keepalive.DashPrefsStore.MONEY),
-            Triple(R.string.dash_show_futures, p.futures, dev.clavent.keepalive.DashPrefsStore.FUTURES),
+            Triple(R.string.dash_show_match, p.match, DashPrefsStore.MATCH),
+            Triple(R.string.dash_show_health, p.health, DashPrefsStore.HEALTH),
+            Triple(R.string.dash_show_spend, p.spend, DashPrefsStore.SPEND),
+            Triple(R.string.dash_show_money, p.money, DashPrefsStore.MONEY),
+            Triple(R.string.dash_show_futures, p.futures, DashPrefsStore.FUTURES),
         )
     PlainFold(stringResource(R.string.dash_settings_title), stringResource(R.string.dash_settings_hint)) {
         lines.forEach { (title, on, key) -> PlainSwitch(stringResource(title), null, on) { store.set(key, it) } }
         PlainSwitch(stringResource(R.string.dash_hide_locked), stringResource(R.string.dash_hide_locked_hint), p.hideLocked, last = true) {
-            store.set(dev.clavent.keepalive.DashPrefsStore.HIDE_LOCKED, it)
+            store.set(DashPrefsStore.HIDE_LOCKED, it)
         }
     }
 }
@@ -123,7 +125,7 @@ private fun ReadingBlock(resumed: Int) {
     val ctx = LocalContext.current
     val granted =
         remember(resumed) {
-            androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
+            NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
         }
     PlainLine(
         stringResource(R.string.notify_read_title),

@@ -22,10 +22,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.chat.ChatItem
 import dev.clavent.chat.Step
 import dev.clavent.chat.StepState
+import dev.clavent.chat.SummaryKind
 import dev.clavent.chat.TrayKind
 import dev.clavent.chat.foldSteps
 import dev.clavent.chat.trayEntries
@@ -82,18 +84,18 @@ fun TaskSummaryRow(item: ChatItem.TaskSummary) {
         Text(
             stringResource(
                 when (item.kind) {
-                    dev.clavent.chat.SummaryKind.CHECK -> R.string.task_summary_check
-                    dev.clavent.chat.SummaryKind.DONE ->
+                    SummaryKind.CHECK -> R.string.task_summary_check
+                    SummaryKind.DONE ->
                         if (item.checked) R.string.task_summary_checked else R.string.task_summary_done
-                    dev.clavent.chat.SummaryKind.PARTIAL -> R.string.task_summary_partial
-                    dev.clavent.chat.SummaryKind.STOPPED -> R.string.task_summary_stopped
+                    SummaryKind.PARTIAL -> R.string.task_summary_partial
+                    SummaryKind.STOPPED -> R.string.task_summary_stopped
                 },
                 item.done,
                 item.total,
                 elapsed,
             ),
             style = MaterialTheme.typography.labelMedium,
-            color = if (item.kind == dev.clavent.chat.SummaryKind.DONE) Cp.colors.success else Cp.colors.labelSecondary,
+            color = if (item.kind == SummaryKind.DONE) Cp.colors.success else Cp.colors.labelSecondary,
         )
         item.unconfirmed?.let {
             Text(
@@ -109,7 +111,7 @@ fun TaskSummaryRow(item: ChatItem.TaskSummary) {
 /** I/8: works running outside the open chat — other chats and scheduled tasks — one line each, above the composer. */
 @Composable
 fun WorkTray(
-    app: dev.clavent.ClaventApp,
+    app: ClaventApp,
     onOpenAutomation: () -> Unit,
 ) {
     val chats by app.chat.trayChats.collectAsState()

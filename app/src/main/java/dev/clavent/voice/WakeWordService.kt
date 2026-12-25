@@ -2,6 +2,7 @@ package dev.clavent.voice
 
 import android.Manifest
 import android.app.KeyguardManager
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -23,6 +24,7 @@ import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.assistant.AssistContext
 import dev.clavent.assistant.AssistSheetActivity
+import dev.clavent.diag.DiagLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,12 +63,12 @@ class WakeWordService : Service() {
         val guard = getSharedPreferences(GUARD_PREFS, MODE_PRIVATE)
         runCatching {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-        }.onFailure { dev.clavent.diag.DiagLog.error("wakeword", "startForeground failed", it) }
+        }.onFailure { DiagLog.error("wakeword", "startForeground failed", it) }
         if (WakeWord.disableAfterCrash(guard.getBoolean(GUARD_RUNNING, false))) {
             // The last run died inside the native spotter: stay off rather than crash the app again.
             guard.edit().putBoolean(GUARD_RUNNING, false).commit()
             app.settings.setWakeWord(false)
-            dev.clavent.diag.DiagLog.error("wakeword", "spotter died last run; wake word turned off", null)
+            DiagLog.error("wakeword", "spotter died last run; wake word turned off", null)
             stopSelf()
             return
         }
@@ -139,7 +141,7 @@ class WakeWordService : Service() {
         )
     }
 
-    private fun notification(): android.app.Notification {
+    private fun notification(): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, getString(R.string.wake_channel), NotificationManager.IMPORTANCE_LOW))
         val off =
@@ -165,8 +167,7 @@ class WakeWordService : Service() {
         private const val GUARD_PREFS = "wakeword_guard"
         private const val GUARD_RUNNING = "running"
 
-        fun micGranted(context: Context) =
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        fun micGranted(context: Context) = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
         /** Starts or stops the service to match the setting. */
         fun sync(context: Context) {
@@ -174,7 +175,7 @@ class WakeWordService : Service() {
             val intent = Intent(context, WakeWordService::class.java)
             if (on && micGranted(context)) {
                 runCatching { context.startForegroundService(intent) }
-                    .onFailure { dev.clavent.diag.DiagLog.error("wakeword", "start failed", it) }
+                    .onFailure { DiagLog.error("wakeword", "start failed", it) }
             } else {
                 context.stopService(intent)
             }

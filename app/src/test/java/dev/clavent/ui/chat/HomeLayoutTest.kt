@@ -1,5 +1,6 @@
 package dev.clavent.ui.chat
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,7 +9,7 @@ import java.io.File
 /** Design plan Faz 1 (user 2026-11-29): the drawer is app tiles. */
 class HomeLayoutTest {
     private val drawer = File("src/main/java/dev/clavent/ui/chat/ChatDrawer.kt").readText()
-    private val chat = File("src/main/java/dev/clavent/ui/ChatScreen.kt").readText()
+    private val chat = sourceText("src/main/java/dev/clavent/ui/ChatScreen.kt")
 
     @Test fun `drawer opens with app tiles and keeps settings at the bottom`() {
         assertTrue("DrawerTile(" in drawer)

@@ -202,8 +202,7 @@ class StrategyRace private constructor(
                 (trades + incumbentTrades).filter { it.entryAt < from }.groupBy { it.symbol }
                     .mapValues { (_, old) -> old.maxOf { it.exitAt ?: Long.MAX_VALUE } }
 
-            fun cells(rows: List<StrategyTrade>) =
-                rows.filter { it.entryAt >= from }.groupBy { it.symbol to (it.entryAt - from) / length }
+            fun cells(rows: List<StrategyTrade>) = rows.filter { it.entryAt >= from }.groupBy { it.symbol to (it.entryAt - from) / length }
             val mine = cells(trades)
             val theirs = cells(incumbentTrades)
             val count = ((until - hold - from) / length).coerceAtLeast(0)
@@ -239,10 +238,12 @@ class StrategyRace private constructor(
 
             fun step(kind: StrategyStepKind) = StrategyStep(now, kind, live.trades, live.avgR)
             val ready = incumbent.status != StrategyStatus.PROVEN || StrategyJudge.proves(variant, trades, exams)
-            return when (of(variant, incumbent, trades, incumbentTrades).verdict) {
-                RaceVerdict.LOST -> step(StrategyStepKind.OUTRACED)
-                RaceVerdict.WON if ready -> step(StrategyStepKind.TOOK_OVER)
-                else -> if (now - requireNotNull(variant.lineage).from > MAX_DAYS * DAY) step(StrategyStepKind.OUTRACED) else null
+            val verdict = of(variant, incumbent, trades, incumbentTrades).verdict
+            return when {
+                verdict == RaceVerdict.LOST -> step(StrategyStepKind.OUTRACED)
+                verdict == RaceVerdict.WON && ready -> step(StrategyStepKind.TOOK_OVER)
+                now - requireNotNull(variant.lineage).from > MAX_DAYS * DAY -> step(StrategyStepKind.OUTRACED)
+                else -> null
             }
         }
     }

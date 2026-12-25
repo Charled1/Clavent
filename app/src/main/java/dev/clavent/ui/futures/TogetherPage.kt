@@ -129,8 +129,13 @@ private fun reversed(
     val p = t.position
     val other =
         p.copy(
-            side = if (p.side == Side.LONG) Side.SHORT else Side.LONG, entry = t.now, stop = 2 * t.now - p.stop, tp = 2 * t.now - p.tp,
-            management = null, planStep = 0, realizedPnl = 0.0,
+            side = if (p.side == Side.LONG) Side.SHORT else Side.LONG,
+            entry = t.now,
+            stop = 2 * t.now - p.stop,
+            tp = 2 * t.now - p.tp,
+            management = null,
+            planStep = 0,
+            realizedPnl = 0.0,
         )
     return PlanPlay(other, t.now, view.rules.feeRoundTrip)
 }
@@ -315,7 +320,13 @@ private fun Tomorrow(
         val low = linked.results.first()
         val high = linked.results[linked.results.size * 995 / 1000]
         val key = stringResource(R.string.vd_next_key)
-        val counts = remember(linked) { IntArray(bars).also { n -> linked.results.forEach { v -> ((v - low) / (high - low).coerceAtLeast(1e-9) * bars).toInt().takeIf { it < bars }?.let { n[it]++ } } } }
+        val counts =
+            remember(linked) {
+                IntArray(bars).also {
+                        n ->
+                    linked.results.forEach { v -> ((v - low) / (high - low).coerceAtLeast(1e-9) * bars).toInt().takeIf { it < bars }?.let { n[it]++ } }
+                }
+            }
         Canvas(Modifier.fillMaxWidth().padding(top = Space.md).height(140.dp).clearAndSetSemantics { contentDescription = key }) {
             val floor = size.height - 24.dp.toPx()
             val step = size.width / bars

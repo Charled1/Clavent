@@ -11,6 +11,7 @@ import dev.clavent.MainActivity
 import dev.clavent.R
 import dev.clavent.diag.DiagLog
 import dev.clavent.notify.QuietHours
+import java.time.LocalDate
 import java.time.YearMonth
 
 /**
@@ -23,7 +24,7 @@ class BudgetNotifier(
     private val context: Context,
     private val month: () -> Month,
     private val rules: BudgetRules,
-    private val today: () -> java.time.LocalDate = java.time.LocalDate::now,
+    private val today: () -> LocalDate = LocalDate::now,
 ) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

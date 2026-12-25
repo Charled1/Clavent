@@ -4,10 +4,11 @@ import dev.clavent.engine.Capability
 import dev.clavent.engine.CapabilityPicks
 import dev.clavent.engine.DshRoute
 import dev.clavent.engine.MAX_BACKUP_ROUTES
-import dev.clavent.engine.cleanBackupRoutes
-import dev.clavent.engine.routeKey
 import dev.clavent.engine.ModelFeature
 import dev.clavent.engine.Support
+import dev.clavent.engine.cleanBackupRoutes
+import dev.clavent.engine.routeKey
+import java.util.Locale
 
 /*
  * The question "who does this work" without its page: which models are offered for it and in what order, what is said of
@@ -188,9 +189,9 @@ internal fun searched(
     sections: List<ChoiceSection>,
     query: String,
 ): List<ChoiceSection> {
-    val words = query.lowercase(java.util.Locale.ROOT).split(' ').filter { it.isNotBlank() }
+    val words = query.lowercase(Locale.ROOT).split(' ').filter { it.isNotBlank() }
     if (words.isEmpty()) return sections
     return sections.filter { it.kind != ChoiceKind.RECENT }
-        .map { s -> s.copy(rows = s.rows.filter { row -> (row.route.model + " " + row.service).lowercase(java.util.Locale.ROOT).let { text -> words.all { it in text } } }) }
+        .map { s -> s.copy(rows = s.rows.filter { row -> (row.route.model + " " + row.service).lowercase(Locale.ROOT).let { text -> words.all { it in text } } }) }
         .filter { it.rows.isNotEmpty() }
 }

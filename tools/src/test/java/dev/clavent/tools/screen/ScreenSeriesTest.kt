@@ -37,34 +37,42 @@ class ScreenSeriesTest {
         var list: () -> ListPage? = { null }
         private val later = sortedMapOf<Long, () -> Unit>()
 
-        fun after(ms: Long, change: () -> Unit) {
+        fun after(
+            ms: Long,
+            change: () -> Unit,
+        ) {
             later[clock + ms] = change
         }
 
         fun ids() = nodes.indices.map { "e${it + 1}" }
 
-        fun args(i: Int, key: String) = calls[i].second[key]?.jsonPrimitive?.contentOrNull
+        fun args(
+            i: Int,
+            key: String,
+        ) = calls[i].second[key]?.jsonPrimitive?.contentOrNull
 
-        fun run(json: String, allowed: TaskCalls.Series = TaskCalls.Series(pkg, carded = true)) =
-            runBlocking {
-                ScreenSeries(
-                    read = { ScreenView(pkg, nodes, ids()) },
-                    call = { name, args ->
-                        calls += name to args
-                        clock += 100
-                        ToolResult(text, act(name, args), verification = verified)
-                    },
-                    now = { clock },
-                    pause = { ms ->
-                        clock += ms
-                        later.headMap(clock + 1).toMap().forEach { (at, change) ->
-                            later.remove(at)
-                            change()
-                        }
-                    },
-                    page = { list() },
-                ).run(ScreenSeries.parse(parse(json)), allowed)
-            }
+        fun run(
+            json: String,
+            allowed: TaskCalls.Series = TaskCalls.Series(pkg, carded = true),
+        ) = runBlocking {
+            ScreenSeries(
+                read = { ScreenView(pkg, nodes, ids()) },
+                call = { name, args ->
+                    calls += name to args
+                    clock += 100
+                    ToolResult(text, act(name, args), verification = verified)
+                },
+                now = { clock },
+                pause = { ms ->
+                    clock += ms
+                    later.headMap(clock + 1).toMap().forEach { (at, change) ->
+                        later.remove(at)
+                        change()
+                    }
+                },
+                page = { list() },
+            ).run(ScreenSeries.parse(parse(json)), allowed)
+        }
     }
 
     private fun parse(json: String) = Json.parseToJsonElement("""{"steps":$json}""").jsonObject
@@ -92,7 +100,10 @@ class ScreenSeriesTest {
         val p = Phone(home, node("Saat"))
         p.act = { name, _ ->
             when (p.calls.size) {
-                1 -> { p.pkg = wa; p.nodes = listOf(node("Sohbetler"), node("Ara", top = 60)) }
+                1 -> {
+                    p.pkg = wa
+                    p.nodes = listOf(node("Sohbetler"), node("Ara", top = 60))
+                }
                 2 -> p.nodes = listOf(node(null, "search", editable = true, focused = true))
                 3 -> p.nodes = listOf(node("ali", "search", editable = true, focused = true), node("Ali Kaya", top = 60))
                 else -> p.nodes = listOf(node("Ali Kaya"), node(null, "entry", top = 900, editable = true))
@@ -110,7 +121,13 @@ class ScreenSeriesTest {
     }
 
     /** A list of [count] rows shown [size] at a time, as a phone that scrolls it. */
-    private fun listOn(p: Phone, count: Int, size: Int, from: Int = 0, placed: Boolean = true) {
+    private fun listOn(
+        p: Phone,
+        count: Int,
+        size: Int,
+        from: Int = 0,
+        placed: Boolean = true,
+    ) {
         var top = from
         p.nodes = listOf(node("Alarm"), node(null, top = 60, bottom = 900).copy(scrollable = true))
         p.list = {
@@ -176,8 +193,14 @@ class ScreenSeriesTest {
     }
 
     /** A settings screen whose rows are [labels], [size] of them shown at a time. */
-    private fun menuOn(p: Phone, labels: List<String>, size: Int, from: Int = 0) {
+    private fun menuOn(
+        p: Phone,
+        labels: List<String>,
+        size: Int,
+        from: Int = 0,
+    ) {
         var top = from
+
         fun draw() {
             p.nodes = listOf(node(null, top = 60, bottom = 900).copy(scrollable = true)) +
                 labels.drop(top).take(size).mapIndexed { i, l -> node(l, top = 60 + i * 60) }
@@ -252,7 +275,10 @@ class ScreenSeriesTest {
         assertEquals(1, p.calls.size)
         val q = Phone()
         menuOn(q, menu, size = 8)
-        q.act = { _, _ -> q.pkg = home; Effect.CHANGED }
+        q.act = { _, _ ->
+            q.pkg = home
+            Effect.CHANGED
+        }
         assertEquals(SeriesStop.OTHER_APP, q.run("""[{"action":"tap","target":"Pil"}]""").stop)
         assertEquals(1, q.calls.size)
     }
@@ -267,7 +293,10 @@ class ScreenSeriesTest {
     @Test fun `the screen before an app was opened does not count as the app`() {
         val slow = Phone(home, node("Clavent cihazı"))
         slow.act = { _, _ ->
-            slow.after(1_000) { slow.pkg = wa; slow.nodes = listOf(node("Clavent")) }
+            slow.after(1_000) {
+                slow.pkg = wa
+                slow.nodes = listOf(node("Clavent"))
+            }
             Effect.CHANGED
         }
         slow.verified = Verification.CONTRADICTED
@@ -285,7 +314,10 @@ class ScreenSeriesTest {
 
     @Test fun `an app name that is not a package is opened by name`() {
         val p = Phone(home)
-        p.act = { _, _ -> p.pkg = wa; Effect.CHANGED }
+        p.act = { _, _ ->
+            p.pkg = wa
+            Effect.CHANGED
+        }
         assertEquals(SeriesStop.DONE, p.run("""[{"action":"open","app":"WhatsApp"}]""").stop)
         assertEquals("WhatsApp", p.args(0, "name"))
     }
@@ -352,7 +384,10 @@ class ScreenSeriesTest {
 
     @Test fun `another app coming forward stops the series before the next step`() {
         val p = Phone(wa, node("Paylaş"))
-        p.act = { _, _ -> p.pkg = "com.other"; Effect.SWITCHED_APP }
+        p.act = { _, _ ->
+            p.pkg = "com.other"
+            Effect.SWITCHED_APP
+        }
         val o = p.run("""[{"action":"tap","target":"Paylaş"},{"action":"tap","target":"Paylaş"}]""")
         assertEquals(1 to SeriesStop.OTHER_APP, o.done to o.stop)
         assertEquals(1, p.calls.size)
@@ -360,14 +395,22 @@ class ScreenSeriesTest {
 
     @Test fun `an app change the plan expected goes on`() {
         val p = Phone(wa, node("Paylaş"))
-        p.act = { _, _ -> p.pkg = "com.other"; p.nodes = listOf(node("Kişi seç"), node("Ali", top = 90)); Effect.SWITCHED_APP }
+        p.act = { _, _ ->
+            p.pkg = "com.other"
+            p.nodes = listOf(node("Kişi seç"), node("Ali", top = 90))
+            Effect.SWITCHED_APP
+        }
         val o = p.run("""[{"action":"tap","target":"Paylaş","expect":"Kişi seç"},{"action":"tap","target":"Ali"}]""")
         assertEquals(SeriesStop.DONE, o.stop)
     }
 
     @Test fun `home may leave the app`() {
         val p = Phone(wa, node("Ara"))
-        p.act = { name, _ -> if (name == "screen_key") p.pkg = home; p.nodes = listOf(node("Saat")); Effect.SWITCHED_APP }
+        p.act = { name, _ ->
+            if (name == "screen_key") p.pkg = home
+            p.nodes = listOf(node("Saat"))
+            Effect.SWITCHED_APP
+        }
         assertEquals(SeriesStop.DONE, p.run("""[{"action":"key","key":"home"},{"action":"tap","target":"Saat"}]""").stop)
     }
 
@@ -404,7 +447,10 @@ class ScreenSeriesTest {
     @Test fun `a step that needs its own card stops the series and is not called a refusal`() {
         val p = Phone(wa, node("Gönder"))
         val allowed = TaskCalls.Series(wa, carded = true)
-        p.act = { _, _ -> allowed.markNeedsCard(); Effect.NEEDS_USER }
+        p.act = { _, _ ->
+            allowed.markNeedsCard()
+            Effect.NEEDS_USER
+        }
         assertEquals(SeriesStop.NEEDS_CARD, p.run("""[{"action":"tap","target":"Gönder"}]""", allowed).stop)
     }
 
@@ -421,7 +467,10 @@ class ScreenSeriesTest {
         val p = Phone(wa, node("A"), node("B", top = 90))
         assertEquals(SeriesStop.DONE, p.run("""[{"action":"tap","node":"e2"}]""").stop)
         val q = Phone(home, node("A"))
-        q.act = { _, _ -> q.pkg = wa; Effect.SWITCHED_APP }
+        q.act = { _, _ ->
+            q.pkg = wa
+            Effect.SWITCHED_APP
+        }
         val o = q.run("""[{"action":"open","app":"$wa"},{"action":"tap","node":"e1"}]""")
         assertEquals(1 to SeriesStop.NOT_FOUND, o.done to o.stop)
         assertEquals(1, q.calls.size)
@@ -451,7 +500,10 @@ class ScreenSeriesTest {
 
     @Test fun `the whole series has a time limit`() {
         val p = Phone(wa, node("Ara"))
-        p.act = { _, _ -> p.clock += 25_000; Effect.CHANGED }
+        p.act = { _, _ ->
+            p.clock += 25_000
+            Effect.CHANGED
+        }
         val o = p.run(List(5) { """{"action":"tap","target":"Ara"}""" }.joinToString(",", "[", "]"))
         assertEquals(3 to SeriesStop.TIME, o.done to o.stop)
     }

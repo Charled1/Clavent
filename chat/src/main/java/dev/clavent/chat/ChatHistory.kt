@@ -1,6 +1,10 @@
 package dev.clavent.chat
 
+import dev.clavent.memory.DailyDigest
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.io.File
+import java.util.HashSet
 import java.util.Properties
 
 /**
@@ -60,8 +64,7 @@ class ChatHistory(
     }
 
     /** How many chats each project holds (the drawer shows the count). */
-    fun projectCounts(): Map<String, Int> =
-        meta.stringPropertyNames().filter { it.startsWith("project.") }.mapNotNull { meta.getProperty(it) }.groupingBy { it }.eachCount()
+    fun projectCounts(): Map<String, Int> = meta.stringPropertyNames().filter { it.startsWith("project.") }.mapNotNull { meta.getProperty(it) }.groupingBy { it }.eachCount()
 
     /** Chats moved to the archive by [archiveIdle]. */
     fun archived(limit: Int = ARCHIVE_SCAN): List<Entry> = entries(limit).filter(::isArchived)
@@ -109,7 +112,7 @@ class ChatHistory(
     private fun claudeChats(limit: Int): List<Entry> {
         val d = dir ?: return emptyList()
         val allFiles = d.listFiles { f -> f.extension == "jsonl" } ?: emptyArray()
-        pruneClaudeRows(allFiles.mapTo(java.util.HashSet<String>()) { it.nameWithoutExtension })
+        pruneClaudeRows(allFiles.mapTo(HashSet<String>()) { it.nameWithoutExtension })
         return allFiles.sortedByDescending { it.lastModified() }.take(limit)
             .mapNotNull { f ->
                 val id = f.nameWithoutExtension
@@ -242,8 +245,7 @@ class ChatHistory(
         }
 
     /** One line for the drawer: without what the app put in front (recalled memories, "[Bağlam: …]" lines). */
-    private fun titleOf(text: String): String =
-        displayPrompt(text).replace('\n', ' ').take(70)
+    private fun titleOf(text: String): String = displayPrompt(text).replace('\n', ' ').take(70)
 
     /**
      * The drawer opening in one scan: the visible list (at most [LIST_LIMIT], as [list]) and the archived
@@ -286,10 +288,10 @@ class ChatHistory(
      * [listing] reconcile completes (no index on disk yet). Never blocks on a transcript read.
      */
     private val listingStateValue =
-        kotlinx.coroutines.flow.MutableStateFlow<Pair<List<Entry>, List<Entry>>?>(seedListing())
+        MutableStateFlow<Pair<List<Entry>, List<Entry>>?>(seedListing())
 
     /** Visible + archived chats for the drawer: disk-seeded at start, refreshed by every [listing]. */
-    val listingState: kotlinx.coroutines.flow.StateFlow<Pair<List<Entry>, List<Entry>>?> = listingStateValue
+    val listingState: StateFlow<Pair<List<Entry>, List<Entry>>?> = listingStateValue
 
     private fun seedListing(): Pair<List<Entry>, List<Entry>>? {
         if (legacyRows.isEmpty() && dsh?.cachedSessions().isNullOrEmpty()) return null
@@ -548,8 +550,7 @@ class ChatHistory(
     }
 
     /** The task list session [id] wrote last, read from its newest events; empty without one. */
-    fun lastSteps(id: String): List<Step> =
-        loadPage(id, null, PLAN_EVENTS).first.filterIsInstance<StreamEvent.Steps>().lastOrNull()?.items.orEmpty()
+    fun lastSteps(id: String): List<Step> = loadPage(id, null, PLAN_EVENTS).first.filterIsInstance<StreamEvent.Steps>().lastOrNull()?.items.orEmpty()
 
     private fun legacyPage(
         id: String,
@@ -571,7 +572,7 @@ class ChatHistory(
 
         /** The digest prompt before the preamble existed: "Aşağıda kullanıcının 2026-11-14 günü …". */
         private val LEGACY_DIGEST =
-            Regex("^" + Regex.escape(dev.clavent.memory.DailyDigest.PROMPT_PREFIX) + """ \d{4}-\d{2}-\d{2} günü""")
+            Regex("^" + Regex.escape(DailyDigest.PROMPT_PREFIX) + """ \d{4}-\d{2}-\d{2} günü""")
 
         /** Suffix of the persisted legacy-row index sitting next to the meta file. */
         const val INDEX_SUFFIX = ".index.properties"

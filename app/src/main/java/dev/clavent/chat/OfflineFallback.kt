@@ -87,8 +87,7 @@ internal class OfflineFallbackRunner(
 internal class MlKitNanoTextModel : NanoTextModel {
     private val model by lazy { Generation.getClient() }
 
-    override suspend fun isAvailable(): Boolean =
-        runCatching { model.checkStatus() == FeatureStatus.AVAILABLE }.getOrDefault(false)
+    override suspend fun isAvailable(): Boolean = runCatching { model.checkStatus() == FeatureStatus.AVAILABLE }.getOrDefault(false)
 
     override suspend fun generate(prompt: String): String? {
         val out = StringBuilder()

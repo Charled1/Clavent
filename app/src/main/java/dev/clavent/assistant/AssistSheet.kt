@@ -1,5 +1,7 @@
 package dev.clavent.assistant
 
+import android.app.Activity
+import android.app.KeyguardManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.chat.ChatItem
+import dev.clavent.chat.chatScreenState
 import dev.clavent.quick.BubbleMood
 import dev.clavent.quick.QuickActions
 import dev.clavent.quick.QuickHead
@@ -46,7 +49,9 @@ import dev.clavent.ui.PendingApprovals
 import dev.clavent.ui.chat.MainComposerTools
 import dev.clavent.ui.chat.jobClock
 import dev.clavent.ui.chat.jobDuration
+import dev.clavent.ui.chat.loadAtlasIdeas
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpChip
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Radius
@@ -104,7 +109,7 @@ fun AssistSheet(
         PendingApprovals(app.approvals)
         ChatComposer(
             app,
-            enabled = dev.clavent.chat.chatScreenState(current.isLegacy).showComposer,
+            enabled = chatScreenState(current.isLegacy).showComposer,
             busy = busy,
             context = screen?.app,
             inject = chip,
@@ -146,7 +151,7 @@ private fun Ideas(
         val pkg = AssistContext.Holder.pkg ?: return@produceState
         value =
             withContext(Dispatchers.IO) {
-                runCatching { dev.clavent.ui.chat.loadAtlasIdeas(app, ctx, tr) }.getOrDefault(emptyList())
+                runCatching { loadAtlasIdeas(app, ctx, tr) }.getOrDefault(emptyList())
                     .filter { pkg in it.packages }.map { it.text }
             }
     }
@@ -158,22 +163,22 @@ private fun Ideas(
 
 /** ADR-0053: a call from a lock-screen session waits here; the system keyguard asks for the owner's fingerprint. */
 @Composable
-private fun OwnerConfirm(app: dev.clavent.ClaventApp) {
+private fun OwnerConfirm(app: ClaventApp) {
     val asking by app.ownerGate.asking.collectAsState()
     if (!asking) return
-    val activity = LocalContext.current as? android.app.Activity ?: return
+    val activity = LocalContext.current as? Activity ?: return
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Text(stringResource(R.string.assist_owner_why), style = MaterialTheme.typography.bodyMedium, color = Cp.colors.labelSecondary)
-        dev.clavent.ui.theme.CpButton(
+        CpButton(
             text = stringResource(R.string.assist_owner_confirm),
             onClick = {
-                val km = activity.getSystemService(android.app.KeyguardManager::class.java)
+                val km = activity.getSystemService(KeyguardManager::class.java)
                 if (km == null) {
                     app.ownerGate.declined()
                 } else {
                     km.requestDismissKeyguard(
                         activity,
-                        object : android.app.KeyguardManager.KeyguardDismissCallback() {
+                        object : KeyguardManager.KeyguardDismissCallback() {
                             override fun onDismissSucceeded() = app.ownerGate.ownerPresent()
 
                             override fun onDismissCancelled() = app.ownerGate.declined()

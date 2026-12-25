@@ -1,6 +1,8 @@
 package dev.clavent.invest
 
 import dev.clavent.invest.db.AssetRow
+import dev.clavent.invest.db.PriceOrigin
+import dev.clavent.invest.db.PriceRow
 import dev.clavent.invest.db.TradeRow
 import dev.clavent.invest.db.TradeSide
 import dev.clavent.invest.db.TradeSource
@@ -56,7 +58,7 @@ class PortfolioViewTest {
             assets.flatMap { listOf(trade(it.id * 10, it.id, TradeSide.BUY, "10", "100", "2026-11-01"), trade(it.id * 10 + 1, it.id, TradeSide.SELL, "5", "120", "2026-11-10")) }
         val quotes =
             assets.map {
-                dev.clavent.invest.db.PriceRow(assetId = it.id, at = now, price = BigDecimal(200), currency = "TRY", source = "test", origin = dev.clavent.invest.db.PriceOrigin.FEED)
+                PriceRow(assetId = it.id, at = now, price = BigDecimal(200), currency = "TRY", source = "test", origin = PriceOrigin.FEED)
             }
 
         fun view(funds: CashFunds) = PortfolioView.build(assets, trades, emptyList(), quotes, emptyList(), emptyList(), emptyList(), today, now, funds)
@@ -90,11 +92,18 @@ class PortfolioViewTest {
     @Test fun missingRateCannotMakeATryQuoteLookLikePureProfit() {
         val asset = AssetRow(id = 1, cls = AssetClass.CRYPTO, symbol = "BTC", name = "BTC", currency = "USD")
         val trades = listOf(trade(1, 1, TradeSide.BUY, "1", "10", today.toString()).copy(currency = "USD"))
-        val quote = dev.clavent.invest.db.PriceRow(assetId = 1, at = now, price = BigDecimal(420),
-            currency = "TRY", source = "test", origin = dev.clavent.invest.db.PriceOrigin.FEED)
+        val quote =
+            PriceRow(
+                assetId = 1,
+                at = now,
+                price = BigDecimal(420),
+                currency = "TRY",
+                source = "test",
+                origin = PriceOrigin.FEED,
+            )
         val rate = asset.copy(id = 2, cls = AssetClass.COMMODITY, symbol = PortfolioView.USDTRY, currency = "TRY", archived = true)
-        fun priced(rows: List<dev.clavent.invest.db.PriceRow>) =
-            PortfolioView.build(listOf(asset, rate), trades, emptyList(), rows, emptyList(), emptyList(), emptyList(), today, now)
+
+        fun priced(rows: List<PriceRow>) = PortfolioView.build(listOf(asset, rate), trades, emptyList(), rows, emptyList(), emptyList(), emptyList(), today, now)
         val missing = priced(listOf(quote))
         assertTrue(missing.incompleteValue)
         assertEquals(0, missing.totalTry.signum())
@@ -108,8 +117,15 @@ class PortfolioViewTest {
         val priced = AssetRow(id = 1, cls = AssetClass.BIST, symbol = "THYAO", name = "THYAO", currency = "TRY")
         val unpriced = priced.copy(id = 2, symbol = "ASELS")
         val trades = listOf(1L, 2L).map { trade(it, it, TradeSide.BUY, "1", "100", today.toString()) }
-        val quote = dev.clavent.invest.db.PriceRow(assetId = 1, at = now, price = BigDecimal(120),
-            currency = "TRY", source = "test", origin = dev.clavent.invest.db.PriceOrigin.FEED)
+        val quote =
+            PriceRow(
+                assetId = 1,
+                at = now,
+                price = BigDecimal(120),
+                currency = "TRY",
+                source = "test",
+                origin = PriceOrigin.FEED,
+            )
         val none = build(listOf(priced, unpriced), trades)
         assertTrue(none.unknownValue && none.classes.single().unknown)
         val some = PortfolioView.build(listOf(priced, unpriced), trades, emptyList(), listOf(quote), emptyList(), emptyList(), emptyList(), today, now)
@@ -129,9 +145,11 @@ class PortfolioViewTest {
                 listOf(soldOut, stillHeld, rateAsset),
                 listOf(
                     trade(1, 1, TradeSide.BUY, "10", "100", "2026-01-05"),
-                    trade(2, 1, TradeSide.SELL, "10", "130", "2026-03-01"), // +300, then archived
+                    // +300, then archived
+                    trade(2, 1, TradeSide.SELL, "10", "130", "2026-03-01"),
                     trade(3, 2, TradeSide.BUY, "5", "3000", "2026-02-01"),
-                    trade(4, 2, TradeSide.SELL, "2", "3200", "2026-04-01"), // +400, still held
+                    // +400, still held
+                    trade(4, 2, TradeSide.SELL, "2", "3200", "2026-04-01"),
                 ),
             )
         assertEquals(0, BigDecimal("700").compareTo(view.realizedThisYear))

@@ -8,6 +8,8 @@ import dev.clavent.memory.SavedKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -94,9 +96,9 @@ class ArchiveSearchLogicTest {
 
     @Test
     fun `both folders the agent writes into are searched`() {
-        val downloads = java.nio.file.Files.createTempDirectory("downloads").toFile()
+        val downloads = Files.createTempDirectory("downloads").toFile()
         for (name in listOf("Orion/fatura-1.pdf", "Clavent/fatura-2.pdf", "Baska/fatura-3.pdf")) {
-            java.io.File(downloads, name).apply { parentFile!!.mkdirs() }.writeText("x")
+            File(downloads, name).apply { parentFile!!.mkdirs() }.writeText("x")
         }
         val hits = searchFiles("fatura", agentFiles(downloads), ZoneOffset.UTC)
         assertEquals(setOf("Download/Orion", "Download/Clavent"), hits.map { it.detail }.toSet())

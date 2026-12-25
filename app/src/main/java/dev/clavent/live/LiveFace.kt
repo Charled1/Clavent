@@ -4,7 +4,9 @@ import androidx.annotation.StringRes
 import dev.clavent.R
 
 /** What a button of the live strip does. */
-enum class LiveAct(@StringRes val label: Int) {
+enum class LiveAct(
+    @StringRes val label: Int,
+) {
     STOP_WORK(R.string.live_stop),
     END(R.string.live_end),
     GIVE_BACK(R.string.live_give_back),
@@ -64,11 +66,34 @@ private fun live(
         }
     return LiveFace(
         title = title,
-        sub = if (view.muted) R.string.live_muted else if (working) R.string.live_working_sub else R.string.live_ask_sub,
+        sub =
+            if (view.muted) {
+                R.string.live_muted
+            } else if (working) {
+                R.string.live_working_sub
+            } else {
+                R.string.live_ask_sub
+            },
         step = if (working) view.job?.label.orEmpty() else "",
-        words = if (view.muted) "" else if (yours) view.heard else view.said,
+        words =
+            if (view.muted) {
+                ""
+            } else if (yours) {
+                view.heard
+            } else {
+                view.said
+            },
         yours = yours,
-        acts = listOf(if (wide) LiveAct.TO_FRONT else if (working) LiveAct.STOP_WORK else LiveAct.END),
+        acts =
+            listOf(
+                if (wide) {
+                    LiveAct.TO_FRONT
+                } else if (working) {
+                    LiveAct.STOP_WORK
+                } else {
+                    LiveAct.END
+                },
+            ),
         mic = !wide,
     )
 }

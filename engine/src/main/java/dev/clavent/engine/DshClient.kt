@@ -5,14 +5,22 @@
 package dev.clavent.engine
 
 import dev.clavent.chat.Attachment
+import dev.clavent.chat.JobInfo
+import dev.clavent.chat.JobRpc
+import dev.clavent.chat.SubagentCards
+import dev.clavent.chat.SubagentRow
+import dev.clavent.policy.ApprovalAnswer
+import dev.clavent.policy.Refusal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.transformWhile
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -35,8 +43,8 @@ sealed interface DshUpdate {
 class DshClient(private val peer: JsonRpcPeer) {
     /** Answers an engine approval card: true is "allowed-once", false is "rejected". */
     @Volatile
-    var approvals: suspend (ApprovalRequest) -> dev.clavent.policy.ApprovalAnswer =
-        { dev.clavent.policy.ApprovalAnswer.refused(dev.clavent.policy.Refusal.ERROR) }
+    var approvals: suspend (ApprovalRequest) -> ApprovalAnswer =
+        { ApprovalAnswer.refused(Refusal.ERROR) }
 
     /**
      * Answers the agent's `ask_user_question` (`user-question/ask`). Null: the app does not offer questions at
@@ -207,8 +215,7 @@ class DshClient(private val peer: JsonRpcPeer) {
     }
 
     /** Gece tasarımı C: the conversation's subagents for the chat's cards (engine plugin-guard/subagent-stop.js). */
-    suspend fun subagentList(sessionId: String): List<dev.clavent.chat.SubagentRow> =
-        dev.clavent.chat.SubagentCards.parse(peer.request("android/subagent/list", buildJsonObject { put("sessionId", sessionId) }))
+    suspend fun subagentList(sessionId: String): List<SubagentRow> = SubagentCards.parse(peer.request("android/subagent/list", buildJsonObject { put("sessionId", sessionId) }))
 
     /** Gece tasarımı C: stops one subagent and what it started; its partial work reaches the main task. */
     suspend fun subagentStop(
@@ -259,15 +266,14 @@ class DshClient(private val peer: JsonRpcPeer) {
         )
 
     /** E13: this chat's background jobs (engine plugin-guard/jobs-ext.js). */
-    suspend fun jobList(sessionId: String): List<dev.clavent.chat.JobInfo> =
-        dev.clavent.chat.JobRpc.list(peer.request("android/job/list", buildJsonObject { put("sessionId", sessionId) }))
+    suspend fun jobList(sessionId: String): List<JobInfo> = JobRpc.list(peer.request("android/job/list", buildJsonObject { put("sessionId", sessionId) }))
 
     /** E13: the last ≤ 8 KB a job printed; never moves the model's own read position. */
     suspend fun jobOutput(
         sessionId: String,
         jobId: String,
-    ): dev.clavent.chat.JobRpc.Output =
-        dev.clavent.chat.JobRpc.output(
+    ): JobRpc.Output =
+        JobRpc.output(
             peer.request(
                 "android/job/output",
                 buildJsonObject {
@@ -312,7 +318,7 @@ class DshClient(private val peer: JsonRpcPeer) {
             )
         val o = r as? JsonObject
         val inherited = (o?.get("inherited") as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
-        val closers = (o?.get("closers") as? kotlinx.serialization.json.JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+        val closers = (o?.get("closers") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
         return ForkResult(inherited, closers)
     }
 
@@ -355,12 +361,11 @@ class DshClient(private val peer: JsonRpcPeer) {
 
     suspend fun startAccountSignIn(): JsonObject = peer.request("account/sign-in/start", JsonObject(emptyMap())).jsonObject
 
-    suspend fun cancelAccountSignIn(attemptId: String): JsonObject =
-        peer.request("account/sign-in/cancel", buildJsonObject { put("attemptId", attemptId) }).jsonObject
+    suspend fun cancelAccountSignIn(attemptId: String): JsonObject = peer.request("account/sign-in/cancel", buildJsonObject { put("attemptId", attemptId) }).jsonObject
 
     suspend fun signOutAccount(): JsonObject = peer.request("account/sign-out", JsonObject(emptyMap())).jsonObject
 
-    private suspend fun ask(p: JsonObject): kotlinx.serialization.json.JsonElement {
+    private suspend fun ask(p: JsonObject): JsonElement {
         val handler = questions ?: throw JsonRpcException(JsonRpcPeer.METHOD_NOT_FOUND, "user questions are not offered")
         val req = UserQuestions.parse(p) ?: throw JsonRpcException(-32602, "bad user-question/ask")
         return UserQuestions.encode(handler(req))
@@ -372,6 +377,6 @@ class DshClient(private val peer: JsonRpcPeer) {
 
         fun alreadyExists(message: String?): Boolean = message != null && ALREADY_EXISTS.matches(message.trim())
 
-        private fun JsonObject.str(key: String): String? = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+        private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
     }
 }

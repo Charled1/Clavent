@@ -1,8 +1,5 @@
 package dev.clavent.ui.chat
 
-import dev.clavent.chat.RESULT_WITHHELD
-import dev.clavent.chat.Receipt
-import dev.clavent.chat.receipt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -37,6 +36,11 @@ import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.chat.ChatItem
+import dev.clavent.chat.RESULT_WITHHELD
+import dev.clavent.chat.Receipt
+import dev.clavent.chat.receipt
+import dev.clavent.mcp.PauseGate
+import dev.clavent.quick.StopAllActivity
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Radius
@@ -85,13 +89,13 @@ internal fun personalAgentStop(
     when (stop) {
         AgentStop.NONE -> null
         AgentStop.NOW -> app::stopEverything
-        AgentStop.ASK -> ({ app.startActivity(dev.clavent.quick.StopAllActivity.intent(app)) })
+        AgentStop.ASK -> ({ app.startActivity(StopAllActivity.intent(app)) })
     }
 
 /** The header stop, with the composer's old stop rule: a paused run stops everything, else the chat turn. */
 @Composable
 internal fun chatStop(app: ClaventApp): () -> Unit {
-    val paused by dev.clavent.mcp.PauseGate.shared.paused.collectAsState()
+    val paused by PauseGate.shared.paused.collectAsState()
     return { if (paused) app.stopEverything() else app.chat.stop() }
 }
 
@@ -110,11 +114,12 @@ internal fun TaskStepRow(t: ChatItem.Tool) {
                 spoken(StepVoice.of(t.name, t.summary), now = !t.done),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
-                color = when (t.receipt()) {
-                    Receipt.FAILED -> c.error
-                    Receipt.UNKNOWN -> if (t.done) c.warn else c.labelPrimary
-                    Receipt.RETURNED -> c.labelPrimary
-                },
+                color =
+                    when (t.receipt()) {
+                        Receipt.FAILED -> c.error
+                        Receipt.UNKNOWN -> if (t.done) c.warn else c.labelPrimary
+                        Receipt.RETURNED -> c.labelPrimary
+                    },
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -141,8 +146,8 @@ private fun TaskStepStatus(t: ChatItem.Tool) {
 
 @Composable
 private fun TaskStepMark(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    tint: androidx.compose.ui.graphics.Color,
+    icon: ImageVector,
+    tint: Color,
 ) {
     Box(
         Modifier.size(18.dp).clip(CircleShape).background(tint.copy(alpha = 0.16f)),

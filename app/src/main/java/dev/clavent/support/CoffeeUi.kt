@@ -186,9 +186,14 @@ private fun Cup(
             Path().apply {
                 addRoundRect(
                     RoundRect(
-                        14f * u, 36f * u, 70f * u, 84f * u,
-                        topLeftCornerRadius = CornerRadius(5f * u), topRightCornerRadius = CornerRadius(5f * u),
-                        bottomRightCornerRadius = CornerRadius(22f * u), bottomLeftCornerRadius = CornerRadius(22f * u),
+                        14f * u,
+                        36f * u,
+                        70f * u,
+                        84f * u,
+                        topLeftCornerRadius = CornerRadius(5f * u),
+                        topRightCornerRadius = CornerRadius(5f * u),
+                        bottomRightCornerRadius = CornerRadius(22f * u),
+                        bottomLeftCornerRadius = CornerRadius(22f * u),
                     ),
                 )
             }

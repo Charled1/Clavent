@@ -3,23 +3,5 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ComplexCondition:WorkingLine.kt$!busy &amp;&amp; status == null &amp;&amp; !waiting &amp;&amp; !paused</ID>
-    <ID>MagicNumber:MascotPose.kt$0.06f</ID>
-    <ID>MagicNumber:MascotPose.kt$0.15f</ID>
-    <ID>MagicNumber:MascotPose.kt$0.5f</ID>
-    <ID>MagicNumber:MascotPose.kt$1000f</ID>
-    <ID>MagicNumber:MascotPose.kt$1200</ID>
-    <ID>MagicNumber:MascotPose.kt$150</ID>
-    <ID>MagicNumber:MascotPose.kt$1600</ID>
-    <ID>MagicNumber:MascotPose.kt$1600f</ID>
-    <ID>MagicNumber:MascotPose.kt$3000</ID>
-    <ID>MagicNumber:MascotPose.kt$360f</ID>
-    <ID>MagicNumber:MascotPose.kt$3f</ID>
-    <ID>MagicNumber:MascotPose.kt$4000</ID>
-    <ID>MagicNumber:MascotPose.kt$900</ID>
-    <ID>MaxLineLength:MascotPose.kt$BubbleMood.WAITING -&gt; MascotPose(0f, 0.15f, null, 1f + 0.06f * wave(t, 900), false, emptyList(), Badge.ALERT)</ID>
-    <ID>MaxLineLength:MascotPose.kt$BubbleMood.WORKING -&gt; MascotPose(wave(t, 1200), 1f, (t % 1600) / 1600f * 360f, 1f, false, emptyList(), Badge.NONE)</ID>
-    <ID>MaxLineLength:WorkingLine.kt$/** The pill's "n/total" (spec 2026-11-28-bubble-steps-design §3): the step under way; none without a list of two or more. Extracted from BubbleLogic.kt (G2/A1). */</ID>
-    <ID>MaxLineLength:WorkingLine.kt$WorkingLine$/** The running tool's label (AgentStatus); only for [Kind.STATUS]. May carry screen text: never on the lock screen. */</ID>
-    <ID>ReturnCount:EntryIntents.kt$EntryTokens$fun isInternal( context: Context, intent: Intent, ): Boolean</ID>
   </CurrentIssues>
 </SmellBaseline>

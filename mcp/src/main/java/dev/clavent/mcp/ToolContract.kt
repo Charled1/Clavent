@@ -52,14 +52,16 @@ object DryRun {
         val props = tool.inputSchema["properties"]?.jsonObject ?: JsonObject(emptyMap())
         return JsonObject(
             tool.inputSchema +
-                ("properties" to
-                    buildJsonObject {
-                        props.forEach { (k, v) -> put(k, v) }
-                        putJsonObject(FIELD) {
-                            put("type", "boolean")
-                            put("description", "Only say what would happen; change nothing and ask nothing")
+                (
+                    "properties" to
+                        buildJsonObject {
+                            props.forEach { (k, v) -> put(k, v) }
+                            putJsonObject(FIELD) {
+                                put("type", "boolean")
+                                put("description", "Only say what would happen; change nothing and ask nothing")
+                            }
                         }
-                    }),
+                ),
         )
     }
 

@@ -12,6 +12,7 @@ import dev.clavent.tools.files.FileRules
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -246,16 +247,22 @@ class ForgeMediaToolsTest {
         File(root, "DCIM/photo.png").writeBytes(pngBytes)
     }
 
-    private fun transformTool(ops: ForgeOps = FakeForge(), granted: Boolean = true) =
-        ImageTransformTool(lazyOf(rules), ops) { granted }
+    private fun transformTool(
+        ops: ForgeOps = FakeForge(),
+        granted: Boolean = true,
+    ) = ImageTransformTool(lazyOf(rules), ops) { granted }
 
-    private fun chartTool(ops: ForgeOps = FakeForge(), granted: Boolean = true) =
-        ImageChartTool(lazyOf(rules), ops) { granted }
+    private fun chartTool(
+        ops: ForgeOps = FakeForge(),
+        granted: Boolean = true,
+    ) = ImageChartTool(lazyOf(rules), ops) { granted }
 
-    private fun docTool(ops: ForgeOps = FakeForge(), granted: Boolean = true) =
-        DocCreateTool(lazyOf(rules), ops) { granted }
+    private fun docTool(
+        ops: ForgeOps = FakeForge(),
+        granted: Boolean = true,
+    ) = DocCreateTool(lazyOf(rules), ops) { granted }
 
-    private fun args(block: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit): JsonObject = buildJsonObject(block)
+    private fun args(block: JsonObjectBuilder.() -> Unit): JsonObject = buildJsonObject(block)
 
     @Test
     fun resizeWritesNextToInputAndReportsDimensions() =
@@ -581,8 +588,7 @@ class ForgeMediaToolsTest {
         runBlocking {
             val synthesizer =
                 object : NarrationSynthesizer {
-                    override suspend fun synthesize(text: String): PcmAudio =
-                        PcmAudio(44_100, 1, ShortArray(44_100 * 61))
+                    override suspend fun synthesize(text: String): PcmAudio = PcmAudio(44_100, 1, ShortArray(44_100 * 61))
                 }
             val tool = VideoAssembleTool(lazyOf(rules), { true }, synthesizer)
             val result =

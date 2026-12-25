@@ -53,13 +53,15 @@ class EmbeddingRecallTest {
     }
 
     @Test fun planningBalancesRelevantGoalsDecisionsAndPreferencesWithinExistingCaps() {
-        val records = (1..8).map { memory("fact$it", "Maraton notu $it", 2000L) } + listOf(
-            memory("other", "Tatil hedefim Eylül"),
-            memory("goal", "Maraton hedefim dört saat"),
-            memory("decision", "Maraton için antrenörle çalışmaya karar verdim"),
-            memory("pref", "Maraton antrenmanında sabahı tercih ederim").copy(kind = MemoryKind.PREFERENCE),
-            memory("expired", "Maraton hedefim beş saat", 3000L).copy(expiresAt = 4000L),
-        )
+        val records =
+            (1..8).map { memory("fact$it", "Maraton notu $it", 2000L) } +
+                listOf(
+                    memory("other", "Tatil hedefim Eylül"),
+                    memory("goal", "Maraton hedefim dört saat"),
+                    memory("decision", "Maraton için antrenörle çalışmaya karar verdim"),
+                    memory("pref", "Maraton antrenmanında sabahı tercih ederim").copy(kind = MemoryKind.PREFERENCE),
+                    memory("expired", "Maraton hedefim beş saat", 3000L).copy(expiresAt = 4000L),
+                )
         val selected = MemoryRecall.selectRecall(records, "Maraton planı yap", 5000L)
         assertEquals(listOf("goal", "decision", "pref"), selected.take(3).map { it.id })
         assertEquals(MemoryRecall.MAX_ITEMS, selected.size)

@@ -12,6 +12,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import java.net.URI
 import java.time.LocalDate
 
 /** What the approval side looks like now. [pending] = (tool, card title); only the tool name is ever shown. */
@@ -95,7 +96,7 @@ private class McpStatusTool(
                         addJsonObject {
                             put("id", r.id)
                             put("name", r.name)
-                            put("host", runCatching { java.net.URI(r.url).host }.getOrNull() ?: "?")
+                            put("host", runCatching { URI(r.url).host }.getOrNull() ?: "?")
                             put("enabled", r.enabled)
                             put("token_saved", r.hasToken)
                         }

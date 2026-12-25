@@ -11,6 +11,7 @@ import dev.clavent.mcp.untrusted
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import java.util.Locale
 
 private const val GROUP = "own"
 internal const val MIN_SAMPLES = 5
@@ -29,17 +30,17 @@ internal class OwnToolListTool(
     private val store: OwnToolStore,
     private val now: () -> Long = System::currentTimeMillis,
 ) : SimpleTool(
-    name = "own_tool_list",
-    group = GROUP,
-    risk = Risk.READ,
-    description =
-        """
-        Small tools you wrote yourself and the user approved: what each does, its inputs and how its last jobs went. Look here
-        before doing by hand a job that has to add up (splitting a bill, free time in the calendar) or that you could not
-        finish before. Use one with own_tool_call.
-        Policy: read runs directly.
-        """.trimIndent(),
-) {
+        name = "own_tool_list",
+        group = GROUP,
+        risk = Risk.READ,
+        description =
+            """
+            Small tools you wrote yourself and the user approved: what each does, its inputs and how its last jobs went. Look here
+            before doing by hand a job that has to add up (splitting a bill, free time in the calendar) or that you could not
+            finish before. Use one with own_tool_call.
+            Policy: read runs directly.
+            """.trimIndent(),
+    ) {
     override suspend fun run(args: Args): ToolResult {
         val shelves = store.all()
         if (shelves.isEmpty()) return ToolResult("You have no tools of your own yet. own_tool_propose puts one in front of the user.", Effect.NO_CHANGE)
@@ -125,9 +126,18 @@ internal class OwnToolCallTool(
         val output = outcome.output
         if (output == null) {
             val text = "${tool.name} did not give a result. Written on the phone: $wrote.\n" + untrusted("own-tool", outcome.why)
-            return ToolResult(text, if (outcome.unsure) Effect.UNKNOWN else if (outcome.wrote.isEmpty()) Effect.FAILED else Effect.CHANGED)
+            return ToolResult(
+                text,
+                if (outcome.unsure) {
+                    Effect.UNKNOWN
+                } else if (outcome.wrote.isEmpty()) {
+                    Effect.FAILED
+                } else {
+                    Effect.CHANGED
+                },
+            )
         }
-        val seconds = "%.1f".format(java.util.Locale.ROOT, outcome.ms / 1_000.0)
+        val seconds = "%.1f".format(Locale.ROOT, outcome.ms / 1_000.0)
         val text = "${tool.name}, version ${tool.version}, $seconds s, its own check held. Written on the phone: $wrote.\n"
         val body = output.toString()
         if (body.length > MAX_OUTPUT) return ToolResult(text + "The output is too long to show (${body.length} characters); ask for less.", Effect.FAILED)

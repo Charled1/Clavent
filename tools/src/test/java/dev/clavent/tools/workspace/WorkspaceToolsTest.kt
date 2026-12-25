@@ -1,6 +1,7 @@
 package dev.clavent.tools.workspace
 
 import dev.clavent.mcp.Effect
+import dev.clavent.mcp.ToolContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -28,14 +29,17 @@ class WorkspaceToolsTest {
     private fun argsJson(vararg pairs: Pair<String, String>): JsonObject = buildJsonObject { pairs.forEach { (k, v) -> put(k, v) } }
 
     private fun ctx() =
-        object : dev.clavent.mcp.ToolContext {
+        object : ToolContext {
             override suspend fun requestApproval(
                 title: String,
                 detail: String,
             ): Boolean = true
         }
 
-    private fun write(rel: String, text: String) {
+    private fun write(
+        rel: String,
+        text: String,
+    ) {
         File(root, rel).apply {
             parentFile?.mkdirs()
             writeText(text)

@@ -1,5 +1,6 @@
 package dev.clavent.health.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -25,7 +26,7 @@ internal fun WeekCard(
     tick: Long,
     onOpen: () -> Unit,
 ) {
-    val desk = app.weekNotifier.desk
+    val desk = app.healthDesk.week.desk
     val version by desk.version.collectAsState()
     val ask by produceState<WeekAsk?>(null, tick, version) {
         while (true) {
@@ -57,7 +58,7 @@ internal fun WeekAskCard(
             WeekAsk.Offer -> Triple(stringResource(R.string.health_week_due), stringResource(R.string.health_week_due_why), R.string.health_open)
         }
     GroupCard {
-        androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = Space.lg)) {
+        Column(Modifier.padding(horizontal = Space.lg)) {
             MoneyLine(title, detail, action = stringResource(action), onAction = onOpen, onClick = onOpen, last = true)
         }
     }

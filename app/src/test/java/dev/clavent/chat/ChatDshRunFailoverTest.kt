@@ -115,8 +115,7 @@ class ChatDshRunFailoverTest {
 
     private fun prompts(gen: Gen) = gen.frames.filter { it.method() == "session/prompt" }
 
-    private fun sessionModels(gen: Gen) =
-        gen.frames.filter { it.method() == "android/session/model" }.map { it.param("provider") to it.param("model") }
+    private fun sessionModels(gen: Gen) = gen.frames.filter { it.method() == "android/session/model" }.map { it.param("provider") to it.param("model") }
 
     @Test fun authFailureFailsOverToTheBackupAndAnswersOnce() {
         val r = run(listOf(backup1))

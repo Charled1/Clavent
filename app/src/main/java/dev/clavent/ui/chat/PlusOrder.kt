@@ -1,5 +1,6 @@
 package dev.clavent.ui.chat
 
+import android.content.Context
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -22,8 +23,8 @@ object PlusOrder {
 }
 
 /** Tap counts for the + grid, on the device only. */
-class PlusUsage(context: android.content.Context) {
-    private val prefs = context.getSharedPreferences("plus_usage", android.content.Context.MODE_PRIVATE)
+class PlusUsage(context: Context) {
+    private val prefs = context.getSharedPreferences("plus_usage", Context.MODE_PRIVATE)
 
     fun counts(): Map<String, Int> = PlusOrder.decode(prefs.getString(KEY, null).orEmpty())
 

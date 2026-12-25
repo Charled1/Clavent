@@ -4,6 +4,7 @@ import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.SimpleTool
 import dev.clavent.runtime.McpUrls
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -57,14 +58,14 @@ class MiniAppStoreTest {
             put("name", name)
             put("version", version)
             putJsonArray("tools") {
-                tools.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) }
+                tools.forEach { add(JsonPrimitive(it)) }
             }
             if (hosts.isNotEmpty()) {
                 put(
                     "network",
                     buildJsonObject {
                         putJsonArray("hosts") {
-                            hosts.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) }
+                            hosts.forEach { add(JsonPrimitive(it)) }
                         }
                     },
                 )

@@ -51,11 +51,11 @@ class NotifyPolicyTest {
 
     @Test fun notification_line_is_generic() {
         assertEquals(
-            WidgetLine.Res(dev.clavent.assistant.R.string.widget_sugg_bill),
+            WidgetLine.Res(R.string.widget_sugg_bill),
             NotifyPolicy.notificationLine(Suggestion.Rule("bill:x:d", SuggestionKind.BILL, "Enerjisa — 412 TL")),
         )
         assertEquals(
-            WidgetLine.Res(dev.clavent.assistant.R.string.widget_sugg_missed),
+            WidgetLine.Res(R.string.widget_sugg_missed),
             NotifyPolicy.notificationLine(Suggestion.Rule("missed:1:d", SuggestionKind.MISSED_CALL, "Annem")),
         )
     }

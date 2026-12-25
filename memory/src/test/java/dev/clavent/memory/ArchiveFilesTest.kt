@@ -109,6 +109,7 @@ class ArchiveFilesTest {
         assertEquals(0, extracted)
         assertEquals(0, store.saves)
         assertEquals(listOf("old"), store.entries.map { it.uri })
+
         fun run(
             enabled: Boolean,
             sources: Boolean,

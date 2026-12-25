@@ -298,10 +298,11 @@ class PhoneVoice(
         override fun send(command: LiveCommand): Boolean {
             if (link !== this) return false
             when (command) {
-                is LiveCommand.Ask -> if (!join(command.text, others)) {
-                    val id = "ask-${++nextId}"
-                    tell(LiveEvent.Call(LiveCall(id, ASK, JsonObject(mapOf(TEXT to JsonPrimitive(command.text), OTHERS to JsonArray(others.map(::JsonPrimitive)))))))
-                }
+                is LiveCommand.Ask ->
+                    if (!join(command.text, others)) {
+                        val id = "ask-${++nextId}"
+                        tell(LiveEvent.Call(LiveCall(id, ASK, JsonObject(mapOf(TEXT to JsonPrimitive(command.text), OTHERS to JsonArray(others.map(::JsonPrimitive)))))))
+                    }
                 is LiveCommand.Line -> {
                     spoken += command.callId
                     tell(LiveEvent.Speech(command.callId, command.text))

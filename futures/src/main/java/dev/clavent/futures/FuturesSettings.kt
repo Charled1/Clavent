@@ -72,6 +72,7 @@ class FuturesSettings(
                 }
             if (canonical == old) null else updateRules(change, setting.historyKey(), old, canonical, meta)
         }
+
     private val _useTestnet = MutableStateFlow(prefs.getBoolean(KEY_TESTNET, true))
     val useTestnet: StateFlow<Boolean> = _useTestnet.asStateFlow()
     private val _paperAnalysisLimit = MutableStateFlow(prefs.getInt(KEY_PAPER_LIMIT, 24))
@@ -82,11 +83,15 @@ class FuturesSettings(
     val paperStart: StateFlow<Int> = _paperStart.asStateFlow()
     private val _paperResetAt = MutableStateFlow(prefs.getLong(KEY_PAPER_RESET, 0L))
     val paperResetAt: StateFlow<Long> = _paperResetAt.asStateFlow()
+
     // Local user preference only. Never expose this through FuturesSetting or agent rules.
     private val _autoEntryContext = MutableStateFlow(prefs.getString(KEY_AUTO_ENTRY, null))
     val autoEntryContext = _autoEntryContext.asStateFlow()
 
-    fun setAutoEntry(contextId: String?, confirmed: Boolean = false) {
+    fun setAutoEntry(
+        contextId: String?,
+        confirmed: Boolean = false,
+    ) {
         require(contextId == null || (confirmed && contextId.isNotBlank()))
         _autoEntryContext.value = contextId
         prefs.edit().putString(KEY_AUTO_ENTRY, contextId).apply()
@@ -245,113 +250,117 @@ class FuturesSettings(
         value: Int,
         confirmed: Boolean,
         meta: SettingsChangeMeta = SettingsChangeMeta(),
-    ): RuleChange? = synchronized(writeLock) {
-        require(value in 1..FuturesCaps.MAX_LEVERAGE) {
-            "leverage must be between 1 and ${FuturesCaps.MAX_LEVERAGE}"
+    ): RuleChange? =
+        synchronized(writeLock) {
+            require(value in 1..FuturesCaps.MAX_LEVERAGE) {
+                "leverage must be between 1 and ${FuturesCaps.MAX_LEVERAGE}"
+            }
+            val current = _rules.value
+            require(value <= current.leverageCeiling) {
+                "leverage is held at the ceiling of ${current.leverageCeiling}; raise LEVERAGE_CEILING first"
+            }
+            if (value > current.leverage && !confirmed) {
+                throw IllegalStateException("increasing leverage requires device confirmation")
+            }
+            updateRules(
+                { it.copy(leverage = value) },
+                "leverage",
+                current.leverage.toDouble(),
+                value.toDouble(),
+                meta,
+            )
         }
-        val current = _rules.value
-        require(value <= current.leverageCeiling) {
-            "leverage is held at the ceiling of ${current.leverageCeiling}; raise LEVERAGE_CEILING first"
-        }
-        if (value > current.leverage && !confirmed) {
-            throw IllegalStateException("increasing leverage requires device confirmation")
-        }
-        updateRules(
-            { it.copy(leverage = value) },
-            "leverage",
-            current.leverage.toDouble(),
-            value.toDouble(),
-            meta,
-        )
-    }
 
     fun setMarginMode(
         value: String,
         confirmed: Boolean,
         meta: SettingsChangeMeta = SettingsChangeMeta(),
-    ): RuleChange? = synchronized(writeLock) {
-        require(value == "cross" || value == "isolated") { "margin mode must be cross or isolated" }
-        if (!confirmed) throw IllegalStateException("margin mode change requires device confirmation")
-        val current = _rules.value
-        updateRules(
-            { it.copy(marginMode = value) },
-            "marginMode",
-            null,
-            null,
-            meta.copy(oldText = current.marginMode, newText = value),
-        )
-    }
+    ): RuleChange? =
+        synchronized(writeLock) {
+            require(value == "cross" || value == "isolated") { "margin mode must be cross or isolated" }
+            if (!confirmed) throw IllegalStateException("margin mode change requires device confirmation")
+            val current = _rules.value
+            updateRules(
+                { it.copy(marginMode = value) },
+                "marginMode",
+                null,
+                null,
+                meta.copy(oldText = current.marginMode, newText = value),
+            )
+        }
 
     fun setLossLimit(
         losses: Int,
         pauseHours: Int,
         confirmed: Boolean,
         meta: SettingsChangeMeta = SettingsChangeMeta(),
-    ): RuleChange? = synchronized(writeLock) {
-        require(losses > 0 && pauseHours > 0) { "loss limit and pause must be positive" }
-        val current = _rules.value
-        if ((losses > current.r5Losses || pauseHours > current.r5PauseHours) && !confirmed) {
-            throw IllegalStateException("loosening the loss limit requires device confirmation")
+    ): RuleChange? =
+        synchronized(writeLock) {
+            require(losses > 0 && pauseHours > 0) { "loss limit and pause must be positive" }
+            val current = _rules.value
+            if ((losses > current.r5Losses || pauseHours > current.r5PauseHours) && !confirmed) {
+                throw IllegalStateException("loosening the loss limit requires device confirmation")
+            }
+            save { it.copy(r5Losses = losses, r5PauseHours = pauseHours) }
+            val count =
+                if (current.r5Losses != losses) {
+                    appendChange("R5_losses", current.r5Losses.toDouble(), losses.toDouble(), meta)
+                } else {
+                    null
+                }
+            val pause =
+                if (current.r5PauseHours != pauseHours) {
+                    appendChange("R5_pauseHours", current.r5PauseHours.toDouble(), pauseHours.toDouble(), meta)
+                } else {
+                    null
+                }
+            pause ?: count
         }
-        save { it.copy(r5Losses = losses, r5PauseHours = pauseHours) }
-        val count =
-            if (current.r5Losses != losses) {
-                appendChange("R5_losses", current.r5Losses.toDouble(), losses.toDouble(), meta)
-            } else {
-                null
-            }
-        val pause =
-            if (current.r5PauseHours != pauseHours) {
-                appendChange("R5_pauseHours", current.r5PauseHours.toDouble(), pauseHours.toDouble(), meta)
-            } else {
-                null
-            }
-        pause ?: count
-    }
 
     fun setDailyTradeLimit(
         value: Int,
         confirmed: Boolean,
         meta: SettingsChangeMeta = SettingsChangeMeta(),
-    ): RuleChange? = synchronized(writeLock) {
-        require(value > 0) { "daily trade limit must be positive" }
-        val current = _rules.value
-        if (value > current.r8aTradesPerDay && !confirmed) {
-            throw IllegalStateException(
-                "increasing the daily limit requires device confirmation",
+    ): RuleChange? =
+        synchronized(writeLock) {
+            require(value > 0) { "daily trade limit must be positive" }
+            val current = _rules.value
+            if (value > current.r8aTradesPerDay && !confirmed) {
+                throw IllegalStateException(
+                    "increasing the daily limit requires device confirmation",
+                )
+            }
+            updateRules(
+                { it.copy(r8aTradesPerDay = value) },
+                "R8a_tradesPerDay",
+                current.r8aTradesPerDay.toDouble(),
+                value.toDouble(),
+                meta,
             )
         }
-        updateRules(
-            { it.copy(r8aTradesPerDay = value) },
-            "R8a_tradesPerDay",
-            current.r8aTradesPerDay.toDouble(),
-            value.toDouble(),
-            meta,
-        )
-    }
 
     fun setOpenPositionLimit(
         value: Int,
         confirmed: Boolean,
         meta: SettingsChangeMeta = SettingsChangeMeta(),
-    ): RuleChange? = synchronized(writeLock) {
-        require(value in 1..FuturesCaps.MAX_OPEN_POSITIONS) { "open positions must be between 1 and ${FuturesCaps.MAX_OPEN_POSITIONS}" }
-        val current = _rules.value
-        if (value > current.h1OpenPositions && !confirmed) {
-            throw IllegalStateException("allowing more open positions requires device confirmation")
+    ): RuleChange? =
+        synchronized(writeLock) {
+            require(value in 1..FuturesCaps.MAX_OPEN_POSITIONS) { "open positions must be between 1 and ${FuturesCaps.MAX_OPEN_POSITIONS}" }
+            val current = _rules.value
+            if (value > current.h1OpenPositions && !confirmed) {
+                throw IllegalStateException("allowing more open positions requires device confirmation")
+            }
+            updateRules(
+                { it.copy(h1OpenPositions = value) },
+                "H1_openPositions",
+                current.h1OpenPositions.toDouble(),
+                value.toDouble(),
+                meta,
+            )
         }
-        updateRules(
-            { it.copy(h1OpenPositions = value) },
-            "H1_openPositions",
-            current.h1OpenPositions.toDouble(),
-            value.toDouble(),
-            meta,
-        )
-    }
 
     /** The canonical current value of [setting], the same form proposals carry. */
-    fun currentSettingValue(setting: FuturesSetting): String =
-        setting.currentValue(_rules.value, _scanIntervalMin.value, _paperStart.value, _paperAnalysisLimit.value)
+    fun currentSettingValue(setting: FuturesSetting): String = setting.currentValue(_rules.value, _scanIntervalMin.value, _paperStart.value, _paperAnalysisLimit.value)
 
     /**
      * Sets any futures setting to a canonical or raw value and records who did it and why. The same bounds apply to
@@ -477,15 +486,16 @@ class FuturesSettings(
         value: Double,
         confirmed: Boolean,
         meta: SettingsChangeMeta,
-    ): RuleChange? = synchronized(writeLock) {
-        val old = _rules.value.value(key)
-        if (old == value) return@synchronized null
-        if (!isTighter(key, value, old) && !confirmed) {
-            throw IllegalStateException("loosening a rule requires device confirmation")
+    ): RuleChange? =
+        synchronized(writeLock) {
+            val old = _rules.value.value(key)
+            if (old == value) return@synchronized null
+            if (!isTighter(key, value, old) && !confirmed) {
+                throw IllegalStateException("loosening a rule requires device confirmation")
+            }
+            save { it.withValue(key, value) }
+            appendChange(key.id, old, value, meta.copy(ruleKey = key.name))
         }
-        save { it.withValue(key, value) }
-        appendChange(key.id, old, value, meta.copy(ruleKey = key.name))
-    }
 
     /** Changes what is stored; a leverage above a lowered ceiling stays stored and is only held back. */
     private fun save(change: (RuleSet) -> RuleSet) {

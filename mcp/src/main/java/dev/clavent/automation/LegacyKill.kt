@@ -1,11 +1,14 @@
 package dev.clavent.automation
 
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+
 /**
  * Ending a legacy (Claude Code / OpenCode in proot) task run for good. proot is only the wrapper: the engine inside
  * survives a destroyForcibly of it, and while it lives it still holds phone-mcp access — so the full-mode window
  * (TaskCalls.legacy) may close only once these processes are confirmed gone.
  */
-// Public: TaskRunner (:automation) and TaskEngine (:engine) kill legacy trees through it (G2/A1).
 object LegacyKill {
     /**
      * The run's processes, deepest first: the engine's tree (from its pid file; null when it was never written) and
@@ -48,19 +51,19 @@ object LegacyKill {
     ) = runCatching { alive(pid) }.getOrDefault(true)
 
     /** Only ENOENT means dead; an unreadable status file throws and is treated as alive by [isAlive]. */
-    fun alive(pid: Long): Boolean = aliveAt(pid, java.io.File("/proc"))
+    fun alive(pid: Long): Boolean = aliveAt(pid, File("/proc"))
 
     internal fun aliveAt(
         pid: Long,
-        procDir: java.io.File,
+        procDir: File,
     ): Boolean {
         if (pid <= 0) return false
-        val status = java.io.File(procDir, "$pid/status")
-        if (status.isDirectory) throw java.io.IOException("unreadable /proc status")
+        val status = File(procDir, "$pid/status")
+        if (status.isDirectory) throw IOException("unreadable /proc status")
         return try {
             status.readText()
             true
-        } catch (_: java.io.FileNotFoundException) {
+        } catch (_: FileNotFoundException) {
             false
         }
     }

@@ -17,7 +17,11 @@ class JobControlTest {
     @Test
     fun `the job list reply becomes job infos`() {
         val list =
-            JobRpc.list(j("""{"jobs":[{"id":"j1","owner":"s","kind":"bash","label":"npm test","status":"running","startedAt":5,"output":{"total":0,"earliest":0}},{"id":"j2","kind":"bash","label":"x","status":"completed","startedAt":1,"finishedAt":9,"detail":"exit 0"}]}"""))
+            JobRpc.list(
+                j(
+                    """{"jobs":[{"id":"j1","owner":"s","kind":"bash","label":"npm test","status":"running","startedAt":5,"output":{"total":0,"earliest":0}},{"id":"j2","kind":"bash","label":"x","status":"completed","startedAt":1,"finishedAt":9,"detail":"exit 0"}]}""",
+                ),
+            )
         assertEquals(listOf(JobInfo("j1", "bash", "npm test", 5, "running", null, null), JobInfo("j2", "bash", "x", 1, "completed", 9, "exit 0")), list)
         assertEquals(emptyList<JobInfo>(), JobRpc.list(null))
     }

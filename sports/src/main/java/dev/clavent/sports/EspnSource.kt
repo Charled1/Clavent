@@ -13,8 +13,9 @@ class EspnSource(
         endpoint: String,
         parse: (String) -> T,
     ): Result<T> {
-        val code = prefs.espnCode(league)?.takeIf { SportsPrefs.validCode(it) }
-            ?: return Result.failure(IllegalStateException("No personal source"))
+        val code =
+            prefs.espnCode(league)?.takeIf { SportsPrefs.validCode(it) }
+                ?: return Result.failure(IllegalStateException("No personal source"))
         val sport = if (league.sport == Sport.FOOTBALL) "soccer" else "basketball"
         val api = if (endpoint == "standings") "v2" else "site/v2"
         return get("https://site.api.espn.com/apis/$api/sports/$sport/$code/$endpoint")
@@ -32,16 +33,17 @@ class EspnSource(
         return read(league, "scoreboard?dates=$dates&limit=200") { EspnParse.scoreboard(it, league) }
     }
 
-    override suspend fun season(league: League, teamId: String): Result<List<Game>> {
+    override suspend fun season(
+        league: League,
+        teamId: String,
+    ): Result<List<Game>> {
         if (!ID.matches(teamId)) return Result.failure(IllegalArgumentException("Invalid team id"))
         return read(league, "teams/$teamId/schedule") { EspnParse.scoreboard(it, league).filter { game -> game.has(teamId) } }
     }
 
-    override suspend fun standings(league: League) =
-        read(league, "standings") { EspnParse.standings(it, league).also { t -> require(t.rows.isNotEmpty()) } }
+    override suspend fun standings(league: League) = read(league, "standings") { EspnParse.standings(it, league).also { t -> require(t.rows.isNotEmpty()) } }
 
-    override suspend fun teams(league: League) =
-        read(league, "teams") { EspnParse.teams(it, league).also { t -> require(t.isNotEmpty()) } }
+    override suspend fun teams(league: League) = read(league, "teams") { EspnParse.teams(it, league).also { t -> require(t.isNotEmpty()) } }
 
     override suspend fun summary(
         league: League,

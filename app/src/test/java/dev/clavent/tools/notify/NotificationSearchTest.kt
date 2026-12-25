@@ -1,5 +1,7 @@
 package dev.clavent.tools.notify
 
+import dev.clavent.mcp.ToolContext
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,7 +35,7 @@ class NotificationSearchTest {
 
 class NotifDismissToolTest {
     private val ctx =
-        object : dev.clavent.mcp.ToolContext {
+        object : ToolContext {
             override suspend fun requestApproval(
                 title: String,
                 detail: String,
@@ -49,8 +51,13 @@ class NotifDismissToolTest {
                     add(NotificationEntry("c", "com.getir", "C", "z", 3))
                 }
             val asked = mutableListOf<String>()
-            val tool = notifSearchTools(s, cancel = { keys -> asked += keys; keys.filter { it != "b" }.forEach(s::markRemoved); true }).single { it.name == "notif_dismiss" }
-            val r = tool.execute(kotlinx.serialization.json.buildJsonObject { put("package", kotlinx.serialization.json.JsonPrimitive("com.whatsapp")) }, ctx)
+            val tool =
+                notifSearchTools(s, cancel = { keys ->
+                    asked += keys
+                    keys.filter { it != "b" }.forEach(s::markRemoved)
+                    true
+                }).single { it.name == "notif_dismiss" }
+            val r = tool.execute(kotlinx.serialization.json.buildJsonObject { put("package", JsonPrimitive("com.whatsapp")) }, ctx)
             assertEquals(setOf("a", "b"), asked.toSet())
             assertTrue(r.text, r.text.contains("Cleared 1 of 2") && r.text.contains("ongoing"))
             assertTrue(s.isPosted("c"))

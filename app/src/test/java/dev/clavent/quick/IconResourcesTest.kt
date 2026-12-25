@@ -1,5 +1,6 @@
 package dev.clavent.quick
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,9 +49,9 @@ class IconResourcesTest {
                 assertTrue(file.path, arg == direct || wired)
             }
         }
-        val app = File("src/main/java/dev/clavent/ClaventApp.kt").readText()
+        val app = sourceText("src/main/java/dev/clavent/ClaventApp.kt")
         assertEquals(2, app.split("iconRes = $direct").size - 1)
         val registry = File("src/main/java/dev/clavent/mcp/ToolRegistry.kt").readText()
-        assertTrue(registry.contains("iconRes = dev.clavent.$direct"))
+        assertTrue(registry.contains("iconRes = $direct"))
     }
 }

@@ -1,11 +1,15 @@
 package dev.clavent.ui
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,29 +21,97 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.clavent.BuildConfig
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.backup.backupPage
+import dev.clavent.budget.db.MainMoneyPrefs
+import dev.clavent.exam.ui.ExamPage
 import dev.clavent.futures.FuturesEnv
+import dev.clavent.health.HealthMetric
+import dev.clavent.health.HealthPrefs
+import dev.clavent.health.ui.HealthLimitFields
+import dev.clavent.health.ui.LIMIT_METRICS
+import dev.clavent.policy.AppAccessStore
 import dev.clavent.settings.AppSettings
 import dev.clavent.settings.HealthInputs
 import dev.clavent.settings.HealthIssue
+import dev.clavent.setup.SetupLinks
+import dev.clavent.shizuku.ShizukuShell
+import dev.clavent.support.CoffeePage
 import dev.clavent.ui.futures.FuturesSettingsSection
+import dev.clavent.ui.gaps.GapsPage
 import dev.clavent.ui.nav.Destination
+import dev.clavent.ui.owntools.OwnToolsPage
+import dev.clavent.ui.search.ArchiveSearchPage
+import dev.clavent.ui.settings.AboutPage
+import dev.clavent.ui.settings.AgentLimitsPage
+import dev.clavent.ui.settings.ApiKeysPage
+import dev.clavent.ui.settings.AppAccessPage
+import dev.clavent.ui.settings.AppearancePage
+import dev.clavent.ui.settings.ConversationPage
+import dev.clavent.ui.settings.DecisionSection
+import dev.clavent.ui.settings.ExportCentrePage
+import dev.clavent.ui.settings.FeedbackPage
+import dev.clavent.ui.settings.GoalSettingsPage
+import dev.clavent.ui.settings.HEALTH_METRIC_LABELS
+import dev.clavent.ui.settings.HOME_SUBJECTS
+import dev.clavent.ui.settings.HealthFix
 import dev.clavent.ui.settings.HomeRow
+import dev.clavent.ui.settings.LicensesPage
+import dev.clavent.ui.settings.LinksPage
+import dev.clavent.ui.settings.LocalOpenSettingsPage
+import dev.clavent.ui.settings.LocalSettingsNav
+import dev.clavent.ui.settings.MailPage
+import dev.clavent.ui.settings.McpSkillsPage
+import dev.clavent.ui.settings.NotebookPage
+import dev.clavent.ui.settings.NotificationsPage
+import dev.clavent.ui.settings.PhoneControlPage
 import dev.clavent.ui.settings.PlainFold
 import dev.clavent.ui.settings.PlainSwitch
+import dev.clavent.ui.settings.PrivacyPage
+import dev.clavent.ui.settings.ProactivePage
+import dev.clavent.ui.settings.ReleaseNotesPage
+import dev.clavent.ui.settings.SETTINGS_PART_ITEMS
+import dev.clavent.ui.settings.SecurityApprovalsPage
+import dev.clavent.ui.settings.SettingsBack
+import dev.clavent.ui.settings.SettingsFound
 import dev.clavent.ui.settings.SettingsGroup
+import dev.clavent.ui.settings.SettingsHomeActs
+import dev.clavent.ui.settings.SettingsHomeUi
+import dev.clavent.ui.settings.SettingsHomeView
 import dev.clavent.ui.settings.SettingsNav
 import dev.clavent.ui.settings.SettingsPage
 import dev.clavent.ui.settings.SettingsTrouble
+import dev.clavent.ui.settings.SportsPage
+import dev.clavent.ui.settings.StitchSearchField
+import dev.clavent.ui.settings.SubagentTemplatesPage
+import dev.clavent.ui.settings.TellPage
+import dev.clavent.ui.settings.Way
+import dev.clavent.ui.settings.appearanceThemeLabelRes
+import dev.clavent.ui.settings.approvalGrantsPage
+import dev.clavent.ui.settings.approvalModeIndex
+import dev.clavent.ui.settings.backupLine
+import dev.clavent.ui.settings.batteryExemptionSpecs
 import dev.clavent.ui.settings.cannotRes
+import dev.clavent.ui.settings.cutSentence
+import dev.clavent.ui.settings.cutWays
+import dev.clavent.ui.settings.fixLabel
+import dev.clavent.ui.settings.healthFix
+import dev.clavent.ui.settings.liveSettings
 import dev.clavent.ui.settings.mainPage
 import dev.clavent.ui.settings.onBackKey
+import dev.clavent.ui.settings.rememberHealthInputs
+import dev.clavent.ui.settings.rememberQuietNight
+import dev.clavent.ui.settings.searchSettings
+import dev.clavent.ui.settings.startFirstSpec
+import dev.clavent.ui.theme.LocalSettingsFocus
 import dev.clavent.ui.theme.PageNote
+import dev.clavent.ui.theme.PageScaffold
 import dev.clavent.ui.theme.Space
 
 /**
@@ -54,19 +126,19 @@ fun SettingsScreen(
 ) {
     val resumed = rememberResumeCount()
     val page = nav.current
-    androidx.activity.compose.BackHandler(enabled = !nav.atHome) {
-        (nav.onBackKey(Destination.CHAT) as? dev.clavent.ui.settings.SettingsBack.Go)?.let { onNavigate(it.to) }
+    BackHandler(enabled = !nav.atHome) {
+        (nav.onBackKey(Destination.CHAT) as? SettingsBack.Go)?.let { onNavigate(it.to) }
     }
     if (page == null) {
         SettingsHome(app, nav, onNavigate, resumed)
     } else {
-        dev.clavent.ui.theme.PageScaffold(scrollable = nav.providerId == null, scroll = nav.scroll) {
+        PageScaffold(scrollable = nav.providerId == null, scroll = nav.scroll) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 // E8: a search result's row scrolls into view and flashes (searchAnchor).
-                androidx.compose.runtime.CompositionLocalProvider(
-                    dev.clavent.ui.theme.LocalSettingsFocus provides nav.focus,
-                    dev.clavent.ui.settings.LocalSettingsNav provides nav,
-                    dev.clavent.ui.settings.LocalOpenSettingsPage provides { p -> openSettingsPage(nav, onNavigate, p) },
+                CompositionLocalProvider(
+                    LocalSettingsFocus provides nav.focus,
+                    LocalSettingsNav provides nav,
+                    LocalOpenSettingsPage provides { p -> openSettingsPage(nav, onNavigate, p) },
                 ) {
                     SettingsPageBody(app, page, onNavigate, resumed)
                 }
@@ -97,15 +169,15 @@ private fun SettingsHome(
 ) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
-    val health = dev.clavent.ui.settings.rememberHealthInputs(resumed).copy(engineReady = !app.dshEngine.crashGuard.isTripped())
+    val health = rememberHealthInputs(resumed).copy(engineReady = !app.dshEngine.crashGuard.isTripped())
     val heldSince by app.hold.since.collectAsState()
     val res = context.resources
     val locale = res.configuration.locales[0]
-    val hits = remember(query, locale) { dev.clavent.ui.settings.searchSettings(query, res::getString, locale) }
-    val live = remember(app) { dev.clavent.ui.settings.liveSettings(app) }
+    val hits = remember(query, locale) { searchSettings(query, res::getString, locale) }
+    val live = remember(app) { liveSettings(app) }
     val open = { page: SettingsPage -> openSettingsPage(nav, onNavigate, page) }
-    val found: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) = {
-        dev.clavent.ui.settings.SettingsFound(
+    val found: (@Composable ColumnScope.() -> Unit) = {
+        SettingsFound(
             query,
             hits,
             live,
@@ -116,7 +188,7 @@ private fun SettingsHome(
                     open(h.page)
                 } else {
                     open(h.page)
-                    if (nav.current == h.page) nav.open(h.page, context.getString(item), part = dev.clavent.ui.settings.SETTINGS_PART_ITEMS[item])
+                    if (nav.current == h.page) nav.open(h.page, context.getString(item), part = SETTINGS_PART_ITEMS[item])
                 }
             },
             onAsk = {
@@ -127,18 +199,18 @@ private fun SettingsHome(
         )
     }
     val trouble = settingsTrouble(app, health, resumed, { fixHealth(context, health, it, open) }) { open(SettingsPage.FUTURES) }
-    dev.clavent.ui.theme.PageScaffold(scroll = nav.scroll) {
-        dev.clavent.ui.settings.SettingsHomeView(
-            ui = dev.clavent.ui.settings.SettingsHomeUi(trouble, homeRows(app, health, resumed), heldSince != null),
+    PageScaffold(scroll = nav.scroll) {
+        SettingsHomeView(
+            ui = SettingsHomeUi(trouble, homeRows(app, health, resumed), heldSince != null),
             acts =
-                dev.clavent.ui.settings.SettingsHomeActs(
+                SettingsHomeActs(
                     subject = { open(it.mainPage()) },
                     area = open,
                     pause = { if (it) app.hold.hold() else app.hold.release() },
                 ),
             found = found.takeIf { query.isNotBlank() },
         ) {
-            dev.clavent.ui.settings.StitchSearchField(query, { query = it })
+            StitchSearchField(query, { query = it })
         }
     }
 }
@@ -152,12 +224,12 @@ private fun settingsTrouble(
     onFix: (HealthIssue) -> Unit,
     onFutures: () -> Unit,
 ): SettingsTrouble? {
-    val way = dev.clavent.settings.Health.top(health)?.let { issue -> dev.clavent.ui.settings.Way.entries.first { it.issue == issue } }
+    val way = dev.clavent.settings.Health.top(health)?.let { issue -> Way.entries.first { it.issue == issue } }
     if (way != null) {
         return SettingsTrouble(
-            dev.clavent.ui.settings.cutSentence(way, health),
+            cutSentence(way, health),
             stringResource(R.string.links_cannot, stringResource(way.cannotRes())),
-            dev.clavent.ui.settings.fixLabel(way, health.shizuku),
+            fixLabel(way, health.shizuku),
         ) { onFix(way.issue) }
     }
     val demo by app.futuresSettings.useTestnet.collectAsState()
@@ -180,22 +252,22 @@ private fun homeRows(
     val model by app.settings.dshModel.collectAsState()
     val mode by app.settings.workMode.collectAsState()
     val full by app.approvals.fullActive.collectAsState()
-    val rules by dev.clavent.policy.AppAccessStore.shared(context).rules.collectAsState()
+    val rules by AppAccessStore.shared(context).rules.collectAsState()
     val style by app.settings.personality.collectAsState()
     val name by app.settings.userName.collectAsState()
     val theme by app.settings.theme.collectAsState()
     val backupAt by app.settings.lastBackupAt.collectAsState()
-    val quiet = dev.clavent.ui.settings.rememberQuietNight(resumed).value
-    val allowed = remember(resumed) { androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled() }
-    val cut = dev.clavent.ui.settings.cutWays(health).size
-    return dev.clavent.ui.settings.HOME_SUBJECTS.map { group ->
+    val quiet = rememberQuietNight(resumed).value
+    val allowed = remember(resumed) { NotificationManagerCompat.from(context).areNotificationsEnabled() }
+    val cut = cutWays(health).size
+    return HOME_SUBJECTS.map { group ->
         when (group) {
             SettingsGroup.MODEL -> HomeRow(group, model.ifBlank { null })
             SettingsGroup.ASK ->
                 HomeRow(
                     group,
                     stringResource(
-                        when (dev.clavent.ui.settings.approvalModeIndex(mode, full)) {
+                        when (approvalModeIndex(mode, full)) {
                             0 -> R.string.home_mode_ask
                             1 -> R.string.home_mode_weighty
                             else -> R.string.home_mode_full
@@ -225,7 +297,7 @@ private fun homeRows(
             SettingsGroup.LINKS ->
                 HomeRow(group, if (cut == 0) stringResource(R.string.links_say_all) else pluralStringResource(R.plurals.links_say_cut, cut, cut), warn = cut > 0)
             SettingsGroup.APP ->
-                HomeRow(group, stringResource(dev.clavent.ui.settings.appearanceThemeLabelRes(theme)) + ", " + dev.clavent.ui.settings.backupLine(backupAt).replaceFirstChar { it.lowercase() })
+                HomeRow(group, stringResource(appearanceThemeLabelRes(theme)) + ", " + backupLine(backupAt).replaceFirstChar { it.lowercase() })
             else -> HomeRow(group, stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
         }
     }
@@ -233,24 +305,24 @@ private fun homeRows(
 
 /** Takes the user to where [issue] is put right. */
 private fun fixHealth(
-    context: android.content.Context,
+    context: Context,
     health: HealthInputs,
     issue: HealthIssue,
     openPage: (SettingsPage) -> Unit,
 ) {
     fun go(intent: Intent) = runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-    when (val fix = dev.clavent.ui.settings.healthFix(issue, health.shizuku)) {
-        is dev.clavent.ui.settings.HealthFix.Page -> openPage(fix.page)
-        dev.clavent.ui.settings.HealthFix.ShizukuPermission -> dev.clavent.shizuku.ShizukuShell.requestPermission()
-        dev.clavent.ui.settings.HealthFix.OpenShizuku ->
-            dev.clavent.setup.SetupLinks.SHIZUKU_PACKAGES
+    when (val fix = healthFix(issue, health.shizuku)) {
+        is HealthFix.Page -> openPage(fix.page)
+        HealthFix.ShizukuPermission -> ShizukuShell.requestPermission()
+        HealthFix.OpenShizuku ->
+            SetupLinks.SHIZUKU_PACKAGES
                 .firstNotNullOfOrNull { context.packageManager.getLaunchIntentForPackage(it) }
                 ?.let { go(it) }
-        is dev.clavent.ui.settings.HealthFix.Url -> go(Intent(Intent.ACTION_VIEW, Uri.parse(fix.url)))
-        dev.clavent.ui.settings.HealthFix.AccessibilitySettings -> go(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        dev.clavent.ui.settings.HealthFix.NotificationAccess -> go(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        dev.clavent.ui.settings.HealthFix.BatteryExemption ->
-            dev.clavent.ui.settings.startFirstSpec(context, dev.clavent.ui.settings.batteryExemptionSpecs(context.packageName))
+        is HealthFix.Url -> go(Intent(Intent.ACTION_VIEW, Uri.parse(fix.url)))
+        HealthFix.AccessibilitySettings -> go(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        HealthFix.NotificationAccess -> go(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        HealthFix.BatteryExemption ->
+            startFirstSpec(context, batteryExemptionSpecs(context.packageName))
     }
 }
 
@@ -258,112 +330,112 @@ private fun fixHealth(
 @Composable
 private fun SettingsPageBody(
     app: ClaventApp,
-    page: dev.clavent.ui.settings.SettingsPage,
-    onNavigate: (dev.clavent.ui.nav.Destination) -> Unit,
+    page: SettingsPage,
+    onNavigate: (Destination) -> Unit,
     resumed: Int,
 ) {
     val context = LocalContext.current
     when (page) {
-        dev.clavent.ui.settings.SettingsPage.MODELS -> DshModelServices(app, resumed)
+        SettingsPage.MODELS -> DshModelServices(app, resumed)
 
-        dev.clavent.ui.settings.SettingsPage.DECISION -> dev.clavent.ui.settings.DecisionSection(app)
+        SettingsPage.DECISION -> DecisionSection(app)
 
-        dev.clavent.ui.settings.SettingsPage.SUBAGENT_TEMPLATES ->
-            dev.clavent.ui.settings.SubagentTemplatesPage()
+        SettingsPage.SUBAGENT_TEMPLATES ->
+            SubagentTemplatesPage()
 
-        dev.clavent.ui.settings.SettingsPage.USAGE -> UsageRoute(app, resumed)
+        SettingsPage.USAGE -> UsageRoute(app, resumed)
 
-        dev.clavent.ui.settings.SettingsPage.GAPS -> dev.clavent.ui.gaps.GapsPage(app, resumed)
+        SettingsPage.GAPS -> GapsPage(app, resumed)
 
-        dev.clavent.ui.settings.SettingsPage.OWN_TOOLS -> dev.clavent.ui.owntools.OwnToolsPage(app, resumed)
-        dev.clavent.ui.settings.SettingsPage.EXAM -> dev.clavent.exam.ui.ExamPage(app)
-        dev.clavent.ui.settings.SettingsPage.MAIL -> dev.clavent.ui.settings.MailPage(app)
+        SettingsPage.OWN_TOOLS -> OwnToolsPage(app, resumed)
+        SettingsPage.EXAM -> ExamPage(app)
+        SettingsPage.MAIL -> MailPage(app)
 
-        dev.clavent.ui.settings.SettingsPage.PHONE_CONTROL ->
-            dev.clavent.ui.settings.PhoneControlPage(app, onNavigate, resumed)
+        SettingsPage.PHONE_CONTROL ->
+            PhoneControlPage(app, onNavigate, resumed)
 
-        dev.clavent.ui.settings.SettingsPage.PROACTIVE -> dev.clavent.ui.settings.ProactivePage(app)
-        dev.clavent.ui.settings.SettingsPage.GOALS -> dev.clavent.ui.settings.GoalSettingsPage(app)
-        dev.clavent.ui.settings.SettingsPage.MCP_SKILLS -> dev.clavent.ui.settings.McpSkillsPage(app, onNavigate, resumed)
+        SettingsPage.PROACTIVE -> ProactivePage(app)
+        SettingsPage.GOALS -> GoalSettingsPage(app)
+        SettingsPage.MCP_SKILLS -> McpSkillsPage(app, onNavigate, resumed)
 
-        dev.clavent.ui.settings.SettingsPage.TELL -> dev.clavent.ui.settings.TellPage(app, resumed)
+        SettingsPage.TELL -> TellPage(app, resumed)
 
-        dev.clavent.ui.settings.SettingsPage.LINKS -> {
-            val health = dev.clavent.ui.settings.rememberHealthInputs(resumed).copy(engineReady = !app.dshEngine.crashGuard.isTripped())
-            val openPage = dev.clavent.ui.settings.LocalOpenSettingsPage.current
-            dev.clavent.ui.settings.LinksPage(app, health, onFix = { fixHealth(context, health, it, openPage) }, onPage = openPage)
+        SettingsPage.LINKS -> {
+            val health = rememberHealthInputs(resumed).copy(engineReady = !app.dshEngine.crashGuard.isTripped())
+            val openPage = LocalOpenSettingsPage.current
+            LinksPage(app, health, onFix = { fixHealth(context, health, it, openPage) }, onPage = openPage)
         }
 
-        dev.clavent.ui.settings.SettingsPage.NOTEBOOK ->
-            dev.clavent.ui.settings.NotebookPage(app, resumed, dev.clavent.ui.settings.LocalOpenSettingsPage.current)
+        SettingsPage.NOTEBOOK ->
+            NotebookPage(app, resumed, LocalOpenSettingsPage.current)
 
-        dev.clavent.ui.settings.SettingsPage.APPEARANCE ->
-            dev.clavent.ui.settings.AppearancePage(app)
+        SettingsPage.APPEARANCE ->
+            AppearancePage(app)
 
-        dev.clavent.ui.settings.SettingsPage.NOTIFICATIONS ->
-            dev.clavent.ui.settings.NotificationsPage(app, resumed)
+        SettingsPage.NOTIFICATIONS ->
+            NotificationsPage(app, resumed)
 
-        dev.clavent.ui.settings.SettingsPage.CONVERSATION ->
-            dev.clavent.ui.settings.ConversationPage(app)
+        SettingsPage.CONVERSATION ->
+            ConversationPage(app)
 
-        dev.clavent.ui.settings.SettingsPage.APP_ACCESS ->
-            dev.clavent.ui.settings.AppAccessPage(app)
+        SettingsPage.APP_ACCESS ->
+            AppAccessPage(app)
 
-        dev.clavent.ui.settings.SettingsPage.APPROVALS ->
-            dev.clavent.ui.settings.approvalGrantsPage(app, resumed)
+        SettingsPage.APPROVALS ->
+            approvalGrantsPage(app, resumed)
 
-        dev.clavent.ui.settings.SettingsPage.FUTURES ->
-            FuturesSettingsSection(app, dev.clavent.ui.settings.LocalSettingsNav.current.part, dev.clavent.ui.settings.LocalSettingsNav.current::openPart)
+        SettingsPage.FUTURES ->
+            FuturesSettingsSection(app, LocalSettingsNav.current.part, LocalSettingsNav.current::openPart)
 
-        dev.clavent.ui.settings.SettingsPage.BUDGET -> BudgetSwitches(app.mainMoneyPrefs, onChange = app::budgetChanged)
-        dev.clavent.ui.settings.SettingsPage.HEALTH -> HealthSwitches(app.healthPrefs)
-        dev.clavent.ui.settings.SettingsPage.SPORTS -> dev.clavent.ui.settings.SportsPage(app.sports)
+        SettingsPage.BUDGET -> BudgetSwitches(app.mainMoneyPrefs, onChange = app.budgetDesk::changed)
+        SettingsPage.HEALTH -> HealthSwitches(app.healthPrefs)
+        SettingsPage.SPORTS -> SportsPage(app.sports)
 
-        dev.clavent.ui.settings.SettingsPage.SECURITY ->
-            dev.clavent.ui.settings.SecurityApprovalsPage(app, resumed)
+        SettingsPage.SECURITY ->
+            SecurityApprovalsPage(app, resumed)
 
-        dev.clavent.ui.settings.SettingsPage.BACKUP -> dev.clavent.backup.backupPage()
+        SettingsPage.BACKUP -> backupPage()
 
-        dev.clavent.ui.settings.SettingsPage.EXPORT ->
-            dev.clavent.ui.settings.ExportCentrePage(app)
+        SettingsPage.EXPORT ->
+            ExportCentrePage(app)
 
-        dev.clavent.ui.settings.SettingsPage.API_KEYS ->
-            dev.clavent.ui.settings.ApiKeysPage(app, resumed)
+        SettingsPage.API_KEYS ->
+            ApiKeysPage(app, resumed)
 
-        dev.clavent.ui.settings.SettingsPage.ABOUT -> {
-            val openPage = dev.clavent.ui.settings.LocalOpenSettingsPage.current
-            dev.clavent.ui.settings.AboutPage(app, onNavigate) { openPage(it) }
+        SettingsPage.ABOUT -> {
+            val openPage = LocalOpenSettingsPage.current
+            AboutPage(app, onNavigate) { openPage(it) }
         }
 
-        dev.clavent.ui.settings.SettingsPage.RELEASE_NOTES ->
-            dev.clavent.ui.settings.ReleaseNotesPage()
+        SettingsPage.RELEASE_NOTES ->
+            ReleaseNotesPage()
 
-        dev.clavent.ui.settings.SettingsPage.LICENSES ->
-            dev.clavent.ui.settings.LicensesPage()
+        SettingsPage.LICENSES ->
+            LicensesPage()
 
-        dev.clavent.ui.settings.SettingsPage.PRIVACY ->
-            dev.clavent.ui.settings.PrivacyPage(app, onNavigate)
+        SettingsPage.PRIVACY ->
+            PrivacyPage(app, onNavigate)
 
-        dev.clavent.ui.settings.SettingsPage.FEEDBACK ->
-            dev.clavent.ui.settings.FeedbackPage(app)
+        SettingsPage.FEEDBACK ->
+            FeedbackPage(app)
 
-        dev.clavent.ui.settings.SettingsPage.COFFEE ->
-            dev.clavent.support.CoffeePage(app)
+        SettingsPage.COFFEE ->
+            CoffeePage(app)
         // These have screens of their own (openSettingsPage); nothing to show here.
-        dev.clavent.ui.settings.SettingsPage.AUTOMATION,
-        dev.clavent.ui.settings.SettingsPage.MINI_APPS,
-        dev.clavent.ui.settings.SettingsPage.MEMORY,
-        dev.clavent.ui.settings.SettingsPage.DIAGNOSTICS,
+        SettingsPage.AUTOMATION,
+        SettingsPage.MINI_APPS,
+        SettingsPage.MEMORY,
+        SettingsPage.DIAGNOSTICS,
         -> Unit
 
-        dev.clavent.ui.settings.SettingsPage.WHAT_DID_I_DO ->
+        SettingsPage.WHAT_DID_I_DO ->
             ReachPage(resumed)
 
-        dev.clavent.ui.settings.SettingsPage.ARCHIVE_SEARCH ->
-            dev.clavent.ui.search.ArchiveSearchPage(app, onNavigate)
+        SettingsPage.ARCHIVE_SEARCH ->
+            ArchiveSearchPage(app, onNavigate)
 
-        dev.clavent.ui.settings.SettingsPage.AGENT_LIMITS ->
-            dev.clavent.ui.settings.AgentLimitsPage(app)
+        SettingsPage.AGENT_LIMITS ->
+            AgentLimitsPage(app)
     }
 }
 
@@ -382,7 +454,7 @@ fun rememberResumeCount(): Int {
 /** Settings > Budget (user decisions 2026-12-06): "hide amounts" masks the main amounts. */
 @Composable
 private fun BudgetSwitches(
-    prefs: dev.clavent.budget.db.MainMoneyPrefs,
+    prefs: MainMoneyPrefs,
     onChange: () -> Unit,
 ) {
     val hidden by prefs.hideAmounts.collectAsState()
@@ -394,16 +466,16 @@ private fun BudgetSwitches(
 
 /** Settings > Health (ADR-0045): each measurement in one line that says how it is kept; under it "track" and "Clavent saves without asking". */
 @Composable
-private fun HealthSwitches(prefs: dev.clavent.health.HealthPrefs) {
+private fun HealthSwitches(prefs: HealthPrefs) {
     val version by prefs.version.collectAsState()
     PageNote(stringResource(R.string.settings_health_intro))
-    val metrics = dev.clavent.health.HealthMetric.entries
+    val metrics = HealthMetric.entries
     Column {
         metrics.forEach { m ->
             val tracked = remember(version) { prefs.tracked(m) }
             val auto = remember(version) { prefs.auto(m) }
             PlainFold(
-                stringResource(dev.clavent.ui.settings.HEALTH_METRIC_LABELS.getValue(m)),
+                stringResource(HEALTH_METRIC_LABELS.getValue(m)),
                 stringResource(
                     when {
                         !tracked -> R.string.health_keep_off
@@ -413,8 +485,8 @@ private fun HealthSwitches(prefs: dev.clavent.health.HealthPrefs) {
                 ),
                 last = m == metrics.last(),
             ) {
-                val limited = tracked && m in dev.clavent.health.ui.LIMIT_METRICS
-                val asks = tracked && m == dev.clavent.health.HealthMetric.WATER
+                val limited = tracked && m in LIMIT_METRICS
+                val asks = tracked && m == HealthMetric.WATER
                 PlainSwitch(stringResource(R.string.settings_health_track), null, tracked, last = !tracked) { prefs.setTracked(m, it) }
                 if (tracked) PlainSwitch(stringResource(R.string.settings_health_auto), null, auto, last = !limited && !asks) { prefs.setAuto(m, it) }
                 if (asks) {
@@ -425,7 +497,7 @@ private fun HealthSwitches(prefs: dev.clavent.health.HealthPrefs) {
                         last = true,
                     ) { prefs.setWaterAsk(it) }
                 }
-                if (limited) dev.clavent.health.ui.HealthLimitFields(prefs, m)
+                if (limited) HealthLimitFields(prefs, m)
             }
         }
     }

@@ -4,10 +4,7 @@
     <string name="back">Back</string>
     <string name="app_name">Clavent</string>
     <string name="channel_keepalive">Background agent</string>
-    <string name="chat_engine_restarting">The engine stopped; restarting and continuing…</string>
     <string name="chat_engine_continue_prompt">The engine restarted in the middle of this task. Continue where you left off. Do not repeat any action that already took effect; check the current state first if you are unsure.</string>
-    <string name="chat_engine_lost">The engine stopped twice during this turn.</string>
-    <string name="keepalive_title">phone-mcp is running</string>
     <string name="futures_scan_title">Futures scan</string>
     <string name="futures_learning_title">Futures learning</string>
     <string name="futures_settings">Futures</string>
@@ -29,17 +26,6 @@
     <string name="futures_confirm_day_start_detail">Use the current account equity as today\'s day-start equity? This can permit new real entries.</string>
     <string name="futures_day_start_saved">Day-start equity saved</string>
     <string name="futures_day_start_failed">Day-start equity could not be saved</string>
-    <string name="futures_thresholds">Rule thresholds</string>
-    <string name="futures_threshold_r1">R1 BTC 24h minimum (%)</string>
-    <string name="futures_threshold_r2">R2 invalidation buffer (%)</string>
-    <string name="futures_threshold_r4">R4 3-day ATR TP multiplier</string>
-    <string name="futures_threshold_r6">R6 risk budget (%)</string>
-    <string name="futures_threshold_r7a">R7a wick multiplier</string>
-    <string name="futures_threshold_r7b">R7b ATR multiplier</string>
-    <string name="futures_threshold_r8b">R8b minimum net R/R</string>
-    <string name="futures_threshold_r9_breakeven_roi">R9 breakeven ROI (%)</string>
-    <string name="futures_threshold_r9_breakeven_price">R9 breakeven price move (%)</string>
-    <string name="futures_threshold_r9_partial">R9 partial profit ROI (%)</string>
     <string name="futures_confirm_threshold">Confirm rule change</string>
     <string name="futures_confirm_real">Confirm real endpoint</string>
     <string name="futures_paper_limit">Daily paper analysis limit</string>
@@ -49,15 +35,10 @@
     <string name="futures_refresh">Refresh</string>
     <string name="futures_exchange_info">Exchange: hedge=%1$s, leverage=%2$s</string>
     <string name="futures_configured_leverage">Configured leverage: %1$d</string>
-    <string name="futures_rule_history">Rule history</string>
     <string name="futures_revert">Revert</string>
-    <string name="futures_change_by">%1$s → %2$s · %3$s</string>
     <string name="futures_confirm_title">Confirm futures action</string>
-    <string name="futures_value_invalid">Enter a valid value</string>
     <string name="futures_history_empty">No rule changes yet</string>
     <string name="futures_group_scan">Scanning</string>
-    <string name="futures_group_risk">Risk rules</string>
-    <string name="futures_group_history">History</string>
     <string name="futures_agent_banner">Clavent sets the rules itself and applies them at once; it tells you, and one tap undoes a change.</string>
     <string name="futures_pending_title">Waiting for your approval (%1$d)</string>
     <string name="futures_reject">Reject</string>
@@ -97,14 +78,12 @@
     <string name="futures_approve">Approve</string>
     <string name="futures_skip">Skip</string>
     <string name="futures_card_promote">Make %1$s blocking?</string>
-    <string name="futures_card_threshold">%1$s: %2$s → %3$s</string>
     <string name="futures_card_setting">%1$s: %2$s → %3$s</string>
     <string name="futures_confirm_setting_change">Confirm futures setting change</string>
     <string name="futures_card_stop">Position advice: %1$s</string>
     <string name="futures_card_new_rule">New rule: %1$s</string>
     <string name="futures_kind_real">real</string>
     <string name="futures_kind_paper">paper</string>
-    <string name="futures_feed_scan">%1$s, %2$s</string>
     <string name="futures_feed_empty">No proposals yet. With scanning on, candidates show up here.</string>
     <string name="futures_ask_hint">Ask the futures assistant</string>
     <string name="futures_ask_prompt">"Futures: "</string>
@@ -112,11 +91,7 @@
     <string name="futures_tab_journal">Journal</string>
     <string name="futures_tab_lessons">Lessons</string>
     <string name="futures_emergency">Emergency stop</string>
-    <string name="futures_real_today">Today real PnL: %1$.2f</string>
     <string name="futures_paper_today">Today: %1$d of %2$d analyses used</string>
-    <string name="futures_month">Month: %1$.2f · Win rate %2$.0f%%</string>
-    <string name="futures_no_proposal">No active proposal</string>
-    <string name="futures_no_chart">No chart data yet</string>
     <string name="futures_position_detail">Entry %1$s · Qty %2$s · PnL %3$s</string>
     <string name="futures_delete">Delete</string>
     <string name="futures_confirm_delete_block_rule">Delete blocking rule?</string>
@@ -148,7 +123,6 @@
     <string name="futures_partial_action">Close %1$.0f%% of position</string>
     <string name="futures_lessons_used">Lessons: %1$s</string>
     <string name="futures_expires_at">Valid until: %1$s (Istanbul)</string>
-    <string name="futures_position_open">Entry %1$s · Qty %2$s</string>
     <string name="futures_position_closed_unknown">Closed · Lifecycle PnL unknown</string>
     <string name="futures_leverage">Leverage</string>
     <string name="futures_margin_mode">Margin mode</string>
@@ -161,9 +135,7 @@
     <string name="keepalive_text">Listening on 127.0.0.1</string>
     <string name="server_running">phone-mcp server: 127.0.0.1:%1$d</string>
     <string name="server_not_running">phone-mcp server: not running</string>
-    <string name="copy_command">Copy manual MCP command</string>
     <string name="rotate_token">Renew the access key</string>
-    <string name="mcp_register">Re-register phone-mcp</string>
 
     <string name="tab_diag">Diagnostics</string>
 
@@ -233,7 +205,6 @@
     <string name="engine_turn_interrupted_app_closed">The app closed before this task finished. Continue from the last available step.</string>
     <string name="engine_turn_silent">No activity for 3 minutes, so this turn was stopped. What was produced so far is kept — continue when ready.</string>
     <string name="engine_continue_action">Continue</string>
-    <string name="engine_resend_action">Send again</string>
     <string name="engine_crash_loop_title">Engine keeps stopping</string>
     <string name="engine_crash_loop_blocked">The engine stopped several times in a few minutes, so Clavent will not restart it on its own. Repair the engine, or try once more.</string>
     <string name="engine_crash_loop_chat">The engine stopped several times and was not restarted. Open the Diagnostics tab to repair it, or try once more there.</string>
@@ -263,7 +234,6 @@
     <string name="budget_tab_invest">Investments</string>
     <string name="invest_total">Total</string>
     <string name="invest_open_pl">open P/L %1$s</string>
-    <string name="invest_realized_year">realized this year %1$s</string>
     <string name="invest_target_of">%1$s · target %2$d%%</string>
     <string name="invest_no_target">%1$s · no target</string>
     <string name="invest_empty">No investments yet. Add one, or tell the assistant what you hold today, e.g. \"25 grams of gold, average 2,800\".</string>
@@ -397,8 +367,6 @@ What should I do?</string>
     <string name="job_badge">Background jobs running: %1$d</string>
     <string name="job_list_title">Background jobs</string>
     <string name="job_stop_failed">The job could not be stopped.</string>
-    <string name="futures_auto_pending_title">Tracking automatic limit entry</string>
-    <string name="futures_auto_pending_body">A fill has not been confirmed yet. Check the Futures screen for status.</string>
     <string name="futures_auto_entry">Open and manage positions automatically</string>
     <string name="futures_auto_real">On the real account, new orders, stop changes, partial sales and closes will be made without individual approval. You can lose money.</string>
     <string name="futures_auto_demo">On the demo account, new orders, stop changes, partial sales and closes will be made without individual approval.</string>
@@ -698,7 +666,6 @@ What should I do?</string>
     <string name="provider_budget_title">Daily budget</string>
     <string name="provider_budget_tokens">Token limit (0 = unlimited)</string>
     <string name="provider_budget_requests">Request limit (0 = unlimited)</string>
-    <string name="provider_budget_unlimited">Unlimited</string>
     <string name="provider_budget_saved">Budget saved</string>
     <string name="mini_badge">Clavent mini app</string>
     <string name="mini_request">%1$s wants to do this</string>
@@ -735,8 +702,6 @@ What should I do?</string>
     <string name="jobs_all">All history (%1$d)</string>
     <string name="jobs_less">Recent runs</string>
     <string name="jobs_background">Background</string>
-    <string name="memory_saved_group">Saved by you</string>
-    <string name="memory_learned_group">Learned</string>
     <plurals name="memories_used">
         <item quantity="one">🧠 %1$d memory used</item>
         <item quantity="other">🧠 %1$d memories used</item>

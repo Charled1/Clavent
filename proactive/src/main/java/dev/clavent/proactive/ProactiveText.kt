@@ -1,6 +1,5 @@
 package dev.clavent.proactive
 
-import dev.clavent.proactive.R
 import dev.clavent.budget.Money
 
 /** Card and notification wording from string resources; [res] resolves an id with its arguments (Context.getString). */

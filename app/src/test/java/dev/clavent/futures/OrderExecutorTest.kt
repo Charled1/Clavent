@@ -7,10 +7,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 import kotlin.math.abs
 
 class OrderExecutorTest {
@@ -97,8 +98,7 @@ class OrderExecutorTest {
 
     private fun proposalTap(): ConfirmedTap = ConfirmedTap.fromBiometric("p1", now, ActionBinding.proposal(proposal()))
 
-    private fun closeTap(positionId: String = "real-1"): ConfirmedTap =
-        ConfirmedTap.fromBiometric(positionId, now, ActionBinding.close(positionId))
+    private fun closeTap(positionId: String = "real-1"): ConfirmedTap = ConfirmedTap.fromBiometric(positionId, now, ActionBinding.close(positionId))
 
     private fun stopTap(
         positionId: String = "real-1",
@@ -207,20 +207,20 @@ class OrderExecutorTest {
                     }
                     request.method == "GET" && request.url.contains("/fapi/v1/order") && request.url.contains("origClientOrderId") ->
                         order().let { (orderQty, orderStatus) ->
-                        HttpResponse(
-                            200,
-                            """
-                            {
-                              "orderId":123,"symbol":"LINKUSDT","side":"SELL","executedQty":"$orderQty",
-                              "avgPrice":"$fillPrice","status":"$orderStatus"
-                            }
-                            """.trimIndent(),
-                        )
+                            HttpResponse(
+                                200,
+                                """
+                                {
+                                  "orderId":123,"symbol":"LINKUSDT","side":"SELL","executedQty":"$orderQty",
+                                  "avgPrice":"$fillPrice","status":"$orderStatus"
+                                }
+                                """.trimIndent(),
+                            )
                         }
                     request.method == "POST" && request.url.contains("/fapi/v1/algoOrder") -> {
                         val type = param(request, "type")
                         if (type == "STOP_MARKET" && ++stopAttempts <= stopFailures) {
-                            throw java.io.IOException("stop response lost")
+                            throw IOException("stop response lost")
                         } else if (type == "STOP_MARKET" && stopCode != 200) {
                             HttpResponse(stopCode, """{"code":-2019,"msg":"stop rejected"}""")
                         } else {
@@ -245,7 +245,7 @@ class OrderExecutorTest {
                                     entryRejectCode != 0 -> HttpResponse(400, """{"code":$entryRejectCode,"msg":"refused"}""")
                                     lostEntryResponse && !entryAttempted -> {
                                         entryAttempted = true
-                                        throw java.io.IOException("entry response lost")
+                                        throw IOException("entry response lost")
                                     }
                                     else -> HttpResponse(200, """{"orderId":123,"status":"NEW"}""")
                                 }
@@ -351,8 +351,7 @@ class OrderExecutorTest {
             assertEquals((result as ExecResult.Failed).reason, saved.failure)
         }
 
-    private fun entry(http: FakeFuturesHttp) =
-        http.requests.firstOrNull { it.method == "POST" && it.url.contains("/fapi/v1/order") && http.param(it, "type") == "LIMIT" }
+    private fun entry(http: FakeFuturesHttp) = http.requests.firstOrNull { it.method == "POST" && it.url.contains("/fapi/v1/order") && http.param(it, "type") == "LIMIT" }
 
     private suspend fun approveAt(
         price: Double,
@@ -377,26 +376,39 @@ class OrderExecutorTest {
             assertTrue(http.requests.none { it.method == "POST" && http.param(it, "type") == "MARKET" })
         }
 
-    @Test fun expiredDuringMarketRefreshNeverSubmits() = runBlocking {
-        val store = InMemoryFuturesStore().apply { saveProposal(proposal()) }
-        val http = http()
-        val result = executor(http, store, market = { later = 15 * 60_000L; market }).execute(proposalTap())
-        assertEquals(ExecResult.Expired, result)
-        assertEquals(ProposalStatus.EXPIRED, store.proposal("p1")?.status)
-        assertNull(entry(http))
-    }
-
-    @Test fun invalidExecutionMarksNeverSubmit() = runBlocking {
-        val valid = ExecutionMark("LINKUSDT", 10.36, now)
-        for (bad in listOf(null, valid.copy(symbol = "BTCUSDT"), valid.copy(at = now - 15_001),
-            valid.copy(at = now + 2_001), valid.copy(price = Double.NaN), valid.copy(price = 0.0), valid.copy(price = 10.37))) {
+    @Test fun expiredDuringMarketRefreshNeverSubmits() =
+        runBlocking {
             val store = InMemoryFuturesStore().apply { saveProposal(proposal()) }
             val http = http()
-            val result = executor(http, store, market = { market.copy(executionMark = bad) }).execute(proposalTap())
-            assertTrue(result is ExecResult.Failed)
+            val result =
+                executor(http, store, market = {
+                    later = 15 * 60_000L
+                    market
+                }).execute(proposalTap())
+            assertEquals(ExecResult.Expired, result)
+            assertEquals(ProposalStatus.EXPIRED, store.proposal("p1")?.status)
             assertNull(entry(http))
         }
-    }
+
+    @Test fun invalidExecutionMarksNeverSubmit() =
+        runBlocking {
+            val valid = ExecutionMark("LINKUSDT", 10.36, now)
+            for (bad in listOf(
+                null,
+                valid.copy(symbol = "BTCUSDT"),
+                valid.copy(at = now - 15_001),
+                valid.copy(at = now + 2_001),
+                valid.copy(price = Double.NaN),
+                valid.copy(price = 0.0),
+                valid.copy(price = 10.37),
+            )) {
+                val store = InMemoryFuturesStore().apply { saveProposal(proposal()) }
+                val http = http()
+                val result = executor(http, store, market = { market.copy(executionMark = bad) }).execute(proposalTap())
+                assertTrue(result is ExecResult.Failed)
+                assertNull(entry(http))
+            }
+        }
 
     @Test fun `a price past the stop or the target sends nothing`() =
         runBlocking {
@@ -452,7 +464,7 @@ class OrderExecutorTest {
                 http(
                     order = {
                         reads += 1
-                        if (reads == 2) throw java.io.IOException("offline")
+                        if (reads == 2) throw IOException("offline")
                         1.0 to if (withdrawn > 1) "CANCELED" else "PARTIALLY_FILLED"
                     },
                     onDelete = { withdrawn += 1 },

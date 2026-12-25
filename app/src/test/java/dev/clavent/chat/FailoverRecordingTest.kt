@@ -2,6 +2,7 @@ package dev.clavent.chat
 
 import dev.clavent.engine.DshRoute
 import dev.clavent.engine.FailoverReason
+import dev.clavent.engine.routeKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -73,8 +74,8 @@ class FailoverRecordingTest {
                             history.record(
                                 FailoverHistoryStore.Event(
                                     System.currentTimeMillis(),
-                                    dev.clavent.engine.routeKey(from),
-                                    dev.clavent.engine.routeKey(to),
+                                    routeKey(from),
+                                    routeKey(to),
                                     reason,
                                 ),
                             )

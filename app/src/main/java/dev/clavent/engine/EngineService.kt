@@ -22,6 +22,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import dev.clavent.MainActivity
 import dev.clavent.R
+import dev.clavent.keepalive.StatusDashboard
 import io.github.jackwener.dsh.engine.NodeRuntime
 import java.io.File
 
@@ -51,9 +52,9 @@ class EngineService : Service() {
         // over as is (same id: Android keeps it while either service is in the foreground); otherwise its own.
         val shared =
             runCatching {
-                manager.activeNotifications.firstOrNull { it.id == dev.clavent.keepalive.StatusDashboard.NOTIFICATION_ID && it.tag == null }?.notification
+                manager.activeNotifications.firstOrNull { it.id == StatusDashboard.NOTIFICATION_ID && it.tag == null }?.notification
             }.getOrNull()
-        val id = if (shared != null) dev.clavent.keepalive.StatusDashboard.NOTIFICATION_ID else NOTIFICATION_ID
+        val id = if (shared != null) StatusDashboard.NOTIFICATION_ID else NOTIFICATION_ID
         // A refused foreground start must not take the process down; the binder still works while bound.
         runCatching { ServiceCompat.startForeground(this, id, shared ?: n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) }
             .onFailure { Log.w(TAG, "startForeground refused", it) }

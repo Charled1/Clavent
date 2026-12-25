@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.net.URI
 import java.util.Locale
 
 enum class CandidateKind { NETWORK, EMBEDDED, TABLE }
@@ -49,7 +50,11 @@ object SiteCandidates {
     private const val SAMPLE_CHARS = 40
     private const val SAMPLE_ROWS = 5
 
-    private val json = Json { ignoreUnknownKeys = true; isLenient = false }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            isLenient = false
+        }
 
     fun fromNetworkJson(
         url: String,
@@ -158,8 +163,7 @@ object SiteEmbedded {
     fun candidates(
         pageUrl: String,
         html: String,
-    ): List<SiteCandidate> =
-        scripts(html).flatMap { (part, root) -> SiteCandidates.arraysOf(root, pageUrl, CandidateKind.EMBEDDED, part) }
+    ): List<SiteCandidate> = scripts(html).flatMap { (part, root) -> SiteCandidates.arraysOf(root, pageUrl, CandidateKind.EMBEDDED, part) }
 
     /** The JSON scripts of a page by their part name: the script's id, or its number among the JSON scripts. */
     fun scripts(html: String): List<Pair<String, JsonElement>> {
@@ -174,8 +178,7 @@ object SiteEmbedded {
         }.toList()
     }
 
-    private fun attributes(attrs: String): Map<String, String> =
-        ATTRIBUTE.findAll(attrs).associate { it.groupValues[1].lowercase(Locale.ROOT) to it.groupValues[2] }
+    private fun attributes(attrs: String): Map<String, String> = ATTRIBUTE.findAll(attrs).associate { it.groupValues[1].lowercase(Locale.ROOT) to it.groupValues[2] }
 }
 
 /** Plain HTML tables: the header cells become the field names, every other row one object (ADR-0102 §2). */
@@ -239,11 +242,9 @@ object SiteTables {
 
     private const val KEY_CHARS = 40
 
-    private fun cells(row: String): List<String> =
-        CELL.findAll(row).map { decode(TAG.replace(it.groupValues[2], "")).trim() }.toList()
+    private fun cells(row: String): List<String> = CELL.findAll(row).map { decode(TAG.replace(it.groupValues[2], "")).trim() }.toList()
 
-    private fun decode(text: String): String =
-        text.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'")
+    private fun decode(text: String): String = text.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'")
 }
 
 /** Ranking of what a find listed: the wanted words in the address, the field names and the sample values. */
@@ -260,8 +261,7 @@ object SiteRanking {
         text.lowercase(Locale.ROOT)
             .replace('ı', 'i').replace('ğ', 'g').replace('ü', 'u').replace('ş', 's').replace('ö', 'o').replace('ç', 'c')
 
-    fun tokens(text: String): Set<String> =
-        fold(text).split(Regex("[^a-z0-9]+")).filter { it.length >= MIN_TOKEN }.toSet()
+    fun tokens(text: String): Set<String> = fold(text).split(Regex("[^a-z0-9]+")).filter { it.length >= MIN_TOKEN }.toSet()
 
     fun rank(
         candidates: List<SiteCandidate>,
@@ -337,7 +337,14 @@ object SiteAddresses {
     ): Int {
         val host = hostOf(url)
         val text = SiteRanking.fold(url)
-        val near = if (host == page) SAME_HOST else if (siteOf(host) == siteOf(page)) SAME_SITE else 0
+        val near =
+            if (host == page) {
+                SAME_HOST
+            } else if (siteOf(host) == siteOf(page)) {
+                SAME_SITE
+            } else {
+                0
+            }
         val old = if (oldHost.isNotEmpty() && host == oldHost) OLD_HOST else 0
         val data = if (DATA_WORDS.containsMatchIn(text)) DATA_HIT else 0
         return near + old + data + words.count { text.contains(it) } * WORD_HIT
@@ -350,7 +357,7 @@ object SiteAddresses {
         return parts.takeLast(if (short) SECOND_LEVEL else 2).joinToString(".")
     }
 
-    private fun hostOf(url: String): String = runCatching { java.net.URI(url).host.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
+    private fun hostOf(url: String): String = runCatching { URI(url).host.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
 
-    private fun pathOf(url: String): String = runCatching { java.net.URI(url).rawPath.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
+    private fun pathOf(url: String): String = runCatching { URI(url).rawPath.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
 }

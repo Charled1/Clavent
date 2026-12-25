@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.nio.file.Files
 
 class SkillInstallerTest {
@@ -37,11 +38,11 @@ class SkillInstallerTest {
 
     @Test fun `a disabled managed skill stays disabled`() {
         val home = home()
-        val disabled = java.io.File(home, ".dsh/skills-disabled/vadeli-analiz").apply { mkdirs() }
-        java.io.File(disabled, "SKILL.md").writeText("old")
+        val disabled = File(home, ".dsh/skills-disabled/vadeli-analiz").apply { mkdirs() }
+        File(disabled, "SKILL.md").writeText("old")
         SkillInstaller.install(home, "new")
-        assertEquals("new", java.io.File(disabled, "SKILL.md").readText())
-        assertFalse(java.io.File(home, ".dsh/skills/vadeli-analiz").exists())
+        assertEquals("new", File(disabled, "SKILL.md").readText())
+        assertFalse(File(home, ".dsh/skills/vadeli-analiz").exists())
     }
 
     @Test fun `installs a named skill like the futures skill`() {
@@ -49,7 +50,7 @@ class SkillInstallerTest {
         val result = SkillInstaller.install(home, "skill v1", "api-servis-tanimi")
         assertEquals(SkillInstallResult.INSTALLED, result)
         assertEquals(
-            java.io.File(home, ".dsh/skills/api-servis-tanimi/SKILL.md"),
+            File(home, ".dsh/skills/api-servis-tanimi/SKILL.md"),
             SkillInstaller.file(home, "api-servis-tanimi"),
         )
         assertEquals("skill v1", SkillInstaller.file(home, "api-servis-tanimi").readText())
@@ -57,10 +58,10 @@ class SkillInstallerTest {
 
     @Test fun `a disabled named skill stays disabled`() {
         val home = home()
-        val disabled = java.io.File(home, ".dsh/skills-disabled/api-servis-tanimi").apply { mkdirs() }
-        java.io.File(disabled, "SKILL.md").writeText("old")
+        val disabled = File(home, ".dsh/skills-disabled/api-servis-tanimi").apply { mkdirs() }
+        File(disabled, "SKILL.md").writeText("old")
         SkillInstaller.install(home, "new", "api-servis-tanimi")
-        assertEquals("new", java.io.File(disabled, "SKILL.md").readText())
-        assertFalse(java.io.File(home, ".dsh/skills/api-servis-tanimi").exists())
+        assertEquals("new", File(disabled, "SKILL.md").readText())
+        assertFalse(File(home, ".dsh/skills/api-servis-tanimi").exists())
     }
 }

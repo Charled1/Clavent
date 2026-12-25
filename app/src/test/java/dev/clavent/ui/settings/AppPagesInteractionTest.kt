@@ -1,9 +1,12 @@
 package dev.clavent.ui.settings
 
+import androidx.activity.ComponentActivity
 import dev.clavent.R
 import dev.clavent.backup.BackupContent
 import dev.clavent.backup.BackupContentState
 import dev.clavent.settings.AppSettings
+import dev.clavent.support.CoffeeCard
+import dev.clavent.support.CoffeeView
 import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.update.ReleaseAsset
@@ -42,7 +45,7 @@ class AppPagesInteractionTest {
         with { harness ->
             val done = mutableListOf<Any>()
             val activity =
-                harness.render { dev.clavent.support.CoffeeView(false, { done += "open" }) { done += "given" } }
+                harness.render { CoffeeView(false, { done += "open" }) { done += "given" } }
             listOf(R.string.coffee_buy, R.string.coffee_given).forEach { harness.click(activity, activity.getString(it)) }
             assertEquals("no support without the code", listOf<Any>("open"), done)
         }
@@ -50,7 +53,7 @@ class AppPagesInteractionTest {
     @Test fun coffeeCardHasThreeWaysOut() =
         with { harness ->
             val done = mutableListOf<String>()
-            val activity = harness.render { dev.clavent.support.CoffeeCard({ done += "open" }, { done += "given" }, { done += "later" }) }
+            val activity = harness.render { CoffeeCard({ done += "open" }, { done += "given" }, { done += "later" }) }
             listOf(R.string.coffee_buy, R.string.coffee_given, R.string.coffee_later).forEach { harness.click(activity, activity.getString(it)) }
             assertEquals(listOf("open", "later"), done)
         }
@@ -64,12 +67,22 @@ class AppPagesInteractionTest {
                 }
             harness.assertTextShown(activity, activity.getString(R.string.abt_said, "9.9.9"))
             listOf(
-                R.string.about_tour, R.string.about_setup, R.string.release_notes_title, R.string.privacy_title,
-                R.string.feedback_title, R.string.coffee_title, R.string.licences_title,
+                R.string.about_tour,
+                R.string.about_setup,
+                R.string.release_notes_title,
+                R.string.privacy_title,
+                R.string.feedback_title,
+                R.string.coffee_title,
+                R.string.licences_title,
             ).forEach { harness.click(activity, activity.getString(it)) }
             assertEquals(
                 listOf<Any>(
-                    "tour", "setup", SettingsPage.RELEASE_NOTES, SettingsPage.PRIVACY, SettingsPage.FEEDBACK, SettingsPage.COFFEE,
+                    "tour",
+                    "setup",
+                    SettingsPage.RELEASE_NOTES,
+                    SettingsPage.PRIVACY,
+                    SettingsPage.FEEDBACK,
+                    SettingsPage.COFFEE,
                     SettingsPage.LICENSES,
                 ),
                 opened,
@@ -121,7 +134,7 @@ class AppPagesInteractionTest {
     @Test fun aBackupSaysWhatStaysOutAndWarnsOnlyWhenKeysGoIn() {
         fun page(
             secrets: Boolean,
-            check: (ComposeRenderHarness, androidx.activity.ComponentActivity) -> Unit,
+            check: (ComposeRenderHarness, ComponentActivity) -> Unit,
         ) = with { harness ->
             var created = 0
             var restored = 0

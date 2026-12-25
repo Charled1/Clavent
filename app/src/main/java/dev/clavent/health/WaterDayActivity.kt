@@ -32,7 +32,7 @@ class WaterDayActivity : ComponentActivity() {
         val due = intent.getLongExtra(EXTRA_DUE, -1)
         lifecycleScope.launch {
             // A day that is over or answered from the notification has nothing left to ask.
-            ask = withContext(Dispatchers.IO) { runCatching { app.waterNotifier.desk.day(due) }.getOrNull() } ?: return@launch finish()
+            ask = withContext(Dispatchers.IO) { runCatching { app.healthDesk.water.desk.day(due) }.getOrNull() } ?: return@launch finish()
         }
         setContent {
             val theme by app.settings.theme.collectAsState()
@@ -52,11 +52,11 @@ class WaterDayActivity : ComponentActivity() {
     ) {
         app.scope.launch(Dispatchers.IO) {
             try {
-                app.waterNotifier.desk.closeDay(due, glasses)
+                app.healthDesk.water.desk.closeDay(due, glasses)
             } catch (e: Exception) {
                 DiagLog.error("water", "evening answer failed", e)
             }
-            app.waterNotifier.refresh()
+            app.healthDesk.water.refresh()
         }
         finish()
     }

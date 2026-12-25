@@ -59,7 +59,7 @@ fun NextDoseCard(
                     val now = System.currentTimeMillis()
                     val meds = book.meds()
                     val logs = book.doses(now - MedSchedule.MISSED_AFTER_MS - 86_400_000L, now + 86_400_000L)
-                    val open = MedReminders.showing(meds, logs, app.medNotifier.snoozes(), now, zone).firstOrNull()
+                    val open = MedReminders.showing(meds, logs, app.healthDesk.medicines.snoozes(), now, zone).firstOrNull()
                     if (open != null) {
                         meds.firstOrNull { it.id == open.medId }?.let { Next(it, open, true) }
                     } else {
@@ -83,8 +83,13 @@ fun NextDoseCard(
         )
         if (n.open) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                CpButton(stringResource(R.string.health_med_skip), { scope.launch(Dispatchers.IO) { app.medNotifier.answer(n.key, DoseStatus.SKIPPED) } }, Modifier.weight(1f), primary = false)
-                CpButton(stringResource(R.string.health_med_taken), { scope.launch(Dispatchers.IO) { app.medNotifier.answer(n.key, DoseStatus.TAKEN) } }, Modifier.weight(1f))
+                CpButton(
+                    stringResource(R.string.health_med_skip),
+                    { scope.launch(Dispatchers.IO) { app.healthDesk.medicines.answer(n.key, DoseStatus.SKIPPED) } },
+                    Modifier.weight(1f),
+                    primary = false,
+                )
+                CpButton(stringResource(R.string.health_med_taken), { scope.launch(Dispatchers.IO) { app.healthDesk.medicines.answer(n.key, DoseStatus.TAKEN) } }, Modifier.weight(1f))
             }
         }
     }

@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<baseline version="1.0">
-    <file name="src/main/java/dev/clavent/shizuku/ShizukuShell.kt">
-        <error line="51" column="1" source="standard:spacing-between-declarations-with-annotations" />
-        <error line="52" column="1" source="standard:spacing-between-declarations-with-annotations" />
-    </file>
-</baseline>

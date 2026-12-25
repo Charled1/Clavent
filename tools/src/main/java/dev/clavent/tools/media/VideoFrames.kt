@@ -1,5 +1,8 @@
 package dev.clavent.tools.media
 
+import kotlin.math.ceil
+import kotlin.math.round
+
 /**
  * Pure frame math for `video_assemble` (ADR-0056 P3): NV12 conversion,
  * even-dimension fitting and the presentation-time plan. No Android types,
@@ -42,9 +45,9 @@ object VideoFrames {
         require(minimumDurationSeconds >= 0.0 && minimumDurationSeconds.isFinite()) {
             "minimum duration must be a finite, non-negative number"
         }
-        val repeats = maxOf(1, kotlin.math.round(secondsPerImage * fps).toInt())
+        val repeats = maxOf(1, round(secondsPerImage * fps).toInt())
         val baseFrames = inputCount.toLong() * repeats
-        val neededFrames = kotlin.math.ceil(minimumDurationSeconds * fps - 1e-9).toLong().coerceAtLeast(0)
+        val neededFrames = ceil(minimumDurationSeconds * fps - 1e-9).toLong().coerceAtLeast(0)
         val extraFrames = (neededFrames - baseFrames).coerceAtLeast(0)
         require(extraFrames <= Int.MAX_VALUE) { "minimum duration is too long" }
         var frameIndex = 0L
@@ -70,19 +73,23 @@ object VideoFrames {
         }
         require(pixels.size >= width * height) { "pixels are fewer than width*height" }
         val out = ByteArray(width * height * 3 / 2)
+
         fun clamp(v: Int): Byte = v.coerceIn(0, 255).toByte()
+
         fun yOf(argb: Int): Int {
             val r = (argb shr 16) and 0xFF
             val g = (argb shr 8) and 0xFF
             val b = argb and 0xFF
             return ((66 * r + 129 * g + 25 * b + 128) shr 8) + 16
         }
+
         fun cbOf(argb: Int): Int {
             val r = (argb shr 16) and 0xFF
             val g = (argb shr 8) and 0xFF
             val b = argb and 0xFF
             return ((-38 * r - 74 * g + 112 * b + 128) shr 8) + 128
         }
+
         fun crOf(argb: Int): Int {
             val r = (argb shr 16) and 0xFF
             val g = (argb shr 8) and 0xFF
@@ -118,19 +125,23 @@ object VideoFrames {
         }
         require(pixels.size >= width * height) { "pixels are fewer than width*height" }
         val out = ByteArray(width * height * 3 / 2)
+
         fun clamp(v: Int): Byte = v.coerceIn(0, 255).toByte()
+
         fun yOf(argb: Int): Int {
             val r = (argb shr 16) and 0xFF
             val g = (argb shr 8) and 0xFF
             val b = argb and 0xFF
             return ((66 * r + 129 * g + 25 * b + 128) shr 8) + 16
         }
+
         fun cbOf(argb: Int): Int {
             val r = (argb shr 16) and 0xFF
             val g = (argb shr 8) and 0xFF
             val b = argb and 0xFF
             return ((-38 * r - 74 * g + 112 * b + 128) shr 8) + 128
         }
+
         fun crOf(argb: Int): Int {
             val r = (argb shr 16) and 0xFF
             val g = (argb shr 8) and 0xFF

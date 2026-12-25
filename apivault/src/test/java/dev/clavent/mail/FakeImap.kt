@@ -11,7 +11,8 @@ import kotlin.concurrent.thread
 
 /** A mail server on the loopback that answers as real ones do and keeps what it was asked. */
 internal class FakeImap(
-    private val folders: List<String> = listOf("""(\HasNoChildren) "/" "INBOX"""", """(\HasNoChildren \Sent) "/" "[Gmail]/G&APY-nderilmi&AV8-"""", """(\All \HasNoChildren) "/" "[Gmail]/T&APw-m Postalar""""),
+    private val folders: List<String> =
+        listOf("""(\HasNoChildren) "/" "INBOX"""", """(\HasNoChildren \Sent) "/" "[Gmail]/G&APY-nderilmi&AV8-"""", """(\All \HasNoChildren) "/" "[Gmail]/T&APw-m Postalar""""),
     private val takes: (user: String, password: String) -> Boolean = { _, p -> p == PASSWORD },
     private val uids: String = "7 9",
     /** The answer to a FETCH, as bytes: heads and parts. */

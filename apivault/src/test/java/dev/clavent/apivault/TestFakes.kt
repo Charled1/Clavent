@@ -131,8 +131,7 @@ internal class Harness(
     val transport = FakeTransport(respond)
     val auditLines = mutableListOf<String>()
 
-    fun executor(resolver: HostResolver = publicResolver()): DefaultApiExecutor =
-        DefaultApiExecutor(vault, transport, resolver, auditLines::add)
+    fun executor(resolver: HostResolver = publicResolver()): DefaultApiExecutor = DefaultApiExecutor(vault, transport, resolver, auditLines::add)
 
     fun installWeather(): ServiceDefinition {
         val def = ServiceDefinitions.parse(WEATHER_JSON).getOrThrow()

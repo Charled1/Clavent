@@ -44,8 +44,7 @@ private fun JsonObject.onlyKeys(vararg allowed: String) {
     if (unknown.isNotEmpty()) throw ToolArgumentException("unknown field(s): ${unknown.joinToString()}")
 }
 
-private fun offNote(recording: Boolean) =
-    if (recording) "" else " (Screen memory is switched off or paused right now, so nothing new is being recorded.)"
+private fun offNote(recording: Boolean) = if (recording) "" else " (Screen memory is switched off or paused right now, so nothing new is being recorded.)"
 
 class MemorySearchTool(
     private val store: ScreenNotes,

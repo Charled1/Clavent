@@ -10,11 +10,11 @@ import androidx.compose.ui.res.stringResource
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.R
 import dev.clavent.engine.Capability
-import dev.clavent.engine.ThinkLevels
 import dev.clavent.engine.FailoverReason
+import dev.clavent.engine.ThinkLevels
 import dev.clavent.mcp.ModelRow
-import dev.clavent.tools.media.MediaEnd
 import dev.clavent.settings.AppSettings
+import dev.clavent.tools.media.MediaEnd
 import dev.clavent.ui.settings.AskBody
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
@@ -22,6 +22,7 @@ import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import dev.clavent.ui.theme.pageGround
+import kotlinx.serialization.json.JsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -72,8 +73,13 @@ class ModelPageTest {
 
     private val fresh =
         used.copy(
-            vision = null, effort = "high", backups = emptyList(), canAddBackup = true, switches = emptyList(),
-            writers = listOf(WriterUi("gemini", "deepseek-v4.1-flash", null, true)), providers = used.providers.drop(1),
+            vision = null,
+            effort = "high",
+            backups = emptyList(),
+            canAddBackup = true,
+            switches = emptyList(),
+            writers = listOf(WriterUi("gemini", "deepseek-v4.1-flash", null, true)),
+            providers = used.providers.drop(1),
         )
 
     private val service =
@@ -131,7 +137,7 @@ class ModelPageTest {
 
     /** ADR-0114: what the agent learned is there to see and to take away. */
     @Test fun serviceLearned() {
-        val body = kotlinx.serialization.json.JsonObject(emptyMap())
+        val body = JsonObject(emptyMap())
         val image = MediaEnd("nvidia", "image", listOf("black-forest-labs/flux.2-pro"), "https://ai.api.nvidia.com/v1/genai/{model}", body, "x", provenAt = 1)
         val video = MediaEnd("nvidia", "video", listOf("nvidia/cosmos-3"), "https://ai.api.nvidia.com/v1/genai/{model}", body, "x")
         val forgotten = mutableListOf<MediaEnd>()

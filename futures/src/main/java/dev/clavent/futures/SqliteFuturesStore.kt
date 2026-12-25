@@ -1,8 +1,11 @@
 package dev.clavent.futures
 
+import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -11,8 +14,8 @@ import java.time.LocalDate
 class SqliteFuturesStore(
     context: Context,
 ) : FuturesStore {
-    private val changeCount = kotlinx.coroutines.flow.MutableStateFlow(0L)
-    override val changes: kotlinx.coroutines.flow.StateFlow<Long> = changeCount
+    private val changeCount = MutableStateFlow(0L)
+    override val changes: StateFlow<Long> = changeCount
 
     private val json =
         Json {
@@ -71,8 +74,7 @@ class SqliteFuturesStore(
             .filter { open == null || (it.closedAt == null) == open }
             .sortedByDescending { it.openedAt }
 
-    override fun followedProposals(): Set<String> =
-        loadAll("position").map { json.decodeFromString<Position>(it) }.followed()
+    override fun followedProposals(): Set<String> = loadAll("position").map { json.decodeFromString<Position>(it) }.followed()
 
     override fun saveLesson(lesson: Lesson) = save("lesson", lesson.id, lesson.kind.name, lesson.createdAt, lesson)
 
@@ -100,8 +102,7 @@ class SqliteFuturesStore(
 
     override fun saveRule(rule: LearnedRule) = save("rule", rule.id, rule.mode.name, rule.createdAt, rule)
 
-    override fun rules(): List<LearnedRule> =
-        loadAll("rule").map { json.decodeFromString<LearnedRule>(it) }.sortedByDescending { it.createdAt }
+    override fun rules(): List<LearnedRule> = loadAll("rule").map { json.decodeFromString<LearnedRule>(it) }.sortedByDescending { it.createdAt }
 
     override fun deleteRule(id: String) {
         helper.writableDatabase.delete("rule", "id = ?", arrayOf(id))
@@ -109,8 +110,7 @@ class SqliteFuturesStore(
 
     override fun appendRuleChange(change: RuleChange) = save("rule_change", change.id, change.by, change.at, change)
 
-    override fun ruleChanges(): List<RuleChange> =
-        loadAll("rule_change").map { json.decodeFromString<RuleChange>(it) }.sortedByDescending { it.at }
+    override fun ruleChanges(): List<RuleChange> = loadAll("rule_change").map { json.decodeFromString<RuleChange>(it) }.sortedByDescending { it.at }
 
     override fun strategies(): List<Strategy> = loadAll("strategy").map { json.decodeFromString<Strategy>(it) }
 
@@ -366,7 +366,7 @@ class SqliteFuturesStore(
         body: String,
     ) {
         val values =
-            android.content.ContentValues().apply {
+            ContentValues().apply {
                 put("id", id)
                 put("kind", kind)
                 put("created_at", createdAt)
@@ -448,7 +448,7 @@ class SqliteFuturesStore(
                     ?.takeIf { it.gateVerdicts.isNotEmpty() }
                     ?.let { backfilled ->
                         val values =
-                            android.content.ContentValues().apply {
+                            ContentValues().apply {
                                 put("json", json.encodeToString(backfilled))
                             }
                         db.update("lesson", values, "id = ?", arrayOf(id))

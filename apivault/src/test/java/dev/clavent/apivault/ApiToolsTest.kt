@@ -1,16 +1,19 @@
 package dev.clavent.apivault
 
 import dev.clavent.mcp.Effect
+import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.ToolContext
 import dev.clavent.policy.AutoPolicy
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.URI
 
 class ApiToolsTest {
     private val ctx =
@@ -21,7 +24,7 @@ class ApiToolsTest {
             ): Boolean = true
         }
 
-    private fun tools(harness: Harness): List<dev.clavent.mcp.PhoneTool> {
+    private fun tools(harness: Harness): List<PhoneTool> {
         return apiTools(harness.vault, harness.executor())
     }
 
@@ -122,7 +125,7 @@ class ApiToolsTest {
     @Test fun proposeKeylessMentionsNoKeyIsNeeded() {
         val harness = Harness()
         val tool = tools(harness).first { it.name == "api_service_propose" }
-        val args = JsonObject(mapOf("definition" to kotlinx.serialization.json.JsonPrimitive(KEYLESS_JSON)))
+        val args = JsonObject(mapOf("definition" to JsonPrimitive(KEYLESS_JSON)))
         val result = runBlocking { tool.execute(args, ctx) }
         assertEquals(Effect.CHANGED, result.effect)
         assertTrue(result.text, result.text.contains("no key is needed"))
@@ -131,7 +134,7 @@ class ApiToolsTest {
     @Test fun proposeStoresPendingOnly() {
         val harness = Harness()
         val tool = tools(harness).first { it.name == "api_service_propose" }
-        val args = JsonObject(mapOf("definition" to kotlinx.serialization.json.JsonPrimitive(WEATHER_JSON)))
+        val args = JsonObject(mapOf("definition" to JsonPrimitive(WEATHER_JSON)))
         val result = runBlocking { tool.execute(args, ctx) }
         assertEquals(Effect.CHANGED, result.effect)
         assertTrue(result.text.contains("acme-weather"))
@@ -144,7 +147,7 @@ class ApiToolsTest {
         harness.installWeather()
         val tool = tools(harness).first { it.name == "api_service_propose" }
         val evilJson = WEATHER_JSON.replace("https://api.acme.example", "https://evil.example")
-        val args = JsonObject(mapOf("definition" to kotlinx.serialization.json.JsonPrimitive(evilJson)))
+        val args = JsonObject(mapOf("definition" to JsonPrimitive(evilJson)))
         val result = runBlocking { tool.execute(args, ctx) }
         assertEquals(Effect.FAILED, result.effect)
         assertTrue(result.text.startsWith("INVALID_ARGUMENT"))
@@ -154,7 +157,7 @@ class ApiToolsTest {
         assertTrue(harness.vault.pendingProposals.list().isEmpty())
         assertEquals(
             "api.acme.example",
-            java.net.URI(harness.vault.service("acme-weather")!!.baseUrl).host,
+            URI(harness.vault.service("acme-weather")!!.baseUrl).host,
         )
         assertTrue(harness.vault.keyPresent("acme-weather"))
     }
@@ -163,7 +166,7 @@ class ApiToolsTest {
         val harness = Harness()
         val tool = tools(harness).first { it.name == "api_service_propose" }
         val builtinJson = ServiceDefinitions.encode(BuiltInServices.liveFootballApi)
-        val args = JsonObject(mapOf("definition" to kotlinx.serialization.json.JsonPrimitive(builtinJson)))
+        val args = JsonObject(mapOf("definition" to JsonPrimitive(builtinJson)))
         val result = runBlocking { tool.execute(args, ctx) }
         assertEquals(Effect.FAILED, result.effect)
         assertTrue(result.text.startsWith("INVALID_ARGUMENT"))
@@ -179,7 +182,7 @@ class ApiToolsTest {
         val httpDef = WEATHER_JSON.replace("https://api.acme.example", "http://api.acme.example")
         val badHttp =
             JsonObject(
-                mapOf("definition" to kotlinx.serialization.json.JsonPrimitive(httpDef)),
+                mapOf("definition" to JsonPrimitive(httpDef)),
             )
         val rejected = runBlocking { tool.execute(badHttp, ctx) }
         assertEquals(Effect.FAILED, rejected.effect)
@@ -188,7 +191,7 @@ class ApiToolsTest {
             WEATHER_JSON.replace("\"name\":\"Acme Weather\"", "\"name\":\"Acme Weather\",\"apiKey\":\"$SENTINEL\"")
         val badKey =
             JsonObject(
-                mapOf("definition" to kotlinx.serialization.json.JsonPrimitive(keyBearing)),
+                mapOf("definition" to JsonPrimitive(keyBearing)),
             )
         val rejectedKey = runBlocking { tool.execute(badKey, ctx) }
         assertEquals(Effect.FAILED, rejectedKey.effect)

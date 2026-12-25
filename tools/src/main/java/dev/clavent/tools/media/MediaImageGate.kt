@@ -28,8 +28,7 @@ interface MediaImageGate {
     fun remainingText(providerId: String): String? = null
 
     /** Why a generation was refused for budget, in the provider_budget_exceeded words. */
-    fun budgetExceededText(): String =
-        "this provider's daily budget is used up. Pick another provider or raise the limit in Model services."
+    fun budgetExceededText(): String = "this provider's daily budget is used up. Pick another provider or raise the limit in Model services."
 
     /** Records one successful generation (one request, plus the response tokens when the API returned any). */
     fun record(

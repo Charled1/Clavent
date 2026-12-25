@@ -1,6 +1,5 @@
 package dev.clavent.tools.memory
 
-import dev.clavent.tools.R
 import dev.clavent.mcp.Args
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.PhoneTool
@@ -21,6 +20,7 @@ import dev.clavent.memory.UserMemoryStore
 import dev.clavent.memory.ridesAlong
 import dev.clavent.memory.similarTo
 import dev.clavent.policy.TaskCalls
+import dev.clavent.tools.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext

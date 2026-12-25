@@ -58,10 +58,6 @@
         <item quantity="one">%d kaynağı dışa aktar</item>
         <item quantity="other">%d kaynağı dışa aktar</item>
     </plurals>
-    <plurals name="settings_home_active_rules">
-        <item quantity="one">%d aktif kural</item>
-        <item quantity="other">%d aktif kural</item>
-    </plurals>
     <plurals name="settings_home_servers">
         <item quantity="one">%d sunucu</item>
         <item quantity="other">%d sunucu</item>
@@ -69,14 +65,6 @@
     <plurals name="model_services_models_count">
         <item quantity="one">%d model</item>
         <item quantity="other">%d model</item>
-    </plurals>
-    <plurals name="settings_home_providers">
-        <item quantity="one">%d sağlayıcı</item>
-        <item quantity="other">%d sağlayıcı</item>
-    </plurals>
-    <plurals name="settings_home_apps_always_ask">
-        <item quantity="one">%d uygulama her zaman soruyor</item>
-        <item quantity="other">%d uygulama her zaman soruyor</item>
     </plurals>
     <plurals name="budget_tokens_used">
         <item quantity="one">%1$s / %2$s token</item>
@@ -104,10 +92,6 @@
     </plurals>
     <plurals name="daily_basis">
         <item quantity="other">Dayanak: %1$d işlem, ortalama %2$s. Bunlar sınamaya sayılmaz.</item>
-    </plurals>
-    <plurals name="model_work">
-        <item quantity="one">Son %1$d günde bitirdikleri işler</item>
-        <item quantity="other">Son %1$d günde bitirdikleri işler</item>
     </plurals>
     <plurals name="health_week_too_few">
         <item quantity="one">İlk günden sonra %1$d gün ölçtün. Ortalama için en az %2$d gün lazım.</item>

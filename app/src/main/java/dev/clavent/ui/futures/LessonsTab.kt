@@ -38,6 +38,7 @@ import dev.clavent.futures.MissedOpportunities
 import dev.clavent.futures.Position
 import dev.clavent.futures.Proposal
 import dev.clavent.futures.RuleMode
+import dev.clavent.futures.SetupScorecard
 import dev.clavent.futures.Stats
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
@@ -91,14 +92,16 @@ fun LessonsTab(
         remember(lessons, kind, actions.highlightTradeId) {
             distilledOrder(lessons.filter { it.kind == kind }, actions.highlightTradeId)
         }
-    val report = remember(positions, proposals, lessons, kind) {
-        DecisionReport.build(positions, proposals, lessons, kind, System.currentTimeMillis())
-    }
+    val report =
+        remember(positions, proposals, lessons, kind) {
+            DecisionReport.build(positions, proposals, lessons, kind, System.currentTimeMillis())
+        }
     val setups = remember(positions, kind) { Stats.setupScorecard(positions, kind) }
-    val missed = remember(positions, proposals) {
-        val account = positions.map { it.contextId }.distinct().singleOrNull()
-        account?.let { MissedOpportunities.report(positions, proposals, it, System.currentTimeMillis()) }
-    }
+    val missed =
+        remember(positions, proposals) {
+            val account = positions.map { it.contextId }.distinct().singleOrNull()
+            account?.let { MissedOpportunities.report(positions, proposals, it, System.currentTimeMillis()) }
+        }
     val gates = remember(lessons, kind) { GateScorecard.score(lessons, kind) }
     LazyColumn(
         Modifier.fillMaxWidth(),
@@ -117,26 +120,31 @@ fun LessonsTab(
         }
         item { LessonsKindChips(counts, kind) { kindName = it.name } }
         if (report != null) item { DecisionReportCard(report) }
-        if (missed != null && (kind == Kind.PAPER || kind == Kind.SHADOW)) item {
-            CardColumn {
-                Text(stringResource(R.string.missed_title), style = MaterialTheme.typography.titleSmall, color = Cp.colors.labelPrimary)
-                val total = missed.total
-                Text(
-                    stringResource(R.string.missed_numbers, total.trades, total.missedWins, total.avoidedLosses, total.targets, total.stops),
-                    style = MaterialTheme.typography.bodyMedium, color = Cp.colors.labelPrimary,
-                )
-                missed.groups.take(5).forEach { row ->
-                    val reason = when (row.reason) {
-                        "SKIPPED" -> stringResource(R.string.missed_skipped)
-                        "EXPIRED" -> stringResource(R.string.missed_expired)
-                        else -> row.reason
-                    }
+        if (missed != null && (kind == Kind.PAPER || kind == Kind.SHADOW)) {
+            item {
+                CardColumn {
+                    Text(stringResource(R.string.missed_title), style = MaterialTheme.typography.titleSmall, color = Cp.colors.labelPrimary)
+                    val total = missed.total
                     Text(
-                        stringResource(R.string.missed_group, reason, row.trades, fmtR(row.avgR)),
-                        style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary,
+                        stringResource(R.string.missed_numbers, total.trades, total.missedWins, total.avoidedLosses, total.targets, total.stops),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Cp.colors.labelPrimary,
                     )
+                    missed.groups.take(5).forEach { row ->
+                        val reason =
+                            when (row.reason) {
+                                "SKIPPED" -> stringResource(R.string.missed_skipped)
+                                "EXPIRED" -> stringResource(R.string.missed_expired)
+                                else -> row.reason
+                            }
+                        Text(
+                            stringResource(R.string.missed_group, reason, row.trades, fmtR(row.avgR)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Cp.colors.labelSecondary,
+                        )
+                    }
+                    Text(stringResource(R.string.missed_note), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary)
                 }
-                Text(stringResource(R.string.missed_note), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary)
             }
         }
         item { CurveSection(kind, positions, mode) { modeName = it.name } }
@@ -340,21 +348,26 @@ private fun DecisionReportCard(report: DecisionReport) {
         Text(stringResource(R.string.audit_title), style = MaterialTheme.typography.titleSmall, color = Cp.colors.labelPrimary)
         Text(
             stringResource(R.string.audit_sample, report.reviewed, report.excluded),
-            style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary,
+            style = MaterialTheme.typography.bodySmall,
+            color = Cp.colors.labelSecondary,
         )
-        val groups = listOf(
-            R.string.audit_above to report.above, R.string.audit_below to report.below,
-            R.string.audit_cited to report.cited, R.string.audit_skipped to report.skipped,
-        )
+        val groups =
+            listOf(
+                R.string.audit_above to report.above,
+                R.string.audit_below to report.below,
+                R.string.audit_cited to report.cited,
+                R.string.audit_skipped to report.skipped,
+            )
         for ((title, stats) in groups) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Cp.colors.labelPrimary)
-                val value = when {
-                    stats.trades == 0 -> stringResource(R.string.audit_none)
-                    stats.trades < dev.clavent.futures.SetupScorecard.MIN_TRADES ->
-                        stringResource(R.string.audit_few, stats.trades)
-                    else -> stringResource(R.string.audit_avg, stats.trades, fmtR(stats.avgR))
-                }
+                val value =
+                    when {
+                        stats.trades == 0 -> stringResource(R.string.audit_none)
+                        stats.trades < SetupScorecard.MIN_TRADES ->
+                            stringResource(R.string.audit_few, stats.trades)
+                        else -> stringResource(R.string.audit_avg, stats.trades, fmtR(stats.avgR))
+                    }
                 Text(value, style = MaterialTheme.typography.bodyMedium, color = Cp.colors.labelSecondary)
             }
         }

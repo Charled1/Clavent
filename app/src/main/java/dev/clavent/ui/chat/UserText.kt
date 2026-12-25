@@ -1,5 +1,7 @@
 package dev.clavent.ui.chat
 
+import dev.clavent.chat.displayPrompt
+
 /** One `<untrusted source="…">` block as [dev.clavent.mcp.untrusted] writes it (its body never holds the closing tag). */
 private val UNTRUSTED_BLOCK = Regex("""<untrusted source="([^"]*)">\n[\s\S]*?\n</untrusted>""")
 
@@ -10,4 +12,4 @@ private val UNTRUSTED_BLOCK = Regex("""<untrusted source="([^"]*)">\n[\s\S]*?\n<
 fun displayText(
     text: String,
     label: (source: String) -> String,
-): String = UNTRUSTED_BLOCK.replace(withoutFileNotes(dev.clavent.chat.displayPrompt(text))) { "📎 " + label(it.groupValues[1]) }
+): String = UNTRUSTED_BLOCK.replace(withoutFileNotes(displayPrompt(text))) { "📎 " + label(it.groupValues[1]) }

@@ -13,6 +13,8 @@ import dev.clavent.diag.DiagLog
 import dev.clavent.mcp.PhoneMcpEndpoint
 import dev.clavent.mcp.PhoneMcpWait
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.KeyStore
 import java.security.cert.X509Certificate
 import java.util.Locale
@@ -114,8 +116,7 @@ object EngineLaunch {
         return Prepared(engineDir, env, proxy.isNotEmpty(), phoneMcpVerified = verifiedPort != null)
     }
 
-    private fun versionName(context: Context): String =
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+    private fun versionName(context: Context): String = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
 
     /** Android's default proxy (Wi-Fi / VPN / global), else the JVM properties; PAC proxies are not applied. */
     private fun systemProxy(context: Context): Map<String, String> {
@@ -142,7 +143,7 @@ object EngineLaunch {
                 file.parentFile!!.mkdirs()
                 val tmp = File.createTempFile(".android-ca", ".tmp", file.parentFile)
                 tmp.writeText(pem)
-                java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
         }
         return mapOf("NODE_EXTRA_CA_CERTS" to file.path)

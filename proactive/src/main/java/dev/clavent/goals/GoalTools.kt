@@ -80,8 +80,7 @@ fun goalTools(
 ): List<PhoneTool> = listOf(GoalListTool(goals, desk), GoalProposeTool(goals, places, desk), GoalPauseTool(goals))
 
 /** The goal this call is made for: a goal's own work turn runs under a task grant with this id. */
-internal suspend fun runGoal(): String? =
-    currentCoroutineContext()[TaskCalls.Grant]?.taskId?.takeIf { it.startsWith(RUN) }?.removePrefix(RUN)
+internal suspend fun runGoal(): String? = currentCoroutineContext()[TaskCalls.Grant]?.taskId?.takeIf { it.startsWith(RUN) }?.removePrefix(RUN)
 
 internal suspend fun inOtherTask(): Boolean = currentCoroutineContext()[TaskCalls.Grant] != null && runGoal() == null
 
@@ -211,8 +210,14 @@ private class GoalProposeTool(
             string("title", "New goal: a short name in the user's language, at most $TITLE characters")
             string("meter", "New goal: which records show it", enum = MeterKind.entries.map { it.key })
             string("meter_why", "Only after CHECK_METER: why these records are right after all")
-            string("source", "saving: an existing saving goal's name, or a name for a new one. category_limit: the category. days_per_week: water, steps or sleep. phone_left: photos, screenshots or downloads. calendar: words in the event's title. sports: the team")
-            number("amount", "saving: target in lira for a new one. category_limit: limit in lira, if none is set yet. days_per_week: daily least in ml, steps or minutes, if none is set yet. phone_left: how many may stay")
+            string(
+                "source",
+                "saving: an existing saving goal's name, or a name for a new one. category_limit: the category. days_per_week: water, steps or sleep. phone_left: photos, screenshots or downloads. calendar: words in the event's title. sports: the team",
+            )
+            number(
+                "amount",
+                "saving: target in lira for a new one. category_limit: limit in lira, if none is set yet. days_per_week: daily least in ml, steps or minutes, if none is set yet. phone_left: how many may stay",
+            )
             integer("per_week", "days_per_week: on how many of 7 days, 1 to 7. user_word: the same, or leave out for a goal that is done once")
             string("due", "Last day, YYYY-MM-DD; leave out when there is none")
             objectArray("steps", "The whole plan, 1 to ${Plan.MAX_STEPS} steps. When you change a plan send every step that stays, with its id") {
@@ -223,7 +228,10 @@ private class GoalProposeTool(
                 integer("every_days", "agent only: do it again after so many days, 1 to $MOST_DAYS")
                 boolean("look", "agent only: true when the step only reads something")
             }
-            stringArray("free", "What you will need to do without asking: read (records and web pages), remind (your own reminders), calendar (add your own entries), draft (prepare a document). Sending, paying and deleting are always asked")
+            stringArray(
+                "free",
+                "What you will need to do without asking: read (records and web pages), remind (your own reminders), calendar (add your own entries), draft (prepare a document). Sending, paying and deleting are always asked",
+            )
             string("asks", "What you will ask about before doing it, in the user's language")
             string("why", "Changing a plan: one sentence on why, for the user")
         },

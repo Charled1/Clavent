@@ -1,6 +1,5 @@
 package dev.clavent.automation
 
-import dev.clavent.automation.R
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

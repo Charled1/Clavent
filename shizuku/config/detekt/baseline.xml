@@ -2,49 +2,9 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService$100</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService$10_000</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService$124</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService$16</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService$200</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService$2_000</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService$31</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService$33</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService$34</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService$500</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService$600</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService$75</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService$8192</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService.ShellContext$2000</ID>
-    <ID>MagicNumber:ShellUserService.kt$ShellUserService.ShellContext$31</ID>
-    <ID>MagicNumber:ShizukuShell.kt$ShizukuShell$10_000</ID>
-    <ID>MagicNumber:ShizukuShell.kt$ShizukuShell$11</ID>
-    <ID>MagicNumber:ShizukuShell.kt$ShizukuShell$3</ID>
-    <ID>MagicNumber:ShizukuShell.kt$ShizukuShell$30_000</ID>
-    <ID>MagicNumber:ShizukuShell.kt$ShizukuShell$4</ID>
-    <ID>MagicNumber:ShizukuShell.kt$ShizukuShell$500</ID>
-    <ID>MagicNumber:ShizukuShell.kt$ShizukuShell$5_000</ID>
-    <ID>MaxLineLength:OurServiceTest.kt$OurServiceTest$assertFalse(isOurService("dev.clavent.tools.screen.PhoneAccessibilityService", component))</ID>
-    <ID>MaxLineLength:ShellUserService.kt$ShellUserService$private</ID>
-    <ID>MaxLineLength:ShellUserService.kt$ShellUserService$synchronized(out) { if (out.length &lt; MAX_OUTPUT) out.append(buf, 0, minOf(n, MAX_OUTPUT - out.length)) }</ID>
-    <ID>MaxLineLength:ShellUserService.kt$ShellUserService$val base = PUBLIC or OWN_CONTENT_ONLY or SUPPORTS_TOUCH or ROTATES_WITH_CONTENT or DESTROY_CONTENT_ON_REMOVAL or TRUSTED</ID>
-    <ID>MaxLineLength:ShellUserService.kt$ShellUserService$val bmp = Bitmap.createBitmap(image.width + padding / plane.pixelStride, image.height, Bitmap.Config.ARGB_8888)</ID>
-    <ID>MaxLineLength:ShellUserService.kt$ShellUserService$val cropped = if (padding == 0) bmp else Bitmap.createBitmap(bmp, 0, 0, image.width, image.height).also { bmp.recycle() }</ID>
-    <ID>MaxLineLength:ShellUserService.kt$ShellUserService$val m = taskManager.javaClass.methods.filter { it.name == "getTasks" }.maxByOrNull { it.parameterTypes.size } ?: return emptyList()</ID>
-    <ID>MaxLineLength:ShellUserService.kt$ShellUserService$val pkg = (top?.get(t) as? ComponentName)?.packageName ?: (base?.get(t) as? ComponentName)?.packageName ?: ""</ID>
-    <ID>MaxLineLength:ShellUserService.kt$ShellUserService$val wm = Class.forName("android.view.WindowManagerGlobal").getMethod("getWindowManagerService").invoke(null)!!</ID>
-    <ID>MaxLineLength:ShellUserService.kt$ShellUserService.ShellContext$/** System context of this shell process, claiming the shell package (DisplayManager checks it against the calling uid). */</ID>
-    <ID>MaxLineLength:ShellUserService.kt$ShellUserService.ShellContext$DisplayManager::class.java.getDeclaredConstructor(Context::class.java).apply { isAccessible = true }.newInstance(this)</ID>
-    <ID>MaxLineLength:ShellUserService.kt$ShellUserService.ShellContext$if (name == DISPLAY_SERVICE) displayManager ?: super.getSystemService(name) else super.getSystemService(name)</ID>
-    <ID>MaxLineLength:ShellUserService.kt$ShellUserService.ShellContext.Companion$val thread = at.getMethod("currentActivityThread").invoke(null) ?: at.getMethod("systemMain").invoke(null)</ID>
-    <ID>MaxLineLength:ShizukuShell.kt$ShizukuShell$exec("settings put secure enabled_accessibility_services '${others.joinToString(":").ifEmpty { "null" }}'", 5_000)</ID>
-    <ID>MaxLineLength:ShizukuShell.kt$ShizukuShell.&lt;no name provided&gt;$if (binder != null &amp;&amp; binder.pingBinder()) deferred.complete(IShellService.Stub.asInterface(binder))</ID>
-    <ID>ReturnCount:ShellUserService.kt$ShellUserService$override fun captureDisplay( displayId: Int, maxWidth: Int, ): ByteArray?</ID>
     <ID>SpreadOperator:ShellUserService.kt$ShellUserService$(taskManager, *args.toTypedArray())</ID>
     <ID>SwallowedException:ShellUserService.kt$ShellUserService$t: Throwable</ID>
     <ID>TooGenericExceptionCaught:ShellUserService.kt$ShellUserService$t: Throwable</ID>
     <ID>TooGenericExceptionCaught:ShizukuShell.kt$ShizukuShell$e: Exception</ID>
-    <ID>TooManyFunctions:ShellUserService.kt$ShellUserService : Stub</ID>
-    <ID>TooManyFunctions:ShizukuShell.kt$ShizukuShell : PrivilegedShell</ID>
   </CurrentIssues>
 </SmellBaseline>

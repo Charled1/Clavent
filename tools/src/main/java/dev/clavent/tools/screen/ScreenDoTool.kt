@@ -53,7 +53,15 @@ class ScreenDoTool(
     override val inputSchema: JsonObject =
         schema {
             objectArray("steps", "1 to ${ScreenSeries.MAX_STEPS} steps, run in order", required = true) {
-                string("action", "What to do; collect (last step only) scrolls the list on screen from top to end and returns every row once; wait without a target waits until the screen is at rest", required = true, enum = Action.entries.map { it.name.lowercase() })
+                string(
+                    "action",
+                    "What to do; collect (last step only) scrolls the list on screen from top to end and returns every row once; wait without a target waits until the screen is at rest",
+                    required = true,
+                    enum =
+                        Action.entries.map {
+                            it.name.lowercase()
+                        },
+                )
                 string("app", "open: app name or package")
                 string(
                     "target",
@@ -143,7 +151,14 @@ class ScreenDoTool(
                 o.stop == SeriesStop.DONE -> "Ran ${o.done} of ${o.total} steps. ${list.rows.size} rows of the list; it is not whole (it goes on, or rows were missed):"
                 else -> "The list was left before its end: ${o.reason} ${list.rows.size} rows until then:"
             }
-        val effect = if (o.stop == SeriesStop.UNKNOWN) Effect.UNKNOWN else if (o.stop == SeriesStop.NEEDS_USER) Effect.NEEDS_USER else Effect.CHANGED
+        val effect =
+            if (o.stop == SeriesStop.UNKNOWN) {
+                Effect.UNKNOWN
+            } else if (o.stop == SeriesStop.NEEDS_USER) {
+                Effect.NEEDS_USER
+            } else {
+                Effect.CHANGED
+            }
         return ToolResult("$head\n${untrusted("screen", rows)}", effect)
     }
 

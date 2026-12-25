@@ -64,6 +64,7 @@ enum class KeepAliveJob(
 
     /** Site recipes that stopped working (ADR-0102): looked at every 30 min while one waits; the site API itself spaces the tries. */
     SITE_API(SITE_API_MS),
+
     /** Goals (ADR-0106): every 10 min while one runs or asks; the look itself gates the hour, the caps and the model. */
     GOALS(GOALS_MS),
 

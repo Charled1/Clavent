@@ -9,7 +9,7 @@ import dev.clavent.engine.routeKey
 
 /**
  * The credential gate of a new chat turn and the mid-turn failover notes (ROADMAP 3b-1, extracted
- * from ChatSession.ChatRun): when the primary route is blocked (no key, signed out), the first
+ * from ChatRun): when the primary route is blocked (no key, signed out), the first
  * backup that passes the same gate takes the turn; a turn that fails over mid-turn is noted and
  * its route recorded. The host supplies the backup chain, the gate and the notice/outcome sinks.
  */

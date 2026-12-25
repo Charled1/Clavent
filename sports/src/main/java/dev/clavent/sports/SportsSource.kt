@@ -4,6 +4,7 @@ import dev.clavent.apivault.ApiErrorKind
 import dev.clavent.apivault.ApiException
 import dev.clavent.apivault.ApiExecutor
 import dev.clavent.apivault.ApiVault
+import dev.clavent.apivault.UsageSnapshot
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
@@ -11,8 +12,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.abs
 
-internal fun List<Game>.dayCacheTtl(): Long =
-    if (any { it.state == GameState.LIVE }) SportsHub.LIVE_TTL else SportsHub.TTL
+internal fun List<Game>.dayCacheTtl(): Long = if (any { it.state == GameState.LIVE }) SportsHub.LIVE_TTL else SportsHub.TTL
 
 /**
  * Where games, tables and teams come from (ADR-0046). Every call is a read; a failure says why.
@@ -26,8 +26,10 @@ interface SportsSource {
         to: LocalDate = from,
     ): Result<List<Game>>
 
-    suspend fun season(league: League, teamId: String): Result<List<Game>> =
-        Result.failure(IllegalStateException("No season endpoint"))
+    suspend fun season(
+        league: League,
+        teamId: String,
+    ): Result<List<Game>> = Result.failure(IllegalStateException("No season endpoint"))
 
     suspend fun standings(league: League): Result<Standings>
 
@@ -191,21 +193,21 @@ class LiveFootballSource(
                     summaries[gameId] = Cached(clock(), previous.value.copy(summary = joined))
                     Result.success(joined)
                 }
-                else -> call("live_match_details", params).map { details ->
-                    val parsed = LiveFootballParse.details(details)
-                    val known = previous?.value?.summary?.lineups.orEmpty().takeIf { age in 0 until SportsHub.TTL }.orEmpty()
-                    val next = parsed.summary.copy(lineups = known)
-                    summaries[gameId] = Cached(clock(), parsed.copy(summary = next))
-                    if (summaries.size > MAX_SUMMARIES) summaries.remove(summaries.keys.first())
-                    next
-                }
+                else ->
+                    call("live_match_details", params).map { details ->
+                        val parsed = LiveFootballParse.details(details)
+                        val known = previous?.value?.summary?.lineups.orEmpty().takeIf { age in 0 until SportsHub.TTL }.orEmpty()
+                        val next = parsed.summary.copy(lineups = known)
+                        summaries[gameId] = Cached(clock(), parsed.copy(summary = next))
+                        if (summaries.size > MAX_SUMMARIES) summaries.remove(summaries.keys.first())
+                        next
+                    }
             }
         }
     }
 
     /** The vault's counters for this service: the hub paces live polling by what is left today. */
-    override fun usageFor(league: League): dev.clavent.apivault.UsageSnapshot? =
-        if (league.source == Source.LIVE_FOOTBALL) vault.usage(SERVICE_ID) else null
+    override fun usageFor(league: League): UsageSnapshot? = if (league.source == Source.LIVE_FOOTBALL) vault.usage(SERVICE_ID) else null
 
     companion object {
         private const val MAX_SUMMARIES = 6
@@ -280,7 +282,10 @@ class SourceRouter(
         to: LocalDate,
     ) = of(league).games(league, from, to)
 
-    override suspend fun season(league: League, teamId: String) = of(league).season(league, teamId)
+    override suspend fun season(
+        league: League,
+        teamId: String,
+    ) = of(league).season(league, teamId)
 
     override suspend fun standings(league: League) = of(league).standings(league)
 
@@ -292,7 +297,7 @@ class SourceRouter(
     ) = of(league).summary(league, gameId)
 
     /** The mapped source wins for its league; its vault counters pace the hub's live polling. */
-    override fun usageFor(league: League): dev.clavent.apivault.UsageSnapshot? {
+    override fun usageFor(league: League): UsageSnapshot? {
         val routed = of(league) as? BudgetedSportsSource
         return routed?.usageFor(league)
     }

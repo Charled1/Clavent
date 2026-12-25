@@ -1,12 +1,14 @@
 package dev.clavent.futures
 
-// Public since the androidTest compile was restored (G2/A1 follow-up): SqliteFuturesStoreTest reads them.
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
 const val PAPER_RESERVATION_TEXT = "paper analysis reserved"
 const val SCAN_ANALYSIS_TEXT = "scan analysis"
 
 interface FuturesStore {
     /** Bumped on every save, so an open screen reloads when the scanner adds a card while it is shown. */
-    val changes: kotlinx.coroutines.flow.StateFlow<Long>
+    val changes: StateFlow<Long>
 
     fun saveProposal(proposal: Proposal)
 
@@ -116,8 +118,8 @@ interface FuturesStore {
 }
 
 class InMemoryFuturesStore : FuturesStore {
-    private val changeCount = kotlinx.coroutines.flow.MutableStateFlow(0L)
-    override val changes: kotlinx.coroutines.flow.StateFlow<Long> = changeCount
+    private val changeCount = MutableStateFlow(0L)
+    override val changes: StateFlow<Long> = changeCount
 
     private val proposalRows = mutableListOf<Proposal>()
     private val positionRows = mutableListOf<Position>()
@@ -194,8 +196,7 @@ class InMemoryFuturesStore : FuturesStore {
         changeCount.value++
     }
 
-    override fun strategyTrades(strategyId: String?): List<StrategyTrade> =
-        strategyTradeRows.filter { strategyId == null || it.strategyId == strategyId }.sortedByDescending { it.entryAt }
+    override fun strategyTrades(strategyId: String?): List<StrategyTrade> = strategyTradeRows.filter { strategyId == null || it.strategyId == strategyId }.sortedByDescending { it.entryAt }
 
     override fun saveStrategyTrades(trades: List<StrategyTrade>) {
         if (trades.isEmpty()) return
@@ -209,8 +210,7 @@ class InMemoryFuturesStore : FuturesStore {
         changeCount.value++
     }
 
-    override fun journal(limit: Int): List<JournalLine> =
-        journalRows.sortedWith(compareByDescending<JournalLine> { it.at }.thenBy { it.id }).take(limit.coerceAtLeast(0))
+    override fun journal(limit: Int): List<JournalLine> = journalRows.sortedWith(compareByDescending<JournalLine> { it.at }.thenBy { it.id }).take(limit.coerceAtLeast(0))
 
     override fun noteNeeded(): List<Position> {
         val noted = journalRows.notedPositionIds()

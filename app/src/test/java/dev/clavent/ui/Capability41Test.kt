@@ -1,5 +1,6 @@
 package dev.clavent.ui
 
+import dev.clavent.engine.Capability
 import dev.clavent.engine.DshRoute
 import dev.clavent.engine.ModelFeature
 import dev.clavent.engine.ModelProfile
@@ -61,6 +62,6 @@ class Capability41Test {
         val picks = recommendations(listOf(candidate("gpt-4o"), mini, embedding))
         assertEquals(mini.route, picks[PickerTarget.Light])
         assertEquals("gpt-4o", picks[PickerTarget.Main]?.model)
-        assertEquals(embedding.route, picks[PickerTarget.CapabilityKind(dev.clavent.engine.Capability.EMBEDDING)])
+        assertEquals(embedding.route, picks[PickerTarget.CapabilityKind(Capability.EMBEDDING)])
     }
 }

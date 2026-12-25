@@ -1,5 +1,6 @@
 package dev.clavent.ui.chat
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,7 +23,7 @@ class PlusSheetScopeTest {
     }
 
     @Test fun `the app scope is exposed for post-dismiss work`() {
-        val app = src("ClaventApp.kt")
+        val app = sourceText("src/main/java/dev/clavent/ClaventApp.kt")
         assertTrue(app, app.contains("val scope = CoroutineScope"))
         assertFalse(app, app.contains("private val scope = CoroutineScope"))
     }

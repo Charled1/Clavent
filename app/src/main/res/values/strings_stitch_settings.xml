@@ -39,6 +39,7 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.8.0|2026-12-25|new|The inside of the app was tidied from end to end: it looks and works the same, and what comes next will come faster</item>
         <item>1.7.0|2026-12-25|new|“What did it do”, mini apps, tasks and sports are redrawn: each page opens by saying how things stand in one sentence</item>
         <item>1.7.0|2026-12-25|new|One page to choose the model: “Who writes the answers?” What each model can do is written in plain sentences on its own page</item>
         <item>1.7.0|2026-12-25|new|A game has its own page; the league changes with a tap on its word in the sentence</item>

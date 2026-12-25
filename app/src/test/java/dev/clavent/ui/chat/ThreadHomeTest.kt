@@ -5,6 +5,7 @@ import dev.clavent.automation.QueuedTaskRun
 import dev.clavent.automation.TaskRunRequest
 import dev.clavent.automation.TaskRunState
 import dev.clavent.automation.Trigger
+import dev.clavent.chat.ChatItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -44,7 +45,7 @@ class ThreadHomeTest {
     @Test fun briefAndResultsStayAheadOfLaterReplies() {
         val users =
             listOf("old", "a", "b").map {
-                dev.clavent.chat.ChatItem.User(it, "question", messageId = it)
+                ChatItem.User(it, "question", messageId = it)
             }
         val card = BackgroundCard("one", time + 1, "title", "line", true)
         val tail = card.copy(id = "two", time = time + 3)

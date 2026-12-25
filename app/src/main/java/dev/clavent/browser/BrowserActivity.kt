@@ -1,12 +1,17 @@
 package dev.clavent.browser
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Display
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
@@ -14,6 +19,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -41,7 +47,7 @@ import java.util.UUID
  * Embedded browser v2: desktop WebView, persistent cookies, canonical http(s) navigation, per-host pacing for agent
  * starts, block-page takeover and a bounded read-only DOM snapshot. Page JavaScript never receives a native bridge.
  */
-class BrowserActivity : android.app.Activity() {
+class BrowserActivity : Activity() {
     private var webView: WebView? = null
     private var status: TextView? = null
     private var action: Button? = null
@@ -97,7 +103,7 @@ class BrowserActivity : android.app.Activity() {
             safeBrowsingEnabled = true
             mediaPlaybackRequiresUserGesture = true
             // A tool-opened page is always fetched fresh, never answered from the HTTP cache (A1, R2).
-            if (automated) cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
+            if (automated) cacheMode = WebSettings.LOAD_NO_CACHE
         }
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
@@ -105,7 +111,7 @@ class BrowserActivity : android.app.Activity() {
         }
         // U1: the user's own touch pauses agent work on this tab (never consumed: the page still gets it).
         view.setOnTouchListener { _, event ->
-            if (event.action == android.view.MotionEvent.ACTION_DOWN) onUserTouch()
+            if (event.action == MotionEvent.ACTION_DOWN) onUserTouch()
             false
         }
         val statusView =
@@ -176,7 +182,7 @@ class BrowserActivity : android.app.Activity() {
                 override fun onPageStarted(
                     v: WebView,
                     pageUrl: String?,
-                    favicon: android.graphics.Bitmap?,
+                    favicon: Bitmap?,
                 ) {
                     currentHttpStatus = null
                     currentRetryAfterMs = null
@@ -272,7 +278,7 @@ class BrowserActivity : android.app.Activity() {
         BrowserStore.noteOpened(automated)
         scheduleIdleCheck()
         view.settings.cacheMode =
-            if (automated) android.webkit.WebSettings.LOAD_NO_CACHE else android.webkit.WebSettings.LOAD_DEFAULT
+            if (automated) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
         publishPage(BrowserPageSnapshot(owner, target.url, loading = true))
         if (automated) policy.noteAllowed(PageSignal(target.url))
         view.loadUrl(target.url)
@@ -311,7 +317,7 @@ class BrowserActivity : android.app.Activity() {
             publishPage(snapshot)
             if (takeover) {
                 showTakeover(safe)
-                if (automated && display?.displayId != android.view.Display.DEFAULT_DISPLAY) {
+                if (automated && display?.displayId != Display.DEFAULT_DISPLAY) {
                     scope.launch { (application as? ClaventApp)?.agentScreen?.bringToFront() }
                 }
             } else if (BrowserStore.snapshot?.pausedByUser == true) {
@@ -475,7 +481,7 @@ class BrowserActivity : android.app.Activity() {
     private val idleCheck: Runnable =
         object : Runnable {
             override fun run() {
-                val backgrounded = display?.displayId != android.view.Display.DEFAULT_DISPLAY || !activityResumed
+                val backgrounded = display?.displayId != Display.DEFAULT_DISPLAY || !activityResumed
                 val otherTurn = TurnResources.shared.retainedBy(BrowserStore.RESOURCE_NAME).isNotEmpty()
                 if (
                     BrowserIdlePolicy.shouldFinish(
@@ -549,13 +555,13 @@ class BrowserActivity : android.app.Activity() {
         private const val COMMAND_RETRY_MS = 500L
 
         fun intent(
-            context: android.content.Context,
+            context: Context,
             url: String?,
             automated: Boolean = false,
             tabId: Int = 0,
-        ): android.content.Intent =
-            android.content.Intent(context, BrowserActivity::class.java)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        ): Intent =
+            Intent(context, BrowserActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(EXTRA_URL, url)
                 .putExtra(EXTRA_AUTOMATED, automated)
                 .putExtra(EXTRA_TAB_ID, tabId)

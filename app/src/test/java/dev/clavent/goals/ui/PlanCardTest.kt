@@ -1,12 +1,12 @@
 package dev.clavent.goals.ui
 
+import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -27,9 +27,9 @@ import dev.clavent.goals.Who
 import dev.clavent.settings.AppSettings
 import dev.clavent.settings.GoalPrefs
 import dev.clavent.ui.ComposeRenderHarness
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.settings.GoalSettingsRows
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import org.junit.After
@@ -48,7 +48,7 @@ import java.util.Locale
 /** The plan card in the chat, the changed plan on the goal's page and the settings of goals (ADR-0106). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = ScreenshotTestApplication::class)
 class PlanCardTest {
     private val screen = ComposeRenderHarness()
 
@@ -56,7 +56,7 @@ class PlanCardTest {
     fun tearDown() = screen.dispose()
 
     private val today = LocalDate.of(2026, 12, 23)
-    private val res get() = ApplicationProvider.getApplicationContext<android.app.Application>().resources
+    private val res get() = ApplicationProvider.getApplicationContext<Application>().resources
     private val words get() = GoalWords(res, MoneyLook(false), today)
 
     @Before

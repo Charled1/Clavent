@@ -12,6 +12,8 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
@@ -252,10 +254,10 @@ object RoleToolTest {
         }.let { obj -> JsonArray(listOf(obj)) }
 
     private fun readBounded(
-        input: java.io.InputStream,
+        input: InputStream,
         limit: Int = MAX_RESPONSE_BYTES,
     ): String {
-        val out = java.io.ByteArrayOutputStream()
+        val out = ByteArrayOutputStream()
         val buffer = ByteArray(BUFFER_SIZE)
         while (true) {
             val read = input.read(buffer)

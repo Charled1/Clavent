@@ -31,7 +31,6 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
-import dev.clavent.ui.settings.SettingsPart
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
 import dev.clavent.budget.ui.MoneyNote
@@ -46,6 +45,7 @@ import dev.clavent.futures.Position
 import dev.clavent.futures.ProposalStatus
 import dev.clavent.futures.ScanCoin
 import dev.clavent.futures.Side
+import dev.clavent.ui.settings.SettingsPart
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Space
@@ -279,7 +279,7 @@ private fun WayBar(held: Held) {
         val pad = 7.dp.toPx()
         val y = 10.dp.toPx()
 
-        fun x(price: Double) = pad + (size.width - 2 * pad) * Cockpit.barFraction(p.side, p.stop, p.tp, price).toFloat()
+        fun x(price: Double) = pad + (size.width - 2 * pad) * Cockpit.barFraction(p.stop, p.tp, price).toFloat()
         val now = x(play.now)
         drawPath(bar(pad, y - 2.dp.toPx(), size.width - 2 * pad, 4.dp.toPx()), c.borderStrong)
         val way = bar(pad, y - 3.dp.toPx(), now - pad, 6.dp.toPx())

@@ -5,8 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SiteMatchTest {
-    private fun resource(name: String): String =
-        checkNotNull(javaClass.classLoader.getResource("siteapi/$name")) { "missing fixture $name" }.readText()
+    private fun resource(name: String): String = checkNotNull(javaClass.classLoader.getResource("siteapi/$name")) { "missing fixture $name" }.readText()
 
     private val oldUrl = "https://api.example-sports.test/v1/fixtures?league=tr1&day=2026-12-23"
 
@@ -37,7 +36,10 @@ class SiteMatchTest {
 
     private val fund = recipe(params = emptyList(), request = RecipeRequest("fund.example-sports.test", "/old"), rowsPath = "fund.rows")
 
-    private fun candidates(url: String, file: String) = SiteCandidates.fromNetworkJson(url, resource(file))
+    private fun candidates(
+        url: String,
+        file: String,
+    ) = SiteCandidates.fromNetworkJson(url, resource(file))
 
     @Test fun `the same shape at the old address matches with the old paths`() {
         val c = candidates(oldUrl, "fikstur-api.json").single()
@@ -79,8 +81,7 @@ class SiteMatchTest {
         assertTrue(SiteMatch.matchOne(c, fields, shape) is MatchOutcome.Partial)
     }
 
-    private fun decide(vararg urls: String) =
-        SiteMatch.decide(urls.map { SiteMatch.matchOne(candidates(it, "fikstur-api.json").single(), fields, shape) }, recipe(), sample)
+    private fun decide(vararg urls: String) = SiteMatch.decide(urls.map { SiteMatch.matchOne(candidates(it, "fikstur-api.json").single(), fields, shape) }, recipe(), sample)
 
     @Test fun `one full match switches, the old address wins over its look-alikes, two new look-alikes refuse`() {
         val query = "league=tr1&day=2026-12-23"

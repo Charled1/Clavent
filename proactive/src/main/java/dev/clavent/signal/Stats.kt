@@ -20,8 +20,7 @@ data class DaySeries(
         value: Double,
     ) = copy(values = values + (day to value))
 
-    fun before(day: LocalDate): List<Pair<LocalDate, Double>> =
-        values.entries.filter { it.key < day }.sortedBy { it.key }.map { it.key to it.value }
+    fun before(day: LocalDate): List<Pair<LocalDate, Double>> = values.entries.filter { it.key < day }.sortedBy { it.key }.map { it.key to it.value }
 }
 
 object Days {

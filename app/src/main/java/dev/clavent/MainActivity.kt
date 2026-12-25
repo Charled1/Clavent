@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -21,6 +22,9 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,15 +34,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import dev.clavent.budget.ui.BudgetScreen
+import dev.clavent.goals.ui.GoalsScreen
+import dev.clavent.health.HealthMetric
+import dev.clavent.health.ui.HealthScreen
 import dev.clavent.keepalive.KeepAliveService
-import dev.clavent.settings.AppSettings
+import dev.clavent.opportunity.ui.OppScreen
+import dev.clavent.perf.PerfColdStart
+import dev.clavent.perf.recordColdStart
+import dev.clavent.setup.SetupLaunch
+import dev.clavent.shizuku.ShizukuShell
+import dev.clavent.shizuku.ShizukuState
+import dev.clavent.sports.ui.SportsScreen
 import dev.clavent.tools.apps.OpenScreens
+import dev.clavent.tools.apps.deepLinkSegment
 import dev.clavent.ui.AutomationScreen
 import dev.clavent.ui.ChatScreen
+import dev.clavent.ui.ChecklistScreen
+import dev.clavent.ui.ClaventSplash
+import dev.clavent.ui.ClaventSplashOverlay
 import dev.clavent.ui.DiagnosticsScreen
+import dev.clavent.ui.DraftsScreen
+import dev.clavent.ui.MemoryScreen
 import dev.clavent.ui.SettingsScreen
+import dev.clavent.ui.futures.FuturesScreen
+import dev.clavent.ui.home.AppsScreen
 import dev.clavent.ui.nav.Destination
+import dev.clavent.ui.settings.LocalOpenSettingsPage
+import dev.clavent.ui.settings.SettingsPage
 import dev.clavent.ui.settings.applyBackKey
+import dev.clavent.ui.setup.SetupScreen
+import dev.clavent.ui.startupRecoveryScreen
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
@@ -47,13 +74,15 @@ import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Motion
 import dev.clavent.ui.theme.page
 import dev.clavent.ui.theme.pageGround
+import java.io.File
+import java.time.LocalDate
 import dev.clavent.proactive.R as PR
 
 class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        dev.clavent.perf.PerfColdStart.markStart()
+        PerfColdStart.markStart()
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -86,18 +115,18 @@ class MainActivity : ComponentActivity() {
         // Draw edge to edge and handle insets in Compose: with targetSdk 28 adjustResize alone does not always keep the
         // composer above the keyboard.
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val showSplash = splashToday(app, coldStart = savedInstanceState == null)
+        val showSplash = splashToday(coldStart = savedInstanceState == null)
 
         setContent {
             val theme by app.settings.theme.collectAsState()
             ClaventTheme(theme) {
                 val failure = app.startupFailure.collectAsState().value
                 if (failure != null) {
-                    dev.clavent.ui.startupRecoveryScreen(failure)
+                    startupRecoveryScreen(failure)
                 }
                 if (failure == null) {
                     var shown by rememberSaveable { mutableStateOf(launchDestination(req.destination, showWizard)) }
-                    androidx.compose.runtime.SideEffect { chatVisible = shown == Destination.CHAT }
+                    SideEffect { chatVisible = shown == Destination.CHAT }
                     // A screen opened from Settings returns there; every other one returns to chat, and diagnostics always to Settings.
                     var fromSettings by rememberSaveable { mutableStateOf(false) }
                     val parent =
@@ -106,7 +135,7 @@ class MainActivity : ComponentActivity() {
                             Destination.DIAGNOSTICS -> Destination.SETTINGS
                             else -> if (fromSettings) Destination.SETTINGS else Destination.CHAT
                         }
-                    androidx.compose.runtime.LaunchedEffect(shown) {
+                    LaunchedEffect(shown) {
                         if (shown != Destination.SETTINGS && shown !in SETTINGS_SCREENS) fromSettings = false
                     }
                     val leave = {
@@ -139,7 +168,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     val settingsPage = settingsNav.current
-                    androidx.compose.runtime.SideEffect { OnScreen.place = NavPlace(shown, settingsPage) }
+                    SideEffect { OnScreen.place = NavPlace(shown, settingsPage) }
                     val states = rememberSaveableStateHolder()
                     // Surface, not a bare Box: it sets the default text colour that Scaffold used to provide.
                     androidx.compose.material3.Surface(
@@ -154,13 +183,13 @@ class MainActivity : ComponentActivity() {
                         if (shown == Destination.AUTOMATION) {
                             AutomationScreen(app, onBack = leave)
                         }
-                        val openPage = { page: dev.clavent.ui.settings.SettingsPage ->
+                        val openPage = { page: SettingsPage ->
                             settingsNav.open(page, from = shown)
                             shown = Destination.SETTINGS
                         }
                         Crossfade(base, animationSpec = Motion.fade(Motion.FAST), label = "destination") { d ->
                             states.SaveableStateProvider(d.name) {
-                                androidx.compose.runtime.CompositionLocalProvider(dev.clavent.ui.settings.LocalOpenSettingsPage provides openPage) {
+                                CompositionLocalProvider(LocalOpenSettingsPage provides openPage) {
                                     when (d) {
                                         // Bugün has no page of its own: its links arrive as the home page (LaunchNav).
                                         Destination.CHAT, Destination.TODAY ->
@@ -172,9 +201,9 @@ class MainActivity : ComponentActivity() {
                                                 settingsNav.open(it, from = Destination.CHAT)
                                                 shown = Destination.SETTINGS
                                             })
-                                        Destination.SETUP -> dev.clavent.ui.setup.SetupScreen(app, onExit = exitSetup)
+                                        Destination.SETUP -> SetupScreen(app, onExit = exitSetup)
                                         Destination.APPS ->
-                                            dev.clavent.ui.home.AppsScreen(
+                                            AppsScreen(
                                                 onBack = leave,
                                                 // A chat of its own, so that the job does not mix into the one that is open.
                                                 onAsk = {
@@ -184,20 +213,20 @@ class MainActivity : ComponentActivity() {
                                                 },
                                             )
                                         Destination.AUTOMATION -> Unit
-                                        Destination.CHECKLISTS -> dev.clavent.ui.ChecklistScreen(app, onBack = { shown = Destination.CHAT })
+                                        Destination.CHECKLISTS -> ChecklistScreen(app, onBack = { shown = Destination.CHAT })
                                         Destination.BUDGET ->
                                             FullScreen(
                                                 title = stringResource(R.string.nav_budget),
                                                 onBack = { shown = Destination.CHAT },
                                             ) {
-                                                dev.clavent.budget.ui.BudgetScreen(app, initialTab = budgetTab.value)
+                                                BudgetScreen(app, initialTab = budgetTab.value)
                                             }
                                         Destination.HEALTH ->
-                                            dev.clavent.health.ui.HealthScreen(
+                                            HealthScreen(
                                                 app,
                                                 onBack = { shown = Destination.CHAT },
                                                 onOpenSettings = {
-                                                    settingsNav.open(dev.clavent.ui.settings.SettingsPage.HEALTH, from = Destination.HEALTH)
+                                                    settingsNav.open(SettingsPage.HEALTH, from = Destination.HEALTH)
                                                     shown = Destination.SETTINGS
                                                 },
                                                 onAsk = {
@@ -206,15 +235,15 @@ class MainActivity : ComponentActivity() {
                                                 },
                                             )
                                         Destination.SPORTS ->
-                                            dev.clavent.sports.ui.SportsScreen(
+                                            SportsScreen(
                                                 app,
                                                 onBack = { shown = Destination.CHAT },
                                                 onOpenSettings = {
-                                                    settingsNav.open(dev.clavent.ui.settings.SettingsPage.SPORTS, from = Destination.SPORTS)
+                                                    settingsNav.open(SettingsPage.SPORTS, from = Destination.SPORTS)
                                                     shown = Destination.SETTINGS
                                                 },
                                                 onOpenApiKeys = {
-                                                    val page = dev.clavent.ui.settings.SettingsPage.API_KEYS
+                                                    val page = SettingsPage.API_KEYS
                                                     settingsNav.open(page, from = Destination.SPORTS)
                                                     shown = Destination.SETTINGS
                                                 },
@@ -224,26 +253,26 @@ class MainActivity : ComponentActivity() {
                                                 },
                                             )
                                         Destination.GOALS ->
-                                            dev.clavent.goals.ui.GoalsScreen(app, onBack = { shown = Destination.CHAT }, onChat = { text ->
+                                            GoalsScreen(app, onBack = { shown = Destination.CHAT }, onChat = { text ->
                                                 if (text == null) app.chatDraft.offer(getString(R.string.goals_draft)) else app.chat.send(text)
                                                 shown = Destination.CHAT
                                             }, onWrite = {
                                                 app.chatDraft.offer(it)
                                                 shown = Destination.CHAT
                                             }, onModels = {
-                                                settingsNav.open(dev.clavent.ui.settings.SettingsPage.MODELS, from = Destination.GOALS)
+                                                settingsNav.open(SettingsPage.MODELS, from = Destination.GOALS)
                                                 shown = Destination.SETTINGS
                                             }, onSent = { shown = Destination.CHAT })
                                         Destination.OPPORTUNITY ->
-                                            dev.clavent.opportunity.ui.OppScreen(app, onBack = { shown = Destination.CHAT }, onChat = {
+                                            OppScreen(app, onBack = { shown = Destination.CHAT }, onChat = {
                                                 app.chatDraft.offer(getString(R.string.opp_draft))
                                                 shown = Destination.CHAT
                                             }, onModels = {
-                                                settingsNav.open(dev.clavent.ui.settings.SettingsPage.MODELS, from = Destination.OPPORTUNITY)
+                                                settingsNav.open(SettingsPage.MODELS, from = Destination.OPPORTUNITY)
                                                 shown = Destination.SETTINGS
                                             })
                                         Destination.FUTURES ->
-                                            dev.clavent.ui.futures.FuturesScreen(
+                                            FuturesScreen(
                                                 app,
                                                 onBack = { shown = Destination.CHAT },
                                                 initialProposalId = proposalId.value,
@@ -276,18 +305,18 @@ class MainActivity : ComponentActivity() {
                                             ) {
                                                 when (d) {
                                                     Destination.MEMORY ->
-                                                        dev.clavent.ui.MemoryScreen(
+                                                        MemoryScreen(
                                                             app,
                                                             onOpenLists = { shown = Destination.CHECKLISTS },
                                                             onOpenGaps = {
-                                                                settingsNav.open(dev.clavent.ui.settings.SettingsPage.GAPS, from = Destination.MEMORY)
+                                                                settingsNav.open(SettingsPage.GAPS, from = Destination.MEMORY)
                                                                 shown = Destination.SETTINGS
                                                             },
                                                         )
                                                     Destination.PROACTIVE ->
-                                                        dev.clavent.ui.DraftsScreen(app, onNavigate = { shown = it }, onOpenSettings = {
+                                                        DraftsScreen(app, onNavigate = { shown = it }, onOpenSettings = {
                                                             settingsNav.open(
-                                                                dev.clavent.ui.settings.SettingsPage.PROACTIVE,
+                                                                SettingsPage.PROACTIVE,
                                                                 from = Destination.PROACTIVE,
                                                             )
                                                             shown = Destination.SETTINGS
@@ -312,20 +341,17 @@ class MainActivity : ComponentActivity() {
                     }
                     // Tasarım 5 · açılış: the Clavent belt on the first cold start of the day.
                     var splash by androidx.compose.runtime.remember { mutableStateOf(showSplash) }
-                    if (splash) dev.clavent.ui.ClaventSplashOverlay(onDone = { splash = false })
+                    if (splash) ClaventSplashOverlay(onDone = { splash = false })
                 }
             }
         }
     }
 
     /** Whether the splash plays now; playing it marks today as shown. */
-    private fun splashToday(
-        app: ClaventApp,
-        coldStart: Boolean,
-    ): Boolean {
+    private fun splashToday(coldStart: Boolean): Boolean {
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
-        val today = java.time.LocalDate.now()
-        val last = prefs.getString("splashDay", null)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+        val today = LocalDate.now()
+        val last = prefs.getString("splashDay", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         val off =
             runCatching {
                 android.provider.Settings.Global.getFloat(
@@ -334,7 +360,7 @@ class MainActivity : ComponentActivity() {
                     1f,
                 ) == 0f
             }.getOrDefault(false)
-        val show = dev.clavent.ui.ClaventSplash.shouldShow(last, today, coldStart, off)
+        val show = ClaventSplash.shouldShow(last, today, coldStart, off)
         if (show) prefs.edit().putString("splashDay", today.toString()).apply()
         return show
     }
@@ -351,17 +377,17 @@ class MainActivity : ComponentActivity() {
         val hasKey = app.dshProviders.hasKey(settings.dshProvider.value)
         if (!settings.setupFirstRunChecked) {
             settings.markSetupFirstRunChecked()
-            val hasChats = { java.io.File(filesDir, "dsh-log").listFiles { f -> f.extension == "jsonl" }?.isNotEmpty() == true }
-            if (dev.clavent.setup.SetupLaunch.seedAsDone(hasKey, hasChats)) settings.setSetupWizardDone(true)
+            val hasChats = { File(filesDir, "dsh-log").listFiles { f -> f.extension == "jsonl" }?.isNotEmpty() == true }
+            if (SetupLaunch.seedAsDone(hasKey, hasChats)) settings.setSetupWizardDone(true)
         }
         if (settings.setupWizardDone.value) return false
         val anyMissing =
             // Tasarım 5: the three wizard steps (model, Shizuku, background).
             !hasKey ||
-                !getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) ||
-                dev.clavent.shizuku.ShizukuShell.refresh() != dev.clavent.shizuku.ShizukuState.READY
+                !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) ||
+                ShizukuShell.refresh() != ShizukuState.READY
         if (!anyMissing) settings.setSetupWizardDone(true)
-        return dev.clavent.setup.SetupLaunch.shouldShowOnLaunch(false, externalRequest, anyMissing)
+        return SetupLaunch.shouldShowOnLaunch(false, externalRequest, anyMissing)
     }
 
     override fun onResume() {
@@ -431,8 +457,8 @@ class MainActivity : ComponentActivity() {
         intent: Intent,
         app: ClaventApp,
     ) {
-        intent.getStringExtra(EXTRA_HEALTH_METRIC)?.let(dev.clavent.health.HealthMetric::byKey)?.let { app.healthOpen.value = it }
-        if (intent.getBooleanExtra(EXTRA_HEALTH_TRIAL, false)) app.healthTrialOpen.value = true
+        intent.getStringExtra(EXTRA_HEALTH_METRIC)?.let(HealthMetric::byKey)?.let { app.healthDesk.metricOpen.value = it }
+        if (intent.getBooleanExtra(EXTRA_HEALTH_TRIAL, false)) app.healthDesk.trialOpen.value = true
     }
 
     private var chatVisible = false
@@ -446,8 +472,8 @@ class MainActivity : ComponentActivity() {
         if (app.startupFailure.value == null) {
             window.decorView.postOnAnimation {
                 window.decorView.postOnAnimation {
-                    dev.clavent.perf.recordColdStart(this@MainActivity, app)
-                    if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) && chatVisible) {
+                    recordColdStart(this@MainActivity, app)
+                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && chatVisible) {
                         app.warmUpEngineAfterFirstFrame()
                     }
                 }
@@ -499,7 +525,7 @@ class MainActivity : ComponentActivity() {
          * never reach a tool, a message or an action. Unknown or malformed links return null (home).
          */
         fun deepLinkDestination(data: String?): Destination? =
-            dev.clavent.tools.apps.deepLinkSegment(data)
+            deepLinkSegment(data)
                 ?.let { OpenScreens.destinationName(it) }
                 ?.let(::destinationOf)
 

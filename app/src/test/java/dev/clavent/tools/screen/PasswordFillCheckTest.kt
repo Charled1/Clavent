@@ -3,6 +3,7 @@ package dev.clavent.tools.screen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class PasswordFillCheckTest {
     private val ig = "com.instagram.android"
@@ -81,7 +82,7 @@ class PasswordFillCheckTest {
     }
 
     @Test fun `only the user answers the unmarked field question`() {
-        val src = java.io.File("../tools/src/main/java/dev/clavent/tools/screen/PasswordFill.kt").readText()
+        val src = File("../tools/src/main/java/dev/clavent/tools/screen/PasswordFill.kt").readText()
         assertTrue(src.contains("TaskCalls.UserOnly()"))
     }
 }

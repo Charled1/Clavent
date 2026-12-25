@@ -1,11 +1,13 @@
 package dev.clavent.proactive
 
 import dev.clavent.automation.AgentTask
+import dev.clavent.invest.AssetClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.math.BigDecimal
 
 class WatchersTest {
     @Test fun trends_is_a_daily_feed_task() {
@@ -28,16 +30,21 @@ class WatchersTest {
     }
 
     @Test fun held_stocks_are_the_bist_assets_with_shares() {
-        assertEquals(listOf("ASELS", "THYAO"), Watchers.heldStocks(listOf(
-            Triple(dev.clavent.invest.AssetClass.BIST, "THYAO", java.math.BigDecimal("10")),
-            Triple(dev.clavent.invest.AssetClass.BIST, "KCHOL", java.math.BigDecimal.ZERO),
-            Triple(dev.clavent.invest.AssetClass.CRYPTO, "BTC", java.math.BigDecimal("1")),
-            Triple(dev.clavent.invest.AssetClass.BIST, "ASELS", java.math.BigDecimal("3")),
-        )))
+        assertEquals(
+            listOf("ASELS", "THYAO"),
+            Watchers.heldStocks(
+                listOf(
+                    Triple(AssetClass.BIST, "THYAO", BigDecimal("10")),
+                    Triple(AssetClass.BIST, "KCHOL", BigDecimal.ZERO),
+                    Triple(AssetClass.CRYPTO, "BTC", BigDecimal("1")),
+                    Triple(AssetClass.BIST, "ASELS", BigDecimal("3")),
+                ),
+            ),
+        )
     }
 
     @Test fun the_settings_page_has_no_typed_symbol_list() {
-        val page = java.io.File("src/main/java/dev/clavent/ui/settings/ProactivePage.kt").readText()
+        val page = File("src/main/java/dev/clavent/ui/settings/ProactivePage.kt").readText()
         assertFalse(page.contains("R.string.proactive_symbols)"))
         assertTrue(page.contains("R.string.proactive_earnings_from_portfolio"))
         assertTrue(page.contains("R.string.proactive_earnings_other_hint"))

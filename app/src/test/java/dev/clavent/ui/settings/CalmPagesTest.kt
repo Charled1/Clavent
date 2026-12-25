@@ -1,10 +1,10 @@
 package dev.clavent.ui.settings
 
 import dev.clavent.R
+import dev.clavent.selfadb.PrivilegedBackendChoice
 import dev.clavent.settings.AppSettings
 import dev.clavent.settings.HealthInputs
 import dev.clavent.settings.HealthIssue
-import dev.clavent.selfadb.PrivilegedBackendChoice
 import dev.clavent.setup.ShizukuSetup
 import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.ScreenshotTestApplication

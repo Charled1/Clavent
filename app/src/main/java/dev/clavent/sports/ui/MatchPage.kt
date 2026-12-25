@@ -55,7 +55,11 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
 @Composable
-internal fun DayStrip(today: LocalDate, selected: LocalDate, pick: (LocalDate) -> Unit) {
+internal fun DayStrip(
+    today: LocalDate,
+    selected: LocalDate,
+    pick: (LocalDate) -> Unit,
+) {
     val c = Cp.colors
     val locale = LocalConfiguration.current.locales[0]
     val formatter = DateTimeFormatter.ofPattern("d MMMM EEEE", locale)
@@ -86,7 +90,11 @@ internal fun DayStrip(today: LocalDate, selected: LocalDate, pick: (LocalDate) -
 }
 
 @Composable
-internal fun SportTabs(labels: List<String>, tab: Int, onPick: (Int) -> Unit) {
+internal fun SportTabs(
+    labels: List<String>,
+    tab: Int,
+    onPick: (Int) -> Unit,
+) {
     val c = Cp.colors
     Row(Modifier.fillMaxWidth()) {
         labels.forEachIndexed { index, label ->
@@ -96,7 +104,8 @@ internal fun SportTabs(labels: List<String>, tab: Int, onPick: (Int) -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    label, Modifier.padding(horizontal = 2.dp, vertical = Space.sm),
+                    label,
+                    Modifier.padding(horizontal = 2.dp, vertical = Space.sm),
                     style = MaterialTheme.typography.labelLarge,
                     textAlign = TextAlign.Center,
                     color = if (active) c.accentText else c.labelSecondary,
@@ -125,7 +134,11 @@ internal fun MatchScore(g: Game) {
 }
 
 @Composable
-private fun Club(side: Side, modifier: Modifier, home: Boolean) {
+private fun Club(
+    side: Side,
+    modifier: Modifier,
+    home: Boolean,
+) {
     val c = Cp.colors
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Box(
@@ -139,7 +152,13 @@ private fun Club(side: Side, modifier: Modifier, home: Boolean) {
 }
 
 @Composable
-internal fun MatchBody(g: Game, clock: String, summary: MatchSummary?, tab: Int, pick: (Int) -> Unit) {
+internal fun MatchBody(
+    g: Game,
+    clock: String,
+    summary: MatchSummary?,
+    tab: Int,
+    pick: (Int) -> Unit,
+) {
     val c = Cp.colors
     Text(clock, Modifier.fillMaxWidth(), color = if (g.state == GameState.LIVE) c.error else c.labelSecondary, textAlign = TextAlign.Center)
     MatchScore(g)
@@ -156,7 +175,10 @@ internal fun MatchBody(g: Game, clock: String, summary: MatchSummary?, tab: Int,
 }
 
 @Composable
-private fun Timeline(g: Game, summary: MatchSummary?) {
+private fun Timeline(
+    g: Game,
+    summary: MatchSummary?,
+) {
     val c = Cp.colors
     if (g.state == GameState.LIVE) Text(stringResource(R.string.sports_watch_source), color = c.labelSecondary, style = MaterialTheme.typography.bodySmall)
     if (g.events.isEmpty() && summary?.events.isNullOrEmpty()) {
@@ -179,7 +201,10 @@ private fun Timeline(g: Game, summary: MatchSummary?) {
 }
 
 @Composable
-private fun Squads(lineups: List<Lineup>, state: GameState) {
+private fun Squads(
+    lineups: List<Lineup>,
+    state: GameState,
+) {
     val c = Cp.colors
     if (lineups.isEmpty()) {
         Text(stringResource(if (state == GameState.PRE) R.string.sports_lineup_wait else R.string.sports_unavailable), color = c.labelSecondary)
@@ -205,7 +230,10 @@ private fun Squads(lineups: List<Lineup>, state: GameState) {
 }
 
 @Composable
-private fun Pitch(team: Lineup, rows: List<Int>) {
+private fun Pitch(
+    team: Lineup,
+    rows: List<Int>,
+) {
     val c = Cp.colors
     var player by remember(team) { mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxWidth().clip(Radius.lg).background(c.accent.copy(alpha = .10f))) {

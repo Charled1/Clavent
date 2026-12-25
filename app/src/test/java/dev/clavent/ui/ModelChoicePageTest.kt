@@ -49,7 +49,12 @@ class ModelChoicePageTest {
             "OpenCode Go",
             "https://api.example.org/v1",
             if (route == main) {
-                ModelProfile(probes = mapOf(ModelFeature.CHAT to true, ModelFeature.TOOLS to true), advertised = mapOf(ModelFeature.VISION to true, ModelFeature.EMBEDDING to false), contextTokens = 128_000, scannedAt = 1_700_000_000_000L)
+                ModelProfile(
+                    probes = mapOf(ModelFeature.CHAT to true, ModelFeature.TOOLS to true),
+                    advertised = mapOf(ModelFeature.VISION to true, ModelFeature.EMBEDDING to false),
+                    contextTokens = 128_000,
+                    scannedAt = 1_700_000_000_000L,
+                )
             } else {
                 ModelProfile()
             },
@@ -73,7 +78,8 @@ class ModelChoicePageTest {
 
     @Test fun choiceLight() = shot("model-choice-light", light = true) { ModelChoicePage(ui(PickerTarget.Vision, now = null), ModelChoiceActs()) }
 
-    @Test @Config(fontScale = 1.5f)
+    @Test
+    @Config(fontScale = 1.5f)
     fun choiceLarge() = shot("model-choice-large") { ModelChoicePage(ui(open = glm), ModelChoiceActs()) }
 
     @Test fun about() = shot("model-about") { ModelAbout(profile(main), ModelAboutActs()) }

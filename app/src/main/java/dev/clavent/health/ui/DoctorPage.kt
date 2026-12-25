@@ -1,5 +1,6 @@
 package dev.clavent.health.ui
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +67,7 @@ import java.time.ZoneId
 
 /** Everything the page says, read from the phone's own records. */
 internal suspend fun readDoctorSheet(
-    context: android.content.Context,
+    context: Context,
     app: ClaventApp,
     zone: ZoneId,
 ): DoctorSheet {
@@ -78,12 +79,12 @@ internal suspend fun readDoctorSheet(
             app.healthPrefs,
             now,
             zone,
-            app.weekNotifier.desk.state().memory.start,
-            app.labAnswers.read(),
+            app.healthDesk.week.desk.state().memory.start,
+            app.healthDesk.labAnswers.read(),
         )
     val normals = Normal.METRICS.filter(app.healthPrefs::tracked).mapNotNull { normalOf(it, normalRows(app.health, it, now), now, zone) }
     val from = summary.from
-    val trials = app.trialNotifier.desk.state().past.filter { it.trial.lastMeasured >= from }.mapNotNull { trialLine(context, it) }
+    val trials = app.healthDesk.trials.desk.state().past.filter { it.trial.lastMeasured >= from }.mapNotNull { trialLine(context, it) }
     return DoctorSheet.of(context, summary, normals, zone, trials)
 }
 

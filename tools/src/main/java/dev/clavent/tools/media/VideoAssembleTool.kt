@@ -8,7 +8,6 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
-import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
@@ -21,6 +20,7 @@ import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.Verification
 import dev.clavent.tools.files.AgentFolder
 import dev.clavent.tools.files.FileRules
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
@@ -134,14 +134,15 @@ class VideoAssembleTool(
             if (narrationText == null) {
                 null
             } else {
-                val synthesizer = narrationSynthesizer
-                    ?: return ToolResult(
-                        "FAILED: narration requested but text-to-speech is unavailable in this build",
-                        Effect.FAILED,
-                    )
+                val synthesizer =
+                    narrationSynthesizer
+                        ?: return ToolResult(
+                            "FAILED: narration requested but text-to-speech is unavailable in this build",
+                            Effect.FAILED,
+                        )
                 try {
                     withContext(Dispatchers.IO) { synthesizer.synthesize(narrationText) }
-                } catch (e: kotlinx.coroutines.CancellationException) {
+                } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     return ToolResult("FAILED: narration synthesis failed: ${e.message}", Effect.FAILED)
@@ -170,7 +171,7 @@ class VideoAssembleTool(
                         narrationAudio?.let { it.durationSeconds + NARRATION_TAIL_SECONDS } ?: 0.0,
                     )
                 }
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 val where = e.stackTraceToString().lineSequence().take(4).joinToString(" <- ")
@@ -184,8 +185,7 @@ class VideoAssembleTool(
         )
     }
 
-    private fun refused(path: String) =
-        ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
+    private fun refused(path: String) = ToolResult("REFUSED: $path is outside shared storage or inside another app's private folder.", Effect.FAILED)
 
     private data class Encoded(
         val width: Int,
@@ -310,6 +310,7 @@ class VideoAssembleTool(
 
             val capacity = maxOf(1 shl 21, extractor.sampleSize.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
             val buffer = ByteBuffer.allocate(capacity)
+
             fun nextVideoSample(): EncodedSample? {
                 buffer.clear()
                 val size = extractor.readSampleData(buffer, 0)
@@ -327,6 +328,7 @@ class VideoAssembleTool(
                 extractor.advance()
                 return sample
             }
+
             fun write(
                 trackIndex: Int,
                 sample: EncodedSample,
@@ -384,6 +386,7 @@ class VideoAssembleTool(
             var outputFormat: MediaFormat? = null
             val samples = mutableListOf<EncodedSample>()
             var sawEnd = false
+
             fun drain(endOfStream: Boolean) {
                 val info = MediaCodec.BufferInfo()
                 while (!sawEnd) {
@@ -620,8 +623,9 @@ class VideoAssembleTool(
                 inSampleSize = sample
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-        var bmp = BitmapFactory.decodeFile(file.path, opts)
-            ?: throw IllegalArgumentException("could not decode ${file.name}")
+        var bmp =
+            BitmapFactory.decodeFile(file.path, opts)
+                ?: throw IllegalArgumentException("could not decode ${file.name}")
         if (bmp.width != targetW || bmp.height != targetH) {
             val scaled = Bitmap.createScaledBitmap(bmp, targetW, targetH, true)
             if (scaled !== bmp) bmp.recycle()

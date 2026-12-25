@@ -38,8 +38,9 @@ data class StrategyDiagnostics(
     companion object {
         /** Resample three consecutive active exit days together, preserving simultaneous outcomes across coins. */
         internal fun stress(rows: List<StrategyTrade>): StressSample? {
-            val days = rows.filter { it.counts }.groupBy { TradingDay.dayOf(it.exitAt!!) }
-                .toSortedMap().values.map { day -> day.sumOf { it.r } }
+            val days =
+                rows.filter { it.counts }.groupBy { TradingDay.dayOf(it.exitAt!!) }
+                    .toSortedMap().values.map { day -> day.sumOf { it.r } }
             if (days.size < 10) return null
             val runs = 500
             val random = Random(20261220)
@@ -77,30 +78,37 @@ data class StrategyDiagnostics(
             return (2..4).mapNotNull { i ->
                 val start = boundary(i)
                 val end = boundary(i + 1)
-                fun train(rows: List<StrategyTrade>) =
-                    rows.filter { it.counts && it.entryAt >= from && it.exitAt!! <= start }
+
+                fun train(rows: List<StrategyTrade>) = rows.filter { it.counts && it.entryAt >= from && it.exitAt!! <= start }
                 val a = train(fixed)
                 val b = train(adaptive)
                 if (minOf(a.size, b.size) < 10) return@mapNotNull null
                 val useAdaptive = b.sumOf { it.r } / b.size > a.sumOf { it.r } / a.size
-                val test = (if (useAdaptive) adaptive else fixed)
-                    .filter { it.counts && it.entryAt >= start && it.exitAt!! <= end }
+                val test =
+                    (if (useAdaptive) adaptive else fixed)
+                        .filter { it.counts && it.entryAt >= start && it.exitAt!! <= end }
                 ForwardFold(start, end, useAdaptive, test.size, test.sumOf { it.r })
             }
         }
 
         /** Pearson correlation of same-interval returns. Missing candles never bridge a gap. */
-        internal fun links(markets: List<Bars>, from: Long, until: Long): List<CoinLink> {
-            val returns = markets.associate { bars ->
-                val step = bars.timeframe.millis
-                bars.symbol to buildMap<Long, Double> {
-                    for (i in 1 until bars.size) {
-                        if (bars.time[i] < from || bars.time[i] + step > until || bars.time[i] - bars.time[i - 1] != step) continue
-                        val change = bars.close[i] / bars.close[i - 1] - 1
-                        if (change.isFinite()) put(bars.time[i], change)
-                    }
+        internal fun links(
+            markets: List<Bars>,
+            from: Long,
+            until: Long,
+        ): List<CoinLink> {
+            val returns =
+                markets.associate { bars ->
+                    val step = bars.timeframe.millis
+                    bars.symbol to
+                        buildMap<Long, Double> {
+                            for (i in 1 until bars.size) {
+                                if (bars.time[i] < from || bars.time[i] + step > until || bars.time[i] - bars.time[i - 1] != step) continue
+                                val change = bars.close[i] / bars.close[i - 1] - 1
+                                if (change.isFinite()) put(bars.time[i], change)
+                            }
+                        }
                 }
-            }
             val pairs = mutableListOf<CoinLink>()
             for ((first, x) in returns) for ((second, y) in returns) {
                 if (first >= second) continue
@@ -126,7 +134,11 @@ data class StrategyDiagnostics(
         }
 
         /** Descriptive practice rating only. Never changes the promotion or order gates. */
-        internal fun rate(score: StrategyScore, periods: List<StrategyScore>, stress: StressSample?): Int? {
+        internal fun rate(
+            score: StrategyScore,
+            periods: List<StrategyScore>,
+            stress: StressSample?,
+        ): Int? {
             if (score.trades < StrategyLab.MIN_PRACTICE || score.error == null || stress == null) return null
             val edge = score.avgR.coerceIn(0.0, 1.0)
             val recovery = score.totalR.coerceAtLeast(0.0) / (abs(score.totalR) + stress.drawdown95R + 1e-9)

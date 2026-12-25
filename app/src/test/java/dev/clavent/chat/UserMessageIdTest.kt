@@ -60,7 +60,17 @@ class UserMessageIdTest {
                 putJsonObject("data") {
                     put("id", "m1")
                     putJsonObject("source") { put("kind", "user") }
-                    put("content", buildJsonArray { add(buildJsonObject { put("type", "text"); put("text", "selam") }) })
+                    put(
+                        "content",
+                        buildJsonArray {
+                            add(
+                                buildJsonObject {
+                                    put("type", "text")
+                                    put("text", "selam")
+                                },
+                            )
+                        },
+                    )
                 }
             },
         )

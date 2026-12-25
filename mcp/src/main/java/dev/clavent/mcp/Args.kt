@@ -3,6 +3,7 @@ package dev.clavent.mcp
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
@@ -10,6 +11,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import kotlin.math.floor
 
 /** Strict argument access: wrong types and unknown fields are rejected before a tool runs. */
 class Args(private val raw: JsonObject, allowed: Set<String>) {
@@ -31,7 +33,7 @@ class Args(private val raw: JsonObject, allowed: Set<String>) {
         raw[name]?.let { v ->
             val d = (v as? JsonPrimitive)?.takeUnless { it.isString }?.doubleOrNull ?: throw ToolArgumentException("$name must be a number")
             // Finite, whole and inside Int: 1e300, NaN and 1.9 must not silently become huge or truncated values (Y4).
-            if (!d.isFinite() || d != kotlin.math.floor(d) || d !in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble()) {
+            if (!d.isFinite() || d != floor(d) || d !in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble()) {
                 throw ToolArgumentException("$name must be a whole number in [${Int.MIN_VALUE}, ${Int.MAX_VALUE}]")
             }
             d.toInt()
@@ -204,7 +206,7 @@ class SchemaBuilder {
     private fun prop(
         name: String,
         isRequired: Boolean,
-        body: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit,
+        body: JsonObjectBuilder.() -> Unit,
     ) {
         props[name] = buildJsonObject(body)
         if (isRequired) required += name

@@ -17,7 +17,7 @@ class WaterReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        val notifier = (context.applicationContext as? ClaventApp)?.waterNotifier ?: return
+        val notifier = (context.applicationContext as? ClaventApp)?.healthDesk?.water ?: return
         val pending = goAsync()
         thread(name = "water") {
             try {

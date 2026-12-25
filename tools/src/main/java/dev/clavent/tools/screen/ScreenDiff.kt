@@ -90,6 +90,7 @@ object ScreenDiff {
         val body = StringBuilder()
         var shown = 0
         var truncated = false
+
         fun appendLine(line: String) {
             if (truncated) return
             if (body.length + line.length > maxChars) {

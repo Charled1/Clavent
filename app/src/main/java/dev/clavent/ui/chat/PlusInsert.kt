@@ -29,8 +29,7 @@ object PlusInsert {
     }
 
     /** The texts of a list's unchecked items. */
-    fun openItems(content: String): List<String> =
-        content.lines().mapNotNull { OPEN.matchEntire(it)?.groupValues?.get(1) }.filter { it.isNotEmpty() }
+    fun openItems(content: String): List<String> = content.lines().mapNotNull { OPEN.matchEntire(it)?.groupValues?.get(1) }.filter { it.isNotEmpty() }
 
     /** The list's open items quoted under its title, or null when nothing is open. */
     fun listBlock(

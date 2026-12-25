@@ -242,5 +242,4 @@ private fun formAuth(form: ApiServiceFormState): AuthStyle =
         else -> AuthStyle.Header(form.authName.trim())
     }
 
-private fun hostText(baseUrl: String): String =
-    runCatching { URI(baseUrl.trim()).host }.getOrNull()?.lowercase() ?: baseUrl.trim().lowercase()
+private fun hostText(baseUrl: String): String = runCatching { URI(baseUrl.trim()).host }.getOrNull()?.lowercase() ?: baseUrl.trim().lowercase()

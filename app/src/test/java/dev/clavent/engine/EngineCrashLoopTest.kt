@@ -1,5 +1,6 @@
 package dev.clavent.engine
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -144,10 +145,10 @@ class EngineCrashLoopTest {
 
     @Test
     fun `repair resets the guard and the chat names the blocked state`() {
-        val app = File("src/main/java/dev/clavent/ClaventApp.kt").readText()
+        val app = sourceText("src/main/java/dev/clavent/ClaventApp.kt")
         val fn = app.substring(app.indexOf("suspend fun repairEngine("))
         assertTrue(fn.contains("crashGuard.reset()"))
-        val session = File("src/main/java/dev/clavent/chat/ChatSession.kt").readText()
+        val session = sourceText("src/main/java/dev/clavent/chat/ChatSession.kt")
         assertTrue(session.contains("EngineCrashLoopException"))
         assertTrue(session.contains("R.string.engine_crash_loop_chat"))
     }

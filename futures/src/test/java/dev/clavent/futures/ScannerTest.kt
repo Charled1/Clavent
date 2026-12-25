@@ -54,7 +54,10 @@ class ScannerTest {
             val seen = mutableListOf<ScanPause?>()
             val scanner =
                 Scanner(
-                    market = { loads += 1; snapshot(trend = Trend.FLAT) },
+                    market = {
+                        loads += 1
+                        snapshot(trend = Trend.FLAT)
+                    },
                     enabled = { true },
                     watchlist = { listOf("BTCUSDT") },
                     intervalMin = { 60 },
@@ -93,10 +96,14 @@ class ScannerTest {
                     onRunFailed = { failures += it },
                 )
             assertTrue(scanner.prefilter(snapshot()) != null)
-            repeat(2) { scanner.tick(); clock += 120_000 }
+            repeat(2) {
+                scanner.tick()
+                clock += 120_000
+            }
             assertEquals(listOf("scan needs the dsh engine"), failures)
             ok = true
-            scanner.tick(); clock += 120_000
+            scanner.tick()
+            clock += 120_000
             ok = false
             scanner.tick()
             assertEquals(2, failures.size)

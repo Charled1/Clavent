@@ -3,7 +3,7 @@ package dev.clavent.ui
 import dev.clavent.engine.DshRoute
 import dev.clavent.engine.FailoverReason
 
-/**
+/*
  * Backup chain (Stitch 32 data, Stitch 53 presentation): the chain nodes and the recorded
  * failovers as plain data. The chain's rows now live on the Model services page (53a slot rows)
  * and its picker is the shared sheet (53b); BackupFailoversStitch/DailyBudgetStitch keep their
@@ -43,12 +43,13 @@ internal fun backupChainEntries(
             primary = true,
             position = 0,
         ),
-    ) + backups.mapIndexed { index, route ->
-        BackupChainEntryUi(
-            model = route.model,
-            subtitle = subtitle(route),
-            available = available(route),
-            primary = false,
-            position = index + 1,
-        )
-    }
+    ) +
+        backups.mapIndexed { index, route ->
+            BackupChainEntryUi(
+                model = route.model,
+                subtitle = subtitle(route),
+                available = available(route),
+                primary = false,
+                position = index + 1,
+            )
+        }

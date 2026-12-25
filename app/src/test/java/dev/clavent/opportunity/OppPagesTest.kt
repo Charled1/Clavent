@@ -18,8 +18,8 @@ import dev.clavent.opportunity.ui.TrialPage
 import dev.clavent.opportunity.ui.WeekPage
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ComposeRenderHarness
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.page
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -41,7 +41,7 @@ import java.util.Locale
 /** The opportunity corner's pages: what speaks for and against an idea stands side by side (ADR-0112). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = ScreenshotTestApplication::class)
 class OppPagesTest {
     @get:Rule val folder = TemporaryFolder()
 
@@ -97,7 +97,13 @@ class OppPagesTest {
             money = 120,
             hands = 0.0,
             askers = worth.askers.take(1),
-            against = listOf(Against("Üreticiler aynı takvimi kutuda veriyor"), Against("Soranların çoğu tamirci arıyor"), Against("Uygulaması bedava var"), Against("Yılda kaç kişi arıyor?", unknown = true)),
+            against =
+                listOf(
+                    Against("Üreticiler aynı takvimi kutuda veriyor"),
+                    Against("Soranların çoğu tamirci arıyor"),
+                    Against("Uygulaması bedava var"),
+                    Against("Yılda kaç kişi arıyor?", unknown = true),
+                ),
         )
 
     private val gone =
@@ -110,7 +116,16 @@ class OppPagesTest {
         )
 
     private val looked = listOf(Look("s", LookKind.SEARCH, now, LookState.DONE, 24, 41_400), Look("c", LookKind.COUNTER, now, LookState.DONE, 10, 300))
-    private val week = OppDoc(on = true, topics = listOf("apartman işleri", "kahve"), startedOn = today.minusDays(20), ideas = listOf(thin, worth), dropped = gone, looks = looked, wishes = listOf("Otoparkta boş yerleri kiraya vermek"))
+    private val week =
+        OppDoc(
+            on = true,
+            topics = listOf("apartman işleri", "kahve"),
+            startedOn = today.minusDays(20),
+            ideas = listOf(thin, worth),
+            dropped = gone,
+            looks = looked,
+            wishes = listOf("Otoparkta boş yerleri kiraya vermek"),
+        )
 
     private val plan by lazy { corner.plan(week, worth) }
 
@@ -150,16 +165,38 @@ class OppPagesTest {
             posts =
                 listOf(
                     Post("p1", "Eski yazı", PostState.SHARED, from),
-                    Post("p2", "Evden çıkarken depozitoyu geri almanın en kolay yolu, girerken duvarların fotoğrafını çekmek.\n\nSiz girerken neyi yazmadığınıza pişman oldunuz?", PostState.READY, today),
+                    Post(
+                        "p2",
+                        "Evden çıkarken depozitoyu geri almanın en kolay yolu, girerken duvarların fotoğrafını çekmek.\n\nSiz girerken neyi yazmadığınıza pişman oldunuz?",
+                        PostState.READY,
+                        today,
+                    ),
                 ),
         )
     }
 
     private val past by lazy {
         listOf(
-            ran("x", "Sınav takvimi", today.minusDays(60), 13, TrialState.FAILED, TrialEnd.DAYS, 3, time(1.0, today.minusDays(58)), Line("a", LineKind.SPENT, 4_500, "Baskı", today.minusDays(55), LineBy.HAND), time(1.5, today.minusDays(50))),
+            ran(
+                "x", "Sınav takvimi",
+                today.minusDays(
+                    60,
+                ),
+                13, TrialState.FAILED, TrialEnd.DAYS, 3, time(1.0, today.minusDays(58)), Line("a", LineKind.SPENT, 4_500, "Baskı", today.minusDays(55), LineBy.HAND), time(1.5, today.minusDays(50)),
+            ),
             ran("y", "Apartman duyuruları", today.minusDays(40), 6, TrialState.FAILED, TrialEnd.HOURS, 2, time(2.5, today.minusDays(39)), time(1.5, today.minusDays(35))),
-            ran("z", "Bütçe tablosu", today.minusDays(25), 13, TrialState.PASSED, TrialEnd.DAYS, 11, time(1.0, today.minusDays(24)), Line("e", LineKind.EARNED, 18_000, "Satış", today.minusDays(15), LineBy.BUDGET, 7), time(0.5, today.minusDays(14))),
+            ran(
+                "z", "Bütçe tablosu",
+                today.minusDays(
+                    25,
+                ),
+                13, TrialState.PASSED, TrialEnd.DAYS, 11,
+                time(
+                    1.0,
+                    today.minusDays(24),
+                ),
+                Line("e", LineKind.EARNED, 18_000, "Satış", today.minusDays(15), LineBy.BUDGET, 7), time(0.5, today.minusDays(14)),
+            ),
         )
     }
 

@@ -80,11 +80,9 @@ internal fun ProviderSpec.profileModel(
 }
 
 // Strongest evidence first, retaining provider and model order for ties.
-private fun Finding.rank(): Int =
-    listOf(Evidence.KNOWN_FAMILY, Evidence.PROVIDER, Evidence.LIVE_PROBE, Evidence.USER_OVERRIDE).indexOf(source)
+private fun Finding.rank(): Int = listOf(Evidence.KNOWN_FAMILY, Evidence.PROVIDER, Evidence.LIVE_PROBE, Evidence.USER_OVERRIDE).indexOf(source)
 
-private fun ModelFeature.takesPart(model: ProfileModel): Boolean =
-    capability?.let { model.chatApi || !it.needsChatApi() } ?: !model.profile.specialist
+private fun ModelFeature.takesPart(model: ProfileModel): Boolean = capability?.let { model.chatApi || !it.needsChatApi() } ?: !model.profile.specialist
 
 internal fun profileSections(
     models: List<ProfileModel>,
@@ -107,4 +105,3 @@ internal fun recommendations(models: List<ProfileModel>): Map<PickerTarget, DshR
     }
 
 private val compactModel = Regex("""(?i)(mini|flash|lite|haiku|nano|small)""")
-

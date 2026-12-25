@@ -1,7 +1,6 @@
 package dev.clavent.futures
 
 import android.content.SharedPreferences
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -13,10 +12,14 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import java.util.concurrent.TimeUnit
 
 /** Public observations only. Keep the first snapshot in each hour, bounded across watchlist changes. */
 internal class MarketArchive(private val prefs: SharedPreferences) {
-    @Synchronized fun load(symbol: String, tf: Timeframe): List<MarketReading> {
+    @Synchronized fun load(
+        symbol: String,
+        tf: Timeframe,
+    ): List<MarketReading> {
         val raw = prefs.getString("$symbol-${tf.name}", null) ?: return emptyList()
         return runCatching { Json.decodeFromString<List<MarketReading>>(raw) }.getOrDefault(emptyList())
     }
@@ -43,23 +46,44 @@ internal object LiquidationFeed {
         var backoff = 5000L
         while (currentCoroutineContext().isActive) {
             val ended = CompletableDeferred<Unit>()
-            val listener = object : WebSocketListener() {
-                @Synchronized override fun onOpen(webSocket: WebSocket, response: Response) {
-                    if (!ended.isCompleted) tape.reset(System.currentTimeMillis())
-                }
+            val listener =
+                object : WebSocketListener() {
+                    @Synchronized override fun onOpen(
+                        webSocket: WebSocket,
+                        response: Response,
+                    ) {
+                        if (!ended.isCompleted) tape.reset(System.currentTimeMillis())
+                    }
 
-                @Synchronized override fun onMessage(webSocket: WebSocket, text: String) {
-                    if (!ended.isCompleted) tape.accept(text, System.currentTimeMillis())
-                }
+                    @Synchronized override fun onMessage(
+                        webSocket: WebSocket,
+                        text: String,
+                    ) {
+                        if (!ended.isCompleted) tape.accept(text, System.currentTimeMillis())
+                    }
 
-                @Synchronized fun finish() {
-                    if (ended.complete(Unit)) tape.reset(null)
-                }
+                    @Synchronized fun finish() {
+                        if (ended.complete(Unit)) tape.reset(null)
+                    }
 
-                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) = finish()
-                override fun onClosing(webSocket: WebSocket, code: Int, reason: String) = finish()
-                override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = finish()
-            }
+                    override fun onFailure(
+                        webSocket: WebSocket,
+                        t: Throwable,
+                        response: Response?,
+                    ) = finish()
+
+                    override fun onClosing(
+                        webSocket: WebSocket,
+                        code: Int,
+                        reason: String,
+                    ) = finish()
+
+                    override fun onClosed(
+                        webSocket: WebSocket,
+                        code: Int,
+                        reason: String,
+                    ) = finish()
+                }
             val start = System.currentTimeMillis()
             val socket = client.newWebSocket(request, listener)
             try {

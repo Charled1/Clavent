@@ -5,22 +5,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SiteRecipeRulesTest {
-    private fun fixtures() = SiteRecipe(
-        id = "fikstur_lig",
-        name = "Lig fikstürü",
-        pageUrl = "https://example-sports.test/fikstur",
-        request = RecipeRequest(host = "api.example-sports.test", path = "/v1/fixtures", query = mapOf("league" to "{league}", "day" to "{day}")),
-        params = listOf(
-            RecipeParam("league", ParamType.ENUM, values = listOf("tr1", "tr2")),
-            RecipeParam("day", ParamType.DATE),
-        ),
-        rowsPath = "data.matches",
-        fields = listOf(
-            RecipeField("home", "home.name", FieldType.TEXT, FieldCheck(CheckKind.NON_BLANK)),
-            RecipeField("goals", "score.full", FieldType.NUMBER, FieldCheck(CheckKind.RANGE, min = 0.0, max = 30.0)),
-            RecipeField("kickoff", "date", FieldType.DATE, FieldCheck(CheckKind.DATE_ISO)),
-        ),
-    )
+    private fun fixtures() =
+        SiteRecipe(
+            id = "fikstur_lig",
+            name = "Lig fikstürü",
+            pageUrl = "https://example-sports.test/fikstur",
+            request = RecipeRequest(host = "api.example-sports.test", path = "/v1/fixtures", query = mapOf("league" to "{league}", "day" to "{day}")),
+            params =
+                listOf(
+                    RecipeParam("league", ParamType.ENUM, values = listOf("tr1", "tr2")),
+                    RecipeParam("day", ParamType.DATE),
+                ),
+            rowsPath = "data.matches",
+            fields =
+                listOf(
+                    RecipeField("home", "home.name", FieldType.TEXT, FieldCheck(CheckKind.NON_BLANK)),
+                    RecipeField("goals", "score.full", FieldType.NUMBER, FieldCheck(CheckKind.RANGE, min = 0.0, max = 30.0)),
+                    RecipeField("kickoff", "date", FieldType.DATE, FieldCheck(CheckKind.DATE_ISO)),
+                ),
+        )
 
     private fun errors(recipe: SiteRecipe) = SiteRecipeRules.validate(recipe)
 
@@ -107,12 +110,14 @@ class SiteRecipeRulesTest {
     }
 
     @Test fun `integer and text values follow their declarations`() {
-        val recipe = fixtures().copy(
-            params = listOf(
-                RecipeParam("league", ParamType.INTEGER, min = 1, max = 99),
-                RecipeParam("day", ParamType.TEXT, pattern = "[a-z]{3}"),
-            ),
-        )
+        val recipe =
+            fixtures().copy(
+                params =
+                    listOf(
+                        RecipeParam("league", ParamType.INTEGER, min = 1, max = 99),
+                        RecipeParam("day", ParamType.TEXT, pattern = "[a-z]{3}"),
+                    ),
+            )
         assertEquals(emptyList<String>(), SiteRecipeRules.checkValues(recipe, mapOf("league" to "42", "day" to "abc")))
         assertTrue(SiteRecipeRules.checkValues(recipe, mapOf("league" to "100", "day" to "abc")).isNotEmpty())
         assertTrue(SiteRecipeRules.checkValues(recipe, mapOf("league" to "4x", "day" to "abc")).isNotEmpty())

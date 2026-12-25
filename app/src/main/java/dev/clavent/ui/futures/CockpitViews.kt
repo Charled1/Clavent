@@ -42,15 +42,22 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.clavent.R
 import dev.clavent.futures.Cockpit
 import dev.clavent.futures.FeedItem
+import dev.clavent.futures.FuturesStatus
 import dev.clavent.futures.Kind
 import dev.clavent.futures.Proposal
+import dev.clavent.futures.ProposalStatus
 import dev.clavent.futures.ScanCoin
+import dev.clavent.futures.ScanPause
 import dev.clavent.futures.Side
+import dev.clavent.futures.TradingDay
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpSlider
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
+import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.format.DateTimeFormatter
 
 /*
  * Vadeli Kokpit (user pick 2026-11-29, reports/vadeli-kokpit2.html): the screen answers "what is happening to my
@@ -140,7 +147,7 @@ internal fun TickClock(
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 value = currentClock()
-                kotlinx.coroutines.delay(intervalMs)
+                delay(intervalMs)
             }
         }
     }
@@ -154,12 +161,12 @@ internal fun CockpitStatus(
     lastScanAt: Long?,
     scanIntervalMin: Int,
     clock: () -> Long,
-    status: dev.clavent.futures.FuturesStatus?,
-    paused: dev.clavent.futures.ScanPause? = null,
+    status: FuturesStatus?,
+    paused: ScanPause? = null,
 ) {
     val c = Cp.colors
     val nextScanMin =
-        dev.clavent.futures.Cockpit.nextScanMinutes(
+        Cockpit.nextScanMinutes(
             lastScanAt,
             scanIntervalMin,
             TickClock(clock, active = scanning, intervalMs = 60_000L),
@@ -169,9 +176,9 @@ internal fun CockpitStatus(
             add(
                 when {
                     !scanning -> stringResource(R.string.cockpit_scan_paused)
-                    paused == dev.clavent.futures.ScanPause.QUIET_HOURS -> stringResource(R.string.cockpit_scan_wait_quiet)
-                    paused == dev.clavent.futures.ScanPause.KEY_REFUSED -> stringResource(R.string.cockpit_scan_wait_key)
-                    paused == dev.clavent.futures.ScanPause.IP_UNRESTRICTED -> stringResource(R.string.cockpit_scan_wait_ip)
+                    paused == ScanPause.QUIET_HOURS -> stringResource(R.string.cockpit_scan_wait_quiet)
+                    paused == ScanPause.KEY_REFUSED -> stringResource(R.string.cockpit_scan_wait_key)
+                    paused == ScanPause.IP_UNRESTRICTED -> stringResource(R.string.cockpit_scan_wait_ip)
                     nextScanMin == null -> stringResource(R.string.cockpit_scanning)
                     nextScanMin == 0 -> stringResource(R.string.cockpit_scan_due)
                     else -> pluralStringResource(R.plurals.cockpit_next_scan, nextScanMin, nextScanMin)
@@ -351,13 +358,20 @@ internal fun CoinDialog(
                 Text(scanCoinText(context, coin), style = MaterialTheme.typography.bodyMedium)
                 coin.ranking?.let { Text(rankText(context, it), style = MaterialTheme.typography.bodySmall) }
                 coin.reading?.let { row ->
-                    fun number(value: Double?, suffix: String = "") =
-                        value?.let { "%.2f".format(it) + suffix } ?: "—"
+                    fun number(
+                        value: Double?,
+                        suffix: String = "",
+                    ) = value?.let { "%.2f".format(it) + suffix } ?: "—"
                     Text(
                         stringResource(
-                            R.string.market_snapshot, row.timeframe.name, number(row.interestChange1hPct, "%"),
-                            number(row.fundingBps8h), number(row.imbalance10), number(row.cvd20),
-                            number(row.global?.btcDominancePct, "%"), number(row.global?.marketCapChange24hPct, "%"),
+                            R.string.market_snapshot,
+                            row.timeframe.name,
+                            number(row.interestChange1hPct, "%"),
+                            number(row.fundingBps8h),
+                            number(row.imbalance10),
+                            number(row.cvd20),
+                            number(row.global?.btcDominancePct, "%"),
+                            number(row.global?.marketCapChange24hPct, "%"),
                         ),
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -444,13 +458,13 @@ internal fun sideText(side: Side) = stringResource(if (side == Side.LONG) R.stri
 private fun statusText(p: Proposal): String =
     stringResource(
         when (p.status) {
-            dev.clavent.futures.ProposalStatus.OPEN -> R.string.cockpit_p_open
-            dev.clavent.futures.ProposalStatus.PENDING -> R.string.futures_limit_waiting
-            dev.clavent.futures.ProposalStatus.APPROVED -> R.string.cockpit_p_approved
-            dev.clavent.futures.ProposalStatus.SKIPPED -> R.string.cockpit_p_skipped
-            dev.clavent.futures.ProposalStatus.EXPIRED -> R.string.cockpit_p_expired
-            dev.clavent.futures.ProposalStatus.BLOCKED -> R.string.cockpit_p_blocked
-            dev.clavent.futures.ProposalStatus.FAILED -> R.string.cockpit_p_failed
+            ProposalStatus.OPEN -> R.string.cockpit_p_open
+            ProposalStatus.PENDING -> R.string.futures_limit_waiting
+            ProposalStatus.APPROVED -> R.string.cockpit_p_approved
+            ProposalStatus.SKIPPED -> R.string.cockpit_p_skipped
+            ProposalStatus.EXPIRED -> R.string.cockpit_p_expired
+            ProposalStatus.BLOCKED -> R.string.cockpit_p_blocked
+            ProposalStatus.FAILED -> R.string.cockpit_p_failed
         },
     )
 
@@ -474,22 +488,8 @@ internal fun EntryDeadline(
     Text(label, style = MaterialTheme.typography.labelMedium, color = if (remaining == 0L) Cp.colors.warn else Cp.colors.labelSecondary)
 }
 
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.Level(
-    label: String,
-    value: Double,
-) {
-    Column(
-        Modifier.weight(1f).clip(Radius.sm).background(Cp.colors.bgModule).padding(vertical = Space.xs),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Cp.colors.labelTertiary)
-        Text(fmtValue(value), style = MaterialTheme.typography.labelLarge, color = Cp.colors.labelPrimary)
-    }
-}
-
 private fun clock(at: Long): String =
-    java.time.Instant.ofEpochMilli(at).atZone(dev.clavent.futures.TradingDay.ZONE)
-        .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+    Instant.ofEpochMilli(at).atZone(TradingDay.ZONE)
+        .format(DateTimeFormatter.ofPattern("HH:mm"))
 
 private const val GRID_COLUMNS = 5

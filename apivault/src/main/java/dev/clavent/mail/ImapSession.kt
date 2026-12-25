@@ -58,8 +58,7 @@ internal class ImapSession(private val socket: Socket) : Closeable {
         }
 
     /** Opens a folder read-only and gives its UIDVALIDITY: a number of a mail only counts together with it. */
-    fun examine(folder: String): Long =
-        ask(MailTrouble.GONE, "EXAMINE ", Said(folder)).firstNotNullOfOrNull { VALIDITY.find(it.rest)?.groupValues?.get(1)?.toLongOrNull() } ?: 0
+    fun examine(folder: String): Long = ask(MailTrouble.GONE, "EXAMINE ", Said(folder)).firstNotNullOfOrNull { VALIDITY.find(it.rest)?.groupValues?.get(1)?.toLongOrNull() } ?: 0
 
     /** Oldest first. [criteria] are words of this app and [Said] values. */
     fun search(criteria: List<Any>): List<Long> =

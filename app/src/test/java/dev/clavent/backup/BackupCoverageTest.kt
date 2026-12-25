@@ -1,5 +1,6 @@
 package dev.clavent.backup
 
+import android.app.Application
 import dev.clavent.futures.SqliteFuturesStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,7 +19,7 @@ import java.io.File
  * agent had learned were missing from every backup without a word.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = android.app.Application::class)
+@Config(sdk = [35], application = Application::class)
 class BackupCoverageTest {
     @get:Rule val temp = TemporaryFolder()
 
@@ -42,7 +43,6 @@ class BackupCoverageTest {
             "SkillDrafts" to emptyList(),
             "SkillCatalog" to emptyList(),
             "SkillListTool" to emptyList(),
-            "LegacySkillsMigrator" to emptyList(),
             "PiperVoice" to emptyList(),
         )
 

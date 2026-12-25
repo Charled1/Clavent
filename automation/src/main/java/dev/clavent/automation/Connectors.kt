@@ -11,8 +11,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
 import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
@@ -118,18 +116,16 @@ object ConnectorParser {
         if (unknown.isNotEmpty()) throw ConnectorParseException("unknown key(s): ${unknown.joinToString(", ")}")
     }
 
-    private fun YamlValue.Map.reqString(key: String): String =
-        (entries[key] as? YamlValue.Scalar)?.text ?: throw ConnectorParseException("'$key' must be a string")
+    private fun YamlValue.Map.reqString(key: String): String = (entries[key] as? YamlValue.Scalar)?.text ?: throw ConnectorParseException("'$key' must be a string")
 
-    private fun YamlValue.Map.optString(key: String): String? =
-        (entries[key] as? YamlValue.Scalar)?.text
+    private fun YamlValue.Map.optString(key: String): String? = (entries[key] as? YamlValue.Scalar)?.text
 
-    private fun YamlValue.Map.reqMap(key: String): YamlValue.Map =
-        entries[key] as? YamlValue.Map ?: throw ConnectorParseException("'$key' must be a mapping")
+    private fun YamlValue.Map.reqMap(key: String): YamlValue.Map = entries[key] as? YamlValue.Map ?: throw ConnectorParseException("'$key' must be a mapping")
 
-    private fun YamlValue.Map.toJsonObject(): JsonObject = buildJsonObject {
-        entries.forEach { (key, value) -> put(key, value.toJson()) }
-    }
+    private fun YamlValue.Map.toJsonObject(): JsonObject =
+        buildJsonObject {
+            entries.forEach { (key, value) -> put(key, value.toJson()) }
+        }
 
     private fun YamlValue.toJson(): JsonElement =
         when (this) {
@@ -185,12 +181,10 @@ class ConnectorStore(private val dir: File) {
         return target
     }
 
-    fun delete(name: String): Boolean =
-        File(dir, slug(name) + ".yaml").delete() || File(dir, slug(name) + ".yml").delete()
+    fun delete(name: String): Boolean = File(dir, slug(name) + ".yaml").delete() || File(dir, slug(name) + ".yml").delete()
 
     companion object {
-        fun slug(name: String): String =
-            name.lowercase().filter { it.isLetterOrDigit() || it == '-' || it == '_' }.ifBlank { "connector" }
+        fun slug(name: String): String = name.lowercase().filter { it.isLetterOrDigit() || it == '-' || it == '_' }.ifBlank { "connector" }
 
         /** Renders a connector built in code (parsed ones keep their source text instead). */
         fun render(connector: Connector): String {

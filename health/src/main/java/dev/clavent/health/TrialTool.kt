@@ -6,6 +6,7 @@ import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.SimpleTool
 import dev.clavent.mcp.ToolResult
+import java.time.LocalTime
 
 fun trialTools(
     desk: TrialDesk,
@@ -75,7 +76,7 @@ private class TrialTool(
     private fun read(
         topic: TrialTopic,
         text: String,
-    ): Int? = if (topic.clock) runCatching { java.time.LocalTime.parse(text).toSecondOfDay() / 60 }.getOrNull() else text.filter { it.isDigit() }.toIntOrNull()
+    ): Int? = if (topic.clock) runCatching { LocalTime.parse(text).toSecondOfDay() / 60 }.getOrNull() else text.filter { it.isDigit() }.toIntOrNull()
 
     private fun said(
         topic: TrialTopic,
@@ -91,11 +92,23 @@ private class TrialTool(
 
     private fun words(s: TrialSetup) =
         "${s.topic.key} ${said(s.topic, s.value)}, ${s.weeks} weeks, looking at " +
-            (if (s.outcome != TrialOutcome.PRESSURE) "" else if (s.evening) "evening " else "morning ") + s.outcome.metric.key
+            (
+                if (s.outcome != TrialOutcome.PRESSURE) {
+                    ""
+                } else if (s.evening) {
+                    "evening "
+                } else {
+                    "morning "
+                }
+            ) + s.outcome.metric.key
 
     private suspend fun status(): String {
         val s = desk.state()
-        val now = s.running?.let { v -> "Running: ${words(v.trial.setup)}; " + (v.day?.let { "day $it of ${v.trial.days}" } ?: "resting") + ", over on ${v.trial.lastMeasured}. No interim result exists." }
+        val now =
+            s.running?.let {
+                    v ->
+                "Running: ${words(v.trial.setup)}; " + (v.day?.let { "day $it of ${v.trial.days}" } ?: "resting") + ", over on ${v.trial.lastMeasured}. No interim result exists."
+            }
         val draft = s.memory.draft?.let { "Draft waiting for the user: ${words(it)}." }
         val last =
             s.past.firstOrNull()?.trial?.let { t ->

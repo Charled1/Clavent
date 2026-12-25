@@ -2,6 +2,7 @@ package dev.clavent.chat
 
 import dev.clavent.automation.QueuedTaskRun
 import dev.clavent.automation.TaskRunState
+import dev.clavent.mcp.ToolEvidence
 
 // StepState/Step/SummaryKind and the pure step/tray model (stepState, foldSteps, Tray...) live in
 // :chat (ChatModel.kt / StepLogic.kt, G2/A1); same package, no import needed. trayEntries stays
@@ -28,8 +29,8 @@ fun trayEntries(
  * A completed checklist is not proof. Only inspect tool footers in this turn, never assistant prose; the agent's own
  * check counts because the engine held it to the same footers (ADR-0082).
  */
-internal fun turnEvidence(items: List<ChatItem>): dev.clavent.mcp.ToolEvidence {
-    val evidence = dev.clavent.mcp.ToolEvidence()
+internal fun turnEvidence(items: List<ChatItem>): ToolEvidence {
+    val evidence = ToolEvidence()
     val start = items.indexOfLast { it is ChatItem.User && !it.queued } + 1
     for (index in start until items.size) {
         val item = items[index]

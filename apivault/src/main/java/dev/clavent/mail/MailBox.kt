@@ -126,7 +126,11 @@ class Mailboxes(
             val key = if (server.endsWith("gmail.com")) password.filterNot(Char::isWhitespace) else password.trim()
             val names = listOf(clean, clean.substringBefore('@')).take(if (server in BY_NAME) 2 else 1)
             var why: MailTrouble? = null
-            val stored = names.map { Stored(clean, it, server.trim(), key) }.firstOrNull { s -> runCatching { trying { session(s) { it.examine(INBOX) } } }.onFailure { why = (it as? MailException)?.why ?: throw it }.isSuccess }
+            val stored =
+                names.map { Stored(clean, it, server.trim(), key) }.firstOrNull {
+                        s ->
+                    runCatching { trying { session(s) { it.examine(INBOX) } } }.onFailure { why = (it as? MailException)?.why ?: throw it }.isSuccess
+                }
             if (stored == null) return@withContext why
             val now = known()
             val id = now.firstOrNull { it.address.equals(clean, ignoreCase = true) }?.id ?: (1..MOST).map { "a$it" }.first { i -> now.none { it.id == i } }
@@ -190,7 +194,15 @@ class Mailboxes(
         val flags = raw["FLAGS"].group().mapNotNull { it.text()?.lowercase() }
         // A mail inside a mail would come around the guard as a file.
         val files = Mime.parts(raw["BODYSTRUCTURE"]).filter { it.name.isNotEmpty() && !it.type.startsWith("message/") }
-        return MailHead(id, people(envelope.getOrNull(FROM)), people(envelope.getOrNull(TO)), Mime.words(envelope.getOrNull(1).text().orEmpty()), raw["INTERNALDATE"].text().orEmpty().trim(), "\\seen" !in flags, files)
+        return MailHead(
+            id,
+            people(envelope.getOrNull(FROM)),
+            people(envelope.getOrNull(TO)),
+            Mime.words(envelope.getOrNull(1).text().orEmpty()),
+            raw["INTERNALDATE"].text().orEmpty().trim(),
+            "\\seen" !in flags,
+            files,
+        )
     }
 
     /** The address always stands by the name: a name can say anything. */

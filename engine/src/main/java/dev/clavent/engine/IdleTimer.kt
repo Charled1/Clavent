@@ -27,10 +27,15 @@ class IdleTimer(
     @Synchronized
     fun touch() {
         job?.cancel()
-        job = if (busy) null else scope.launch {
-            delay(ms)
-            onIdle()
-        }
+        job =
+            if (busy) {
+                null
+            } else {
+                scope.launch {
+                    delay(ms)
+                    onIdle()
+                }
+            }
     }
 
     @Synchronized

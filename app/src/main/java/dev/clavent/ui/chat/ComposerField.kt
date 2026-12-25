@@ -29,6 +29,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.ui.SendSlot
@@ -36,6 +37,7 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Motion
+import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.panelFill
 import dev.clavent.ui.theme.panelLine
@@ -82,7 +84,7 @@ internal fun ComposerField(
                     style = MaterialTheme.typography.bodyLarge,
                     color = Cp.colors.labelSecondary,
                     maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis,
                 )
             },
             maxLines = 6,
@@ -157,4 +159,4 @@ private fun MainButton(
     }
 }
 
-private val FIELD get() = dev.clavent.ui.theme.Radius.panel
+private val FIELD get() = Radius.panel

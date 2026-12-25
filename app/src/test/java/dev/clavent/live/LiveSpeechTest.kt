@@ -21,7 +21,9 @@ class LiveSpeechTest {
     private fun TestScope.live(): LiveSession {
         val s =
             LiveSession(
-                backgroundScope, LiveParts(provider, hands, player), LiveSetup("", listOf(tool("clavent")), LiveLimits(), LiveRates()),
+                backgroundScope,
+                LiveParts(provider, hands, player),
+                LiveSetup("", listOf(tool("clavent")), LiveLimits(), LiveRates()),
                 { currentTime },
             )
         s.start()

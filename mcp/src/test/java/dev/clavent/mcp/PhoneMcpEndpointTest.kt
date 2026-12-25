@@ -8,6 +8,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.net.ServerSocket
 import java.util.Collections
 import java.util.concurrent.CyclicBarrier
 
@@ -81,7 +82,7 @@ class PhoneMcpEndpointTest {
 
     @Test fun `a squatter that does not know the token fails the probe`() {
         // A plain socket listener that accepts and answers garbage stands in for an attacker squatting the port.
-        val socket = java.net.ServerSocket(0)
+        val socket = ServerSocket(0)
         val port = socket.localPort
         val thread =
             Thread {
@@ -103,7 +104,7 @@ class PhoneMcpEndpointTest {
     }
 
     @Test fun `nothing listening fails the probe`() {
-        val socket = java.net.ServerSocket(0).also { it.close() }
+        val socket = ServerSocket(0).also { it.close() }
         assertFalse(PhoneMcpEndpoint.probe(socket.localPort, "tok-secret"))
     }
 
@@ -154,7 +155,7 @@ class PhoneMcpEndpointTest {
 
     /** ADR-0065/0071: the probe must never put the token itself on the wire — only its HMAC proof. */
     @Test fun `probe sends a proof for the token, never the token itself`() {
-        val socket = java.net.ServerSocket(0)
+        val socket = ServerSocket(0)
         val port = socket.localPort
         val captured = Collections.synchronizedList(mutableListOf<String>())
         val thread =

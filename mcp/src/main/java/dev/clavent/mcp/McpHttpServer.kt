@@ -17,9 +17,15 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.URI
+import java.security.MessageDigest
 
 /** Streamable HTTP transport, bound to loopback only and guarded by a bearer token (ADR-0002). */
 class McpHttpServer(
@@ -121,7 +127,7 @@ class McpHttpServer(
                     // Constant-time comparison so the bearer token cannot be recovered byte by byte (S-3).
                     val presented = call.request.header(HttpHeaders.Authorization)
                     val expected = "Bearer ${token()}".toByteArray()
-                    val main = presented != null && java.security.MessageDigest.isEqual(expected, presented.toByteArray())
+                    val main = presented != null && MessageDigest.isEqual(expected, presented.toByteArray())
                     // A dsh task run's own token: its calls run inside the run's grant (allow-list, never asked).
                     val grant = if (main) null else taskCalls.grantFor(presented)
                     if (!main && grant == null) {
@@ -238,7 +244,7 @@ class McpHttpServer(
          * stopping that server releases it, while a failed start or a stop of a non-running
          * instance never changes it.
          */
-        val live = kotlinx.coroutines.flow.MutableStateFlow(false)
+        val live = MutableStateFlow(false)
 
         private val liveLock = Any()
 
@@ -266,7 +272,7 @@ class McpHttpServer(
         const val STOP_TIMEOUT_MS = 2000L
 
         fun isLoopbackOrigin(origin: String): Boolean {
-            val host = runCatching { java.net.URI(origin).host }.getOrNull() ?: return false
+            val host = runCatching { URI(origin).host }.getOrNull() ?: return false
             return host == "127.0.0.1" || host == "localhost" || host == "[::1]"
         }
     }
@@ -302,7 +308,7 @@ internal fun <T> startEphemeralOrNull(
         if (!hasIoCause(e)) throw e
         logError("mcp", "phone-mcp bind on an ephemeral port failed", e)
         null
-    } catch (e: java.io.IOException) {
+    } catch (e: IOException) {
         logError("mcp", "phone-mcp bind on an ephemeral port failed", e)
         null
     }
@@ -323,7 +329,7 @@ internal fun resolveBoundPort(
         if (!hasIoCause(e)) throw e
         logError("mcp", "phone-mcp bind on port $bindPort failed", e)
         null
-    } catch (e: java.io.IOException) {
+    } catch (e: IOException) {
         logError("mcp", "phone-mcp bind on port $bindPort failed", e)
         null
     }
@@ -332,20 +338,20 @@ internal fun resolveBoundPort(
 private fun hasIoCause(e: Throwable): Boolean {
     var cause: Throwable? = e
     while (cause != null) {
-        if (cause is java.io.IOException) return true
+        if (cause is IOException) return true
         cause = cause.cause
     }
     return false
 }
 
 /**
- * Binds loopback [bindPort] with a plain [java.net.ServerSocket] and releases it at once, so a
+ * Binds loopback [bindPort] with a plain [ServerSocket] and releases it at once, so a
  * busy port is recognised on the calling thread (as a retryable [java.net.BindException] for
  * [BindRetry]) instead of inside Ktor CIO's accept coroutine. A port taken between this probe
  * and Ktor's own bind is still covered by the handler installed in [McpHttpServer.build].
  */
 private fun probeBind(bindPort: Int) {
-    val probe = java.net.ServerSocket(bindPort, 0, java.net.InetAddress.getByName("127.0.0.1"))
+    val probe = ServerSocket(bindPort, 0, InetAddress.getByName("127.0.0.1"))
     probe.close()
 }
 

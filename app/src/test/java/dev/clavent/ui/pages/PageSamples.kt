@@ -7,6 +7,7 @@ import dev.clavent.budget.Entry
 import dev.clavent.budget.Kind
 import dev.clavent.budget.PlanRow
 import dev.clavent.chat.ChatItem
+import dev.clavent.chat.NoticeAction
 import dev.clavent.health.HealthMetric
 import dev.clavent.health.Measurement
 import dev.clavent.health.Reading
@@ -20,6 +21,7 @@ import dev.clavent.proactive.ProactiveCard
 import dev.clavent.proactive.Route
 import dev.clavent.trace.TraceStep
 import dev.clavent.ui.futures.StrategySamples
+import dev.clavent.ui.mind.MindSample
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import java.math.BigDecimal
@@ -64,7 +66,15 @@ internal object PageSamples {
     private fun tasks(app: ClaventApp) {
         val now = System.currentTimeMillis()
         listOf(
-            AgentTask("s1", "Sabah özeti", "Bugünün takvimini ve havayı özetle.", Trigger("daily", time = "08:00"), lastRunAt = now - 5 * HOUR, lastResult = "Bugün iki toplantın var; hava 14 derece ve açık.", lastOk = true),
+            AgentTask(
+                "s1",
+                "Sabah özeti",
+                "Bugünün takvimini ve havayı özetle.",
+                Trigger("daily", time = "08:00"),
+                lastRunAt = now - 5 * HOUR,
+                lastResult = "Bugün iki toplantın var; hava 14 derece ve açık.",
+                lastOk = true,
+            ),
             AgentTask("s2", "Fiyat takibi", "Kulaklığın fiyatını kontrol et.", Trigger("interval", minutes = 180), lastRunAt = now - HOUR, lastResult = "Sayfa açılamadı.", lastOk = false),
             AgentTask("s3", "Haftalık bütçe", "Haftalık harcamaları özetle.", Trigger("weekly", time = "20:00", days = listOf(7)), enabled = false),
             AgentTask("s4", "Çöp günü", "Çöpü çıkar.", Trigger("once", at = LocalDate.now().plusDays(1).toString() + " 21:00"), remindOnly = true),
@@ -149,7 +159,7 @@ internal object PageSamples {
             ProactiveCard("p3", CardSource.TASK, Kinds.TASK_PREFIX + "s1", "Sabah özeti", "Bugün iki toplantın var; hava 14 derece ve açık.", null, now - 5 * HOUR, Route.FEED),
         ).forEach(app.proactiveFeed::add)
         app.settings.setProactiveEnabled(true)
-        val sample = dev.clavent.ui.mind.MindSample.memory()
+        val sample = MindSample.memory()
         app.mind.store.update { sample }
     }
 
@@ -175,7 +185,7 @@ internal object PageSamples {
                 ChatItem.Assistant("a1", "Yarın Ankara **14 derece** ve parçalı bulutlu.\n\n- Yağmur ihtimali %10\n- Rüzgâr hafif\n\nŞemsiyeye gerek yok."),
                 ChatItem.User("u2", "Harika, sabah 9'a toplantı hatırlatıcısı kur."),
                 ChatItem.Assistant("a2", "Kurdum: yarın 09:00, \"Toplantı\"."),
-                ChatItem.Notice("n1", "Bağlantı koptu, yanıt yarım kalmış olabilir.", isError = true, action = dev.clavent.chat.NoticeAction.RETRY_LAST),
+                ChatItem.Notice("n1", "Bağlantı koptu, yanıt yarım kalmış olabilir.", isError = true, action = NoticeAction.RETRY_LAST),
             )
     }
 }

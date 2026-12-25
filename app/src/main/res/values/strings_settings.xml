@@ -358,7 +358,6 @@
     <string name="mcp_skills_busy">I am working now; you can change this when I finish.</string>
     <string name="mcp_skills_delete_confirm">Delete %1$s? This can\'t be undone.</string>
     <string name="mcp_skills_failed">I could not change it.</string>
-    <string name="ready_checking">Checking…</string>
     <string name="trace_untitled">Chat</string>
     <string name="grp_missing_screen">No permission yet: turn on accessibility or Shizuku.</string>
     <string name="a11y_suspended">Another tool has temporarily suspended accessibility; it reconnects by itself when that tool closes.</string>

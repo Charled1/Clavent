@@ -87,8 +87,7 @@ private class EditorDraft(existing: SubagentTemplateDef?) {
 }
 
 /** The kinds of tools among [tools], in the editor's order. */
-internal fun helperToolGroups(tools: List<String>): List<Int> =
-    SUBAGENT_TOOL_GROUPS.filter { group -> group.tools.any { it in tools } }.map { it.label }
+internal fun helperToolGroups(tools: List<String>): List<Int> = SUBAGENT_TOOL_GROUPS.filter { group -> group.tools.any { it in tools } }.map { it.label }
 
 /** Whether [tools] holds a tool the editor has no group for. */
 internal fun hasOtherTools(tools: List<String>): Boolean = tools.any { tool -> SUBAGENT_TOOL_GROUPS.none { tool in it.tools } }

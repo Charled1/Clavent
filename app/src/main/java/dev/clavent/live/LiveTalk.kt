@@ -1,8 +1,11 @@
 package dev.clavent.live
 
+import android.Manifest
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.SystemClock
+import android.provider.Settings
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.assistant.Outcome
@@ -122,10 +125,13 @@ internal class LiveCards(
         if (spoken == Spoken.UNCLEAR && LiveWords.of(heard, taken = false) != null) return false
         when (VoiceApproval.reply(ApprovalLook.kind(card.tool), locked(), spoken)) {
             // Paying and deleting come as ordinary touches; only a hand on the button says yes to them.
-            Outcome.ALLOW -> if (card.needsHand) voice.readAside(text(R.string.live_say_tap)) else {
-                approvals.resolve(card.id, allow = true)
-                voice.readAside(text(R.string.voice_approval_yes))
-            }
+            Outcome.ALLOW ->
+                if (card.needsHand) {
+                    voice.readAside(text(R.string.live_say_tap))
+                } else {
+                    approvals.resolve(card.id, allow = true)
+                    voice.readAside(text(R.string.voice_approval_yes))
+                }
             Outcome.DENY -> {
                 approvals.resolve(card.id, allow = false)
                 voice.readAside(text(R.string.voice_approval_no))
@@ -160,8 +166,12 @@ class LiveTalk(
         )
     private val hands =
         ClaventHands(
-            ::openChat, app.approvals.pending, { app.settings.narration.value }, ::show,
-            patience = app.getString(R.string.live_say_patience), log = { DiagLog.log("live", it) },
+            ::openChat,
+            app.approvals.pending,
+            { app.settings.narration.value },
+            ::show,
+            patience = app.getString(R.string.live_say_patience),
+            log = { DiagLog.log("live", it) },
         )
     val session =
         LiveSession(
@@ -241,7 +251,7 @@ class LiveTalk(
         private const val MINUTE_MS = 60_000L
 
         fun canStart(context: Context): Boolean =
-            android.provider.Settings.canDrawOverlays(context) &&
-                context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            Settings.canDrawOverlays(context) &&
+                context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     }
 }

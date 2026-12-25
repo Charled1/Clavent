@@ -7,17 +7,19 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
-import dev.clavent.tools.R
 import dev.clavent.mcp.Args
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.SimpleTool
 import dev.clavent.mcp.ToolResult
+import dev.clavent.tools.R
 import dev.clavent.tools.notify.NotificationStore
 import dev.clavent.tools.screen.PhoneAccessibilityService
+import dev.clavent.tools.screen.a11yUnavailableText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 import java.util.concurrent.ConcurrentHashMap
 
 private fun outcomeText(o: OtpOutcome): String =
@@ -42,7 +44,7 @@ fun otpTools(store: NotificationStore = NotificationStore.shared): List<PhoneToo
             {},
             needsUnlock = true,
         ) {
-            override fun summarize(args: kotlinx.serialization.json.JsonObject) = "SMS onay kodunu açık alana doldur"
+            override fun summarize(args: JsonObject) = "SMS onay kodunu açık alana doldur"
 
             override suspend fun run(args: Args): ToolResult {
                 val code = OtpFiller.recentCode(store) ?: return ToolResult("No SMS code arrived in the last 10 minutes.", Effect.NO_CHANGE)
@@ -152,4 +154,4 @@ class OtpFillReceiver : BroadcastReceiver() {
 }
 
 /** No bound service: suspended by another tool reads differently from simply off. */
-private fun otpNoServiceText(): String = dev.clavent.tools.screen.a11yUnavailableText()
+private fun otpNoServiceText(): String = a11yUnavailableText()

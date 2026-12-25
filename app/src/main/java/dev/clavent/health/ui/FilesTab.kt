@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -30,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.health.DoseLog
 import dev.clavent.health.DoseState
 import dev.clavent.health.EntryType
 import dev.clavent.health.HealthBook
@@ -55,12 +57,12 @@ import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.SectionHeader
 import dev.clavent.ui.theme.SettingsRow
 import dev.clavent.ui.theme.Space
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** The folders of Health › Dosya (ADR-0045 slices 3-4, mockup round 2). */
 enum class HealthFolder(val title: Int) {
@@ -85,7 +87,7 @@ enum class HealthFolder(val title: Int) {
 
 private class FileData(
     val meds: List<Med>,
-    val doses: List<dev.clavent.health.DoseLog>,
+    val doses: List<DoseLog>,
     val entries: List<HealthEntry>,
     val labs: List<LabResult>,
     val drafts: List<LabDraft>,
@@ -128,9 +130,9 @@ fun FilesTab(
     SectionHeader(stringResource(folder.title))
     when (folder) {
         HealthFolder.LABS -> {
-            val named by app.labAnswers.version.collectAsState()
-            val answers = remember(named) { app.labAnswers.read() }
-            Labs(book, d, zone, answers, { app.labAnswers.write(it) }, onLab)
+            val named by app.healthDesk.labAnswers.version.collectAsState()
+            val answers = remember(named) { app.healthDesk.labAnswers.read() }
+            Labs(book, d, zone, answers, { app.healthDesk.labAnswers.write(it) }, onLab)
         }
         HealthFolder.MEDS -> Meds(d, zone)
         else -> Entries(book, folder.entryType!!, d.entries.filter { it.type == folder.entryType }, zone)
@@ -159,7 +161,14 @@ private fun Folders(
             SettingsRow(
                 stringResource(f.title),
                 status = status,
-                icon = if (f == HealthFolder.LABS) CpIcons.Chart else if (f == HealthFolder.MEDS) CpIcons.Clock else CpIcons.Notebook,
+                icon =
+                    if (f == HealthFolder.LABS) {
+                        CpIcons.Chart
+                    } else if (f == HealthFolder.MEDS) {
+                        CpIcons.Clock
+                    } else {
+                        CpIcons.Notebook
+                    },
                 statusTone = if (f == HealthFolder.LABS && d.drafts.isNotEmpty()) Cp.colors.warn else Cp.colors.labelSecondary,
                 divider = i < HealthFolder.entries.lastIndex,
             ) { onFolder(f) }
@@ -376,7 +385,7 @@ private fun Entries(
                                 }
                             }
                         } else {
-                            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                            Spacer(Modifier.weight(1f))
                         }
                         TextButton({ deleting = e }) { Text(stringResource(R.string.health_delete), color = Cp.colors.error) }
                     }
@@ -385,9 +394,11 @@ private fun Entries(
         }
     }
     CpButton(stringResource(R.string.health_add), { adding = true }, Modifier.fillMaxWidth().padding(top = Space.sm), primary = false)
-    if (adding) AddEntryDialog(type, onDismiss = { adding = false }) { title, body ->
-        scope.launch(Dispatchers.IO) { runCatching { book.saveEntry(HealthEntry(type = type, at = System.currentTimeMillis(), title = title, body = body)) } }
-        adding = false
+    if (adding) {
+        AddEntryDialog(type, onDismiss = { adding = false }) { title, body ->
+            scope.launch(Dispatchers.IO) { runCatching { book.saveEntry(HealthEntry(type = type, at = System.currentTimeMillis(), title = title, body = body)) } }
+            adding = false
+        }
     }
     deleting?.let { e ->
         AlertDialog(

@@ -59,6 +59,7 @@ class EvidenceTest {
 
     @Test fun `a kind of trade that earns is almost never banned, one that loses is`() {
         val random = Random(3)
+
         fun banned(win: Double) = (1..1_000).count { Evidence.of(rows(random, win))?.let { it.high < 0 } == true }
         val earning = banned(1.30 / 3)
         assertTrue("an earning kind was banned $earning of 1000 times", earning < 20)

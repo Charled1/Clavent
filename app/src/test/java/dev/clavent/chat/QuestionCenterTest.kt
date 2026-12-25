@@ -54,8 +54,7 @@ class QuestionCenterTest {
             assertTrue(center.pending.value.isEmpty())
         }
 
-    @Test fun `blank custom text counts as no custom answer`() =
-        assertEquals(null, QuestionCenter.answerFor(q2, emptySet(), "   ").custom)
+    @Test fun `blank custom text counts as no custom answer`() = assertEquals(null, QuestionCenter.answerFor(q2, emptySet(), "   ").custom)
 
     @Test fun `typed text and chosen options are both kept`() {
         val a = QuestionCenter.answerFor(q1, setOf("Evet"), " ama yavaş ")

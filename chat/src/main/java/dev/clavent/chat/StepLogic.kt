@@ -22,8 +22,7 @@ fun isRawData(text: String): Boolean {
 }
 
 /** What the agent is doing now: the step in progress, else the first one still waiting; null when all are done. */
-fun activeStep(items: List<Step>): String? =
-    (items.firstOrNull { it.state == StepState.ACTIVE } ?: items.firstOrNull { it.state == StepState.PENDING })?.text
+fun activeStep(items: List<Step>): String? = (items.firstOrNull { it.state == StepState.ACTIVE } ?: items.firstOrNull { it.state == StepState.PENDING })?.text
 
 /** The card's step list: [doneHidden] finished steps folded into one count, then the steps [shown]. */
 data class FoldedSteps(val doneHidden: Int, val shown: List<Step>)

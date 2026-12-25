@@ -18,7 +18,7 @@ class ProposalReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         thread(name = "proposal-reminder") {
             try {
-                app.futuresNotifier.remind(app.futures.store.proposal(id), app.futures.clock())
+                app.futuresDesk.notifier.remind(app.futures.store.proposal(id), app.futures.clock())
             } catch (error: Exception) {
                 DiagLog.error("futures-notify", "reminder failed", error)
             } finally {

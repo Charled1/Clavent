@@ -11,19 +11,15 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import java.time.LocalDate
 import java.time.YearMonth
 
 /** G: budget_limit sets/removes a category's monthly limit; budget_status shows limits with what is spent. */
 class BudgetLimitToolTest {
-    @get:Rule val tmp = TemporaryFolder()
     private val nov = YearMonth.of(2026, 11)
     private val today = LocalDate.of(2026, 11, 14)
-    private val dir by lazy { tmp.newFolder("Bütçe") }
-    private val bf by lazy { BudgetFile({ dir }) }
+    private val bf = MemoryMonths()
     private val rules by lazy { MemoryRules(bf) }
     private var changes = 0
     private val tools by lazy { budgetTools(bf, { today }, { changes++ }, rules) { "x" }.associateBy { it.name } }

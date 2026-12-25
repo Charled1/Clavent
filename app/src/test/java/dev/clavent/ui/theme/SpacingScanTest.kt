@@ -8,8 +8,14 @@ import java.io.File
 class SpacingScanTest {
     private val screens =
         listOf(
-            "ui/AutomationScreen.kt", "ui/chat/ChatDrawer.kt", "ui/MemoryScreen.kt", "ui/ChecklistScreen.kt",
-            "ui/memory/MemoryPage.kt", "ui/memory/AboutYouView.kt", "ui/SavedSearchBox.kt", "ui/ChatScreen.kt",
+            "ui/AutomationScreen.kt",
+            "ui/chat/ChatDrawer.kt",
+            "ui/MemoryScreen.kt",
+            "ui/ChecklistScreen.kt",
+            "ui/memory/MemoryPage.kt",
+            "ui/memory/AboutYouView.kt",
+            "ui/SavedSearchBox.kt",
+            "ui/ChatScreen.kt",
         )
     private val bare = Regex("""(padding|spacedBy|RoundedCornerShape)\([^)]*\b\d+(\.\d+)?\.dp""")
 

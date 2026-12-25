@@ -8,6 +8,7 @@ import dev.clavent.futures.FuturesSettings
 import dev.clavent.futures.FuturesStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 /** True when applying [card] would loosen its rule (the user confirms it on the device first). */
 internal fun loosens(
@@ -31,7 +32,7 @@ internal fun thresholdCardStats(
     card: Card.Threshold,
 ): String {
     val locale = context.resources.configuration.locales[0]
-    val r = { v: Double -> localizeNumber(String.format(java.util.Locale.ROOT, "%.2f", v), locale) }
+    val r = { v: Double -> localizeNumber(String.format(Locale.ROOT, "%.2f", v), locale) }
     return context.getString(R.string.futures_card_threshold_stats, card.exp.trades.toString(), r(card.exp.avgR), r(card.normal.avgR))
 }
 

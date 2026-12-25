@@ -35,6 +35,7 @@ class HealthAlertsTest {
             val prefs = MemoryHealthPrefs().apply { setLimits(HealthMetric.GLUCOSE, Limits(70.0, 180.0)) }
             val raised = mutableListOf<Int>()
             val repo = AlertingHealthRepo(InMemoryHealthRepo(), prefs) { _, side -> raised += side }
+
             fun g(v: Double) = Measurement(metric = HealthMetric.GLUCOSE, takenAt = 1_000, reading = Reading(v), source = "x")
             repo.upsert(g(210.0))
             repo.upsert(g(215.0))

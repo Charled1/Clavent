@@ -9,7 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * Post-turn learning of one chat (öğrenen hafıza, extracted from ChatSession.ChatRun): the
+ * Post-turn learning of one chat (öğrenen hafıza, extracted from ChatRun): the
  * throttled extraction after a turn and Kaydet/Yoksay on a suggestion notice. The host supplies
  * the memory engine (read fresh: the app wires it after construction), the last user text and
  * the chat items.

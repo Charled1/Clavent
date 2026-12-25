@@ -86,8 +86,7 @@ class Pages {
         private val QUOTES = Regex("[\"'“”‘’«»]")
         private val SPACE = Regex("\\s+")
 
-        fun plain(text: String): String =
-            SuggestionRules.fold(text).replace(MARKS, "").replace(QUOTES, "").replace(SPACE, " ").trim()
+        fun plain(text: String): String = SuggestionRules.fold(text).replace(MARKS, "").replace(QUOTES, "").replace(SPACE, " ").trim()
 
         /** One page has one name: no scheme, no www, no last slash, no fragment and no campaign tags. */
         fun address(url: String): String {

@@ -34,7 +34,7 @@ class HealthTodayTest {
             repo.upsert(r(HealthMetric.BLOOD_PRESSURE, 128.0, at(5, 9, 2), 82.0))
             repo.upsert(r(HealthMetric.BLOOD_PRESSURE, 140.0, at(1, 8) - 30L * 86_400_000, 90.0))
             val prefs = MemoryHealthPrefs().apply { setTracked(HealthMetric.GLUCOSE, false) }
-            val today = HealthToday.read(repo, prefs, now, zone)
+            val today = HealthToday.read(repo, prefs, now)
             assertEquals(HealthMetric.entries - HealthMetric.GLUCOSE, today.map { it.metric })
             val bp = today.first { it.metric == HealthMetric.BLOOD_PRESSURE }
             assertEquals(128.0, bp.latest!!.reading.v1, 0.0)
@@ -46,9 +46,9 @@ class HealthTodayTest {
         runBlocking {
             val repo = InMemoryHealthRepo()
             repo.upsert(r(HealthMetric.WATER, 500.0, at(4, 22), source = "manual"))
-            HealthToday.addWater(repo, at(5, 10), zone)
-            HealthToday.addWater(repo, at(5, 10) + 20_000, zone)
-            HealthToday.addWater(repo, at(5, 13), zone)
+            HealthToday.addWater(repo, at(5, 10))
+            HealthToday.addWater(repo, at(5, 10) + 20_000)
+            HealthToday.addWater(repo, at(5, 13))
             val week = repo.between(HealthMetric.WATER, 0, now)
             assertEquals(750.0, HealthToday.todayTotal(week, now, zone), 0.0)
             assertEquals(3, week.size)

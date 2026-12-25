@@ -1,6 +1,7 @@
 package dev.clavent.decision
 
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -39,9 +40,9 @@ fun chatOnlyMode(): JsonObject =
         )
         putJsonArray("deviceGroups") {}
         putJsonArray("tools") {
-            add(kotlinx.serialization.json.JsonPrimitive("web"))
-            add(kotlinx.serialization.json.JsonPrimitive("files_read"))
-            add(kotlinx.serialization.json.JsonPrimitive("subagent"))
+            add(JsonPrimitive("web"))
+            add(JsonPrimitive("files_read"))
+            add(JsonPrimitive("subagent"))
         }
         put("skills", true)
     }

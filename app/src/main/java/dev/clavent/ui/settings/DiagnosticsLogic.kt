@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import dev.clavent.R
 import dev.clavent.diag.DiagLog
+import dev.clavent.diag.DiagRuntime
 import dev.clavent.selfadb.PrivilegedBackendChoice
 import dev.clavent.selfadb.SelfAdbState
 import dev.clavent.shizuku.ShizukuState
@@ -16,7 +17,7 @@ data class DiagLine(
     val message: String,
 )
 
-/** Parses one [dev.clavent.diag.DiagLog] line ("12-13 14:22:01 [engine] started"); null when it has no tag. */
+/** Parses one [DiagLog] line ("12-13 14:22:01 [engine] started"); null when it has no tag. */
 fun parseDiagLine(line: String): DiagLine? {
     val match = DIAG_LINE.matchEntire(line.trim()) ?: return null
     return DiagLine(match.groupValues[1], match.groupValues[2], match.groupValues[DIAG_MESSAGE_GROUP])
@@ -60,8 +61,7 @@ fun selfAdbLayerStatus(
 fun backendIncludesSelfAdb(choice: PrivilegedBackendChoice): Boolean = choice.includesSelfAdb
 
 /** An on/off layer's word and tone. */
-fun onOffLayerStatus(on: Boolean): Pair<Int, DiagPillTone> =
-    if (on) R.string.notify_on to DiagPillTone.SUCCESS else R.string.notify_off to DiagPillTone.NEUTRAL
+fun onOffLayerStatus(on: Boolean): Pair<Int, DiagPillTone> = if (on) R.string.notify_on to DiagPillTone.SUCCESS else R.string.notify_off to DiagPillTone.NEUTRAL
 
 /** Stable palette slot for a log tag, so the same tag keeps its colour down the log. */
 fun diagTagColorIndex(tag: String): Int = (tag.hashCode() and Int.MAX_VALUE) % TAG_COLORS
@@ -77,7 +77,7 @@ internal fun buildReport(context: Context): String =
         append(DiagLog.deviceSummary(context))
         val listenerOn = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
         appendLine("Notification listener: $listenerOn")
-        dev.clavent.diag.DiagRuntime.lines(
+        DiagRuntime.lines(
             listOf(
                 File(context.filesDir, "engine"),
                 File(context.filesDir, "dsh-home"),

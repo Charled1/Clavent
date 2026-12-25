@@ -25,8 +25,7 @@ class HealthDayTest {
         hour: Int,
     ) = on.atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
 
-    private fun both(rows: List<Measurement>): Pair<Double, Double> =
-        MindSources.totals("x", rows, zone).values.getValue(day) to HealthToday.todayTotal(rows, at(day, 23), zone)
+    private fun both(rows: List<Measurement>): Pair<Double, Double> = MindSources.totals("x", rows, zone).values.getValue(day) to HealthToday.todayTotal(rows, at(day, 23), zone)
 
     private fun assertDay(
         expected: Double,
@@ -50,8 +49,7 @@ class HealthDayTest {
         assertDay(430.0, row(HealthMetric.SLEEP, 415.0, 9), row(HealthMetric.SLEEP, 430.0, 13, "manual"))
     }
 
-    @Test fun `half a night read early in the morning is part of that night`() =
-        assertDay(420.0, row(HealthMetric.SLEEP, 90.0, 4), row(HealthMetric.SLEEP, 420.0, 9))
+    @Test fun `half a night read early in the morning is part of that night`() = assertDay(420.0, row(HealthMetric.SLEEP, 90.0, 4), row(HealthMetric.SLEEP, 420.0, 9))
 
     @Test fun `a nap is added to the night, once`() {
         assertDay(480.0, row(HealthMetric.SLEEP, 420.0, 8), row(HealthMetric.SLEEP, 60.0, 15))

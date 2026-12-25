@@ -255,8 +255,7 @@ private fun whatIfText(
 }
 
 @Composable
-private fun riskNow(risk: Int): String =
-    if (risk < 1) stringResource(R.string.money_risk_none) else stringResource(R.string.money_risk_now, risk)
+private fun riskNow(risk: Int): String = if (risk < 1) stringResource(R.string.money_risk_none) else stringResource(R.string.money_risk_now, risk)
 
 @Composable
 private fun Coming(

@@ -6,6 +6,9 @@ import dev.clavent.mcp.Risk
 import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolContext
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -130,7 +133,12 @@ class FuturesToolsTest {
         val executor = OrderExecutor(client, store, { rules }, { _ -> account }, { market }, {}, {}) { now }
         val settings = FuturesSettings(FuturesSettingsTest.FakePrefs(), FuturesSettingsTest.FakeSecrets(), store, clock = { now })
         val agent = AgentRules(settings, store, { now })
-        return Futures(store, client, sync, executor, { rules }, { 24 }, { proposals += it }, { now }, paperStart = { 1000.0 }, paperResetAt = { resetAt }, onStopAdvice = { s, c -> stopCards += s to c })
+        return Futures(store, client, sync, executor, { rules }, { 24 }, { proposals += it }, { now }, paperStart = { 1000.0 }, paperResetAt = { resetAt }, onStopAdvice = {
+                s,
+                c,
+            ->
+            stopCards += s to c
+        })
             .apply { agentRules = { agent } }
     }
 
@@ -140,9 +148,14 @@ class FuturesToolsTest {
     ): PhoneTool = futuresTools(f).first { it.name == name }
 
     private fun plan(vararg change: Pair<String, Number>) =
-        kotlinx.serialization.json.JsonObject(
+        JsonObject(
             mapOf<String, Number>(
-                "first" to 0.3, "second" to 0.6, "trim" to 0.4, "trail_atr" to 1.5, "weak_closes" to 3, "hold_minutes" to 360,
+                "first" to 0.3,
+                "second" to 0.6,
+                "trim" to 0.4,
+                "trail_atr" to 1.5,
+                "weak_closes" to 3,
+                "hold_minutes" to 360,
             ).plus(change).mapValues { JsonPrimitive(it.value) },
         )
 
@@ -168,31 +181,34 @@ class FuturesToolsTest {
         putJsonArray("lessons_used") {}
     }
 
-    @Test fun `replay compares two limits read only and rejects another account`() = runBlocking {
-        val start = now - 120_000
-        val http = FakeFuturesHttp().apply {
-            respond = { request ->
-                assertTrue("interval=1m" in request.url)
-                HttpResponse(200, """[[$start,"101","102","99.5","101","10"],[${start + 60000},"101","109","101","108","10"]]""")
-            }
+    @Test fun `replay compares two limits read only and rejects another account`() =
+        runBlocking {
+            val start = now - 120_000
+            val http =
+                FakeFuturesHttp().apply {
+                    respond = { request ->
+                        assertTrue("interval=1m" in request.url)
+                        HttpResponse(200, """[[$start,"101","102","99.5","101","10"],[${start + 60000},"101","109","101","108","10"]]""")
+                    }
+                }
+            val f = fixture(http = http)
+            val p =
+                Proposal(
+                    "test", Source.SCAN, "LINKUSDT", Side.LONG, 100.0, 96.0, 108.0, 97.0, "trend", "reason",
+                    emptyList(), emptyMap(), emptyList(), start, now, GateResult(false, emptyList(), emptyList(), emptyList(), null),
+                    ProposalStatus.SKIPPED, contextId,
+                )
+            val args = buildJsonObject { put("replay_id", "test") }
+            f.store.saveProposal(p.copy(contextId = "other"))
+            assertEquals(Effect.FAILED, tool("futures_lessons", f).execute(args, Context()).effect)
+            assertTrue(http.requests.isEmpty())
+            f.store.saveProposal(p)
+            val result = tool("futures_lessons", f).execute(args, Context())
+            assertEquals(Effect.NO_CHANGE, result.effect)
+            assertTrue(result.text, "UNFILLED" in result.text && "TP" in result.text)
+            assertTrue(f.store.positions().isEmpty())
+            assertEquals("GET", http.requests.single().method)
         }
-        val f = fixture(http = http)
-        val p = Proposal(
-            "test", Source.SCAN, "LINKUSDT", Side.LONG, 100.0, 96.0, 108.0, 97.0, "trend", "reason",
-            emptyList(), emptyMap(), emptyList(), start, now, GateResult(false, emptyList(), emptyList(), emptyList(), null),
-            ProposalStatus.SKIPPED, contextId,
-        )
-        val args = buildJsonObject { put("replay_id", "test") }
-        f.store.saveProposal(p.copy(contextId = "other"))
-        assertEquals(Effect.FAILED, tool("futures_lessons", f).execute(args, Context()).effect)
-        assertTrue(http.requests.isEmpty())
-        f.store.saveProposal(p)
-        val result = tool("futures_lessons", f).execute(args, Context())
-        assertEquals(Effect.NO_CHANGE, result.effect)
-        assertTrue(result.text, "UNFILLED" in result.text && "TP" in result.text)
-        assertTrue(f.store.positions().isEmpty())
-        assertEquals("GET", http.requests.single().method)
-    }
 
     @Test fun `chat never submits even when automatic entry is enabled`() =
         runBlocking {
@@ -217,7 +233,7 @@ class FuturesToolsTest {
                 "management" to null,
                 "first < second" to plan("second" to 0.2),
                 "trim" to plan("trim" to 0.9),
-                "weak_closes" to kotlinx.serialization.json.JsonObject(plan() - "weak_closes"),
+                "weak_closes" to JsonObject(plan() - "weak_closes"),
                 "fundingBps8h" to plan("fundingBps8h" to 1),
             )
         for (name in listOf("futures_propose", "futures_paper_open")) {
@@ -225,7 +241,7 @@ class FuturesToolsTest {
                 val args = if (management == null) proposalArgs() - "management" else proposalArgs() + ("management" to management)
                 val error =
                     assertThrows(ToolArgumentException::class.java) {
-                        runBlocking { tool(name, f).execute(kotlinx.serialization.json.JsonObject(args), Context()) }
+                        runBlocking { tool(name, f).execute(JsonObject(args), Context()) }
                     }
                 assertTrue("$name: ${error.message}", hint in error.message!!)
             }
@@ -258,8 +274,8 @@ class FuturesToolsTest {
     @Test fun `an experiment leaves its trades like the normal ones and never tries risk`() =
         runBlocking {
             val f = fixture()
-            fun open(args: Map<String, kotlinx.serialization.json.JsonElement>) =
-                runBlocking { tool("futures_paper_open", f).execute(kotlinx.serialization.json.JsonObject(args), Context()) }
+
+            fun open(args: Map<String, JsonElement>) = runBlocking { tool("futures_paper_open", f).execute(JsonObject(args), Context()) }
             val experiment = proposalArgs() + mapOf("experiment_key" to JsonPrimitive("R8B"), "experiment_value" to JsonPrimitive(2.0))
             assertThrows(ToolArgumentException::class.java) { open(experiment + ("experiment_key" to JsonPrimitive("R6"))) }
             assertThrows("no normal trade to take the plan from", ToolArgumentException::class.java) { open(experiment - "management") }
@@ -272,7 +288,7 @@ class FuturesToolsTest {
     @Test fun missingOrTooShortWaitRejectedBeforeOrder() {
         for (args in listOf(proposalArgs() - "wait_minutes", proposalArgs() + ("wait_minutes" to JsonPrimitive(10)))) {
             assertThrows(ToolArgumentException::class.java) {
-                runBlocking { tool("futures_propose").execute(kotlinx.serialization.json.JsonObject(args), Context()) }
+                runBlocking { tool("futures_propose").execute(JsonObject(args), Context()) }
             }
         }
     }
@@ -315,7 +331,7 @@ class FuturesToolsTest {
     @Test fun `every setup found opens on paper, whatever the real gate says, sized by the virtual portfolio`() =
         runBlocking {
             // Take profit barely below entry: the real gate refuses it on reward/risk.
-            val blocked = kotlinx.serialization.json.JsonObject(proposalArgs() + ("tp" to JsonPrimitive(10.33)))
+            val blocked = JsonObject(proposalArgs() + ("tp" to JsonPrimitive(10.33)))
             for ((args, ruleBlocked) in listOf(proposalArgs() to false, blocked to true)) {
                 val store = InMemoryFuturesStore()
                 val result = tool("futures_propose", fixture(store = store)).execute(args, Context())
@@ -334,7 +350,7 @@ class FuturesToolsTest {
     @Test fun `a setup whose target the price already reached opens nothing on paper`() =
         runBlocking {
             val store = InMemoryFuturesStore()
-            val late = kotlinx.serialization.json.JsonObject(proposalArgs(entry = 10.45) + ("tp" to JsonPrimitive(10.37)))
+            val late = JsonObject(proposalArgs(entry = 10.45) + ("tp" to JsonPrimitive(10.37)))
             val result = tool("futures_propose", fixture(store = store)).execute(late, Context())
             assertTrue(result.text, result.text.contains("already past"))
             assertTrue(store.positions(Kind.PAPER, true).isEmpty())
@@ -573,16 +589,31 @@ class FuturesToolsTest {
     @Test fun `history shows closed trades with reason, R and USDT apart, ISO times and paging`() =
         runBlocking {
             val store = InMemoryFuturesStore()
-            store.savePosition(Position("sol", Kind.REAL, null, "SOLUSDT", Side.LONG, 100.0, 1.0, 99.0, 104.0, now - 7_200_000, now, closedAt = now - 3_600_000,
-                exit = 98.9, exitReason = ExitReason.STOP, pnl = -0.33951839, r = -1.0447, contextId = contextId))
-            store.savePosition(Position("near", Kind.REAL, null, "NEARUSDT", Side.SHORT, 5.0, 2.0, 5.2, 4.5, now - 9_000_000, now, closedAt = now - 5_000_000,
-                exit = 5.2, exitReason = ExitReason.STOP, pnl = -0.4351, r = -1.0, contextId = contextId))
+            store.savePosition(
+                Position(
+                    "sol", Kind.REAL, null, "SOLUSDT", Side.LONG, 100.0, 1.0, 99.0, 104.0, now - 7_200_000, now, closedAt = now - 3_600_000,
+                    exit = 98.9, exitReason = ExitReason.STOP, pnl = -0.33951839, r = -1.0447, contextId = contextId,
+                ),
+            )
+            store.savePosition(
+                Position(
+                    "near", Kind.REAL, null, "NEARUSDT", Side.SHORT, 5.0, 2.0, 5.2, 4.5, now - 9_000_000, now, closedAt = now - 5_000_000,
+                    exit = 5.2, exitReason = ExitReason.STOP, pnl = -0.4351, r = -1.0, contextId = contextId,
+                ),
+            )
             store.savePosition(Position("open", Kind.REAL, null, "HYPEUSDT", Side.SHORT, 64.15, 1.0, 67.3, 58.6, now, now, contextId = contextId))
             store.saveLesson(Lesson("l1", "near", Kind.REAL, "NEARUSDT", "s", "t", "w", emptyList(), now, "", contextId))
             val f = fixture(store = store)
             val all = tool("futures_history", f).execute(buildJsonObject {}, Context()).text
-            for (part in listOf("\"position_id\":\"sol\"", "\"closeReason\":\"STOP\"", "\"r_multiple\":-1.0447", "\"pnl_usdt\":-0.33951839",
-                "\"closedAt\":\"2026-11-26T11:00:00Z\"", "\"total\":2", "\"has_more\":false"))
+            for (part in listOf(
+                "\"position_id\":\"sol\"",
+                "\"closeReason\":\"STOP\"",
+                "\"r_multiple\":-1.0447",
+                "\"pnl_usdt\":-0.33951839",
+                "\"closedAt\":\"2026-11-26T11:00:00Z\"",
+                "\"total\":2",
+                "\"has_more\":false",
+            ))
                 assertTrue("$part in $all", all.contains(part))
             assertTrue("open positions are not history", !all.contains("HYPEUSDT"))
             assertTrue(all, Regex("\"position_id\":\"near\".*?\"noted\":true").containsMatchIn(all))
@@ -598,8 +629,12 @@ class FuturesToolsTest {
     @Test fun `lessons show unnoted closed trades, gate rules, paging meta and REAL first`() =
         runBlocking {
             val store = InMemoryFuturesStore()
-            store.savePosition(Position("sol", Kind.REAL, null, "SOLUSDT", Side.LONG, 100.0, 1.0, 99.0, 104.0, now, now, closedAt = now,
-                exit = 98.9, exitReason = ExitReason.STOP, pnl = -0.34, r = -1.0447, contextId = contextId))
+            store.savePosition(
+                Position(
+                    "sol", Kind.REAL, null, "SOLUSDT", Side.LONG, 100.0, 1.0, 99.0, 104.0, now, now, closedAt = now,
+                    exit = 98.9, exitReason = ExitReason.STOP, pnl = -0.34, r = -1.0447, contextId = contextId,
+                ),
+            )
             repeat(6) { store.saveLesson(lesson("p$it", Kind.PAPER)) }
             store.saveLesson(lesson("real1", Kind.REAL))
             val f = fixture(store = store)
@@ -607,8 +642,11 @@ class FuturesToolsTest {
             assertTrue(text, text.contains("\"unnoted\":[{\"position_id\":\"sol\""))
             assertTrue(text, text.contains("\"id\":\"R7a\"") && text.contains("\"rules_missing\":false"))
             assertTrue(text, text.contains("\"total\":7") && text.contains("\"has_more\":true") && text.contains("\"filter_applied\":false"))
-            assertTrue("REAL lesson comes first: $text", text.indexOf("real1") < text.indexOf("\"p0\"").let { if (it < 0) Int.MAX_VALUE else it } &&
-                text.indexOf("real1") < text.indexOf("\"p5\"").let { if (it < 0) Int.MAX_VALUE else it })
+            assertTrue(
+                "REAL lesson comes first: $text",
+                text.indexOf("real1") < text.indexOf("\"p0\"").let { if (it < 0) Int.MAX_VALUE else it } &&
+                    text.indexOf("real1") < text.indexOf("\"p5\"").let { if (it < 0) Int.MAX_VALUE else it },
+            )
             store.saveLesson(Lesson("l-sol", "sol", Kind.REAL, "SOLUSDT", "s", "t", "w", emptyList(), now, "", contextId))
             val after = tool("futures_lessons", f).execute(buildJsonObject { put("kind", "REAL") }, Context()).text
             assertTrue(after, after.contains("\"unnoted\":[]") && after.contains("\"filter_applied\":true"))
@@ -617,10 +655,11 @@ class FuturesToolsTest {
     @Test fun `lessons reports observed math for the requested setup only`() =
         runBlocking {
             val store = InMemoryFuturesStore()
-            val p = Position(
-                "first", Kind.REAL, null, "SOLUSDT", Side.LONG, 100.0, 1.0, 99.0, 104.0, now - 2000, now,
-                closedAt = now - 1000, pnl = 1.0, r = 1.0, contextId = contextId, setup = "break", excursion = Excursion(0.3, 1.5),
-            )
+            val p =
+                Position(
+                    "first", Kind.REAL, null, "SOLUSDT", Side.LONG, 100.0, 1.0, 99.0, 104.0, now - 2000, now,
+                    closedAt = now - 1000, pnl = 1.0, r = 1.0, contextId = contextId, setup = "break", excursion = Excursion(0.3, 1.5),
+                )
             store.savePosition(p)
             store.savePosition(p.copy(id = "second", setup = "other", closedAt = now))
             val args = buildJsonObject { put("setup", "BREAK") }
@@ -637,6 +676,7 @@ class FuturesToolsTest {
             store.savePosition(Position("wait", Kind.PAPER, null, "LINKUSDT", Side.SHORT, 10.60, 1.0, 10.80, 9.95, now, now, contextId = contextId, pendingUntil = now + 11_520_000))
             val f = fixture(store = store)
             val cancel = tool("futures_paper_cancel", f)
+
             fun call(id: String) = runBlocking { cancel.execute(buildJsonObject { put("position_id", id) }, Context()) }
             assertTrue(call("real").text.startsWith("REAL_NOT_PAPER"))
             assertTrue(call("nope").text.startsWith("NOT_FOUND"))
@@ -665,8 +705,10 @@ class FuturesToolsTest {
         runBlocking {
             val store = InMemoryFuturesStore()
             store.savePosition(
-                Position("done", Kind.PAPER, null, "LINKUSDT", Side.LONG, 10.0, 2.0, 9.5, 11.0, now, now, closedAt = now, exit = 11.0,
-                    exitReason = ExitReason.TP, pnl = 1.9, r = 1.9, margin = 4.0, contextId = contextId),
+                Position(
+                    "done", Kind.PAPER, null, "LINKUSDT", Side.LONG, 10.0, 2.0, 9.5, 11.0, now, now, closedAt = now, exit = 11.0,
+                    exitReason = ExitReason.TP, pnl = 1.9, r = 1.9, margin = 4.0, contextId = contextId,
+                ),
             )
             val f = fixture(store = store)
             val text = tool("futures_position_detail", f).execute(buildJsonObject { put("position_id", "done") }, Context()).text
@@ -680,11 +722,34 @@ class FuturesToolsTest {
             val store = InMemoryFuturesStore()
             store.savePosition(Position("real", Kind.REAL, null, "LINKUSDT", Side.SHORT, 10.36, 1.0, 10.50, 9.95, now, now, contextId = contextId))
             val f = fixture(store = store)
-            val close = tool("futures_action_propose", f).execute(buildJsonObject { put("action", "close"); put("position_id", "real") }, Context())
+            val close =
+                tool("futures_action_propose", f).execute(
+                    buildJsonObject {
+                        put("action", "close")
+                        put("position_id", "real")
+                    },
+                    Context(),
+                )
             assertEquals(close.text, Effect.CHANGED, close.effect)
-            val tp = tool("futures_action_propose", f).execute(buildJsonObject { put("action", "take_profit"); put("position_id", "real"); put("price", 10.10) }, Context())
+            val tp =
+                tool("futures_action_propose", f).execute(
+                    buildJsonObject {
+                        put("action", "take_profit")
+                        put("position_id", "real")
+                        put("price", 10.10)
+                    },
+                    Context(),
+                )
             assertEquals(tp.text, Effect.CHANGED, tp.effect)
-            val bad = tool("futures_action_propose", f).execute(buildJsonObject { put("action", "take_profit"); put("position_id", "real"); put("price", 10.40) }, Context())
+            val bad =
+                tool("futures_action_propose", f).execute(
+                    buildJsonObject {
+                        put("action", "take_profit")
+                        put("position_id", "real")
+                        put("price", 10.40)
+                    },
+                    Context(),
+                )
             assertEquals(Effect.FAILED, bad.effect)
             val cards = f.store.openCards().filterIsInstance<Card.PositionAction>()
             assertEquals(listOf(PositionActionKind.CLOSE, PositionActionKind.TAKE_PROFIT), cards.map { it.action })
@@ -728,38 +793,50 @@ class FuturesToolsTest {
         }
 
     private fun args(
-        base: kotlinx.serialization.json.JsonObject,
+        base: JsonObject,
         vararg extra: Pair<String, String>,
-    ) = kotlinx.serialization.json.JsonObject(base + extra.associate { (key, value) -> key to JsonPrimitive(value) })
+    ) = JsonObject(base + extra.associate { (key, value) -> key to JsonPrimitive(value) })
 
     @Test fun `scanner market context uses closed taker volume and survives missing depth`() =
         runBlocking {
             val hour = Timeframe.H1.millis
-            val http = FakeFuturesHttp().apply {
-                respond = { request ->
-                    val url = request.url
-                    when {
-                        "/klines" in url -> HttpResponse(200, (20 downTo 0).joinToString(",", "[", "]") {
-                            """[${now - it * hour},"10","11","9","10","100",0,0,0,"60"]"""
-                        })
-                        "/openInterestHist" in url -> HttpResponse(200,
-                            """[{"timestamp":${now - hour},"sumOpenInterest":"20"},{"timestamp":$now,"sumOpenInterest":"22"}]""")
-                        "/ticker/24hr" in url -> HttpResponse(200, """{"priceChangePercent":"2"}""")
-                        "/premiumIndex" in url -> HttpResponse(200, """{"markPrice":"10"}""")
-                        "/fundingRate" in url -> HttpResponse(200, "[]")
-                        "/depth" in url -> HttpResponse(503, "{}")
-                        else -> error("unexpected request")
+            val http =
+                FakeFuturesHttp().apply {
+                    respond = { request ->
+                        val url = request.url
+                        when {
+                            "/klines" in url ->
+                                HttpResponse(
+                                    200,
+                                    (20 downTo 0).joinToString(",", "[", "]") {
+                                        """[${now - it * hour},"10","11","9","10","100",0,0,0,"60"]"""
+                                    },
+                                )
+                            "/openInterestHist" in url ->
+                                HttpResponse(
+                                    200,
+                                    """[{"timestamp":${now - hour},"sumOpenInterest":"20"},{"timestamp":$now,"sumOpenInterest":"22"}]""",
+                                )
+                            "/ticker/24hr" in url -> HttpResponse(200, """{"priceChangePercent":"2"}""")
+                            "/premiumIndex" in url -> HttpResponse(200, """{"markPrice":"10"}""")
+                            "/fundingRate" in url -> HttpResponse(200, "[]")
+                            "/depth" in url -> HttpResponse(503, "{}")
+                            else -> error("unexpected request")
+                        }
                     }
                 }
-            }
             val f = labFixture(http)
             val rows = mutableListOf<MarketReading>()
             f.recordMarket = { rows.add(it) }
             f.marketHistory = { _, _ -> rows }
-            val result = tool("market_data", f).execute(buildJsonObject {
-                put("symbol", "LINKUSDT")
-                put("intelligence", true)
-            }, Context())
+            val result =
+                tool("market_data", f).execute(
+                    buildJsonObject {
+                        put("symbol", "LINKUSDT")
+                        put("intelligence", true)
+                    },
+                    Context(),
+                )
             assertEquals(result.text, Effect.NO_CHANGE, result.effect)
             assertEquals(400.0, rows.single().cvd20!!, 1e-8)
             assertEquals(10.0, rows.single().interestChange1hPct!!, 1e-8)
@@ -771,19 +848,24 @@ class FuturesToolsTest {
 
     @Test fun `book probe reads public depth and never sends an order`() =
         runBlocking {
-            val http = FakeFuturesHttp().apply {
-                respond = { request ->
-                    when {
-                        request.url.contains("/fundingRate") -> HttpResponse(200, """[{"fundingTime":1000,"fundingRate":"-0.0001"}]""")
-                        request.url.contains("/depth") -> HttpResponse(200, """{"T":1001,"bids":[["99","3"]],"asks":[["101","5"]]}""")
-                        else -> error("unexpected request")
+            val http =
+                FakeFuturesHttp().apply {
+                    respond = { request ->
+                        when {
+                            request.url.contains("/fundingRate") -> HttpResponse(200, """[{"fundingTime":1000,"fundingRate":"-0.0001"}]""")
+                            request.url.contains("/depth") -> HttpResponse(200, """{"T":1001,"bids":[["99","3"]],"asks":[["101","5"]]}""")
+                            else -> error("unexpected request")
+                        }
                     }
                 }
-            }
-            val result = tool("futures_lab", labFixture(http)).execute(buildJsonObject {
-                put("book_symbol", "ethusdt")
-                put("book_usdt", 1000)
-            }, Context())
+            val result =
+                tool("futures_lab", labFixture(http)).execute(
+                    buildJsonObject {
+                        put("book_symbol", "ethusdt")
+                        put("book_usdt", 1000)
+                    },
+                    Context(),
+                )
             assertEquals(Effect.NO_CHANGE, result.effect)
             assertTrue(result.text, result.text.contains("\"filledShare\":0.3"))
             assertTrue(result.text, result.text.contains("\"fundingBps8h\":-1.0"))
@@ -802,7 +884,7 @@ class FuturesToolsTest {
             for (field in listOf("regimes", "entry_days", "avg_r_without_best_day", "diagnostics", "folds", "links", "stress", "points")) {
                 assertTrue(result.text, field in result.text)
             }
-            val adaptive = kotlinx.serialization.json.JsonObject(dipRule + ("adaptive_exits" to JsonPrimitive(true)))
+            val adaptive = JsonObject(dipRule + ("adaptive_exits" to JsonPrimitive(true)))
             assertEquals(Effect.NO_CHANGE, tool("futures_lab", f).execute(adaptive, Context()).effect)
             assertTrue(f.strategyLab().bench.value!!.code.plan.adaptiveExits)
             assertEquals(Risk.READ, tool("futures_lab", f).risk)
@@ -837,17 +919,22 @@ class FuturesToolsTest {
             assertFalse("the sealed numbers stay sealed", (saved.text + list.text + detail.text).contains("sealed\":"))
             assertEquals(Effect.FAILED, tool("futures_lab", f).execute(buildJsonObject { put("strategy_id", "S9") }, context).effect)
 
-            val update = buildJsonObject {
-                put("kind", "SET_WAIT")
-                put("strategy_id", "s1")
-                put("wait_minutes", 720)
-            }
+            val update =
+                buildJsonObject {
+                    put("kind", "SET_WAIT")
+                    put("strategy_id", "s1")
+                    put("wait_minutes", 720)
+                }
             val original = f.store.strategies().single()
             assertEquals(37, original.plan.waitMinutes)
             assertTrue(original.exam.practice.entryDays > 0)
             assertEquals(Effect.CHANGED, strategy.execute(update, context).effect)
             assertEquals(original.copy(plan = original.plan.copy(waitMinutes = 720)), f.store.strategies().single())
-            val retire = buildJsonObject { put("kind", "RETIRE"); put("strategy_id", "s1") }
+            val retire =
+                buildJsonObject {
+                    put("kind", "RETIRE")
+                    put("strategy_id", "s1")
+                }
             assertThrows(ToolArgumentException::class.java) { runBlocking { strategy.execute(retire, context) } }
             assertEquals(Effect.CHANGED, strategy.execute(args(retire, "reason" to "Piyasa değişti."), context).effect)
             assertEquals("Piyasa değişti.", f.store.strategies().single().steps.last().note)
@@ -862,13 +949,14 @@ class FuturesToolsTest {
             val strategy = tool("futures_strategy", f)
             val context = Context()
             val told = arrayOf("kind" to "SAVE", "how" to "Sert düşüşten sonra alır.", "idea" to "Panik geri döner.")
-            val quick = kotlinx.serialization.json.JsonObject(dipRule + ("max_bars" to JsonPrimitive(3)))
+            val quick = JsonObject(dipRule + ("max_bars" to JsonPrimitive(3)))
             assertEquals(Effect.CHANGED, strategy.execute(args(quick, *told, "name" to "Hızlı"), context).effect)
 
-            val change = buildJsonObject {
-                put("parent_id", "s1")
-                put("max_bars", 6)
-            }
+            val change =
+                buildJsonObject {
+                    put("parent_id", "s1")
+                    put("max_bars", 6)
+                }
             val tried = lab.execute(change, context)
             assertEquals(tried.text, Effect.NO_CHANGE, tried.effect)
             assertTrue(tried.text, "\"vs_parent\":{\"parent_id\":\"S1\",\"changed\":[\"EXIT\"]" in tried.text)
@@ -882,14 +970,19 @@ class FuturesToolsTest {
 
             val list = lab.execute(buildJsonObject {}, context).text
             assertTrue(list, "\"variant_of\":\"S1\",\"race\":{\"against\":\"S1\",\"verdict\":\"RUNNING\",\"family_trial\":1" in list)
-            val retire = buildJsonObject { put("kind", "RETIRE"); put("strategy_id", "s1"); put("reason", "Zayıf.") }
+            val retire =
+                buildJsonObject {
+                    put("kind", "RETIRE")
+                    put("strategy_id", "s1")
+                    put("reason", "Zayıf.")
+                }
             assertTrue(strategy.execute(retire, context).text.startsWith("NOT_RETIRED: "))
 
             assertThrows(ToolArgumentException::class.java) {
-                runBlocking { lab.execute(kotlinx.serialization.json.JsonObject(change + ("symbols" to kotlinx.serialization.json.JsonArray(listOf(JsonPrimitive("ETHUSDT"))))), context) }
+                runBlocking { lab.execute(JsonObject(change + ("symbols" to JsonArray(listOf(JsonPrimitive("ETHUSDT"))))), context) }
             }
             assertThrows(ToolArgumentException::class.java) {
-                runBlocking { lab.execute(kotlinx.serialization.json.JsonObject(change + ("regimes" to kotlinx.serialization.json.JsonArray(listOf(JsonPrimitive("MOON"))))), context) }
+                runBlocking { lab.execute(JsonObject(change + ("regimes" to JsonArray(listOf(JsonPrimitive("MOON"))))), context) }
             }
             assertEquals(Effect.FAILED, lab.execute(args(change, "parent_id" to "S9"), context).effect)
             assertEquals("no card", 0, context.approvals)
@@ -932,7 +1025,14 @@ class FuturesToolsTest {
     @Test fun `cancel card needs a waiting real entry`() =
         runBlocking {
             val f = fixture()
-            val r = tool("futures_action_propose", f).execute(buildJsonObject { put("action", "cancel_entry"); put("proposal_id", "nope") }, Context())
+            val r =
+                tool("futures_action_propose", f).execute(
+                    buildJsonObject {
+                        put("action", "cancel_entry")
+                        put("proposal_id", "nope")
+                    },
+                    Context(),
+                )
             assertEquals(Effect.FAILED, r.effect)
             assertTrue(f.store.openCards().isEmpty())
         }
@@ -1066,10 +1166,11 @@ class FuturesToolsTest {
             store.saveLesson(Lesson("l1", "paper-1", Kind.PAPER, "BTCUSDT", "trend", "t", "w", emptyList(), day, "", contextId))
             store.saveLesson(Lesson("l2", "real-1", Kind.REAL, "BTCUSDT", "trend", "t", "w", emptyList(), day, "", contextId))
             val forget = tool("futures_lessons_forget", fixture(store = store))
-            val args = buildJsonObject {
-                put("from", "2026-12-01T19:58:00Z")
-                put("to", "2026-12-05")
-            }
+            val args =
+                buildJsonObject {
+                    put("from", "2026-12-01T19:58:00Z")
+                    put("to", "2026-12-05")
+                }
             val ctx = Context()
             val dry = forget.execute(JsonObjectWith(args, "dry_run" to JsonPrimitive(true)), ctx)
             assertEquals(Effect.NO_CHANGE, dry.effect)
@@ -1202,7 +1303,7 @@ class FuturesToolsTest {
         rule: String,
         action: String,
         verdict: String,
-    ): kotlinx.serialization.json.JsonObject =
+    ): JsonObject =
         buildJsonObject {
             put("rule", rule)
             put("action", action)
@@ -1277,7 +1378,7 @@ class FuturesToolsTest {
         )
 
     private fun JsonObjectWith(
-        base: kotlinx.serialization.json.JsonObject,
-        vararg extra: Pair<String, kotlinx.serialization.json.JsonElement>,
-    ) = kotlinx.serialization.json.JsonObject(base + extra)
+        base: JsonObject,
+        vararg extra: Pair<String, JsonElement>,
+    ) = JsonObject(base + extra)
 }

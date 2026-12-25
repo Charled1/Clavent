@@ -13,6 +13,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
 
 /** ADR-0045 slice 2: medicines and supplements. Clavent adds and ends them; deleting always asks (user decision). */
 fun medTools(
@@ -136,7 +137,12 @@ private class MedListTool(
         val logs = env.book.doses(now - 31 * 86_400_000L, now + 86_400_000L)
         val lines =
             meds.map { m ->
-                val head = "${m.name} ${m.dose} · ${m.kind.key} · ${m.frequency.text()} ${m.times.joinToString(",") { HM.format(it) }} · from ${m.start}" + (m.end?.takeIf { !it.isBefore(m.start) }?.let { " until $it" } ?: "")
+                val head =
+                    "${m.name} ${m.dose} · ${m.kind.key} · ${m.frequency.text()} ${m.times.joinToString(",") { HM.format(it) }} · from ${m.start}" + (
+                        m.end?.takeIf {
+                            !it.isBefore(m.start)
+                        }?.let { " until $it" } ?: ""
+                    )
                 if (m.end != null && m.end.isBefore(today)) return@map "$head · ended"
                 val doses =
                     MedSchedule.dues(m, env.dayStart(today), env.dayStart(today.plusDays(1)), env.zone).joinToString(", ") { d ->
@@ -202,7 +208,7 @@ private class MedLogTool(
             } ?: run {
                 val logs = env.book.doses(dues.first(), dues.last())
                 val open = dues.filter { d -> logs.none { it.medId == m.id && it.dueAt == d } }
-                (open.ifEmpty { dues }).minBy { kotlin.math.abs(it - now) }
+                (open.ifEmpty { dues }).minBy { abs(it - now) }
             }
         env.book.logDose(DoseLog(medId = m.id, dueAt = pick, status = status, at = now))
         env.onChange()

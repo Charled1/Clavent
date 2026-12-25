@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import kotlin.math.round
 
 /**
  * Set-of-marks overlay for `screen_capture` (ADR-0056 B1): actionable elements from
@@ -62,20 +63,21 @@ object SetOfMarks {
             if (right - left < 4f || bottom - top < 4f) continue
             val key = "${left.roundKey()},${top.roundKey()},${right.roundKey()},${bottom.roundKey()}"
             if (!seen.add(key)) continue
-            result += Mark(
-                id = ids[index],
-                left = left,
-                top = top,
-                right = right,
-                bottom = bottom,
-                labelX = left,
-                labelY = top,
-            )
+            result +=
+                Mark(
+                    id = ids[index],
+                    left = left,
+                    top = top,
+                    right = right,
+                    bottom = bottom,
+                    labelX = left,
+                    labelY = top,
+                )
         }
         return result
     }
 
-    private fun Float.roundKey(): Int = kotlin.math.round(this).toInt()
+    private fun Float.roundKey(): Int = round(this).toInt()
 
     /**
      * Draws [marks] on a mutable [bitmap]: red box per mark with a red label chip

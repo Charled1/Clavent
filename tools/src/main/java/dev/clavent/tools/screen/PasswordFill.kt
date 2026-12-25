@@ -12,6 +12,7 @@ import dev.clavent.mcp.Verification
 import dev.clavent.policy.Hardline
 import dev.clavent.policy.TaskCalls
 import dev.clavent.settings.ProviderSecrets
+import dev.clavent.tools.R
 import kotlinx.coroutines.withContext
 
 /** SecretStore name prefix for app passwords: `app_pw:<package>` (ADR-0042). */
@@ -159,8 +160,8 @@ fun passwordFillTool(
                     val allowed =
                         withContext(TaskCalls.UserOnly()) {
                             ctx.requestApproval(
-                                text(dev.clavent.tools.R.string.vault_unmarked_title, arrayOf(app)),
-                                text(dev.clavent.tools.R.string.vault_unmarked_detail, arrayOf(app, field)),
+                                text(R.string.vault_unmarked_title, arrayOf(app)),
+                                text(R.string.vault_unmarked_detail, arrayOf(app, field)),
                             )
                         }
                     if (!allowed) {

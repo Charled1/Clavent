@@ -17,13 +17,13 @@ import dev.clavent.sports.Game
 import dev.clavent.sports.GameState
 import dev.clavent.sports.Sport
 import dev.clavent.ui.chat.DayFacts
-import dev.clavent.ui.chat.DayLine as Money
 import dev.clavent.ui.chat.PlusInsert
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import dev.clavent.ui.chat.DayLine as Money
 
 /** What the stores said about the areas at one moment. */
 internal data class AreaReads(

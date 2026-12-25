@@ -1,6 +1,8 @@
 package dev.clavent.tools.automation
 
+import dev.clavent.automation.AgentTask
 import dev.clavent.automation.EventKinds
+import dev.clavent.automation.TaskOrigin
 import dev.clavent.automation.Trigger
 import dev.clavent.automation.TuneRules
 import dev.clavent.mcp.Args
@@ -56,11 +58,11 @@ class TaskEventArgsTest {
 
     @Test fun task_edit_changes_the_event_kind_and_widens() {
         val task =
-            dev.clavent.automation.AgentTask(
+            AgentTask(
                 name = "a",
                 prompt = "b",
                 trigger = Trigger("daily", time = "08:00"),
-                origin = dev.clavent.automation.TaskOrigin.AGENT,
+                origin = TaskOrigin.AGENT,
             )
         val edited =
             taskEdit(task, args("""{"trigger":"event","event_kind":"screen_on"}"""), now).getOrThrow()

@@ -8,7 +8,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -23,8 +22,7 @@ class NavRecorderTest {
         cls: String = "android.widget.TextView",
     ) = UiNode(cls, text, null, viewId = viewId, left = 0, top = 0, right = 1, bottom = 1)
 
-    private fun args(vararg kv: Pair<String, Any>) =
-        JsonObject(kv.associate { (k, v) -> k to if (v is Boolean) JsonPrimitive(v) else JsonPrimitive(v.toString()) })
+    private fun args(vararg kv: Pair<String, Any>) = JsonObject(kv.associate { (k, v) -> k to if (v is Boolean) JsonPrimitive(v) else JsonPrimitive(v.toString()) })
 
     private fun ok(effect: Effect = Effect.CHANGED) = ToolResult("done", effect)
 

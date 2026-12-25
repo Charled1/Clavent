@@ -1,19 +1,20 @@
 package dev.clavent.ui.chat
 
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.automation.TaskOrigin
 import dev.clavent.automation.TaskRunState
 import dev.clavent.budget.ui.MainMoneyLabels
+import dev.clavent.futures.digestState
 import dev.clavent.health.HealthMetric
 import dev.clavent.health.HealthToday
 import dev.clavent.memory.DigestSlot
@@ -28,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -106,23 +108,23 @@ private suspend fun readThreadDay(app: ClaventApp): ThreadDay {
     val date = LocalDate.now()
     val zone = ZoneId.systemDefault()
     val now = System.currentTimeMillis()
-    val pool = runCatching { app.budgetToday.get() }.getOrNull()?.takeIf { it.known }
-    val days = runCatching { HealthToday.read(app.health, app.healthPrefs, now, zone) }.getOrDefault(emptyList())
+    val pool = runCatching { app.budgetDesk.today.get() }.getOrNull()?.takeIf { it.known }
+    val days = runCatching { HealthToday.read(app.health, app.healthPrefs, now) }.getOrDefault(emptyList())
 
     fun total(metric: HealthMetric) =
         days.firstOrNull { it.metric == metric }
             ?.week?.takeIf { week ->
-                week.any { java.time.Instant.ofEpochMilli(it.takenAt).atZone(zone).toLocalDate() == date }
+                week.any { Instant.ofEpochMilli(it.takenAt).atZone(zone).toLocalDate() == date }
             }?.let { HealthToday.todayTotal(it, now, zone) }
 
     val areas = enabledAreas(app, pool != null)
     val quiet = QuietHours.active(app.getSharedPreferences(QuietHours.PREFS, Context.MODE_PRIVATE))
     val hidden = app.mainMoneyPrefs.hideAmounts.value
-    val entry = if (quiet || hidden) null else app.writtenDigestStore.forSlot(date, DigestSlot.MORNING)
+    val entry = if (quiet || hidden) null else app.writtenDigest.store.forSlot(date, DigestSlot.MORNING)
     val pnl =
         if (Destination.FUTURES in areas && !hidden) {
             runCatching {
-                dev.clavent.futures.digestState(
+                digestState(
                     app.futures.store.positions(),
                     app.futures.client.contextId(),
                     app.futuresSettings.paperResetAt.value,

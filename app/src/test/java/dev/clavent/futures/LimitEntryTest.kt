@@ -1,8 +1,11 @@
 package dev.clavent.futures
 
+import dev.clavent.sourceText
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -73,52 +76,57 @@ class LimitEntryTest {
             assertTrue(log.isEmpty())
         }
 
-    @Test fun backupSurvivesSleepAndCancelsOnlyWhenEmpty() = runBlocking {
-        var pending = true
-        var armed = false
-        val watch = PendingEntryWatch(
-            waiting = { pending },
-            check = {},
-            hold = {},
-            release = {},
-            armBackup = { armed = true },
-            cancelBackup = { armed = false },
-            sleep = {
-                assertTrue(armed)
-                pending = false
-            },
-        )
-        watch.run()
-        assertFalse(armed)
-    }
+    @Test fun backupSurvivesSleepAndCancelsOnlyWhenEmpty() =
+        runBlocking {
+            var pending = true
+            var armed = false
+            val watch =
+                PendingEntryWatch(
+                    waiting = { pending },
+                    check = {},
+                    hold = {},
+                    release = {},
+                    armBackup = { armed = true },
+                    cancelBackup = { armed = false },
+                    sleep = {
+                        assertTrue(armed)
+                        pending = false
+                    },
+                )
+            watch.run()
+            assertFalse(armed)
+        }
 
-    @Test fun deniedBackupCannotSkipAnOrderCheck() = runBlocking {
-        var checks = 0
-        PendingEntryWatch(
-            waiting = { checks == 0 },
-            check = { checks++ },
-            hold = {},
-            release = {},
-            armBackup = { throw SecurityException() },
-            sleep = {},
-        ).run()
-        assertEquals(1, checks)
-    }
+    @Test fun deniedBackupCannotSkipAnOrderCheck() =
+        runBlocking {
+            var checks = 0
+            PendingEntryWatch(
+                waiting = { checks == 0 },
+                check = { checks++ },
+                hold = {},
+                release = {},
+                armBackup = { throw SecurityException() },
+                sleep = {},
+            ).run()
+            assertEquals(1, checks)
+        }
 
-    @Test fun interruptedWatchKeepsBackup() = runBlocking {
-        var armed = false
-        val watch = PendingEntryWatch(
-            waiting = { true },
-            check = {},
-            hold = {},
-            release = {},
-            armBackup = { armed = true },
-            cancelBackup = { armed = false },
-            sleep = { throw kotlinx.coroutines.CancellationException() },
-        )
-        assertTrue(runCatching { watch.run() }.exceptionOrNull() is kotlinx.coroutines.CancellationException)
-        assertTrue(armed)
-    }
+    @Test fun interruptedWatchKeepsBackup() =
+        runBlocking {
+            var armed = false
+            val watch =
+                PendingEntryWatch(
+                    waiting = { true },
+                    check = {},
+                    hold = {},
+                    release = {},
+                    armBackup = { armed = true },
+                    cancelBackup = { armed = false },
+                    sleep = { throw CancellationException() },
+                )
+            assertTrue(runCatching { watch.run() }.exceptionOrNull() is CancellationException)
+            assertTrue(armed)
+        }
 
     @Test fun `a failed check does not end the watch and still releases the lock`() =
         runBlocking {
@@ -146,7 +154,7 @@ class LimitEntryTest {
             val watch =
                 PendingEntryWatch(
                     waiting = { true },
-                    check = { kotlinx.coroutines.delay(Long.MAX_VALUE) },
+                    check = { delay(Long.MAX_VALUE) },
                     hold = { held = true },
                     release = { held = false },
                     pauseMs = 1L,
@@ -154,7 +162,7 @@ class LimitEntryTest {
             val running = async(Dispatchers.Default) { watch.run() }
             var waited = 0L
             while (!held && waited < 5_000L) {
-                kotlinx.coroutines.delay(10)
+                delay(10)
                 waited += 10
             }
             assertTrue(held)
@@ -202,21 +210,21 @@ class LimitEntryTest {
         }
 
     @Test fun `every approval and process start wakes the watcher`() {
-        val app = File("src/main/java/dev/clavent/ClaventApp.kt").readText()
+        val app = sourceText("src/main/java/dev/clavent/ClaventApp.kt")
         assertTrue(app.contains("watchPendingEntries()"))
-        assertTrue(File("src/main/java/dev/clavent/ui/futures/FuturesScreen.kt").readText().contains("app.watchPendingEntries()"))
+        assertTrue(File("src/main/java/dev/clavent/ui/futures/FuturesScreen.kt").readText().contains("app.futuresDesk.watchPendingEntries()"))
         assertTrue(File("src/main/AndroidManifest.xml").readText().contains(".futures.PendingEntryReceiver"))
     }
 
     /** ADR-0088: the same calls look at the positions that follow a plan. */
     @Test fun `every fill wakes the watch of the positions and the automatic switch covers their steps`() {
-        val app = File("src/main/java/dev/clavent/ClaventApp.kt").readText()
+        val app = sourceText("src/main/java/dev/clavent/ClaventApp.kt")
         val watch = app.substringAfter("fun watchPendingEntries()").substringBefore("\n    }\n")
         assertTrue(watch, watch.contains("listOf(pendingEntryWatch, positionWatch)"))
-        assertTrue(app.contains("{ futures.executor.hasManaged() }, { futures.executor.managePositions() }"))
+        assertTrue(Regex("""\{ core\.executor\.hasManaged\(\) },\s*\{ core\.executor\.managePositions\(\) }""").containsMatchIn(app))
         val filled = Regex("""OrderEvent\.OrderPlaced\s*\)\s*\{\s*watchPendingEntries\(\)""")
         assertTrue("a filled entry must start the watches", filled.containsMatchIn(app))
-        assertTrue(app.contains("autonomous = { futuresSettings.autoEntryContext.value == it }"))
+        assertTrue(app.contains("autonomous = { settings.autoEntryContext.value == it }"))
         val service = File("src/main/java/dev/clavent/keepalive/KeepAliveService.kt").readText()
         assertTrue(service.contains("app.futures.executor.actsAlone("))
     }

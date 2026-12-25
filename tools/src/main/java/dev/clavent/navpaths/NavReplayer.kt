@@ -30,15 +30,17 @@ class NavReplayer(
         val started = now()
         val labels = mutableListOf<String>()
         var done = 0
+
         fun out(stop: StopReason) = ReplayOutcome(done, path.steps.size, stop, labels.toList())
         for (step in path.steps) {
             if (step.kind == StepKind.TYPE) return out(StopReason.TYPING)
             if (done >= MAX_REPLAY_STEPS || now() - started >= REPLAY_TIMEOUT_MS) return out(StopReason.LIMIT)
-            val stop = run(step) ?: run {
-                done++
-                step.target?.let { t -> (t.label ?: t.viewId?.substringAfter(":id/"))?.let(labels::add) }
-                null
-            }
+            val stop =
+                run(step) ?: run {
+                    done++
+                    step.target?.let { t -> (t.label ?: t.viewId?.substringAfter(":id/"))?.let(labels::add) }
+                    null
+                }
             if (stop != null) return out(stop)
         }
         return out(StopReason.END)

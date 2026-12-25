@@ -2,13 +2,17 @@ package dev.clavent.tools.notify
 
 import android.app.Notification
 import android.content.ComponentName
+import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 class PhoneNotificationListener : NotificationListenerService() {
     // Vault writes are file I/O; they never run on the listener's main thread.
-    private val logScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    private val logScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     companion object {
         /** The bound instance, or null when the system has dropped us (checked by the KeepAlive watchdog, Y10). */
@@ -97,9 +101,9 @@ class PhoneNotificationListener : NotificationListenerService() {
     }
 
     /** MessagingStyle notifications carry the conversation; the newest message is the useful part. */
-    private fun lastMessage(extras: android.os.Bundle): String? {
+    private fun lastMessage(extras: Bundle): String? {
         val messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return null
-        val last = messages.lastOrNull() as? android.os.Bundle ?: return null
+        val last = messages.lastOrNull() as? Bundle ?: return null
         val text = last.getCharSequence("text")?.toString() ?: return null
         val sender = last.getCharSequence("sender")?.toString()
         return if (sender != null) "$sender: $text" else text

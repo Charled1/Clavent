@@ -68,7 +68,8 @@ object InvestMath {
         qty: BigDecimal,
         date: LocalDate,
     ): Boolean {
-        val probe = TradeRow(id = Long.MAX_VALUE, assetId = 0, side = TradeSide.SELL, quantity = qty, price = BigDecimal.ZERO, fee = BigDecimal.ZERO, currency = "", date = date, source = TradeSource.MANUAL, entryId = null)
+        val probe =
+            TradeRow(id = Long.MAX_VALUE, assetId = 0, side = TradeSide.SELL, quantity = qty, price = BigDecimal.ZERO, fee = BigDecimal.ZERO, currency = "", date = date, source = TradeSource.MANUAL, entryId = null)
         var held = BigDecimal.ZERO
         for (t in (trades + probe).sortedWith(compareBy({ it.date }, { it.id }))) {
             held = if (t.side == TradeSide.BUY) held.add(t.quantity, MC) else held.subtract(t.quantity, MC)

@@ -4,16 +4,20 @@ import android.content.Context
 import dev.clavent.budget.MainMoney
 import dev.clavent.budget.MainMoneyData
 import dev.clavent.budget.SavingGoal
+import dev.clavent.budget.SavingShareStore
 import dev.clavent.invest.InvestRepo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.LocalDate
 import java.time.YearMonth
 
 /**
  * Where the "hide amounts" switch and the saving share live: single values, so preferences, not a table (the budget export file does not carry
  * it). [changes] ticks on every write so the screen re-reads.
  */
-class MainMoneyPrefs(context: Context) : dev.clavent.budget.SavingShareStore {
+class MainMoneyPrefs(context: Context) : SavingShareStore {
     private val prefs = context.getSharedPreferences("budget_main", Context.MODE_PRIVATE)
     private val tick = MutableStateFlow(0)
     val changes: StateFlow<Int> = tick
@@ -51,10 +55,9 @@ class RoomMainMoneyData(
     private val dao get() = db().dao()
 
     // Earlier months as one summed row per kind: the carry never needs single records.
-    override fun carried(monthStart: java.time.LocalDate): List<MainMoney.Total> = dao.totalsBefore(monthStart).map { MainMoney.Total(it.kind, it.total) }
+    override fun carried(monthStart: LocalDate): List<MainMoney.Total> = dao.totalsBefore(monthStart).map { MainMoney.Total(it.kind, it.total) }
 
-    override fun month(monthStart: java.time.LocalDate): List<MainMoney.Dated> =
-        dao.entriesBetween(monthStart, monthStart.plusMonths(1)).map { MainMoney.Dated(it.kind, it.amount, it.date) }
+    override fun month(monthStart: LocalDate): List<MainMoney.Dated> = dao.entriesBetween(monthStart, monthStart.plusMonths(1)).map { MainMoney.Dated(it.kind, it.amount, it.date) }
 
     override fun monthlyNets(now: YearMonth): Map<YearMonth, Long> {
         val from = now.minusMonths(MainMoney.PACE_MONTHS.toLong()).atDay(1)
@@ -89,5 +92,4 @@ class RoomMainMoneyData(
 }
 
 /** An investment value in TRY as kuruş, like every budget amount. */
-// Public since the :data extraction (G2/A1): BudgetSchemaV5Test in :app exercises the conversion.
-fun investKurus(tryValue: java.math.BigDecimal): Long = tryValue.setScale(2, java.math.RoundingMode.HALF_UP).movePointRight(2).toLong()
+fun investKurus(tryValue: BigDecimal): Long = tryValue.setScale(2, RoundingMode.HALF_UP).movePointRight(2).toLong()

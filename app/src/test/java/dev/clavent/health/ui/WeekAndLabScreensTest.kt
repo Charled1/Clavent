@@ -43,7 +43,6 @@ import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 import kotlinx.coroutines.runBlocking
@@ -56,6 +55,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -95,7 +96,7 @@ class WeekAndLabScreensTest {
         name: String,
         theme: AppSettings.Theme = AppSettings.Theme.DARK,
         content: @Composable () -> Unit,
-    ) = captureRoboImage(java.io.File("src/test/screenshots/$name.png")) {
+    ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
         ClaventTheme(theme) {
             Column(
                 Modifier.page().width(411.dp).padding(horizontal = Space.page, vertical = Space.sm),
@@ -194,7 +195,7 @@ class WeekAndLabScreensTest {
 
     @Test fun `a medicine's rhythm is written in the user's language`() {
         val c = ApplicationProvider.getApplicationContext<Context>()
-        val days = MedFrequency.Days(setOf(java.time.DayOfWeek.THURSDAY, java.time.DayOfWeek.MONDAY))
+        val days = MedFrequency.Days(setOf(DayOfWeek.THURSDAY, DayOfWeek.MONDAY))
         assertEquals(listOf("her gün", "Pzt, Per", "3 günde bir"), listOf(MedFrequency.Daily, days, MedFrequency.EveryNDays(3)).map { rhythm(c, it) })
         assertTrue(sheet().sections.single { it.part == SheetPart.MEDS }.lines.single().contains("her gün 09:00"))
     }

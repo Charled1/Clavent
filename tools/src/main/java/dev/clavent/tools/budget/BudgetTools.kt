@@ -1,16 +1,15 @@
 package dev.clavent.budget
 
-import dev.clavent.assistant.SuggestionRules
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
+import dev.clavent.mcp.Verification
 import dev.clavent.mcp.untrusted
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
@@ -20,6 +19,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import java.io.File
 import java.io.IOException
 import java.time.LocalDate
 import java.time.YearMonth
@@ -33,22 +33,21 @@ fun budgetTools(
     store: BudgetStore,
     today: () -> LocalDate = LocalDate::now,
     onChange: () -> Unit = {},
-    /** G: limits and recurring records; only the Room store has them, so the Markdown store gets no rule tools. */
+    /** G: limits and recurring records; without them there are no rule tools. */
     rules: BudgetRules? = null,
     /** G: (what, dates) → the recurring approval card's (title, detail); the app supplies strings.xml text. */
     recurringApproval: (String, String) -> Pair<String, String> = { what, dates -> what to dates },
     /** The main balance line (budget_balance), added to this month's status; null while nothing is known. */
     mainLine: () -> String? = { null },
-    /** User-visible storage failure text; the app supplies resource strings. */
     /** The monthly saving share the agent sets (spec 2026-12-06). */
     share: SavingShareStore = InMemorySavingShare(),
     /** The single pool every daily number comes from (spec 2026-12-06). */
     pool: PoolReader = PoolReader({ emptyList() }, store::read, { rules?.recurring().orEmpty() }, share),
     /** The approval card title for budget_saving_move; the app supplies strings.xml text. */
     savingMoveTitle: () -> String = { "budget_saving_move" },
-    /** Writes the month PDF and opens the share sheet; null (tests, Markdown store) = no budget_export. */
-    export: (suspend (YearMonth) -> java.io.File)? = null,
-    writeFailed: (java.io.File?) -> String,
+    /** Writes the month PDF and opens the share sheet; null (tests) = no budget_export. */
+    export: (suspend (YearMonth) -> File)? = null,
+    writeFailed: () -> String,
 ): List<PhoneTool> =
     listOf(
         BudgetAddTool(store, today, onChange, writeFailed, pool),
@@ -69,7 +68,7 @@ private const val KINDS = "gelir | sabit | değişken | yatırım | transfer"
 abstract class BudgetTool(
     protected val store: BudgetStore,
     protected val today: () -> LocalDate,
-    protected val writeFailed: (java.io.File?) -> String,
+    protected val writeFailed: () -> String,
     protected val pool: PoolReader = PoolReader.of(store),
 ) : PhoneTool {
     override val needsUnlock = false
@@ -94,7 +93,7 @@ abstract class BudgetTool(
         return try {
             withContext(Dispatchers.IO) { run(args, ctx) }
         } catch (e: IOException) {
-            ToolResult(writeFailed(store.folder()), Effect.FAILED)
+            ToolResult(writeFailed(), Effect.FAILED)
         }
     }
 
@@ -138,15 +137,18 @@ abstract class BudgetTool(
     protected fun dailyLine(): String {
         val d = pool.read(YearMonth.from(today()), today())
         if (!d.known) return "Henüz kayıt yok; başlangıç parası \"Devir\" gelir kaydı olarak eklenebilir."
-        val daily = if (d.overspent) {
-            "Bugün aşıldı: ${Money.format(-d.todayLeft)} TL · günlük ${Money.format(d.limit)} TL."
-        } else {
-            "Bugün kalan: ${Money.format(d.todayLeft)} TL · günlük ${Money.format(d.limit)} TL."
-        }
+        val daily =
+            if (d.overspent) {
+                "Bugün aşıldı: ${Money.format(-d.todayLeft)} TL · günlük ${Money.format(d.limit)} TL."
+            } else {
+                "Bugün kalan: ${Money.format(d.todayLeft)} TL · günlük ${Money.format(d.limit)} TL."
+            }
         return if (d.shortfall > 0) {
             val end = if (d.cycle?.payday == null) "Ay sonuna" else "Maaş gününe"
             "$daily\n$end yetmiyor: ${Money.format(d.shortfall)} TL eksik (kalan sabitler ve birikim payı sonrası)."
-        } else daily
+        } else {
+            daily
+        }
     }
 
     protected fun schema(
@@ -183,7 +185,7 @@ class BudgetAddTool(
     store: BudgetStore,
     today: () -> LocalDate,
     private val onChange: () -> Unit,
-    writeFailed: (java.io.File?) -> String,
+    writeFailed: () -> String,
     pool: PoolReader = PoolReader.of(store),
 ) : BudgetTool(
         store,
@@ -223,7 +225,10 @@ class BudgetAddTool(
 
     override suspend fun run(args: JsonObject): ToolResult = error("needs the call context")
 
-    override suspend fun run(args: JsonObject, ctx: ToolContext): ToolResult {
+    override suspend fun run(
+        args: JsonObject,
+        ctx: ToolContext,
+    ): ToolResult {
         val amount = args.amount("amount") ?: throw ToolArgumentException("amount is required")
         val kind = args.kind("kind") ?: throw ToolArgumentException("kind is required")
         val category = args.text("category")?.trim().orEmpty().ifEmpty { throw ToolArgumentException("category is required") }
@@ -239,20 +244,21 @@ class BudgetAddTool(
                 source = source,
             )
         var approvedCount = 0
-        val saved = try {
-            store.insertChecked(entry)
-        } catch (duplicate: DuplicateEntry) {
-            val detail = "${entry.date} · ${Money.format(amount)} TL · $category"
-            if (!ctx.requestApproval("Aynı kayıt var. Bir tane daha eklensin mi?", detail)) {
-                return ToolResult("Aynı kayıt zaten var. İkinci kayıt eklenmedi.", Effect.NEEDS_USER)
-            }
+        val saved =
             try {
-                approvedCount = duplicate.count
-                store.insertChecked(entry, approvedCount)
-            } catch (_: DuplicateEntry) {
-                return ToolResult("Onay sırasında aynı kayıt eklendi. Tekrar eklenmedi.", Effect.NO_CHANGE)
+                store.insertChecked(entry)
+            } catch (duplicate: DuplicateEntry) {
+                val detail = "${entry.date} · ${Money.format(amount)} TL · $category"
+                if (!ctx.requestApproval("Aynı kayıt var. Bir tane daha eklensin mi?", detail)) {
+                    return ToolResult("Aynı kayıt zaten var. İkinci kayıt eklenmedi.", Effect.NEEDS_USER)
+                }
+                try {
+                    approvedCount = duplicate.count
+                    store.insertChecked(entry, approvedCount)
+                } catch (_: DuplicateEntry) {
+                    return ToolResult("Onay sırasında aynı kayıt eklendi. Tekrar eklenmedi.", Effect.NO_CHANGE)
+                }
             }
-        }
         onChange()
         val head =
             "Kaydedildi: ${Money.format(amount)} TL $category (${kind.label})" +
@@ -269,7 +275,7 @@ class BudgetAddTool(
         return ToolResult(
             listOfNotNull(head, invest, dailyLine()).joinToString("\n"),
             Effect.CHANGED,
-            verification = if (found) dev.clavent.mcp.Verification.VERIFIED else dev.clavent.mcp.Verification.UNVERIFIED,
+            verification = if (found) Verification.VERIFIED else Verification.UNVERIFIED,
         )
     }
 }
@@ -277,16 +283,16 @@ class BudgetAddTool(
 class BudgetStatusTool(
     store: BudgetStore,
     today: () -> LocalDate,
-    writeFailed: (java.io.File?) -> String,
+    writeFailed: () -> String,
     private val rules: BudgetRules? = null,
     private val mainLine: () -> String? = { null },
     pool: PoolReader = PoolReader.of(store),
 ) : BudgetTool(
-    store,
-    today,
-    writeFailed,
-    pool,
-) {
+        store,
+        today,
+        writeFailed,
+        pool,
+    ) {
     override val name = "budget_status"
     override val description =
         """
@@ -325,8 +331,7 @@ class BudgetStatusTool(
     }
 
     /** G: records of the six months ending at [ym], for the comparison line. */
-    private fun lastSix(ym: YearMonth): List<Entry> =
-        (MonthCompare.MONTHS - 1 downTo 0).flatMap { store.read(ym.minusMonths(it.toLong())).entries }
+    private fun lastSix(ym: YearMonth): List<Entry> = (MonthCompare.MONTHS - 1 downTo 0).flatMap { store.read(ym.minusMonths(it.toLong())).entries }
 
     /** The pool in lines (spec 2026-12-06); the share and fixed costs only for the current month. */
     private fun poolText(
@@ -343,8 +348,9 @@ class BudgetStatusTool(
                 appendLine(
                     when {
                         p.savingShare <= 0 && p.savingMoved <= 0 -> "Birikim payı: söylenmedi"
-                        p.reserved > 0 -> "Birikim payı: ${Money.format(p.savingShare)} TL · taşınmadı" +
-                            if (p.savingMoved > 0) " (taşınan ${Money.format(p.savingMoved)} TL)" else ""
+                        p.reserved > 0 ->
+                            "Birikim payı: ${Money.format(p.savingShare)} TL · taşınmadı" +
+                                if (p.savingMoved > 0) " (taşınan ${Money.format(p.savingMoved)} TL)" else ""
                         else -> "Birikim payı: ${Money.format(p.savingShare)} TL · taşındı (${Money.format(p.savingMoved)} TL)"
                     },
                 )
@@ -381,7 +387,6 @@ class BudgetStatusTool(
             }
             rules?.let { r -> limitsLine(m, r.limits())?.let(::appendLine) }
             rules?.let { r -> recurringLines(r, today()).forEach(::appendLine) }
-            if (m.unreadable > 0) appendLine("Okunamayan satır: ${m.unreadable}")
         }.trimEnd()
     }
 
@@ -408,7 +413,7 @@ class BudgetEditTool(
     store: BudgetStore,
     today: () -> LocalDate,
     private val onChange: () -> Unit,
-    writeFailed: (java.io.File?) -> String,
+    writeFailed: () -> String,
     pool: PoolReader = PoolReader.of(store),
 ) : BudgetTool(
         store,
@@ -473,7 +478,7 @@ class BudgetRemoveTool(
     store: BudgetStore,
     today: () -> LocalDate,
     private val onChange: () -> Unit,
-    writeFailed: (java.io.File?) -> String,
+    writeFailed: () -> String,
     pool: PoolReader = PoolReader.of(store),
 ) : BudgetTool(
         store,

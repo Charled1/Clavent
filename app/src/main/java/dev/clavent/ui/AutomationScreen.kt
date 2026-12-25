@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,23 +14,31 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
@@ -39,8 +48,12 @@ import dev.clavent.automation.TaskRunState
 import dev.clavent.automation.TaskStep
 import dev.clavent.automation.TaskTemplate
 import dev.clavent.automation.TaskToolSelection
+import dev.clavent.automation.TemplateTry
 import dev.clavent.automation.Trigger
 import dev.clavent.automation.fillInFields
+import dev.clavent.budget.ui.MoneyGo
+import dev.clavent.mcp.McpHandler
+import dev.clavent.notify.QuietHours
 import dev.clavent.ui.theme.ActionRow
 import dev.clavent.ui.theme.CardNote
 import dev.clavent.ui.theme.Cp
@@ -58,6 +71,11 @@ import dev.clavent.ui.theme.RowIcon
 import dev.clavent.ui.theme.RowText
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.StateRow
+import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.UUID
 
 /** Id prefix of the temporary copy used to run a task with filled-in values (M-5); never stored as a real task. */
@@ -130,10 +148,10 @@ fun AutomationScreen(
                 }
             }
             val agentEnabled by app.settings.agentJobsEnabled.collectAsState()
-            val now by androidx.compose.runtime.produceState(java.time.LocalDateTime.now()) {
+            val now by produceState(LocalDateTime.now()) {
                 while (true) {
-                    value = java.time.LocalDateTime.now()
-                    kotlinx.coroutines.delay(30_000)
+                    value = LocalDateTime.now()
+                    delay(30_000)
                 }
             }
             val day = remember(tasks, runHistory, now, agentEnabled) { jobDay(tasks, runHistory, now, agentEnabled) }
@@ -158,11 +176,11 @@ fun AutomationScreen(
             }
             var history by remember { mutableStateOf(false) }
             if (runHistory.isNotEmpty()) {
-                dev.clavent.budget.ui.MoneyGo(stringResource(R.string.jd_history), Modifier) { history = !history }
+                MoneyGo(stringResource(R.string.jd_history), Modifier) { history = !history }
                 if (history) JobHistory(runHistory) { app.tasks.retryRun(it) }
             }
             var showTemplates by remember { mutableStateOf(false) }
-            dev.clavent.budget.ui.MoneyGo(stringResource(R.string.auto_templates), Modifier) {
+            MoneyGo(stringResource(R.string.auto_templates), Modifier) {
                 showTemplates = !showTemplates
             }
             if (showTemplates) {
@@ -187,9 +205,9 @@ fun AutomationScreen(
                             onRun = { app.tasks.enqueueTemplate(t) },
                             onTry = {
                                 val trial =
-                                    dev.clavent.automation.TemplateTry.of(
+                                    TemplateTry.of(
                                         t,
-                                    ) { it in dev.clavent.mcp.McpHandler.readOnlyNames }
+                                    ) { it in McpHandler.readOnlyNames }
                                 app.tasks.enqueueTemplate(trial.copy(name = tryName.format(t.name)))
                             },
                             onEdit = { editingTemplate = t },
@@ -222,15 +240,20 @@ fun AutomationScreen(
         val saved = tasks.firstOrNull { it.id == t.id }
         FormWindow({ editing = null }) {
             TaskEditorContent(
-                onRun = saved?.let { job ->
-                    {
-                        editing = null
-                        if (fillInFields(job.prompt).isEmpty()) app.tasks.run(job.id) else filling = job
-                    }
-                },
-                onToggle = saved?.let { job ->
-                    { enabled -> app.tasks.upsert(job.copy(enabled = enabled)); editing = null }
-                },
+                onRun =
+                    saved?.let { job ->
+                        {
+                            editing = null
+                            if (fillInFields(job.prompt).isEmpty()) app.tasks.run(job.id) else filling = job
+                        }
+                    },
+                onToggle =
+                    saved?.let { job ->
+                        { enabled ->
+                            app.tasks.upsert(job.copy(enabled = enabled))
+                            editing = null
+                        }
+                    },
                 initial = t,
                 title = taskDialogTitle(t, app.tasks.tasks.value),
                 onDismiss = { editing = null },
@@ -318,7 +341,7 @@ private fun TaskTemplateRow(
         horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         RowIcon(CpIcons.ListChecks)
-        RowText(t.name, androidx.compose.ui.res.pluralStringResource(R.plurals.steps, t.steps.size, t.steps.size), Modifier.weight(1f))
+        RowText(t.name, pluralStringResource(R.plurals.steps, t.steps.size, t.steps.size), Modifier.weight(1f))
         Box {
             CpIconButton(CpIcons.MoreVertical, stringResource(R.string.history_actions), { menu = true }, tint = Cp.colors.labelTertiary)
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -401,43 +424,43 @@ internal fun PickRow(
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DatePick(
-    value: java.time.LocalDate,
-    onPick: (java.time.LocalDate) -> Unit,
+    value: LocalDate,
+    onPick: (LocalDate) -> Unit,
     onDone: () -> Unit,
 ) {
     // The picker works in UTC midnight millis; converting through UTC keeps the chosen calendar day.
-    val utc = java.time.ZoneOffset.UTC
-    val state = androidx.compose.material3.rememberDatePickerState(value.atStartOfDay(utc).toInstant().toEpochMilli())
-    androidx.compose.material3.DatePickerDialog(
+    val utc = ZoneOffset.UTC
+    val state = rememberDatePickerState(value.atStartOfDay(utc).toInstant().toEpochMilli())
+    DatePickerDialog(
         onDismissRequest = onDone,
         confirmButton = {
             TextButton(onClick = {
-                state.selectedDateMillis?.let { onPick(java.time.Instant.ofEpochMilli(it).atZone(utc).toLocalDate()) }
+                state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(utc).toLocalDate()) }
                 onDone()
             }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.dialog_cancel)) } },
-    ) { androidx.compose.material3.DatePicker(state) }
+    ) { DatePicker(state) }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TimePick(
     value: String,
     onPick: (String) -> Unit,
     onDone: () -> Unit,
 ) {
-    val (h, m) = dev.clavent.notify.QuietHours.parse(value) ?: (8 to 0)
-    val state = androidx.compose.material3.rememberTimePickerState(h, m, is24Hour = true)
+    val (h, m) = QuietHours.parse(value) ?: (8 to 0)
+    val state = rememberTimePickerState(h, m, is24Hour = true)
     AlertDialog(
         onDismissRequest = onDone,
-        text = { androidx.compose.material3.TimePicker(state) },
+        text = { TimePicker(state) },
         confirmButton = {
             TextButton(onClick = {
-                onPick(dev.clavent.notify.QuietHours.format(state.hour, state.minute))
+                onPick(QuietHours.format(state.hour, state.minute))
                 onDone()
             }) { Text(stringResource(R.string.save)) }
         },
@@ -461,7 +484,7 @@ internal fun ToolChips(
     allowed: List<String>,
     onChange: (List<String>) -> Unit,
 ) {
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
         (TaskToolSelection.SUGGESTED + allowed).distinct().forEach { tool ->
             val selected = tool in allowed
             CpFilterChip(

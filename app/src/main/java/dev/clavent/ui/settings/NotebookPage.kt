@@ -13,11 +13,11 @@ import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyHeadline
 import dev.clavent.engine.SubagentTemplateStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** What the notebook counts; a count left null could not be read. */
 internal data class NotebookUi(

@@ -7,6 +7,7 @@ import dev.clavent.futures.OrderGate
 import dev.clavent.futures.RuleSet
 import dev.clavent.futures.Side
 import dev.clavent.futures.Trend
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.localizedContext
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -22,7 +23,7 @@ import java.util.Locale
 
 /** H2: gate reasons shown as plain sentences in the app's language, with the gate's numbers. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class FindingTextTest {
     // OrderGate lives in :futures since the G2/A1 extraction; same relative-to-root either way.
     private val gateSource =

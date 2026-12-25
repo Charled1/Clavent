@@ -1,12 +1,13 @@
 package dev.clavent.opportunity
 
+import android.app.Application
 import dev.clavent.chat.StreamEvent
 import dev.clavent.engine.AgentLimits
 import dev.clavent.goals.GoalTalk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 
 /** What a look opened is read from the engine's own events, and only from its own session (ADR-0112). */
 @RunWith(RobolectricTestRunner::class)
-@org.robolectric.annotation.Config(sdk = [35], application = android.app.Application::class)
+@org.robolectric.annotation.Config(sdk = [35], application = Application::class)
 class OppQueueTest {
     private val pages = Pages().apply { begin("ab12") }
     private val page = "Fetched https://forum.example/a (HTTP 200)\nHazır bir form var mı acaba?"

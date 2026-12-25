@@ -79,7 +79,7 @@ class WaterSurfacesTest {
         runBlocking {
             now = at(9)
             repeat(3) { d ->
-                HealthToday.addWater(repo, now - (d + 1) * 86_400_000L, zone, 1750.0)
+                HealthToday.addWater(repo, now - (d + 1) * 86_400_000L, 1750.0)
             }
             notifier.desk.add(3)
             now = at(21, 20)

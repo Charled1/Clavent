@@ -1,5 +1,13 @@
 package dev.clavent.media
 
+import dev.clavent.diag.DiagLog
+import uniffi.clavent_forge.convertImage
+import uniffi.clavent_forge.cropImage
+import uniffi.clavent_forge.forgePing
+import uniffi.clavent_forge.imageDimensions
+import uniffi.clavent_forge.renderBarChart
+import uniffi.clavent_forge.renderDoc
+import uniffi.clavent_forge.rotateImage
 import uniffi.clavent_forge.ArchiveEntry as UniFfiArchiveEntry
 import uniffi.clavent_forge.DiffTarget as UniFfiDiffTarget
 import uniffi.clavent_forge.DocFormat as UniFfiDocFormat
@@ -9,15 +17,8 @@ import uniffi.clavent_forge.applyUnifiedDiff as uniApplyUnifiedDiff
 import uniffi.clavent_forge.archiveCreate as uniArchiveCreate
 import uniffi.clavent_forge.archiveExtract as uniArchiveExtract
 import uniffi.clavent_forge.checkUnifiedDiff as uniCheckUnifiedDiff
-import uniffi.clavent_forge.convertImage
-import uniffi.clavent_forge.cropImage
 import uniffi.clavent_forge.diffTexts as uniDiffTexts
-import uniffi.clavent_forge.forgePing
-import uniffi.clavent_forge.imageDimensions
-import uniffi.clavent_forge.renderBarChart
-import uniffi.clavent_forge.renderDoc
 import uniffi.clavent_forge.resizeToMaxDim as uniResizeToMaxDim
-import uniffi.clavent_forge.rotateImage
 import uniffi.clavent_forge.summarizeData as uniSummarizeData
 
 /**
@@ -46,8 +47,7 @@ object ForgeBridge : ForgeOps {
         }
     }
 
-    override fun dimensions(bytes: ByteArray): Pair<Int, Int> =
-        call { imageDimensions(bytes) }.let { it.width.toInt() to it.height.toInt() }
+    override fun dimensions(bytes: ByteArray): Pair<Int, Int> = call { imageDimensions(bytes) }.let { it.width.toInt() to it.height.toInt() }
 
     override fun resizeToMaxDim(
         bytes: ByteArray,
@@ -126,8 +126,7 @@ object ForgeBridge : ForgeOps {
     override fun archiveExtract(
         bytes: ByteArray,
         format: String,
-    ): List<ArchiveEntryData> =
-        call { uniArchiveExtract(bytes, format) }.map { ArchiveEntryData(it.name, it.data) }
+    ): List<ArchiveEntryData> = call { uniArchiveExtract(bytes, format) }.map { ArchiveEntryData(it.name, it.data) }
 
     override fun diffTexts(
         oldText: String,
@@ -158,5 +157,5 @@ object ForgeBridge : ForgeOps {
  * swallowing it: on 2026-12-13 every release forge call failed with no trace of the cause.
  */
 private fun logForgeLoadFailure(t: Throwable) {
-    dev.clavent.diag.DiagLog.error("forge", "media forge native library failed to load", t)
+    DiagLog.error("forge", "media forge native library failed to load", t)
 }

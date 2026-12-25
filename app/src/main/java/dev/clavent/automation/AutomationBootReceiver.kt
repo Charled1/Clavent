@@ -6,6 +6,7 @@ import android.content.Intent
 import dev.clavent.ClaventApp
 import dev.clavent.diag.DiagLog
 import dev.clavent.keepalive.KeepAliveService
+import kotlin.concurrent.thread
 
 /**
  * B5 boot persistence: a reboot (or an app update) clears every alarm, so after one this receiver re-arms
@@ -24,7 +25,7 @@ class AutomationBootReceiver : BroadcastReceiver() {
         val action = intent?.action
         if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val pending = goAsync()
-        kotlin.concurrent.thread(name = "automation-boot") {
+        thread(name = "automation-boot") {
             try {
                 runCatching { rearm(app) }.onFailure { DiagLog.error(TAG, "rearm failed", it) }
             } finally {

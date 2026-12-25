@@ -1,5 +1,6 @@
 package dev.clavent.voice
 
+import dev.clavent.sourceText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,7 +34,7 @@ class ReadVoiceTest {
 
     @Test fun `the controller falls back to Android TTS when Piper cannot speak`() {
         val controller = src("voice/VoiceController.kt")
-        assertTrue("piper fallback" , "speakWithAndroid" in controller && "piper?.invoke()" in controller)
+        assertTrue("piper fallback", "speakWithAndroid" in controller && "piper?.invoke()" in controller)
         assertTrue("stop stops piper too", "activePiper?.stop()" in controller)
     }
 
@@ -64,6 +65,6 @@ class ReadVoiceTest {
         assertTrue("piperPreload()" in listen)
         val piper = src("voice/PiperVoice.kt")
         assertTrue("fun preload()" in piper && "speaker.preload()" in piper)
-        assertTrue("voice.piperPreload = { piperVoice.preload() }" in src("ClaventApp.kt"))
+        assertTrue("voice.piperPreload = { piperVoice.preload() }" in sourceText("src/main/java/dev/clavent/ClaventApp.kt"))
     }
 }

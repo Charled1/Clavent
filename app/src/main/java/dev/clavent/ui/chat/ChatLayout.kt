@@ -1,7 +1,9 @@
 package dev.clavent.ui.chat
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.runtime.Composable
 import kotlin.math.roundToInt
 
 /**
@@ -43,10 +45,22 @@ object ChatLayout {
         screenDp: Int,
         imeVisible: Boolean,
         asking: Boolean = false,
-    ): Int = maxOf(TRAY_MIN_DP, screenDp * (if (imeVisible) 20 else if (asking) 62 else 40) / 100)
+    ): Int =
+        maxOf(
+            TRAY_MIN_DP,
+            screenDp * (
+                if (imeVisible) {
+                    20
+                } else if (asking) {
+                    62
+                } else {
+                    40
+                }
+            ) / 100,
+        )
 }
 
 /** Whether the keyboard is open over this window. */
-@androidx.compose.runtime.Composable
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
 internal fun imeVisible(): Boolean = WindowInsets.isImeVisible

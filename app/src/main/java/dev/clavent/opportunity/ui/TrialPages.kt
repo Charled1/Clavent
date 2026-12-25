@@ -48,6 +48,7 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -109,7 +110,15 @@ internal fun Offer(
 @Composable
 private fun terms(plan: TrialPlan): String {
     val look = MoneyLook(false, res().configuration.locales[0])
-    val ends = if (plan.money == 0L) stringResource(R.string.opp_terms_free, duration(res(), plan.minutes * MINUTE)) else stringResource(R.string.opp_terms_money, look.lira(plan.money), duration(res(), plan.minutes * MINUTE))
+    val ends =
+        if (plan.money == 0L) {
+            stringResource(
+                R.string.opp_terms_free,
+                duration(res(), plan.minutes * MINUTE),
+            )
+        } else {
+            stringResource(R.string.opp_terms_money, look.lira(plan.money), duration(res(), plan.minutes * MINUTE))
+        }
     return stringResource(R.string.opp_terms, stringResource(plan.way.comes(), plan.need), plan.views) + " " + ends
 }
 
@@ -446,14 +455,20 @@ internal fun LedgerPage(
         if (ui.doc.looks.any { it.tokens > 0 }) MoneyNote(stringResource(R.string.opp_model_note, tokens(ui)))
         MoneySection(stringResource(R.string.opp_trials)) {
             trials.asReversed().forEachIndexed { n, t ->
-                MoneyLine(t.plan.title, if (t.running) stringResource(R.string.opp_trial_until, look.day(t.lastDay)) else over(t), exact(t.real()), onClick = { act.open(t.id) }, last = n == trials.lastIndex)
+                MoneyLine(
+                    t.plan.title,
+                    if (t.running) stringResource(R.string.opp_trial_until, look.day(t.lastDay)) else over(t),
+                    exact(t.real()),
+                    onClick = { act.open(t.id) },
+                    last = n == trials.lastIndex,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun tokens(ui: OppUi): String = java.text.NumberFormat.getIntegerInstance(res().configuration.locales[0]).format((ui.doc.looks.sumOf { it.tokens } / ROUND.toDouble()).roundToInt() * ROUND)
+private fun tokens(ui: OppUi): String = NumberFormat.getIntegerInstance(res().configuration.locales[0]).format((ui.doc.looks.sumOf { it.tokens } / ROUND.toDouble()).roundToInt() * ROUND)
 
 private const val ROUND = 1_000L
 

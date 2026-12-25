@@ -45,7 +45,11 @@ private const val MAX_ROW_CHARS = 24_000
 private const val MS = 1000L
 
 /** Strict about unknown keys; enum words are accepted in lower case as the tool descriptions write them. */
-private val strictJson = Json { ignoreUnknownKeys = false; decodeEnumsCaseInsensitive = true }
+private val strictJson =
+    Json {
+        ignoreUnknownKeys = false
+        decodeEnumsCaseInsensitive = true
+    }
 
 private class FindTool(private val api: SiteApi) : SimpleTool(
     "site_api_find",

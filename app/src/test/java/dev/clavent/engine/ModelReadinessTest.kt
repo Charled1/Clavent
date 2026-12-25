@@ -1,11 +1,11 @@
 package dev.clavent.engine
 
-import dev.clavent.engine.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * OpenCode audit P0.5: Settings said "Embedded dsh is ready" as fixed text while the engine failed and DeepSeek was not
@@ -66,7 +66,7 @@ class ModelReadinessTest {
     fun `every state has a text in both languages`() {
         val names = listOf("ready_engine_failed", "ready_sign_in", "ready_key", "ready_last_failed", "ready_untried", "ready_ok")
         listOf("values", "values-tr").forEach { dir ->
-            val xml = java.io.File("../engine/src/main/res/$dir/strings_engine.xml").readText()
+            val xml = File("../engine/src/main/res/$dir/strings_engine.xml").readText()
             names.forEach { assertTrue("$dir $it", xml.contains("name=\"$it\"")) }
         }
     }
@@ -105,7 +105,7 @@ class ModelReadinessTest {
     @Test
     fun `the refusals have texts in both languages`() {
         listOf("values", "values-tr").forEach { dir ->
-            val xml = java.io.File("../engine/src/main/res/$dir/strings_engine.xml").readText()
+            val xml = File("../engine/src/main/res/$dir/strings_engine.xml").readText()
             listOf("chat_need_key", "chat_need_sign_in").forEach { assertTrue("$dir $it", xml.contains("name=\"$it\"")) }
         }
     }

@@ -9,6 +9,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayInputStream
 import java.io.IOException
+import java.io.InputStream
 import java.security.MessageDigest
 
 /** ADR-0052: the Piper voice is downloaded file by file and each file must match its pinned SHA-256. */
@@ -30,10 +31,11 @@ class PiperModelTest {
 
     private val served = mutableListOf<String>()
 
-    private fun server(bodies: Map<String, ByteArray>): (String) -> java.io.InputStream = { url ->
-        served += url
-        ByteArrayInputStream(bodies[url.removePrefix(BASE)] ?: throw IOException("404 $url"))
-    }
+    private fun server(bodies: Map<String, ByteArray>): (String) -> InputStream =
+        { url ->
+            served += url
+            ByteArrayInputStream(bodies[url.removePrefix(BASE)] ?: throw IOException("404 $url"))
+        }
 
     @Test fun `the shipped catalog pins the CC0 Fahrettin voice and the Turkish espeak subset`() {
         val paths = PiperCatalog.FILES.map { it.path }.toSet()

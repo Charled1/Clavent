@@ -8,6 +8,7 @@ import dev.clavent.budget.MainMoneyData
 import dev.clavent.budget.MainMoneyService
 import dev.clavent.budget.Month
 import dev.clavent.budget.PoolReader
+import dev.clavent.budget.Recurring
 import dev.clavent.budget.SavingGoal
 import dev.clavent.health.HealthMetric
 import dev.clavent.health.InMemoryHealthRepo
@@ -58,8 +59,7 @@ internal class GoalLife(dir: File) : MainMoneyData {
 
     override fun carried(monthStart: LocalDate) = before(monthStart)
 
-    override fun month(monthStart: LocalDate) =
-        entries.filter { YearMonth.from(it.date) == YearMonth.from(monthStart) }.map { MainMoney.Dated(it.kind, it.amount, it.date) }
+    override fun month(monthStart: LocalDate) = entries.filter { YearMonth.from(it.date) == YearMonth.from(monthStart) }.map { MainMoney.Dated(it.kind, it.amount, it.date) }
 
     override fun monthlyNets(now: YearMonth) = MainMoney.monthlyNets(entries.map { MainMoney.Dated(it.kind, it.amount, it.date) })
 
@@ -79,7 +79,7 @@ internal class GoalLife(dir: File) : MainMoneyData {
 
     override fun findAsset(query: String): Long? = null
 
-    private val pool = PoolReader(::carried, { ym -> Month(ym, emptyList(), entries.filter { YearMonth.from(it.date) == ym }, 0) }, { emptyList() }, share) { book.plan(it) }
+    private val pool = PoolReader(::carried, { ym -> Month(ym, emptyList(), entries.filter { YearMonth.from(it.date) == ym }) }, { emptyList() }, share) { book.plan(it) }
 
     val book: MoneyBook =
         MoneyBook(
@@ -87,7 +87,7 @@ internal class GoalLife(dir: File) : MainMoneyData {
             object : MoneyPorts {
                 override fun month(ym: YearMonth) = entries.filter { YearMonth.from(it.date) == ym }
 
-                override fun recurring() = emptyList<dev.clavent.budget.Recurring>()
+                override fun recurring() = emptyList<Recurring>()
 
                 override fun limits() = limits
 

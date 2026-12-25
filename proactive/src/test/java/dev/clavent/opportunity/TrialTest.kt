@@ -57,7 +57,13 @@ class TrialTest {
 
     private fun idea(id: String): Idea {
         val asks = listOf("a" to SourceKind.FORUM, "b" to SourceKind.FORUM, "c" to SourceKind.SOCIAL).map { (h, k) -> Proof("x", "https://$h.example/$id", h, k, monday) }
-        return Idea(id, "Fikir $id", "Ne olduğu", asks, listOf(Proof("x", "https://d.example/$id", "d", SourceKind.SHOP, monday)), Way.THREADS, 0.0, 2.0, 0, monday, IdeaState.READY, listOf(Against("a"), Against("b")))
+        return Idea(
+            id, "Fikir $id", "Ne olduğu", asks,
+            listOf(
+                Proof("x", "https://d.example/$id", "d", SourceKind.SHOP, monday),
+            ),
+            Way.THREADS, 0.0, 2.0, 0, monday, IdeaState.READY, listOf(Against("a"), Against("b")),
+        )
     }
 
     private fun started(id: String = "a"): Trial {

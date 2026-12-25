@@ -145,6 +145,7 @@ internal object UniverseMotion {
 
     /** The pause before the next frame: about 60 a second while a light flies, about 15 while things only drift, less than a pixel a step. */
     fun pause(busy: Boolean): Long = if (busy) 8L else 58L
+
     private const val STAGGER_MS = 42f
     private const val GROW_MS = 640f
     private const val BACK = 1.4f
@@ -236,8 +237,7 @@ private class UniverseClock(val still: Boolean) {
     }
 
     /** Something runs that a slow frame rate would show. */
-    fun busy(at: Long): Boolean =
-        born < 0 || at - born < UniverseMotion.BIRTH_MS || at - litAt < UniverseMotion.FLY_MS + UniverseMotion.HOP_MS
+    fun busy(at: Long): Boolean = born < 0 || at - born < UniverseMotion.BIRTH_MS || at - litAt < UniverseMotion.FLY_MS + UniverseMotion.HOP_MS
 
     /** Where app [i] is drawn: its place, a slow drift, and on the way out of the middle while it is born. */
     fun at(

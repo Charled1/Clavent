@@ -1,7 +1,7 @@
 package dev.clavent.tools.screen
 
-import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.ThreadContextElement
+import kotlin.coroutines.CoroutineContext
 
 /**
  * Per-coroutine "act on the user's screen" forcing (G1/O-5), replacing the old process-global
@@ -10,7 +10,6 @@ import kotlinx.coroutines.ThreadContextElement
  * previous one when it suspends or leaves, so [active] is true exactly inside the forced call.
  * Threads outside any forced coroutine (accessibility events, UI readers) see inactive.
  */
-// Public since the :tools extraction (G2/A1): AgentScreen in :app drives it.
 class ForceUserThreads {
     private val local = ThreadLocal<Boolean>()
 

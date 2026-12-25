@@ -16,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -53,7 +54,10 @@ class ProactiveEngineTest {
                     label = { it },
                 ),
             text = text,
-            notifier = { card, line -> notified += card to line; canPost },
+            notifier = { card, line ->
+                notified += card to line
+                canPost
+            },
             inputs =
                 ProactiveInputs(
                     notifications = { notes },
@@ -110,25 +114,27 @@ class ProactiveEngineTest {
         assertTrue(!restored.campaignsPaused(now + 24 * 60 * minute))
     }
 
-    @Test fun clusteredMessagesStayVisibleWithoutAnotherBuzz() = runBlocking {
-        notes = mutableListOf(unreadFrom("Ali"), unreadFrom("Veli"))
-        val feed = ProactiveFeed(tmp.root) { now }
-        engine(feed).runLight()
-        assertEquals(1, notified.size)
-        assertEquals("recent", feed.cards.value.single { it.route == Route.FEED }.deliveryReason)
-        assertTrue(feed.recentlyNotified(Kinds.UNREAD, now + 14 * minute))
-        assertTrue(!feed.recentlyNotified(Kinds.UNREAD, now + 15 * minute))
-    }
+    @Test fun clusteredMessagesStayVisibleWithoutAnotherBuzz() =
+        runBlocking {
+            notes = mutableListOf(unreadFrom("Ali"), unreadFrom("Veli"))
+            val feed = ProactiveFeed(tmp.root) { now }
+            engine(feed).runLight()
+            assertEquals(1, notified.size)
+            assertEquals("recent", feed.cards.value.single { it.route == Route.FEED }.deliveryReason)
+            assertTrue(feed.recentlyNotified(Kinds.UNREAD, now + 14 * minute))
+            assertTrue(!feed.recentlyNotified(Kinds.UNREAD, now + 15 * minute))
+        }
 
-    @Test fun blockedNotificationDoesNotClaimDeliveryOrConsumeQuota() = runBlocking {
-        canPost = false
-        notes = mutableListOf(unreadFrom("Ali"))
-        val feed = ProactiveFeed(tmp.root) { now }
-        engine(feed).runLight()
-        assertEquals(Route.FEED, feed.cards.value.single().route)
-        assertEquals("unavailable", feed.cards.value.single().deliveryReason)
-        assertTrue(sentIds.isEmpty())
-    }
+    @Test fun blockedNotificationDoesNotClaimDeliveryOrConsumeQuota() =
+        runBlocking {
+            canPost = false
+            notes = mutableListOf(unreadFrom("Ali"))
+            val feed = ProactiveFeed(tmp.root) { now }
+            engine(feed).runLight()
+            assertEquals(Route.FEED, feed.cards.value.single().route)
+            assertEquals("unavailable", feed.cards.value.single().deliveryReason)
+            assertTrue(sentIds.isEmpty())
+        }
 
     @Test fun same_candidate_twice_is_one_card_and_one_notification() =
         runBlocking {
@@ -248,7 +254,7 @@ class ProactiveEngineTest {
             assertFalse(card.body, card.body.contains("kart borcu"))
             assertFalse(card.prompt.orEmpty(), card.prompt.orEmpty().contains("kart borcu"))
             assertFalse(card.prompt.orEmpty(), card.prompt.orEmpty().contains("Garanti"))
-            val feedText = java.io.File(tmp.root, "feed.json").readText()
+            val feedText = File(tmp.root, "feed.json").readText()
             assertFalse(feedText, feedText.contains("kart borcu"))
             assertFalse(feedText, feedText.contains("4.250"))
         }

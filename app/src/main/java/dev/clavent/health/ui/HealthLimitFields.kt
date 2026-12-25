@@ -78,6 +78,7 @@ private fun LimitInputs(
 ) {
     var low by rememberSaveable(m) { mutableStateOf(now.low?.let(::plain).orEmpty()) }
     var high by rememberSaveable(m) { mutableStateOf(now.high?.let(::plain).orEmpty()) }
+
     fun save() = prefs.setLimits(m, Limits(low.replace(',', '.').toDoubleOrNull(), high.replace(',', '.').toDoubleOrNull()))
     Column(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.lg, bottom = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Text(

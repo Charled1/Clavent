@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import java.time.temporal.ChronoUnit
 
 /** The model's checked answer: its words, and a finding of its own when it joined records nobody had joined. */
 data class Said(
@@ -84,7 +85,7 @@ class MindBrief private constructor(
         val evidence =
             own.map { f -> f.evidence.firstOrNull()?.copy(title = f.name.ifBlank { f.evidence.first().title }) ?: Evidence(f.name, view.day) } +
                 events.map { Evidence(it.title, it.day, time = it.time) }
-        val due = events.minOfOrNull { java.time.temporal.ChronoUnit.DAYS.between(view.day, it.day).toInt() } ?: own.mapNotNull { it.dueIn }.minOrNull()
+        val due = events.minOfOrNull { ChronoUnit.DAYS.between(view.day, it.day).toInt() } ?: own.mapNotNull { it.dueIn }.minOrNull()
         val lead = own.maxByOrNull { it.value }
         return Finding(
             id = id,

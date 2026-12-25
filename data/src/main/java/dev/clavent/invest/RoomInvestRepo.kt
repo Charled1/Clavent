@@ -219,8 +219,7 @@ class RoomInvestRepo(
         today: LocalDate,
     ) = dao.hideNote(id, today)
 
-    override fun compactPrices(now: LocalDateTime) =
-        db().runInTransaction { dao.compactPricesBefore(now.minusYears(1)) }
+    override fun compactPrices(now: LocalDateTime) = db().runInTransaction { dao.compactPricesBefore(now.minusYears(1)) }
 
     override fun assets(): List<AssetRow> = dao.assets()
 

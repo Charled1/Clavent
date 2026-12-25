@@ -8,12 +8,12 @@ import dev.clavent.mcp.SimpleTool
 import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
-import dev.clavent.navpaths.ScreenView
 import dev.clavent.policy.TaskCalls
 import dev.clavent.tools.screen.ScreenSeries
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -190,7 +190,7 @@ private class WatchTool(
                 }
             }
         ScreenSeries.parse(buildJsonObject { put("steps", JsonArray(steps.mapNotNull { it.move })) })
-        if ((steps.first().move?.get("action") as? kotlinx.serialization.json.JsonPrimitive)?.content != "open") throw ToolArgumentException("the first step must open the watch's app")
+        if ((steps.first().move?.get("action") as? JsonPrimitive)?.content != "open") throw ToolArgumentException("the first step must open the watch's app")
         if (steps.none { it.example != null }) throw ToolArgumentException("there is no look step, so nothing would be read")
         return steps
     }

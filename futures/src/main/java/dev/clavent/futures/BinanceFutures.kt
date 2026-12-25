@@ -5,6 +5,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
@@ -14,8 +15,10 @@ import kotlinx.serialization.json.long
 import java.io.IOException
 import java.math.BigDecimal
 import java.net.URLEncoder
+import java.security.MessageDigest
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+import kotlin.math.abs
 
 sealed class BinanceError(
     msg: String,
@@ -171,7 +174,7 @@ class BinanceFutures(
         val endpoint = baseUrl()
         val credentials = key()
         val identity = "$endpoint\u0000${credentials?.first.orEmpty()}"
-        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(identity.toByteArray(Charsets.UTF_8))
+        val digest = MessageDigest.getInstance("SHA-256").digest(identity.toByteArray(Charsets.UTF_8))
         return FuturesClientContext(endpoint, credentials, digest.joinToString("") { "%02x".format(it) })
     }
 
@@ -201,7 +204,6 @@ class BinanceFutures(
             }
         }
 
-
     /** 1-minute candles from [startTime] (at most [limit]); only for checking whether a waiting virtual limit was touched. */
     fun minuteKlines(
         symbol: String,
@@ -225,6 +227,7 @@ class BinanceFutures(
                 )
             }
         }
+
     fun ticker24hPct(symbol: String): Double =
         publicGet("/fapi/v1/ticker/24hr", listOf("symbol" to symbol)) { body ->
             json.parseToJsonElement(body).jsonObject.requiredDouble("priceChangePercent")
@@ -241,22 +244,29 @@ class BinanceFutures(
             json.parseToJsonElement(body).jsonObject.requiredDouble("markPrice")
         }
 
-    internal fun bookQuote(symbol: String, size: Double, funding: Double? = optionalFunding(symbol)): BookQuote {
+    internal fun bookQuote(
+        symbol: String,
+        size: Double,
+        funding: Double? = optionalFunding(symbol),
+    ): BookQuote {
         return publicGet("/fapi/v1/depth", listOf("symbol" to symbol, "limit" to "100")) { body ->
             val root = body.toObject()
-            fun levels(key: String) = root.getValue(key).jsonArray.map {
-                val row = it.jsonArray
-                row[0].jsonPrimitive.double to row[1].jsonPrimitive.double
-            }
+
+            fun levels(key: String) =
+                root.getValue(key).jsonArray.map {
+                    val row = it.jsonArray
+                    row[0].jsonPrimitive.double to row[1].jsonPrimitive.double
+                }
             ExecutionLab.quote(symbol, root.requiredLong("T"), size, levels("bids"), levels("asks"), funding)
         }
     }
 
-    private fun optionalFunding(symbol: String) = try {
-        fundingBps8h(symbol)
-    } catch (_: BinanceError) {
-        null
-    }
+    private fun optionalFunding(symbol: String) =
+        try {
+            fundingBps8h(symbol)
+        } catch (_: BinanceError) {
+            null
+        }
 
     internal fun interest(symbol: String): List<Pair<Long, Double>> =
         publicGet("/futures/data/openInterestHist", listOf("symbol" to symbol, "period" to "1h", "limit" to "3")) { body ->
@@ -379,7 +389,7 @@ class BinanceFutures(
                 ExchangePosition(
                     symbol = root.requiredString("symbol"),
                     side = side,
-                    qty = kotlin.math.abs(amount),
+                    qty = abs(amount),
                     entryPrice = root.requiredDouble("entryPrice"),
                     unrealizedPnl = root.requiredDouble("unRealizedProfit"),
                     liquidationPrice = root.optionalDouble("liquidationPrice")?.takeIf { it > 0.0 },
@@ -710,7 +720,7 @@ class BinanceFutures(
                             !root.requiredBoolean("enableFutures") -> KeyCheck.FuturesDisabled
                             else -> KeyCheck.Ok
                         }
-                    KeyStatus(check, (root["ipRestrict"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull == "true")
+                    KeyStatus(check, (root["ipRestrict"] as? JsonPrimitive)?.contentOrNull == "true")
                 }
             }
         } catch (rejected: BinanceError.Rejected) {
@@ -907,8 +917,7 @@ internal fun ExchangeOrder.isTakeProfitFor(position: ExchangePosition): Boolean 
     isProtective && type in setOf("TAKE_PROFIT_MARKET", "TAKE_PROFIT") &&
         side.equals(position.side.closeOrderSide(), ignoreCase = true)
 
-internal fun ExchangeOrder.isProtectiveFor(position: ExchangePosition): Boolean =
-    isProtective && side.equals(position.side.closeOrderSide(), ignoreCase = true)
+internal fun ExchangeOrder.isProtectiveFor(position: ExchangePosition): Boolean = isProtective && side.equals(position.side.closeOrderSide(), ignoreCase = true)
 
 private fun Side.entryOrderSide(): String = if (this == Side.LONG) "BUY" else "SELL"
 

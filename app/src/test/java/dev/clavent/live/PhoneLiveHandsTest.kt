@@ -16,6 +16,8 @@ import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.PolicyEngine
 import dev.clavent.policy.TaskCalls
 import dev.clavent.policy.WorkMode
+import dev.clavent.sourceText
+import dev.clavent.ui.ScreenshotTestApplication
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,10 +39,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** Live calls against the real McpHandler, PolicyEngine and ApprovalCenter; only the tools and the voice are fake. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class PhoneLiveHandsTest {
     private val turns = ChatTurns()
     private val gate = PauseGate()
@@ -97,7 +100,7 @@ class PhoneLiveHandsTest {
     fun `a change waits for the user's card and reports it`() =
         runBlocking {
             val tool = Tool("fake_send", Risk.SENSITIVE)
-            val steps = java.util.concurrent.CopyOnWriteArrayList<LiveStep>()
+            val steps = CopyOnWriteArrayList<LiveStep>()
             val run = async(Dispatchers.Default) { hands(tool).run(ask("fake_send")) { steps += it } }
             val card = card()
             assertEquals("live:test", card.session)
@@ -240,7 +243,7 @@ class PhoneLiveHandsTest {
         val sources = root.walk().filter { it.extension == "kt" && it.name != "LiveDesk.kt" }
         val callers = sources.filter { "LiveDesk.open" in it.readText() }
         assertEquals(listOf("LiveTalk.kt"), callers.map { it.name }.toList())
-        val app = File(root, "ClaventApp.kt").readText()
+        val app = sourceText("src/main/java/dev/clavent/ClaventApp.kt")
         val stop = app.substringAfter("fun stopEverything() {").substringBefore("}")
         assertTrue(stop.contains("LiveDesk.stop()"))
     }

@@ -6,6 +6,7 @@ import dev.clavent.mcp.Effect
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.ToolRegistry
 import dev.clavent.mcp.ToolResult
+import dev.clavent.memory.PendingOpen
 import dev.clavent.tools.own.OwnInput
 import dev.clavent.tools.own.OwnPhone
 import dev.clavent.tools.own.OwnTool
@@ -31,7 +32,7 @@ class OwnTools(private val context: ClaventApp) {
     internal fun example(): String = SEEDS.first().let { s -> listOf("tool.json", "run.js", "check.js").joinToString("\n\n") { file(s, it) } }
 
     /** The version of one of its tools a card, a notice or a line points at. */
-    val open = dev.clavent.memory.PendingOpen()
+    val open = PendingOpen()
 
     /** Puts the tools that come with the app in front of the user, once; they need the same yes as any other. */
     fun offerSeeds() {

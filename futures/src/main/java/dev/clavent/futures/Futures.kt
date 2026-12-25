@@ -1,5 +1,7 @@
 package dev.clavent.futures
 
+import kotlinx.coroutines.flow.MutableStateFlow
+
 class Futures(
     val store: FuturesStore,
     val client: BinanceFutures,
@@ -42,14 +44,13 @@ class Futures(
     var watchlist: () -> List<String> = { emptyList() }
 
     /** Why automatic scanning waits right now (4b); null = it runs. The scanner sets it each tick. */
-    val scanPause = kotlinx.coroutines.flow.MutableStateFlow<ScanPause?>(null)
+    val scanPause = MutableStateFlow<ScanPause?>(null)
 
     /** ADR-0095: the report of each finished trading day, written from stored trades. */
     val dailyReports =
         DailyReports(store, clock, paperResetAt) { client.withSnapshot { c, id -> ReportAccount(id, c.isTestnet) } }
 
-    fun paperPortfolio(contextId: String?): PaperPortfolio =
-        PaperPortfolio.of(store.positions().filter { it.contextId == contextId }, paperStart(), paperResetAt(), rules().leverage)
+    fun paperPortfolio(contextId: String?): PaperPortfolio = PaperPortfolio.of(store.positions().filter { it.contextId == contextId }, paperStart(), paperResetAt(), rules().leverage)
 
     private companion object {
         const val PAPER_START_DEFAULT = 1_000.0

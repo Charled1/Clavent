@@ -17,8 +17,7 @@ data class ThinkLevels(val ids: List<String>, val usual: String? = null) {
     fun fitting(effort: String?): String = effort?.takeIf { it in ids }.orEmpty()
 
     /** The short thinking for a talk: "low" where the model has it; a model without it, or set even lower, keeps [effort]. */
-    fun brief(effort: String?): String? =
-        if (BRIEF in ids && (effort.isNullOrEmpty() || ids.indexOf(effort) > ids.indexOf(BRIEF))) BRIEF else effort
+    fun brief(effort: String?): String? = if (BRIEF in ids && (effort.isNullOrEmpty() || ids.indexOf(effort) > ids.indexOf(BRIEF))) BRIEF else effort
 
     companion object {
         private const val BRIEF = "low"

@@ -1,6 +1,9 @@
 package dev.clavent.budget.ui
 
+import androidx.compose.runtime.Composable
 import dev.clavent.budget.Money
+import dev.clavent.invest.InvestFormat
+import java.math.BigDecimal
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -58,9 +61,9 @@ object MainMoneyLabels {
 val LocalHideAmounts = androidx.compose.runtime.compositionLocalOf { false }
 
 /** An investment amount, or the mask when amounts are hidden (prices and percentages stay visible). */
-@androidx.compose.runtime.Composable
-fun shownTl(v: java.math.BigDecimal): String = if (LocalHideAmounts.current) MainMoneyLabels.MASK + " ₺" else dev.clavent.invest.InvestFormat.tl(v)
+@Composable
+fun shownTl(v: BigDecimal): String = if (LocalHideAmounts.current) MainMoneyLabels.MASK + " ₺" else InvestFormat.tl(v)
 
 /** A holding's quantity reveals its value next to the price, so it is hidden with the amounts. */
-@androidx.compose.runtime.Composable
-fun shownQty(v: java.math.BigDecimal): String = if (LocalHideAmounts.current) MainMoneyLabels.MASK else dev.clavent.invest.InvestFormat.qty(v)
+@Composable
+fun shownQty(v: BigDecimal): String = if (LocalHideAmounts.current) MainMoneyLabels.MASK else InvestFormat.qty(v)

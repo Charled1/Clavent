@@ -1,5 +1,6 @@
 package dev.clavent.health
 
+import dev.clavent.tools.screen.OcrLine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -31,12 +32,12 @@ class LabParseTest {
     fun `OCR pieces on one row are joined left to right`() {
         val pieces =
             listOf(
-                dev.clavent.tools.screen.OcrLine("mg/dL", 600, 402),
-                dev.clavent.tools.screen.OcrLine("Glukoz", 100, 400),
-                dev.clavent.tools.screen.OcrLine("104", 400, 398),
-                dev.clavent.tools.screen.OcrLine("70-100", 800, 401),
-                dev.clavent.tools.screen.OcrLine("TSH", 100, 460),
-                dev.clavent.tools.screen.OcrLine("2.1", 400, 461),
+                OcrLine("mg/dL", 600, 402),
+                OcrLine("Glukoz", 100, 400),
+                OcrLine("104", 400, 398),
+                OcrLine("70-100", 800, 401),
+                OcrLine("TSH", 100, 460),
+                OcrLine("2.1", 400, 461),
             )
         assertEquals("Glukoz 104 mg/dL 70-100\nTSH 2.1", LabParse.joinRows(pieces))
     }

@@ -51,9 +51,9 @@ import dev.clavent.futures.Source
 import dev.clavent.futures.TradingDay
 import dev.clavent.futures.WalletRead
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.settings.AskBody
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.page
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -73,7 +73,7 @@ import kotlin.math.sin
 /** The eight Vadeli pages of ADR-0103 over an invented account, in both themes, with large text and on a narrow phone. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(qualifiers = "tr-rTR-w392dp-h2600dp", sdk = [35], application = ScreenshotTestApplication::class)
 class VadeliPagesTest {
     private val now = Instant.parse("2026-12-22T19:40:00Z").toEpochMilli()
     private val rules = RuleSet()
@@ -136,8 +136,13 @@ class VadeliPagesTest {
 
     private val asked =
         proposal(
-            "ask", "LINKUSDT", Side.LONG, ProposalStatus.OPEN, now - 4 * 60_000,
-            "Üç gündür aynı yerden dönen fiyat bu sabah yukarı geçti ve geri gelince tutundu.", listOf("l1"),
+            "ask",
+            "LINKUSDT",
+            Side.LONG,
+            ProposalStatus.OPEN,
+            now - 4 * 60_000,
+            "Üç gündür aynı yerden dönen fiyat bu sabah yukarı geçti ve geri gelince tutundu.",
+            listOf("l1"),
         )
     private val proposals =
         listOf(
@@ -157,7 +162,10 @@ class VadeliPagesTest {
         )
     private val scan =
         FeedItem.Scan(
-            now - 9 * 60_000, 40, 3, "scan",
+            now - 9 * 60_000,
+            40,
+            3,
+            "scan",
             details =
                 listOf(
                     ScanCoin("LINKUSDT", ScanOutcome.PROPOSED),
@@ -194,8 +202,12 @@ class VadeliPagesTest {
             bitcoin = mapOf("ETHUSDT" to 1.2, "SOLUSDT" to 1.45, "XRPUSDT" to 1.1, "LINKUSDT" to 1.3),
             links =
                 mapOf(
-                    setOf("ETHUSDT", "SOLUSDT") to 0.86, setOf("ETHUSDT", "XRPUSDT") to 0.71, setOf("SOLUSDT", "XRPUSDT") to 0.66,
-                    setOf("LINKUSDT", "ETHUSDT") to 0.8, setOf("LINKUSDT", "SOLUSDT") to 0.78, setOf("LINKUSDT", "XRPUSDT") to 0.62,
+                    setOf("ETHUSDT", "SOLUSDT") to 0.86,
+                    setOf("ETHUSDT", "XRPUSDT") to 0.71,
+                    setOf("SOLUSDT", "XRPUSDT") to 0.66,
+                    setOf("LINKUSDT", "ETHUSDT") to 0.8,
+                    setOf("LINKUSDT", "SOLUSDT") to 0.78,
+                    setOf("LINKUSDT", "XRPUSDT") to 0.62,
                 ),
         )
 
@@ -291,7 +303,21 @@ class VadeliPagesTest {
             StrategySamples.NOW,
         )
 
-    private val pairs = (0 until 14).map { SignalPair("S4", now - it * DAY, if (it % 3 == 0) -1.0 else 0.9, if (it % 5 == 2) null else if (it % 3 == 0) -1.08 else 0.8) }
+    private val pairs =
+        (0 until 14).map {
+            SignalPair(
+                "S4",
+                now - it * DAY,
+                if (it % 3 == 0) -1.0 else 0.9,
+                if (it % 5 == 2) {
+                    null
+                } else if (it % 3 == 0) {
+                    -1.08
+                } else {
+                    0.8
+                },
+            )
+        }
 
     private fun shot(
         name: String,
@@ -308,7 +334,8 @@ class VadeliPagesTest {
     @Test fun everyPageLight() = pages().forEach { (name, height, page) -> shot("${name}_light", AppSettings.Theme.LIGHT, height = height, content = page) }
 
     @Config(fontScale = 1.3f)
-    @Test fun everyPageLargeOnANarrowPhone() = pages().forEach { (name, height, page) -> shot("${name}_large", width = 340, height = minOf(2600, height * 8 / 5), content = page) }
+    @Test
+    fun everyPageLargeOnANarrowPhone() = pages().forEach { (name, height, page) -> shot("${name}_large", width = 340, height = minOf(2600, height * 8 / 5), content = page) }
 
     /** What the pages say when there is nothing to show: no key, no trade, no strategy, nothing learned, no report. */
     @Test fun emptyPages() {
@@ -322,7 +349,10 @@ class VadeliPagesTest {
             }
         }
         shot("empty_own", height = 900) { MoneyPage("Vadeli ayarı", {}) { OwnHome(ownBroken, ownActions) } }
-        shot("other_key", height = 700) { Tab { TodayPage(look(account = null, connected = false, otherKey = true, demo = true, positions = emptyList(), proposals = emptyList(), auto = false), act) } }
+        shot(
+            "other_key",
+            height = 700,
+        ) { Tab { TodayPage(look(account = null, connected = false, otherKey = true, demo = true, positions = emptyList(), proposals = emptyList(), auto = false), act) } }
         shot("empty_together", height = 500) { TogetherPage(none, null, {}, Dispatchers.Unconfined) }
         shot("kept", height = 1700) { TradePage(look(), "sol", emptyList(), act) {} }
     }

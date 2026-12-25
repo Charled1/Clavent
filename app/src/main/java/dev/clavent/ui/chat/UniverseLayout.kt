@@ -256,8 +256,7 @@ object UniverseLayout {
     fun appBlock(at: Point) = Block(at.x, at.y, APP_HALF_DP, APP_HALF_DP)
 
     /** An area is its round picture and the word under it. */
-    fun areaBlocks(at: Point) =
-        listOf(Block(at.x, at.y, AREA_HALF_DP, AREA_HALF_DP), Block(at.x, at.y + AREA_WORD_DP, AREA_HALF_DP, NAME_HALF_HEIGHT_DP))
+    fun areaBlocks(at: Point) = listOf(Block(at.x, at.y, AREA_HALF_DP, AREA_HALF_DP), Block(at.x, at.y + AREA_WORD_DP, AREA_HALF_DP, NAME_HALF_HEIGHT_DP))
 
     /** Whether a name of [letters] letters covers less over the app [at] a place than under it. */
     fun nameOver(

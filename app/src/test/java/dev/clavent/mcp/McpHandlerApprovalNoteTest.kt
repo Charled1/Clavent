@@ -5,6 +5,7 @@ import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.PolicyEngine
 import dev.clavent.policy.TaskCalls
 import dev.clavent.policy.WorkMode
+import dev.clavent.ui.ScreenshotTestApplication
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -28,7 +29,7 @@ import org.robolectric.annotation.Config
  * or claim it never asked. Calls a mode or the quiet window answered without a card carry no such note.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class McpHandlerApprovalNoteTest {
     private fun center(workMode: () -> WorkMode = { WorkMode.ASK }): ApprovalCenter {
         val ctx: Context = RuntimeEnvironment.getApplication()

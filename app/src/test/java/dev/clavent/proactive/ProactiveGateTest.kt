@@ -26,8 +26,7 @@ class ProactiveGateTest {
         }
     }
 
-    private fun gate(f: FakeAsk) =
-        ProactiveGate(ask = f::ask, label = { pkg -> if (pkg == "com.ziraat.ziraatmobil") "Ziraat Mobil" else pkg })
+    private fun gate(f: FakeAsk) = ProactiveGate(ask = f::ask, label = { pkg -> if (pkg == "com.ziraat.ziraatmobil") "Ziraat Mobil" else pkg })
 
     private fun cand(
         kind: String,

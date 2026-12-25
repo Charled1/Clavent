@@ -2,6 +2,7 @@ package dev.clavent.goals
 
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.chat.StreamEvent
 import dev.clavent.diag.DiagLog
 import dev.clavent.health.KeystoreFieldCipher
 import dev.clavent.mcp.PhoneTool
@@ -19,6 +20,7 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** Something the user's own records suggest; it becomes a goal only through the chat and "Başla". */
@@ -60,7 +62,7 @@ class GoalHost(private val app: ClaventApp) {
             app.healthPrefs,
             ::share,
             setLimit = { name, limit -> app.budgetStore.setLimit(name, limit) },
-            budgetChanged = app::budgetChanged,
+            budgetChanged = app.budgetDesk::changed,
             teams = { app.sports.favorites().map { it.name } },
             count = { GoalRecords.count(app, it) },
         )
@@ -81,7 +83,7 @@ class GoalHost(private val app: ClaventApp) {
 
             override fun remind(
                 goal: Goal,
-                at: java.time.LocalDateTime,
+                at: LocalDateTime,
                 text: String,
             ) = queue.remind(goal, at, text)
         }
@@ -113,7 +115,7 @@ class GoalHost(private val app: ClaventApp) {
     /** The engine's own events of a goal's turn. */
     fun engine(
         session: String,
-        event: dev.clavent.chat.StreamEvent,
+        event: StreamEvent,
     ) = queue.engine(session, event)
 
     private val _halt = MutableStateFlow<String?>(null)
@@ -128,6 +130,7 @@ class GoalHost(private val app: ClaventApp) {
     val active: Boolean get() = goals.store.open().alive
 
     @Volatile private var beat: Job? = null
+
     @Volatile private var lookedAt = 0L
 
     /** The heartbeat's nudge: records once an hour, and at once when an answer or a finished turn waits. */

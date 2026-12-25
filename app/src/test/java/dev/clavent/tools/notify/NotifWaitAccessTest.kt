@@ -2,6 +2,7 @@ package dev.clavent.tools.notify
 
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.ToolContext
+import dev.clavent.ui.ScreenshotTestApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -16,7 +17,7 @@ import org.robolectric.annotation.Config
 
 /** 2.0 report item 24: with notification access off, notif_wait must fail at once, not wait out the timeout. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class NotifWaitAccessTest {
     private val ctx =
         object : ToolContext {

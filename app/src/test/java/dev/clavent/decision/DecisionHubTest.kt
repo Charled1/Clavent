@@ -3,6 +3,7 @@ package dev.clavent.decision
 import dev.clavent.tools.screen.UiNode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -18,7 +19,7 @@ class DecisionHubTest {
         val calls = mutableListOf<List<Question>>()
 
         override suspend fun ask(
-            state: kotlinx.serialization.json.JsonObject,
+            state: JsonObject,
             questions: List<Question>,
         ): Map<String, Answer> {
             calls += questions
@@ -27,16 +28,17 @@ class DecisionHubTest {
         }
     }
 
-    @Test fun deterministicToolRequestsSpendNoIntentCalls() = runBlocking {
-        val fake = Fake()
-        val h = hub(fake)
-        assertFalse(h.beforeTurn("devam", null, emptyList(), midTask = true).chatOnly)
-        assertFalse(h.beforeTurn("Takvim için hatırlat", null, emptyList()).chatOnly)
-        assertFalse(h.beforeTurn("yes", "Send it?", emptyList()).chatOnly)
-        assertTrue(fake.calls.isEmpty())
-        assertTrue(h.beforeTurn("thanks", null, emptyList()).chatOnly)
-        assertEquals(1, fake.calls.size)
-    }
+    @Test fun deterministicToolRequestsSpendNoIntentCalls() =
+        runBlocking {
+            val fake = Fake()
+            val h = hub(fake)
+            assertFalse(h.beforeTurn("devam", null, emptyList(), midTask = true).chatOnly)
+            assertFalse(h.beforeTurn("Takvim için hatırlat", null, emptyList()).chatOnly)
+            assertFalse(h.beforeTurn("yes", "Send it?", emptyList()).chatOnly)
+            assertTrue(fake.calls.isEmpty())
+            assertTrue(h.beforeTurn("thanks", null, emptyList()).chatOnly)
+            assertEquals(1, fake.calls.size)
+        }
 
     private fun nodes(
         n: Int,
@@ -65,7 +67,11 @@ class DecisionHubTest {
     fun `hub returns at the timeout even when the call blocks`() =
         runBlocking {
             // HttpURLConnection reads ignore coroutine cancellation: the hub must not wait for them (Review Focus 1).
-            val blocking = Decider { _, _ -> Thread.sleep(8_000); emptyMap() }
+            val blocking =
+                Decider { _, _ ->
+                    Thread.sleep(8_000)
+                    emptyMap()
+                }
             val started = System.currentTimeMillis()
             val h = DecisionHub({ on }, { blocking }, 200).also { it.request = "x" }
             assertNull(h.screen("com.example", nodes(50), null, afterAction = false))

@@ -3,6 +3,7 @@ package dev.clavent.futures
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -106,7 +107,7 @@ class InMemoryFuturesStoreTest {
 
     @Test fun `proposal status pattern matches the stored json encoding`() {
         val jsonText =
-            kotlinx.serialization.json.Json.encodeToString(
+            Json.encodeToString(
                 kotlinx.serialization.serializer<Proposal>(),
                 proposal("p-1", 1L, ProposalStatus.PENDING),
             )

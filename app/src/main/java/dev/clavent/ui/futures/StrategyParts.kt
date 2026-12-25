@@ -40,7 +40,7 @@ import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
 import dev.clavent.ui.theme.panelFill
 
-/** Parts shared by the strategies page, the detail page and the cockpit. */
+// Parts shared by the strategies page, the detail page and the cockpit.
 
 /** Green and red are kept for money that was really made or lost; a rounded zero is neither. */
 @Composable

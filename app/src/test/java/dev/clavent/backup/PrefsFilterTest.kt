@@ -6,6 +6,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import javax.xml.parsers.DocumentBuilder
+import javax.xml.parsers.DocumentBuilderFactory
+import javax.xml.parsers.ParserConfigurationException
 
 class PrefsFilterTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -66,10 +69,10 @@ class PrefsFilterTest {
         assertFalse(text.contains("sk-123"))
     }
 
-    private class AndroidLikeFactory : javax.xml.parsers.DocumentBuilderFactory() {
-        private val real = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+    private class AndroidLikeFactory : DocumentBuilderFactory() {
+        private val real = DocumentBuilderFactory.newInstance()
 
-        override fun newDocumentBuilder(): javax.xml.parsers.DocumentBuilder = real.newDocumentBuilder()
+        override fun newDocumentBuilder(): DocumentBuilder = real.newDocumentBuilder()
 
         override fun setAttribute(
             name: String?,
@@ -81,9 +84,9 @@ class PrefsFilterTest {
         override fun setFeature(
             name: String?,
             value: Boolean,
-        ) = throw javax.xml.parsers.ParserConfigurationException(name)
+        ) = throw ParserConfigurationException(name)
 
-        override fun getFeature(name: String?): Boolean = throw javax.xml.parsers.ParserConfigurationException(name)
+        override fun getFeature(name: String?): Boolean = throw ParserConfigurationException(name)
 
         override fun setXIncludeAware(state: Boolean) = throw UnsupportedOperationException(ANDROID_MESSAGE)
 

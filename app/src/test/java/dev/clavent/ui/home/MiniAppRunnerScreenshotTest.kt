@@ -20,6 +20,7 @@ import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.GrantSpan
 import dev.clavent.settings.AppSettings
 import dev.clavent.tools.miniapp.MiniAppManifest
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Hairline
@@ -31,12 +32,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "tr-w390dp-h884dp",
 )
 class MiniAppRunnerScreenshotTest {
@@ -52,7 +54,7 @@ class MiniAppRunnerScreenshotTest {
                 CompletableDeferred(),
                 options = listOf(GrantSpan.ONCE, GrantSpan.ALWAYS),
             )
-        captureRoboImage(java.io.File("src/test/screenshots/stitch38-mini-app.png")) {
+        captureRoboImage(File("src/test/screenshots/stitch38-mini-app.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 val c = Cp.colors
                 Column(Modifier.width(390.dp).height(884.dp).background(c.bgBase)) {

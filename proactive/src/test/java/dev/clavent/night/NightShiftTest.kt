@@ -1,6 +1,7 @@
 package dev.clavent.night
 
 import dev.clavent.proactive.R
+import dev.clavent.proactive.Route
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -65,7 +66,7 @@ class NightShiftTest {
         val card = NightShift.card(at(3), listOf("a", "b"), text)
         assertEquals("night:2026-12-07", card.id)
         assertEquals(NightShift.KIND, card.kind)
-        assertEquals(dev.clavent.proactive.Route.FEED, card.route)
+        assertEquals(Route.FEED, card.route)
         assertEquals("a\nb", card.body)
         assertEquals("${R.string.night_card_title}(03:10)", card.title)
     }

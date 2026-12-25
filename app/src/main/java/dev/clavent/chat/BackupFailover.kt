@@ -2,7 +2,11 @@ package dev.clavent.chat
 
 import dev.clavent.diag.DiagLog
 import dev.clavent.engine.DshRoute
+import dev.clavent.engine.FailoverDecision
+import dev.clavent.engine.FailoverFacts
 import dev.clavent.engine.FailoverReason
+import dev.clavent.engine.decideFailover
+import dev.clavent.engine.nextBackup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -117,7 +121,7 @@ internal class BackupFailoverRunner(
     ): Boolean {
         val starter = starterOf()
         val facts =
-            dev.clavent.engine.FailoverFacts(
+            FailoverFacts(
                 reason = reason,
                 userStopped = userStopped,
                 toolError = toolError,
@@ -126,9 +130,9 @@ internal class BackupFailoverRunner(
             )
         val started =
             starter != null &&
-                dev.clavent.engine.decideFailover(facts) is dev.clavent.engine.FailoverDecision.Retry &&
+                decideFailover(facts) is FailoverDecision.Retry &&
                 nextCandidate(source, starter) != null
-        if (started && starter != null) {
+        if (started) {
             starter.route?.let { route -> synchronized(tried) { tried += route } }
             val job = scope.launch { runAttempts(source, starter, reason, error, onExhausted) }
             track(job)
@@ -140,7 +144,7 @@ internal class BackupFailoverRunner(
         source: BackupFailoverSource,
         starter: FailoverStarter,
     ): DshRoute? =
-        dev.clavent.engine.nextBackup(
+        nextBackup(
             starter.route,
             source.backups(),
             synchronized(tried) { tried.toSet() },

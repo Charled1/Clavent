@@ -1,5 +1,7 @@
 package dev.clavent.mcp
 
+import dev.clavent.chat.SkillDrafts
+import dev.clavent.chat.SkillImport
 import dev.clavent.chat.SkillShelf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,7 +20,7 @@ class McpSkillsTest {
     private val tokens = RemoteMcpTokens(secrets)
     private var busy = false
     private var restarts = 0
-    private val drafts = dev.clavent.chat.SkillDrafts(dir)
+    private val drafts = SkillDrafts(dir)
     private val mcp = McpSkills(store, tokens, SkillShelf(dir), { busy }, { restarts++ }, drafts)
 
     private fun skill(name: String) =
@@ -89,7 +91,7 @@ class McpSkillsTest {
         assertNull(mcp.activateDraft("weekly", overwrite = false, read = read))
         assertEquals(1, mcp.drafts().size)
         busy = false
-        assertEquals(dev.clavent.chat.SkillDrafts.Activation.DONE, mcp.activateDraft("weekly", overwrite = false, read = read))
+        assertEquals(SkillDrafts.Activation.DONE, mcp.activateDraft("weekly", overwrite = false, read = read))
         assertEquals(1, restarts)
         assertTrue(mcp.skills().any { it.name == "weekly" })
         assertTrue(mcp.drafts().isEmpty())
@@ -124,8 +126,8 @@ class McpSkillsTest {
         assertEquals(0, restarts)
     }
 
-    private fun preview(name: String = "pdf-ozetleyici"): dev.clavent.chat.SkillImport.Preview =
-        dev.clavent.chat.SkillImport.Preview(
+    private fun preview(name: String = "pdf-ozetleyici"): SkillImport.Preview =
+        SkillImport.Preview(
             name = name,
             description = "Pdf özeti çıkarır.",
             body = "Adımlar.",

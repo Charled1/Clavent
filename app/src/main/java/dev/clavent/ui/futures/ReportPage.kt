@@ -203,7 +203,13 @@ private fun Costs(
                 val y = (32 * i + 6).dp.toPx()
                 val a = if (i == rows.size) 0.0 else sums[i]
                 val shape = bar(minOf(x(a), x(a + v)), y, abs(x(a + v) - x(a)).coerceAtLeast(2.dp.toPx()), 20.dp.toPx(), 3.dp.toPx())
-                if (v >= 0) drawPath(shape, c.success) else if (whole) drawPath(shape, c.warn) else hatch(shape, c.warn)
+                if (v >= 0) {
+                    drawPath(shape, c.success)
+                } else if (whole) {
+                    drawPath(shape, c.warn)
+                } else {
+                    hatch(shape, c.warn)
+                }
                 label(measurer, name, if (whole) strong else plain, Offset(0f, y + 10.dp.toPx()))
                 label(measurer, cash.signed(v, 2), strong, Offset(size.width, y + 10.dp.toPx()), 1f)
             }

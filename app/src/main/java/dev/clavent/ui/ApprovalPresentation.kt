@@ -44,8 +44,7 @@ internal fun approvalPresentation(
     )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun confirmedApproval(answer: Deferred<Boolean>): Boolean =
-    answer.isCompleted && !answer.isCancelled && runCatching { answer.getCompleted() }.getOrDefault(false)
+internal fun confirmedApproval(answer: Deferred<Boolean>): Boolean = answer.isCompleted && !answer.isCancelled && runCatching { answer.getCompleted() }.getOrDefault(false)
 
 /** Keep the policy-owned pending object intact. A disappearing or expired request is not an approval. */
 @Composable

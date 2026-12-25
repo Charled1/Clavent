@@ -27,8 +27,8 @@ import dev.clavent.R
 import dev.clavent.diag.DiagLog
 import dev.clavent.mcp.AgentStatus
 import dev.clavent.policy.ApprovalCenter
-import dev.clavent.ui.ApprovalLook
 import dev.clavent.tools.screen.OwnTouches
+import dev.clavent.ui.ApprovalLook
 import dev.clavent.ui.chat.liveFrame
 import dev.clavent.ui.theme.ClaventTheme
 import kotlinx.coroutines.CoroutineScope
@@ -198,7 +198,9 @@ class LiveService : Service() {
         val cards by app.approvals.pending.collectAsState()
         ClaventTheme(theme) {
             LiveDockUi(
-                view, cards.firstOrNull(), wide,
+                view,
+                cards.firstOrNull(),
+                wide,
                 LiveDockActs({ act(mine, it) }, { mine.mute(!view.muted) }, ::allow, { app.approvals.resolve(it.id, false) }) {
                     window?.nowAt(it.takeIf { mine.view.value.phase == LivePhase.LIVE })
                 },
@@ -245,7 +247,9 @@ class LiveService : Service() {
             .createNotificationChannel(NotificationChannel(CHANNEL_ID, getString(R.string.live_channel), NotificationManager.IMPORTANCE_LOW))
         val end =
             PendingIntent.getService(
-                this, 0, Intent(this, LiveService::class.java).setAction(ACTION_END),
+                this,
+                0,
+                Intent(this, LiveService::class.java).setAction(ACTION_END),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         return NotificationCompat.Builder(this, CHANNEL_ID)

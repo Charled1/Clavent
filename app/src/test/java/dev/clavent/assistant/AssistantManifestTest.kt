@@ -43,8 +43,14 @@ class AssistantManifestTest {
         val en = File("src/main/res/values/strings_settings.xml").readText()
         val tr = File("src/main/res/values-tr/strings_settings.xml").readText()
         listOf(
-            "assistant_role_title", "assistant_role_row", "assistant_role_current", "assistant_role_none", "assistant_role_make",
-            "assistant_role_done", "assistant_role_hyperos", "assistant_role_open_there",
+            "assistant_role_title",
+            "assistant_role_row",
+            "assistant_role_current",
+            "assistant_role_none",
+            "assistant_role_make",
+            "assistant_role_done",
+            "assistant_role_hyperos",
+            "assistant_role_open_there",
         ).forEach { k ->
             assertTrue("en $k", en.contains("name=\"$k\""))
             assertTrue("tr $k", tr.contains("name=\"$k\""))

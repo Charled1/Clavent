@@ -4,6 +4,7 @@ import android.content.ClipboardManager
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -42,6 +44,10 @@ import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.automation.TaskTemplate
+import dev.clavent.chat.ProjectStore
+import dev.clavent.chat.Skill
+import dev.clavent.checklist.Checklist
+import dev.clavent.ui.SavedSearchBox
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
@@ -50,8 +56,6 @@ import dev.clavent.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.draw.clip
 
 private enum class PlusPage { MAIN, LISTS, SAVED, SKILLS, TEMPLATES, PROJECTS }
 
@@ -71,6 +75,7 @@ fun PlusSheet(
     var confirm by remember { mutableStateOf<TaskTemplate?>(null) }
     val usage = remember { PlusUsage(ctx) }
     var naming by remember { mutableStateOf(false) }
+
     fun toast(res: Int) = Toast.makeText(ctx, ctx.getString(res), Toast.LENGTH_SHORT).show()
 
     fun done(after: () -> Unit) {
@@ -94,16 +99,17 @@ fun PlusSheet(
         ) {
             if (page == PlusPage.MAIN) {
                 // Tasarım 5: one 4-wide grid, the most used first (PlusOrder); each tap counts.
-                val tiles = mapOf<String, Triple<ImageVector, Int, () -> Unit>>(
-                    "camera" to Triple(CpIcons.Camera, R.string.plus_camera) { done(actions.takePhoto) },
-                    "photos" to Triple(CpIcons.Image, R.string.plus_photos) { done(actions.pickImage) },
-                    "files" to Triple(CpIcons.Attach, R.string.plus_files) { done(actions.pickFile) },
-                    "clipboard" to Triple(CpIcons.Copy, R.string.plus_clipboard, ::paste),
-                    "lists" to Triple(CpIcons.Check, R.string.plus_lists) { page = PlusPage.LISTS },
-                    "saved" to Triple(CpIcons.Search, R.string.plus_saved) { page = PlusPage.SAVED },
-                    "skills" to Triple(CpIcons.Notebook, R.string.plus_skills) { page = PlusPage.SKILLS },
-                    "templates" to Triple(CpIcons.Play, R.string.plus_templates) { page = PlusPage.TEMPLATES },
-                )
+                val tiles =
+                    mapOf<String, Triple<ImageVector, Int, () -> Unit>>(
+                        "camera" to Triple(CpIcons.Camera, R.string.plus_camera) { done(actions.takePhoto) },
+                        "photos" to Triple(CpIcons.Image, R.string.plus_photos) { done(actions.pickImage) },
+                        "files" to Triple(CpIcons.Attach, R.string.plus_files) { done(actions.pickFile) },
+                        "clipboard" to Triple(CpIcons.Copy, R.string.plus_clipboard, ::paste),
+                        "lists" to Triple(CpIcons.Check, R.string.plus_lists) { page = PlusPage.LISTS },
+                        "saved" to Triple(CpIcons.Search, R.string.plus_saved) { page = PlusPage.SAVED },
+                        "skills" to Triple(CpIcons.Notebook, R.string.plus_skills) { page = PlusPage.SKILLS },
+                        "templates" to Triple(CpIcons.Play, R.string.plus_templates) { page = PlusPage.TEMPLATES },
+                    )
                 val order = remember { PlusOrder.order(PlusOrder.BASE, usage.counts()) }
                 order.chunked(4).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -147,7 +153,7 @@ fun PlusSheet(
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     when (page) {
                         PlusPage.LISTS -> {
-                            val lists by produceState<List<dev.clavent.checklist.Checklist>?>(null) {
+                            val lists by produceState<List<Checklist>?>(null) {
                                 value = withContext(Dispatchers.IO) { runCatching { app.checklists.all() }.getOrDefault(emptyList()) }
                             }
                             Picks(lists, { it.title }) { l ->
@@ -156,11 +162,11 @@ fun PlusSheet(
                             }
                         }
                         PlusPage.SAVED ->
-                            dev.clavent.ui.SavedSearchBox(app, onPick = { h ->
+                            SavedSearchBox(app, onPick = { h ->
                                 done { actions.edit { PlusInsert.append(it, PlusInsert.quote(h.title, h.snippet)) } }
                             })
                         PlusPage.SKILLS -> {
-                            val skills by produceState<List<dev.clavent.chat.Skill>?>(null) {
+                            val skills by produceState<List<Skill>?>(null) {
                                 value = withContext(Dispatchers.IO) { runCatching { app.mcpSkills.skills().filter { it.enabled } }.getOrDefault(emptyList()) }
                             }
                             Picks(skills, { it.name }) { s ->
@@ -169,7 +175,7 @@ fun PlusSheet(
                             }
                         }
                         PlusPage.PROJECTS -> {
-                            val projects by produceState<List<dev.clavent.chat.ProjectStore.Project>?>(null) {
+                            val projects by produceState<List<ProjectStore.Project>?>(null) {
                                 value = withContext(Dispatchers.IO) { app.projects.list() }
                             }
                             val current = app.chat.currentProject()

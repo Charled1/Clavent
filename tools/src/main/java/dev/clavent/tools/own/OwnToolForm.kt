@@ -1,5 +1,6 @@
 package dev.clavent.tools.own
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -8,7 +9,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
 /** A tool and the jobs it is tried on, as they were written together. */
-@kotlinx.serialization.Serializable
+@Serializable
 data class OwnDraft(
     val tool: OwnTool,
     val samples: List<OwnSample>,

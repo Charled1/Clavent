@@ -33,8 +33,9 @@ class StrategyJudgeTest {
         }
 
     @Test fun oneGoodDayCannotPromoteAnOtherwiseLosingTrial() {
-        val rows = trades(*DoubleArray(20) { if (it < 10) 1.0 else -0.1 })
-            .mapIndexed { i, row -> if (i < 10) row.copy(entryAt = created, exitAt = created + 1) else row }
+        val rows =
+            trades(*DoubleArray(20) { if (it < 10) 1.0 else -0.1 })
+                .mapIndexed { i, row -> if (i < 10) row.copy(entryAt = created, exitAt = created + 1) else row }
         val candidate = strategy(sealed = score(100, 2.0, 0.1))
         assertTrue(StrategyJudge.evidence(candidate.exam, rows).z > StrategyJudge.bar(1))
         assertNull(next(candidate, rows))

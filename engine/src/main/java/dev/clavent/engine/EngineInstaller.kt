@@ -7,6 +7,7 @@ package dev.clavent.engine
 
 import java.io.File
 import java.io.InputStream
+import java.io.RandomAccessFile
 import java.util.zip.ZipInputStream
 
 /** Unpacks the bundled engine.zip into `<filesDir>/engine/<sha16>/` once per engine build. */
@@ -26,7 +27,7 @@ class EngineInstaller(
     fun installExclusive(underLock: (engineDir: File) -> Unit = {}): File =
         synchronized(JVM_LOCK) {
             filesDir.mkdirs()
-            java.io.RandomAccessFile(File(filesDir, LOCK_FILE), "rw").use { raf ->
+            RandomAccessFile(File(filesDir, LOCK_FILE), "rw").use { raf ->
                 raf.channel.lock().use { install().also(underLock) }
             }
         }
@@ -60,7 +61,7 @@ class EngineInstaller(
     fun invalidate() =
         synchronized(JVM_LOCK) {
             filesDir.mkdirs()
-            java.io.RandomAccessFile(File(filesDir, LOCK_FILE), "rw").use { raf ->
+            RandomAccessFile(File(filesDir, LOCK_FILE), "rw").use { raf ->
                 raf.channel.lock().use {
                     File(filesDir, "engine").listFiles()?.forEach { File(it, ".installed").delete() }
                 }
@@ -124,9 +125,9 @@ class EngineInstallError(
         fun textRes(message: String?): Int? {
             val kind = Regex("engine install: ([A-Z_]+)").find(message.orEmpty())?.groupValues?.get(1) ?: return null
             return when (kind) {
-                Kind.NO_SPACE.name -> dev.clavent.engine.R.string.engine_err_no_space
-                Kind.DAMAGED.name -> dev.clavent.engine.R.string.engine_err_damaged
-                else -> dev.clavent.engine.R.string.engine_err_other
+                Kind.NO_SPACE.name -> R.string.engine_err_no_space
+                Kind.DAMAGED.name -> R.string.engine_err_damaged
+                else -> R.string.engine_err_other
             }
         }
 

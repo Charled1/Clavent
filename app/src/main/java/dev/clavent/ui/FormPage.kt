@@ -109,8 +109,7 @@ internal fun FormDone(
 
 /** Why the form was not taken. */
 @Composable
-internal fun FormTrouble(text: String) =
-    Text(text, Modifier.padding(top = Space.md), style = MaterialTheme.typography.bodyMedium, color = Cp.colors.error)
+internal fun FormTrouble(text: String) = Text(text, Modifier.padding(top = Space.md), style = MaterialTheme.typography.bodyMedium, color = Cp.colors.error)
 
 /** The apps of the phone to pick one from; [any] is the line that means none in particular. The labels are read off the main thread. */
 @Composable

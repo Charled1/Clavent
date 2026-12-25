@@ -2,7 +2,6 @@ package dev.clavent.health.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -134,8 +133,7 @@ private fun HealthMetric.shownUnit() = if (this == HealthMetric.WATER) " $unit" 
 private fun seriesName(key: String): String = HealthMetric.byKey(key)?.let { stringResource(HEALTH_METRIC_LABELS.getValue(it)) } ?: stringResource(R.string.health_series_stress)
 
 @Composable
-private fun pairName(p: Pairing): String =
-    stringResource(R.string.health_pair, seriesName(p.cause), seriesName(p.effect).lowercase(LocalConfiguration.current.locales[0]))
+private fun pairName(p: Pairing): String = stringResource(R.string.health_pair, seriesName(p.cause), seriesName(p.effect).lowercase(LocalConfiguration.current.locales[0]))
 
 /** A hidden entry is a pair or a "move:…". */
 @Composable
@@ -149,7 +147,7 @@ internal fun FoundPage(
     onTrial: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val finder = app.healthFinder
+    val finder = app.healthDesk.finder
     val version by finder.version.collectAsState()
     val state by produceState<FoundState?>(null, version) { value = withContext(Dispatchers.IO) { runCatching { finder.state() }.getOrNull() } }
     BackHandler(onBack = onBack)
@@ -159,7 +157,7 @@ internal fun FoundPage(
             state?.let { s ->
                 FoundBody(s, finder::hide, finder::show) { setup ->
                     // A running one is never touched; the draft waits its turn.
-                    app.trialNotifier.desk.draft(setup)
+                    app.healthDesk.trials.desk.draft(setup)
                     onTrial()
                 }
                 MoneySection(stringResource(R.string.trial_title)) { MoneyLine(stringResource(R.string.trial_row_page), onClick = onTrial, last = true) }

@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -21,7 +20,6 @@ import dev.clavent.budget.ui.MoneyPage
 import dev.clavent.ui.futures.ConfirmGate
 import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.page
 import kotlinx.coroutines.launch
 

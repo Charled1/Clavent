@@ -15,7 +15,14 @@ class MuteLedgerTest {
     private fun ledger(mode: String?) =
         MuteLedger(tmp.root.resolve("muted.txt")) { cmd ->
             sent += cmd
-            0 to if (!cmd.startsWith("cmd appops get")) "" else if (mode == null) "No operations." else "PLAY_AUDIO: $mode; time=+1m"
+            0 to
+                if (!cmd.startsWith("cmd appops get")) {
+                    ""
+                } else if (mode == null) {
+                    "No operations."
+                } else {
+                    "PLAY_AUDIO: $mode; time=+1m"
+                }
         }
 
     @Test fun `unmute restores the mode the app had before, not always allow`() =

@@ -1,5 +1,6 @@
 package dev.clavent.ui.chat
 
+import android.animation.ValueAnimator
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -14,13 +15,16 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import dev.clavent.ui.theme.LivePalette
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalInspectionMode
+import dev.clavent.ui.theme.LivePalette
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -43,11 +47,14 @@ internal fun LiveCompanion(
     level: Float = 0f,
     animate: Boolean = true,
 ) {
-    val still = !animate || androidx.compose.ui.platform.LocalInspectionMode.current || !android.animation.ValueAnimator.areAnimatorsEnabled()
-    val phase = if (still) null else {
-        val clock = rememberInfiniteTransition(label = "Clavent Live")
-        clock.animateFloat(0f, 1f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "flight")
-    }
+    val still = !animate || LocalInspectionMode.current || !ValueAnimator.areAnimatorsEnabled()
+    val phase =
+        if (still) {
+            null
+        } else {
+            val clock = rememberInfiniteTransition(label = "Clavent Live")
+            clock.animateFloat(0f, 1f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "flight")
+        }
     val input = if (state == VoiceOrbState.LISTENING && level.isFinite()) level.coerceIn(0f, 1f) else 0f
     val volume = animateFloatAsState(input, tween(90), label = "sound")
     val focus = animateFloatAsState(if (state == VoiceOrbState.THINKING) 1f else 0f, tween(260), label = "focus")
@@ -103,16 +110,19 @@ internal fun DrawScope.drawCompanion(
             }
             if (state == VoiceOrbState.LISTENING) {
                 repeat(13) { i ->
-                    val h = 0.8f + energy * (2f + 4f * (0.5f + 0.5f * sin(t * 10f + i))) * (1f - kotlin.math.abs(i - 6) / 8f)
+                    val h = 0.8f + energy * (2f + 4f * (0.5f + 0.5f * sin(t * 10f + i))) * (1f - abs(i - 6) / 8f)
                     val x = (i - 6) * 3.6f
-                    drawLine(mint, Offset(x, 32f - h), Offset(x, 32f + h), 1.6f, androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawLine(mint, Offset(x, 32f - h), Offset(x, 32f + h), 1.6f, StrokeCap.Round)
                 }
             }
         }
     }
 }
 
-private fun DrawScope.drawWing(path: Path, lift: Float) {
+private fun DrawScope.drawWing(
+    path: Path,
+    lift: Float,
+) {
     path.reset()
     path.moveTo(15f, -9f)
     path.cubicTo(22f, -10f, 32f, -15f, 39f, -23f - lift)

@@ -2,111 +2,19 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CyclomaticComplexMethod:AppLayerPatch.kt$AppLayerPatch$fun render( providers: List&lt;Provider&gt;, phoneMcpUrl: String, remoteMcp: List&lt;dev.clavent.mcp.RemoteMcpServer&gt; = emptyList(), /** Ids of servers that have a key (İş 5). */ keyed: Set&lt;String&gt; = emptySet(), ): String</ID>
     <ID>CyclomaticComplexMethod:ModelDiscovery.kt$ModelDiscovery$private fun request( spec: ProviderSpec, key: String?, url: String?, body: String?, ): ModelCheckResult</ID>
-    <ID>CyclomaticComplexMethod:TaskEngine.kt$TaskEngine$override suspend fun run( taskId: String, prompt: String, allowedTools: Set&lt;String&gt;, timeoutMs: Long, taskModel: String, routeOverride: DshRoute?, onProcessStarted: (Long) -&gt; Unit, ): RunResult</ID>
-    <ID>LongMethod:AppLayerPatch.kt$AppLayerPatch$fun render( providers: List&lt;Provider&gt;, phoneMcpUrl: String, remoteMcp: List&lt;dev.clavent.mcp.RemoteMcpServer&gt; = emptyList(), /** Ids of servers that have a key (İş 5). */ keyed: Set&lt;String&gt; = emptySet(), ): String</ID>
-    <ID>LongMethod:TaskEngine.kt$TaskEngine$override suspend fun run( taskId: String, prompt: String, allowedTools: Set&lt;String&gt;, timeoutMs: Long, taskModel: String, routeOverride: DshRoute?, onProcessStarted: (Long) -&gt; Unit, ): RunResult</ID>
-    <ID>LongParameterList:DshClient.kt$DshClient$( sessionId: String, text: String, images: List&lt;Attachment&gt;, steer: Boolean, /** Tool limits for this turn (ADR-0037 D4); null = unrestricted. A steer keeps the running turn's mode. */ mode: JsonObject? = null, /** The chat's model route for this turn (D.13); null leaves the session's route as it is. A steer keeps it. */ route: DshRoute? = null, )</ID>
-    <ID>LongParameterList:DshTaskEngine.kt$DshTaskEngine$( taskId: String, prompt: String, allowedTools: Set&lt;String&gt;, timeoutMs: Long, taskModel: String = "", routeOverride: DshRoute? = null, onProcessStarted: (Long) -&gt; Unit = {}, )</ID>
-    <ID>LongParameterList:EngineEnv.kt$EngineEnv$( filesDir: File, cacheDir: File, nativeLibDir: File, tz: String, locale: String, phoneMcpToken: String, keys: Map&lt;String, String&gt;, /** Remote MCP server id → key (İş 5). */ mcpTokens: Map&lt;String, String&gt; = emptyMap(), /** Tasarım 5 · Kişilik: short (default) / warm / detailed; plugin-guard turns it into one tone line. */ personality: String = "short", )</ID>
+    <ID>CyclomaticComplexMethod:ModelProfile.kt$internal fun advertisedProfile( item: JsonObject, type: String?, ): ModelProfile</ID>
+    <ID>CyclomaticComplexMethod:TaskEngine.kt$TaskEngine$override suspend fun run( taskId: String, prompt: String, allowedTools: Set&lt;String&gt;, timeoutMs: Long, taskModel: String, routeOverride: DshRoute?, onProcessStarted: (Long, String) -&gt; Unit, ): RunResult</ID>
+    <ID>LongMethod:TaskEngine.kt$TaskEngine$override suspend fun run( taskId: String, prompt: String, allowedTools: Set&lt;String&gt;, timeoutMs: Long, taskModel: String, routeOverride: DshRoute?, onProcessStarted: (Long, String) -&gt; Unit, ): RunResult</ID>
+    <ID>LongParameterList:EngineEnv.kt$EngineEnv$( filesDir: File, cacheDir: File, nativeLibDir: File, tz: String, locale: String, phoneMcpToken: String, keys: Map&lt;String, String&gt;, /** Remote MCP server id → key (İş 5). */ mcpTokens: Map&lt;String, String&gt; = emptyMap(), /** Tasarım 5 · Kişilik: short (default) / warm / detailed; plugin-guard turns it into one tone line. */ personality: String = "short", /** The record of the agent's work names the version that did it (ADR-0084). */ appVersion: String = "", )</ID>
     <ID>LongParameterList:ModelReadiness.kt$( engineError: String?, account: Boolean, signedIn: Boolean?, needsKey: Boolean, hasKey: Boolean, route: String, last: TurnOutcome?, )</ID>
-    <ID>LongParameterList:TaskEngine.kt$TaskEngine$( private val launcher: Launcher, private val approvalsFor: (allowed: Set&lt;String&gt;) -&gt; (suspend (ApprovalRequest) -&gt; dev.clavent.policy.ApprovalAnswer), private val taskCalls: TaskCalls, /** The task's working directory (`&lt;filesDir&gt;/home`). */ private val cwd: String, private val texts: Texts, private val route: () -&gt; DshRoute = { DshRoute.DEFAULT }, /** Optional task-specific route (e.g. a cheaper model for simple background jobs). */ private val taskRoute: ((String) -&gt; DshRoute)? = null, /** Raw engine events for durable task history; never log secrets here. */ private val onEvent: (String, JsonObject) -&gt; Unit = { _, _ -&gt; }, private val trace: TraceRecorder? = null, /** Same-uid descendants of a pid (production: strict /proc walk, `descendantsOfStrict`). */ private val descendants: (Long) -&gt; List&lt;Long&gt; = { dev.clavent.chat.descendantsOfStrict(it).getOrThrow() }, /** All visible same-uid pid -&gt; parent links; task lifetime tracking diffs these against a pre-run baseline. */ private val processSnapshot: () -&gt; Result&lt;Map&lt;Long, Long&gt;&gt; = { dev.clavent.chat.processMapStrict() }, /** SIGKILL one pid. */ private val signal: (Long) -&gt; Unit = { android.os.Process.sendSignal(it.toInt(), SIGKILL) }, /** Whether a pid still exists. */ private val alive: (Long) -&gt; Boolean = { java.io.File("/proc/$it").exists() }, /** App-lifetime scope for a task window that must outlive this run while an orphaned child is still alive. */ private val windowScope: CoroutineScope, /** Diagnostics only: never prompt or result text. */ private val log: (String) -&gt; Unit = {}, /** The decision model (ADR-0037): screen tools filter by the task's request. */ private val decisions: dev.clavent.tools.screen.ScreenDecider? = null, )</ID>
-    <ID>MagicNumber:DshClient.kt$DshClient$300</ID>
-    <ID>MagicNumber:DshClient.kt$DshClient$32602</ID>
-    <ID>MagicNumber:EngineEnv.kt$EngineEnv$64</ID>
-    <ID>MagicNumber:EngineInstaller.kt$EngineInstaller$16</ID>
-    <ID>MagicNumber:ModelDiscovery.kt$ModelDiscovery$200</ID>
-    <ID>MagicNumber:ModelDiscovery.kt$ModelDiscovery$299</ID>
-    <ID>MagicNumber:ModelDiscovery.kt$ModelDiscovery$500</ID>
-    <ID>MagicNumber:ModelDiscovery.kt$ModelDiscovery$8_192</ID>
-    <ID>MagicNumber:ModelDiscovery.kt$ModelDiscovery.Companion$16</ID>
-    <ID>MagicNumber:ModelDiscovery.kt$ModelDiscovery.Companion$300</ID>
-    <ID>MagicNumber:ModelDiscovery.kt$ModelDiscovery.Companion$399</ID>
-    <ID>MagicNumber:ModelDiscovery.kt$ModelDiscovery.Companion$401</ID>
-    <ID>MagicNumber:ModelDiscovery.kt$ModelDiscovery.Companion$403</ID>
-    <ID>MagicNumber:ProviderDraft.kt$ProviderDraft$10</ID>
-    <ID>MagicNumber:ProviderDraft.kt$ProviderDraft$127</ID>
-    <ID>MagicNumber:ProviderDraft.kt$ProviderDraft$16</ID>
-    <ID>MagicNumber:ProviderDraft.kt$ProviderDraft$168</ID>
-    <ID>MagicNumber:ProviderDraft.kt$ProviderDraft$172</ID>
-    <ID>MagicNumber:ProviderDraft.kt$ProviderDraft$192</ID>
-    <ID>MagicNumber:ProviderDraft.kt$ProviderDraft$31</ID>
-    <ID>MagicNumber:ProviderDraft.kt$ProviderDraft$4</ID>
-    <ID>MagicNumber:ProviderDraft.kt$ProviderDraft$40</ID>
-    <ID>MagicNumber:SessionRoute.kt$SessionRouteCodec$3</ID>
-    <ID>MagicNumber:TaskEngine.kt$TaskEngine$1000</ID>
-    <ID>MagicNumber:TraceStore.kt$TraceStore$120</ID>
-    <ID>MagicNumber:TraceStore.kt$TraceStore$6</ID>
-    <ID>MaxLineLength:AppLayerPatch.kt$AppLayerPatch$dev.clavent.mcp.PauseGate.MAX_PAUSE_MS + dev.clavent.mcp.RunDeadline.MAX_WAIT_MS + dev.clavent.mcp.RunDeadline.MARGIN_MS</ID>
-    <ID>MaxLineLength:AppLayerPatch.kt$AppLayerPatch$sb.append(" Authorization: !!js \"process.env.").append(dev.clavent.mcp.mcpTokenEnvName(server.id)).append("\"\n")</ID>
-    <ID>MaxLineLength:AppLayerPatch.kt$AppLayerPatch$sb.append(" serverName: ").append(json.encodeToString(JsonPrimitive.serializer(), JsonPrimitive(server.id))).append('\n')</ID>
-    <ID>MaxLineLength:AppLayerPatch.kt$AppLayerPatch$sb.append(" url: ").append(json.encodeToString(JsonPrimitive.serializer(), JsonPrimitive(phoneMcpUrl))).append('\n')</ID>
-    <ID>MaxLineLength:AppLayerPatch.kt$AppLayerPatch$sb.append(" url: ").append(json.encodeToString(JsonPrimitive.serializer(), JsonPrimitive(server.url))).append('\n')</ID>
-    <ID>MaxLineLength:AppLayerPatch.kt$AppLayerPatch$sb.append("- id: compaction-basic\n config: ").append(json.encodeToString(JsonObject.serializer(), compaction)).append('\n')</ID>
-    <ID>MaxLineLength:AppLayerPatch.kt$AppLayerPatch$sb.append("- id: llm-service-lite\n config: ").append(json.encodeToString(JsonObject.serializer(), providersJson)).append('\n')</ID>
-    <ID>MaxLineLength:AppLayerPatch.kt$AppLayerPatch$val active = providers.filter { it.models.isNotEmpty() &amp;&amp; it.baseUrl.isNotBlank() &amp;&amp; (!it.requiresKey || it.hasKey) }</ID>
-    <ID>MaxLineLength:DshClient.kt$DshClient$/** dsh gave up on a question (`user-question.cancelled`): the request id. Delivered while notifications are collected. */</ID>
-    <ID>MaxLineLength:DshClient.kt$DshClient$dev.clavent.chat.JobRpc.list(peer.request("android/job/list", buildJsonObject { put("sessionId", sessionId) }))</ID>
-    <ID>MaxLineLength:DshClient.kt$DshClient$dev.clavent.chat.SubagentCards.parse(peer.request("android/subagent/list", buildJsonObject { put("sessionId", sessionId) }))</ID>
-    <ID>MaxLineLength:DshClient.kt$DshClient$suspend fun startAccountSignIn(): JsonObject</ID>
-    <ID>MaxLineLength:DshClient.kt$DshClient$val closers = (o?.get("closers") as? kotlinx.serialization.json.JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()</ID>
-    <ID>MaxLineLength:DshClient.kt$DshClient$val handler = questions ?: throw JsonRpcException(JsonRpcPeer.METHOD_NOT_FOUND, "user questions are not offered")</ID>
-    <ID>MaxLineLength:DshClient.kt$DshClient$var</ID>
-    <ID>MaxLineLength:DshClient.kt$DshClient.Companion$private fun JsonObject.str(key: String): String?</ID>
-    <ID>MaxLineLength:EngineEnv.kt$EngineEnv$*</ID>
-    <ID>MaxLineLength:EngineEnv.kt$EngineEnv$fun</ID>
-    <ID>MaxLineLength:EngineEnv.kt$EngineEnv$out["DSH_ANDROID_PROTECTED_PATHS"] = dev.clavent.policy.DshApprovals.protectedPaths(filesDir.path).joinToString(":")</ID>
-    <ID>MaxLineLength:EngineEnv.kt$EngineEnv$return certs.joinToString("") { "-----BEGIN CERTIFICATE-----\n${enc.encodeToString(it)}\n-----END CERTIFICATE-----\n" }</ID>
-    <ID>MaxLineLength:EngineHome.kt$EngineHome$*</ID>
-    <ID>MaxLineLength:EngineHome.kt$EngineHome$if (f.exists() || java.nio.file.Files.isSymbolicLink(f.toPath())) check(f.delete() || !f.exists()) { "cannot remove ${f.path}" }</ID>
-    <ID>MaxLineLength:EngineInstaller.kt$EngineInstallError.Companion$/** The plain-text resource for an install error's [message] as it arrives from the engine process; null otherwise. */</ID>
-    <ID>MaxLineLength:EngineInstaller.kt$EngineInstallError.Companion$generateSequence(e) { it.cause }.any { c -&gt; c.message.orEmpty().let { it.contains("ENOSPC") || it.contains("No space left", true) } }</ID>
-    <ID>MaxLineLength:EngineLaunch.kt$EngineLaunch$/** `AndroidCAStore` (system CAs the user did not disable, plus user-installed ones) as PEM; rewritten only on change. */</ID>
-    <ID>MaxLineLength:EngineLaunch.kt$EngineLaunch$// Both engines relink files/bin at start; under the lock so the delete + symlink pairs never interleave.</ID>
-    <ID>MaxLineLength:EngineLaunch.kt$EngineLaunch$EngineEnv.pem(store.aliases().toList().mapNotNull { (store.getCertificate(it) as? X509Certificate)?.encoded })</ID>
-    <ID>MaxLineLength:ModelDiscovery.kt$ModelDiscovery$)</ID>
-    <ID>MaxLineLength:ModelDiscovery.kt$ModelDiscovery$// Gateways list decision / embedding models next to chat ones (OpenCode Go); they cannot answer a chat turn.</ID>
-    <ID>MaxLineLength:ModelDiscovery.kt$ModelDiscovery$if (models.isEmpty()) ModelCheckResult.Failed(ModelCheckFailure.INVALID_RESPONSE) else ModelCheckResult.Fetched(models)</ID>
-    <ID>MaxLineLength:ModelDiscovery.kt$ModelDiscovery$if (url == null || (spec.requiresKey &amp;&amp; key.isNullOrBlank())) return ModelCheckResult.Failed(ModelCheckFailure.AUTH)</ID>
-    <ID>MaxLineLength:ModelDiscovery.kt$ModelDiscovery$val errorBody = runCatching { connection.errorStream?.use { readBounded(it, MAX_ERROR_BYTES) } }.getOrNull()</ID>
-    <ID>MaxLineLength:ModelDiscovery.kt$ModelDiscovery.Companion$"""{"model":${JsonPrimitive(model)},"max_tokens":8,"messages":[{"role":"user","content":"Reply with OK."}]}"""</ID>
-    <ID>MaxLineLength:ModelDiscovery.kt$ModelDiscovery.Companion$*</ID>
-    <ID>MaxLineLength:ModelDiscovery.kt$ModelDiscovery.Companion$if (uri.scheme !in setOf("https", "http") || uri.host.isNullOrBlank() || uri.userInfo != null) return null</ID>
-    <ID>MaxLineLength:ModelDiscovery.kt$ModelDiscovery.Companion$private val NON_CHAT_TYPES = setOf("decision", "embedding", "embeddings", "rerank", "moderation", "image", "audio", "tts", "transcription")</ID>
-    <ID>MaxLineLength:ModelDiscovery.kt$ModelDiscovery.Companion$val target = location?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.let { clean(it, key) }</ID>
-    <ID>MaxLineLength:PlanPrompt.kt$PlanPrompt$/** Approve sends the approve label alone (the engine treats any note as feedback); keep planning carries the note. */</ID>
-    <ID>MaxLineLength:PlanPrompt.kt$PlanPrompt$/** E13 (spec 2026-11-29-dsh-cards-design §2): plan mode through the engine's own `/plan` command and review question. */</ID>
-    <ID>MaxLineLength:ProviderDraft.kt$ProviderDraft$if (runCatching { URI(url.trim()).host }.getOrNull()?.contains("anthropic") == true) ProviderSpec.API_ANTHROPIC else ProviderSpec.API_CHAT</ID>
-    <ID>MaxLineLength:ProviderDraft.kt$ProviderDraft$val host = runCatching { URI(url.trim()).host }.getOrNull()?.lowercase()?.takeIf { it.isNotBlank() } ?: return null</ID>
-    <ID>MaxLineLength:TaskEngine.kt$TaskEngine$TraceStep(System.currentTimeMillis(), "tool_start", e.name, e.summary)</ID>
-    <ID>MaxLineLength:TaskEngine.kt$TaskEngine$private val approvalsFor: (allowed: Set&lt;String&gt;) -&gt; (suspend (ApprovalRequest) -&gt; dev.clavent.policy.ApprovalAnswer)</ID>
-    <ID>MaxLineLength:TaskEngine.kt$TaskEngine$val live = tree.pids.filter { pid -&gt; runCatching { alive(pid) }.getOrDefault(true) }.asReversed()</ID>
-    <ID>MaxLineLength:TaskEngineLauncher.kt$TaskEngineLauncher.Companion$?:</ID>
-    <ID>MaxLineLength:TraceStore.kt$TraceRecorder$/** Non-blocking live view over [TraceStore]. Persistence is ordered on one IO consumer and failures never break chat. */</ID>
-    <ID>MaxLineLength:TraceStore.kt$TraceRecorder$_runs.value = (retained + active.values).distinctBy(TraceRun::id).sortedByDescending(TraceRun::startedAt).take(TraceStore.MAX_RUNS)</ID>
-    <ID>MaxLineLength:TraceStore.kt$TraceStore$private fun String.file(): File?</ID>
-    <ID>MaxLineLength:TraceStore.kt$TraceStore$steps = run.steps.map { step -&gt; step.copy(detail = step.detail?.let(ContentRedaction::text)?.take(MAX_DETAIL)) }</ID>
-    <ID>MaxLineLength:TraceStore.kt$TraceStore$val next = (list().filterNot { it.id == run.id } + run.summary()).sortedByDescending(TraceRun::startedAt).take(MAX_RUNS)</ID>
-    <ID>MaxLineLength:UserQuestions.kt$UserQuestions$fun</ID>
     <ID>NestedBlockDepth:EngineInstaller.kt$EngineInstaller$private fun extract(target: File)</ID>
-    <ID>ReturnCount:JsonRpcPeer.kt$JsonRpcPeer$private fun dispatch(line: String)</ID>
-    <ID>ReturnCount:ModelDiscovery.kt$ModelDiscovery$fun parseModels(text: String): List&lt;String&gt;</ID>
-    <ID>ReturnCount:ModelDiscovery.kt$ModelDiscovery$private fun request( spec: ProviderSpec, key: String?, url: String?, body: String?, ): ModelCheckResult</ID>
-    <ID>ReturnCount:ProviderDraft.kt$ProviderDraft$fun suggestName(url: String): String?</ID>
-    <ID>ReturnCount:ProviderDraft.kt$ProviderDraft$fun suggestRequiresKey(url: String): Boolean</ID>
-    <ID>ReturnCount:SessionRoute.kt$SessionRouteCodec$fun decode(s: String?): DshRoute?</ID>
-    <ID>ReturnCount:TraceStore.kt$TraceStore$@Synchronized fun list(): List&lt;TraceRun&gt;</ID>
-    <ID>ReturnCount:UserQuestions.kt$UserQuestions$fun parse(p: JsonObject): QuestionRequest?</ID>
     <ID>SpreadOperator:TaskEngine.kt$TaskEngine$(*it.toLongArray())</ID>
     <ID>SpreadOperator:TaskEngine.kt$TaskEngine$(*tree.pids.toLongArray())</ID>
     <ID>SwallowedException:JsonRpcPeer.kt$JsonRpcPeer$e: IOException</ID>
     <ID>SwallowedException:JsonRpcPeer.kt$JsonRpcPeer$e: TimeoutCancellationException</ID>
-    <ID>ThrowsCount:JsonRpcPeer.kt$JsonRpcPeer$suspend fun request( method: String, params: JsonObject, ): JsonElement</ID>
     <ID>TooGenericExceptionCaught:EngineInstaller.kt$EngineInstaller$e: Exception</ID>
     <ID>TooGenericExceptionCaught:JsonRpcPeer.kt$JsonRpcPeer$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:TaskEngine.kt$TaskEngine$e: Exception</ID>
-    <ID>TooManyFunctions:DshClient.kt$DshClient</ID>
-    <ID>TooManyFunctions:TraceStore.kt$TraceStore</ID>
   </CurrentIssues>
 </SmellBaseline>

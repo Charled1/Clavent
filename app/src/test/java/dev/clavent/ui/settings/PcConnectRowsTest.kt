@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsOwner
@@ -12,6 +13,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.FreshRecomposerHost
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -24,6 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
 
 /**
  * PC connect rows under Robolectric: the copy buttons exist, the token is read and copied only after
@@ -34,7 +37,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "w390dp-h844dp",
 )
 class PcConnectRowsTest {
@@ -43,10 +46,10 @@ class PcConnectRowsTest {
 
     private fun idleMain() {
         val looper = Shadows.shadowOf(Looper.getMainLooper())
-        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+        Snapshot.sendApplyNotifications()
         looper.idle()
         host?.frame()
-        looper.idleFor(java.time.Duration.ofMillis(32))
+        looper.idleFor(Duration.ofMillis(32))
         looper.idle()
     }
 

@@ -6,7 +6,6 @@ class ConfirmedTap private constructor(
     val actionKey: String? = null,
 ) {
     companion object {
-        // Public since the :futures extraction (G2/A1): the confirm gate in :app mints these.
         fun fromBiometric(
             proposalId: String,
             at: Long,

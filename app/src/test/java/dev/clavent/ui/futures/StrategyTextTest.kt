@@ -8,13 +8,13 @@ import androidx.test.core.app.ApplicationProvider
 import dev.clavent.MainActivity
 import dev.clavent.futures.FuturesNotifier
 import dev.clavent.futures.MarketRegime
+import dev.clavent.futures.Side
 import dev.clavent.futures.StrategyPlan
-import dev.clavent.futures.changesFrom
 import dev.clavent.futures.StrategyStep
 import dev.clavent.futures.StrategyStepKind
 import dev.clavent.futures.StrategyTrade
-import dev.clavent.futures.Side
 import dev.clavent.futures.Timeframe
+import dev.clavent.futures.changesFrom
 import dev.clavent.notify.QuietHours
 import org.junit.After
 import org.junit.Assert.assertEquals

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Looper
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -42,7 +43,6 @@ import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.page
 import dev.clavent.ui.theme.pageGround
-import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,6 +52,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
  * Opens every settings page and every destination as a whole screen with sample data, so a page that cannot be drawn
@@ -77,10 +78,10 @@ class PageShotsTest {
             }
         }
         repeat(12) {
-            Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(60)
         }
-        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
         if (recording) save(controller.get(), File("build/page-shots/$name-${theme.name.lowercase()}.png"))
         controller.pause().stop().destroy()
     }

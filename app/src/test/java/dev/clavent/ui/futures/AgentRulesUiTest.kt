@@ -4,6 +4,9 @@ import dev.clavent.futures.Card
 import dev.clavent.futures.FuturesSetting
 import dev.clavent.futures.LearnedAction
 import dev.clavent.futures.RuleChange
+import dev.clavent.futures.RuleKey
+import dev.clavent.futures.Summary
+import dev.clavent.sourceText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -81,11 +84,11 @@ class AgentRulesUiTest {
         val threshold =
             Card.Threshold(
                 "c",
-                dev.clavent.futures.RuleKey.R8B,
+                RuleKey.R8B,
                 2.5,
                 1.5,
-                dev.clavent.futures.Summary(30, 0.5, 0.4, 1.0, 3.0),
-                dev.clavent.futures.Summary(30, 0.5, 0.2, 1.0, 1.0),
+                Summary(30, 0.5, 0.4, 1.0, 3.0),
+                Summary(30, 0.5, 0.2, 1.0, 1.0),
                 contextId = "ctx",
             )
         val promote = Card.Promote("d", "L1", threshold.exp, contextId = "ctx")
@@ -94,7 +97,7 @@ class AgentRulesUiTest {
     }
 
     @Test fun settingsPageShowsTheAgentManagedLayout() {
-        val src = File("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt").readText()
+        val src = sourceText("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt")
         listOf(
             "futures_agent_banner",
             "futures_pending_title",
@@ -113,7 +116,7 @@ class AgentRulesUiTest {
     }
 
     @Test fun noBaselineJargonOnTheSettingsPage() {
-        val src = File("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt").readText()
+        val src = sourceText("src/main/java/dev/clavent/ui/futures/FuturesSettingsSection.kt")
         assertTrue(src.contains("baseline").not())
         for (dir in listOf("values", "values-tr")) {
             val xml = File("src/main/res/$dir/strings.xml").readText()

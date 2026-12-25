@@ -1,9 +1,9 @@
 package dev.clavent.proactive
 
 import dev.clavent.assistant.SuggestionRules
-import dev.clavent.budget.Pool
 import dev.clavent.budget.Kind
 import dev.clavent.budget.Month
+import dev.clavent.budget.Pool
 import dev.clavent.tools.notify.NotificationEntry
 import java.time.Instant
 import java.time.LocalDate
@@ -155,6 +155,5 @@ object Detectors {
     private fun latestText(list: List<NotificationEntry>): String = list.maxBy { it.postTime }.text.take(MAX_EXCERPT)
 
     /** The newest message's reply key, when it can still be answered (a reply draft, Stitch 46). */
-    private fun latestReplyKey(list: List<NotificationEntry>): String? =
-        list.maxBy { it.postTime }.takeIf { it.replyable }?.key?.takeIf { it.isNotBlank() }
+    private fun latestReplyKey(list: List<NotificationEntry>): String? = list.maxBy { it.postTime }.takeIf { it.replyable }?.key?.takeIf { it.isNotBlank() }
 }

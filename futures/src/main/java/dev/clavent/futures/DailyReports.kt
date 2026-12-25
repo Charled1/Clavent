@@ -5,6 +5,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
+import java.util.SortedMap
 
 /** The account a report belongs to, read in one step so its name and its environment always match. */
 data class ReportAccount(
@@ -97,7 +98,7 @@ class DailyReports(
     private fun build(
         data: DailyReportData,
         day: LocalDate,
-        known: java.util.SortedMap<LocalDate, DailyReport>,
+        known: SortedMap<LocalDate, DailyReport>,
         now: Long,
     ): DailyReport? {
         val before = known.headMap(day)

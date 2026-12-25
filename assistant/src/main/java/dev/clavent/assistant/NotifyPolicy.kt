@@ -28,8 +28,7 @@ object NotifyPolicy {
     fun seenNow(
         current: List<Suggestion>,
         appShowing: Boolean,
-    ): Set<String> =
-        if (!appShowing) emptySet() else current.filterIsInstance<Suggestion.Rule>().filter { it.kind in URGENT }.map { it.id }.toSet()
+    ): Set<String> = if (!appShowing) emptySet() else current.filterIsInstance<Suggestion.Rule>().filter { it.kind in URGENT }.map { it.id }.toSet()
 
     /**
      * The notification's line: as generic as the widget's ("A bill notification arrived"). Many phones show full

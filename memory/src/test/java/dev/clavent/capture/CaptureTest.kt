@@ -1,7 +1,7 @@
 package dev.clavent.capture
 
-import dev.clavent.memory.R
 import dev.clavent.memory.MemoryRejection
+import dev.clavent.memory.R
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

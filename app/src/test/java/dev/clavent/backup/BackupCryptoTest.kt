@@ -9,6 +9,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.OutputStream
 
 class BackupCryptoTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -133,7 +134,7 @@ class BackupCryptoTest {
     @Test fun nothingIsHeldBackUntilTheEnd() {
         val source = File(tmp.root, "payload.zip").apply { writeBytes(payload(4 * CHUNK)) }
         val largest =
-            object : java.io.OutputStream() {
+            object : OutputStream() {
                 var bytes = 0
 
                 override fun write(b: Int) = Unit

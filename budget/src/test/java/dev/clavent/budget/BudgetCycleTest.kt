@@ -71,7 +71,10 @@ class BudgetCycleTest {
     @Test fun `the payday is found when months agree, and the opening balance or a gift is not pay`() {
         val records =
             listOf(
-                e("2026-10-02", 90_000, Kind.INCOME, "Devir"), pay("2026-10-15"), pay("2026-11-13", 42_500), e("2026-11-20", 1_000, Kind.INCOME, "Hediye"),
+                e("2026-10-02", 90_000, Kind.INCOME, "Devir"),
+                pay("2026-10-15"),
+                pay("2026-11-13", 42_500),
+                e("2026-11-20", 1_000, Kind.INCOME, "Hediye"),
                 pay("2026-12-15", 43_000),
             )
         assertEquals(FoundPayday(15, lira(43_000), 3), Paydays.find(records, d("2026-12-22")))
@@ -131,8 +134,11 @@ class BudgetCycleTest {
             )
         val reader =
             PoolReader(
-                { listOf(MainMoney.Total(Kind.INCOME, lira(37_000))) }, { Month(it, emptyList(), months[it].orEmpty(), 0) }, { emptyList() },
-                InMemorySavingShare(lira(5_000)), { PoolPlan(Paydays.cycle(15, months.values.flatten(), it)) },
+                { listOf(MainMoney.Total(Kind.INCOME, lira(37_000))) },
+                { Month(it, emptyList(), months[it].orEmpty()) },
+                { emptyList() },
+                InMemorySavingShare(lira(5_000)),
+                { PoolPlan(Paydays.cycle(15, months.values.flatten(), it)) },
             )
         val p = reader.read(YearMonth.of(2027, 1), today)
         assertEquals(lira(37_000), p.balance)

@@ -1,6 +1,7 @@
 package dev.clavent.futures
 
 import android.app.Application
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.ClipboardManager
 import org.junit.Assert.assertEquals
@@ -20,7 +21,7 @@ class KeyAlertNoticeTest {
     private val app = RuntimeEnvironment.getApplication()
     private val manager = app.getSystemService(NotificationManager::class.java)
 
-    private fun posted(alert: KeyAlert): android.app.Notification {
+    private fun posted(alert: KeyAlert): Notification {
         FuturesNotifier(app).keyRejected(alert)
         return shadowOf(manager).allNotifications.single()
     }

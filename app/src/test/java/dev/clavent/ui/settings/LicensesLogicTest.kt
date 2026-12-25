@@ -1,5 +1,7 @@
 package dev.clavent.ui.settings
 
+import android.content.Context
+import dev.clavent.ui.ScreenshotTestApplication
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,7 +13,7 @@ import java.io.File
 
 /** Open-source licences (About > Licences): parsing/grouping, the bundled list, and the drift guard. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class LicensesLogicTest {
     @Test fun `entries group by licence in sorted order`() {
         val json =
@@ -116,7 +118,7 @@ class LicensesLogicTest {
      * so a missing or malformed packaged asset fails here exactly as it would on the phone.
      */
     private fun bundledLicences(): List<LicenseEntry> {
-        val context: android.content.Context = RuntimeEnvironment.getApplication()
+        val context: Context = RuntimeEnvironment.getApplication()
         val json = context.assets.open("licenses.json").bufferedReader().use { it.readText() }
         return parseLicenses(json)
     }

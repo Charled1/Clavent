@@ -178,6 +178,5 @@ object MiniAppHosts {
     }
 
     /** Same numeric-host spelling rule as McpUrls (decimal/hex/octal, dotted or single number). */
-    private fun looksNumericHost(host: String): Boolean =
-        host.isNotEmpty() && host[0].isDigit() && host.all { it.isDigit() || it in 'a'..'f' || it == 'x' || it == '.' }
+    private fun looksNumericHost(host: String): Boolean = host.isNotEmpty() && host[0].isDigit() && host.all { it.isDigit() || it in 'a'..'f' || it == 'x' || it == '.' }
 }

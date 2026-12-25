@@ -2,6 +2,7 @@ package dev.clavent.tools.automation
 
 import dev.clavent.automation.AgentTask
 import dev.clavent.automation.QueuedTaskRun
+import dev.clavent.automation.TaskRunState
 import dev.clavent.automation.TaskRunner
 import dev.clavent.automation.TaskToolSelection
 import dev.clavent.automation.Trigger
@@ -13,6 +14,7 @@ import dev.clavent.mcp.SimpleTool
 import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.untrusted
+import dev.clavent.tools.R
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -146,7 +148,7 @@ fun taskEditTools(
                     "${new.name}\n${runner.describe(new.trigger)}\n\n${new.prompt}\n" +
                         changes.joinToString("\n")
                 if (widensAuthority(old, new) &&
-                    !ctx.requestApproval(runner.text(dev.clavent.tools.R.string.auto_approve_title), body)
+                    !ctx.requestApproval(runner.text(R.string.auto_approve_title), body)
                 ) {
                     return ToolResult("The user declined changing this task.", Effect.NEEDS_USER)
                 }
@@ -233,4 +235,4 @@ private fun taskCancelRunTool(runner: TaskRunner): PhoneTool =
         }
     }
 
-private typealias RunState = dev.clavent.automation.TaskRunState
+private typealias RunState = TaskRunState

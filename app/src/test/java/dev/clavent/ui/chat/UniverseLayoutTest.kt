@@ -3,6 +3,8 @@ package dev.clavent.ui.chat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.sqrt
 
 /**
@@ -80,7 +82,7 @@ class UniverseLayoutTest {
             assertTrue("${r.minPairDp}", r.minPairDp >= 50f)
             r.points.forEach { p ->
                 areas.forEach { a ->
-                    val gap = kotlin.math.hypot(p.x - width / 2 - a.x, p.y - height / 2 - a.y - 8f)
+                    val gap = hypot(p.x - width / 2 - a.x, p.y - height / 2 - a.y - 8f)
                     assertTrue("app on an area at $width x $height: $gap", gap >= 50f)
                 }
             }
@@ -90,7 +92,7 @@ class UniverseLayoutTest {
     @Test fun theBottomOfTheRingIsFreeForTheDay() {
         val ring = UniverseLayout.ring(6, 92f)
         assertEquals(6, ring.toSet().size)
-        assertTrue(ring.none { kotlin.math.abs(it.x) < 50f && it.y > 40f })
+        assertTrue(ring.none { abs(it.x) < 50f && it.y > 40f })
         assertEquals(-92f, UniverseLayout.ring(1, 92f).single().y, 0.01f)
     }
 

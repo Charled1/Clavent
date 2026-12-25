@@ -75,7 +75,11 @@ class AndroidPageProbe(
         ) {
             val ask =
                 Message.obtain().apply {
-                    data = Bundle().apply { putString(SiteProbeService.URL, url); putString(SiteProbeService.OUT, out.path) }
+                    data =
+                        Bundle().apply {
+                            putString(SiteProbeService.URL, url)
+                            putString(SiteProbeService.OUT, out.path)
+                        }
                     replyTo = replies
                 }
             runCatching { Messenger(service).send(ask) }.onFailure { answered.complete(false) }
@@ -96,6 +100,7 @@ class AndroidPageProbe(
         fun read(text: String): ProbeOutcome {
             val page = runCatching { Json.parseToJsonElement(text) as JsonObject }.getOrNull() ?: return ProbeOutcome.Failed("the page could not be read")
             page["error"]?.let { return ProbeOutcome.Failed(it.jsonPrimitive.content) }
+
             fun field(name: String) = page[name]?.jsonPrimitive?.content.orEmpty()
             return ProbeOutcome.Loaded(
                 PageEvidence(

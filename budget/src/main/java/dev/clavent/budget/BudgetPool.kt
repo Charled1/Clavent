@@ -49,8 +49,7 @@ object BudgetPool {
     /** A saving move is an investment record in this category; its note names where it went. */
     const val SAVING_CATEGORY = "Birikim"
 
-    fun isSavingMove(e: Entry): Boolean =
-        e.kind == Kind.INVEST && SuggestionRules.fold(e.category.trim()) == SuggestionRules.fold(SAVING_CATEGORY)
+    fun isSavingMove(e: Entry): Boolean = e.kind == Kind.INVEST && SuggestionRules.fold(e.category.trim()) == SuggestionRules.fold(SAVING_CATEGORY)
 
     /** Active fixed costs of [ym] not yet added for it. */
     fun fixedLeft(

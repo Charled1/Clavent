@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.backup.backupPage
 import dev.clavent.diag.DiagLog
 import dev.clavent.startup.StartupFailure
 import dev.clavent.ui.theme.CpButton
@@ -64,7 +65,7 @@ fun startupRecoveryScreen(failure: StartupFailure) {
         Text(stringResource(R.string.startup_db_failed_hint), style = MaterialTheme.typography.bodySmall)
         CpButton(stringResource(R.string.startup_restore_backup), onClick = { showBackup = true })
         CpButton(stringResource(R.string.startup_export_diagnostics), onClick = ::export, enabled = !exporting, primary = false)
-        if (showBackup) dev.clavent.backup.backupPage()
+        if (showBackup) backupPage()
     }
 }
 

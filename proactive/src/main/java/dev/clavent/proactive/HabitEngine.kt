@@ -5,6 +5,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /** What the habit engine reads and writes; gathered by the app (usage events, chat history, audit log, prefs). */
 class HabitInputs(
@@ -53,7 +54,7 @@ class HabitEngine(
     private fun propose(
         pick: HabitProposal,
         memory: HabitMemory,
-        now: java.time.ZonedDateTime,
+        now: ZonedDateTime,
     ): Boolean {
         val shown =
             if (pick.kind == HabitKind.APP_OPEN) {

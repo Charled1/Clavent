@@ -7,9 +7,12 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
+import java.security.SecureRandom
 
 enum class ModelCheckFailure { AUTH, HTTP, REDIRECT, NETWORK, INVALID_RESPONSE }
 
@@ -112,10 +115,10 @@ class ModelDiscovery {
     }
 
     private fun readBounded(
-        input: java.io.InputStream,
+        input: InputStream,
         limit: Int = MAX_RESPONSE_BYTES,
     ): String {
-        val out = java.io.ByteArrayOutputStream()
+        val out = ByteArrayOutputStream()
         val buffer = ByteArray(8_192)
         while (true) {
             val read = input.read(buffer)
@@ -126,7 +129,6 @@ class ModelDiscovery {
         return out.toString(Charsets.UTF_8.name())
     }
 
-    // Public since the :engine extraction (G2/A1): app tests exercise the parser directly.
     fun parseModels(text: String): List<String> {
         val root = json.parseToJsonElement(text) as? JsonObject ?: return emptyList()
         return listing(root).models
@@ -179,7 +181,7 @@ class ModelDiscovery {
             buildMap {
                 put("User-Agent", USER_AGENT)
                 AppLayerPatch.sessionHeaderFor(spec.baseUrl)?.let { name ->
-                    val bytes = ByteArray(16).also(java.security.SecureRandom()::nextBytes)
+                    val bytes = ByteArray(16).also(SecureRandom()::nextBytes)
                     put(name, bytes.joinToString("") { "%02x".format(it) })
                 }
                 if (!key.isNullOrBlank()) {

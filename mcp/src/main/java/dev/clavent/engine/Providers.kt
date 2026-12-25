@@ -8,6 +8,7 @@ package dev.clavent.engine
 import dev.clavent.settings.ProviderSecrets
 import kotlinx.serialization.Serializable
 import java.net.URI
+import java.util.Locale
 
 /** Model-specific limits carried across the engine process boundary without the full profile. */
 @Serializable
@@ -127,7 +128,6 @@ class ProviderCatalog(
                 ),
             )
 
-        fun keyName(id: String): String =
-            "provider_key_" + id.uppercase(java.util.Locale.ROOT).map { if (it.isLetterOrDigit()) it else '_' }.joinToString("")
+        fun keyName(id: String): String = "provider_key_" + id.uppercase(Locale.ROOT).map { if (it.isLetterOrDigit()) it else '_' }.joinToString("")
     }
 }

@@ -13,6 +13,7 @@ object McpAuth {
         taskToken: String,
     ): Caller? {
         val p = presented?.toByteArray() ?: return null
+
         fun matches(t: String) = t.isNotEmpty() && MessageDigest.isEqual("Bearer $t".toByteArray(), p)
         val chat = matches(token)
         val task = matches(taskToken)

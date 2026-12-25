@@ -2,11 +2,11 @@ package dev.clavent.proactive
 
 import dev.clavent.assistant.SuggestionRules
 import dev.clavent.decision.Answer
-import dev.clavent.mcp.untrusted
-import dev.clavent.policy.Hardline
 import dev.clavent.decision.Noul
 import dev.clavent.decision.NoulAnswer
 import dev.clavent.decision.Question
+import dev.clavent.mcp.untrusted
+import dev.clavent.policy.Hardline
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -83,8 +83,9 @@ class ProactiveGate(
     ): Boolean {
         if (!SuggestionRules.isBill(title, text)) return false
         if (sensitive(pkg, label(pkg))) return true
-        val j = ask(pkg, state(pkg, Kinds.BILL, "$title — $text"), listOf(ProactiveQuestions.billDue, ProactiveQuestions.ad))?.let(::judgement)
-            ?: return true
+        val j =
+            ask(pkg, state(pkg, Kinds.BILL, "$title — $text"), listOf(ProactiveQuestions.billDue, ProactiveQuestions.ad))?.let(::judgement)
+                ?: return true
         return ProactiveRules.decide(Kinds.BILL, j.copy(urgent = null, valuable = null), false).recordBill
     }
 

@@ -68,6 +68,7 @@ private fun question(
     arg: String?,
 ): Pair<Int, String?> {
     val word = arg?.takeIf { it.any(Char::isLetter) }
+
     fun either(
         with: Int,
         without: Int,

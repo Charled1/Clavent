@@ -12,14 +12,15 @@ import dev.clavent.sports.GameEvent
 import dev.clavent.sports.GameState
 import dev.clavent.sports.Side
 import dev.clavent.sports.Sport
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.page
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
  * 2.0 Spor (Stitch 16, ADR-0060): the sport choice and the live card over a fake game, dark theme.
@@ -30,7 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(
     sdk = [35],
     qualifiers = "w411dp-h891dp-mdpi",
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
 )
 class SportsScreenshotTest {
     private val liveGame =
@@ -52,7 +53,7 @@ class SportsScreenshotTest {
         )
 
     @Test fun liveHeroDark() {
-        captureRoboImage(java.io.File("src/test/screenshots/sports-live.png")) {
+        captureRoboImage(File("src/test/screenshots/sports-live.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Column(Modifier.page().width(411.dp)) {
                     SportPick(listOf(Sport.FOOTBALL, Sport.BASKETBALL, Sport.VOLLEYBALL), Sport.FOOTBALL) {}

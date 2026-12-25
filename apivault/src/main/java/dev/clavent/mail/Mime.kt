@@ -102,8 +102,7 @@ internal object Mime {
         return listOf(Part(at.ifEmpty { "1" }, type, params["charset"].orEmpty(), items[5].text().orEmpty().lowercase(), items[6].text()?.toLongOrNull() ?: 0, name))
     }
 
-    private fun pairs(item: Item?): Map<String, String> =
-        item.group().chunked(2).filter { it.size == 2 }.associate { (k, v) -> k.text().orEmpty().lowercase() to v.text().orEmpty() }
+    private fun pairs(item: Item?): Map<String, String> = item.group().chunked(2).filter { it.size == 2 }.associate { (k, v) -> k.text().orEmpty().lowercase() to v.text().orEmpty() }
 
     /** Plain, in encoded words, or by RFC 2231 with its charset and maybe in pieces. */
     private fun named(
@@ -127,7 +126,11 @@ internal object Mime {
         return tidy(entities(broken.replace(Regex("<[^>]*>"), "")))
     }
 
-    fun tidy(text: String): String = text.replace("\r", "").replace(Regex("[ \\t\\u00a0\\u200b-\\u200f\\u034f\\ufeff\\u00ad]+"), " ").replace(Regex(" *\\n *"), "\n").replace(Regex("\\n{3,}"), "\n\n").trim()
+    fun tidy(text: String): String =
+        text.replace(
+            "\r",
+            "",
+        ).replace(Regex("[ \\t\\u00a0\\u200b-\\u200f\\u034f\\ufeff\\u00ad]+"), " ").replace(Regex(" *\\n *"), "\n").replace(Regex("\\n{3,}"), "\n\n").trim()
 
     private fun entities(text: String): String =
         text.replace(Regex("&(#x?[0-9a-fA-F]{1,6}|[a-zA-Z]{2,8});")) { m ->

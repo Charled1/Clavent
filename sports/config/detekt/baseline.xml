@@ -2,131 +2,17 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ComplexCondition:SportsWatch.kt$SportsWatch$Moment.HALF in selected &amp;&amp; !prev.breakAfter &amp;&amp; g.breakAfter &amp;&amp; g.period == 1</ID>
     <ID>ComplexCondition:SportsWatch.kt$SportsWatch$fav != null &amp;&amp; g.state == GameState.PRE &amp;&amp; g.start - clock() in 0..SOON &amp;&amp; soonKey !in sent</ID>
     <ID>ComplexCondition:SportsWatch.kt$SportsWatch$g.period &gt;= 4 &amp;&amp; !g.breakAfter &amp;&amp; left != null &amp;&amp; left &lt;= 120 &amp;&amp; gap &lt;= 5 &amp;&amp; closeSaid.add(g.id)</ID>
+    <ID>ComplexCondition:SportsWatch.kt$SportsWatch$g.sport == Sport.FOOTBALL &amp;&amp; (fav != null || every || watched)</ID>
     <ID>CyclomaticComplexMethod:EspnParse.kt$EspnParse$fun summary(text: String): MatchSummary</ID>
     <ID>CyclomaticComplexMethod:EspnParse.kt$EspnParse$private fun game( e: JsonElement, league: League, ): Game?</ID>
-    <ID>CyclomaticComplexMethod:EuroleagueParse.kt$EuroleagueParse$fun header( text: String, g: Game, ): Game</ID>
     <ID>CyclomaticComplexMethod:SportsTools.kt$SetTool$override suspend fun run( args: Args, ctx: ToolContext, ): ToolResult</ID>
     <ID>CyclomaticComplexMethod:SportsWatch.kt$SportsWatch$@Synchronized fun step(games: List&lt;Game&gt;): List&lt;Alert&gt;</ID>
+    <ID>CyclomaticComplexMethod:SportsWatch.kt$SportsWatch$private fun football( g: Game, prev: Game, fav: FavTeam?, ): List&lt;Alert&gt;</ID>
     <ID>CyclomaticComplexMethod:SportsWatch.kt$SportsWatch$private fun periods( g: Game, prev: Game?, fav: FavTeam?, every: Boolean, ): List&lt;Alert&gt;</ID>
-    <ID>CyclomaticComplexMethod:TvfParse.kt$TvfParse$private fun game( m: JsonElement, league: League, ): Game?</ID>
-    <ID>LoopWithTooManyJumpStatements:SportsWatch.kt$SportsWatch$for</ID>
-    <ID>MagicNumber:EuroleagueParse.kt$EuroleagueParse$10</ID>
-    <ID>MagicNumber:EuroleagueParse.kt$EuroleagueParse$4</ID>
-    <ID>MagicNumber:EuroleagueParse.kt$EuroleagueParse$40</ID>
-    <ID>MagicNumber:EuroleagueParse.kt$EuroleagueParse$5</ID>
-    <ID>MagicNumber:SportsPrefs.kt$SportsPrefs$3</ID>
-    <ID>MagicNumber:SportsSource.kt$EuroleagueSource$8</ID>
-    <ID>MagicNumber:SportsTools.kt$3</ID>
-    <ID>MagicNumber:SportsTools.kt$8</ID>
-    <ID>MagicNumber:SportsTools.kt$SearchTool$20</ID>
-    <ID>MagicNumber:SportsTools.kt$SportsFormat$4</ID>
-    <ID>MagicNumber:SportsTools.kt$TeamTool$14</ID>
-    <ID>MagicNumber:SportsTools.kt$TeamTool$3</ID>
-    <ID>MagicNumber:SportsWatch.kt$SportsWatch$120</ID>
-    <ID>MagicNumber:SportsWatch.kt$SportsWatch$4</ID>
-    <ID>MagicNumber:SportsWatch.kt$SportsWatch$5</ID>
-    <ID>MagicNumber:SportsWatch.kt$SportsWatch.Companion$10</ID>
-    <ID>MagicNumber:SportsWatch.kt$SportsWatch.Companion$30</ID>
-    <ID>MagicNumber:SportsWatch.kt$SportsWatch.Companion$3_600_000L</ID>
-    <ID>MagicNumber:SportsWatch.kt$SportsWatch.Companion$60</ID>
-    <ID>MagicNumber:SportsWatch.kt$SportsWatch.Companion$60_000L</ID>
-    <ID>MagicNumber:TvfParse.kt$TvfParse$3</ID>
-    <ID>MaxLineLength:EspnParse.kt$EspnParse$*</ID>
-    <ID>MaxLineLength:EspnParse.kt$EspnParse$GameEvent(kind, d["clock"]["displayValue"].str().orEmpty(), d["team"]["id"].str().orEmpty(), who?.get("shortName").str() ?: who?.get("displayName").str())</ID>
-    <ID>MaxLineLength:EspnParse.kt$EspnParse$played = stats["gamesPlayed"]?.toIntOrNull() ?: record.split('-').mapNotNull { it.trim().toIntOrNull() }.sum()</ID>
-    <ID>MaxLineLength:EspnParse.kt$EspnParse$points = stats["points"]?.takeIf { it.isNotEmpty() &amp;&amp; league.sport == Sport.FOOTBALL } ?: record</ID>
-    <ID>MaxLineLength:EspnParse.kt$EspnParse$private fun parse(text: String): JsonObject?</ID>
-    <ID>MaxLineLength:EspnParse.kt$EspnParse$val stats = e["stats"].arr().associate { it["name"].str().orEmpty() to it["displayValue"].str().orEmpty() }</ID>
-    <ID>MaxLineLength:EspnParse.kt$EspnParse$val tv = comp["broadcasts"].arr().flatMap { it["names"].arr().mapNotNull { n -&gt; n.str() } }.distinct().joinToString(", ").ifEmpty { null }</ID>
-    <ID>MaxLineLength:EuroleagueParse.kt$EuroleagueParse$)</ID>
-    <ID>MaxLineLength:EuroleagueParse.kt$EuroleagueParse$*</ID>
-    <ID>MaxLineLength:EuroleagueParse.kt$EuroleagueParse$g.copy(state = GameState.POST, clock = FINAL, home = g.home.copy(score = a), away = g.away.copy(score = b), periods = periods, period = periods.size, breakAfter = false)</ID>
-    <ID>MaxLineLength:EuroleagueParse.kt$EuroleagueParse$parse(text)["data"].arr().filter { (it["played"] as? JsonPrimitive)?.booleanOrNull == true }.mapNotNull { it["round"].int() }.maxOrNull()</ID>
-    <ID>MaxLineLength:EuroleagueParse.kt$EuroleagueParse$return Side(c["code"].str().orEmpty(), c["abbreviatedName"].str() ?: c["name"].str().orEmpty(), c["tvCode"].str().orEmpty(), if (played) s["score"].int() else null)</ID>
-    <ID>MaxLineLength:EuroleagueParse.kt$EuroleagueParse$val left = h["RemainingPartialTime"].str().orEmpty().trim().trimStart('0').let { if (it.startsWith(":")) "0$it" else it }</ID>
-    <ID>MaxLineLength:EuroleagueParse.kt$EuroleagueParse$val periods = (0 until shown).map { i -&gt; (upA[i] - (if (i == 0) 0 else upA[i - 1])) to (upB[i] - (if (i == 0) 0 else upB[i - 1])) }</ID>
-    <ID>MaxLineLength:EuroleagueParse.kt$EuroleagueParse$val upA = (1..4).map { h["ScoreQuarter${it}A"].int() ?: 0 } + listOfNotNull(h["ScoreExtraTimeA"].int()?.takeIf { it &gt; 0 })</ID>
-    <ID>MaxLineLength:EuroleagueParse.kt$EuroleagueParse$val upB = (1..4).map { h["ScoreQuarter${it}B"].int() ?: 0 } + listOfNotNull(h["ScoreExtraTimeB"].int()?.takeIf { it &gt; 0 })</ID>
-    <ID>MaxLineLength:SportsHub.kt$SportsHub$return</ID>
-    <ID>MaxLineLength:SportsPrefs.kt$SportsPrefs$fun notify(s: Sport): NotifyLevel</ID>
-    <ID>MaxLineLength:SportsPrefs.kt$SportsPrefs$kv.get("fav_${s.key}")?.split('|', limit = 3)?.takeIf { it.size == 3 &amp;&amp; it[0].isNotEmpty() }?.let { FavTeam(it[0], it[2], it[1]) }</ID>
-    <ID>MaxLineLength:SportsSource.kt$EspnSource$return http.get(HttpRequest("$SITE/${league.path}/scoreboard?dates=$dates&amp;limit=200")).map { EspnParse.scoreboard(it, league) }</ID>
-    <ID>MaxLineLength:SportsSource.kt$EuroleagueSource$http.get(HttpRequest("$LIVE/Header?gamecode=$gameCode&amp;seasoncode=$code")).map { EuroleagueParse.header(it, g) }.getOrDefault(g)</ID>
-    <ID>MaxLineLength:SportsSource.kt$EuroleagueSource$lock.withLock { seasons[code]?.takeIf { clock() - it.at &lt; SportsHub.TTL }?.let { return Result.success(it.text) } }</ID>
-    <ID>MaxLineLength:SportsSource.kt$EuroleagueSource$return http.get(HttpRequest("$API/v2/competitions/${league.path}/seasons/$code/clubs")).map { EuroleagueParse.clubs(it, league) }</ID>
-    <ID>MaxLineLength:SportsSource.kt$EuroleagueSource$return http.get(HttpRequest("$API/v2/competitions/${league.path}/seasons/$code/games")).onSuccess { t -&gt; lock.withLock { seasons[code] = Season(clock(), t) } }</ID>
-    <ID>MaxLineLength:SportsSource.kt$EuroleagueSource$return http.get(HttpRequest("$API/v3/competitions/${league.path}/seasons/$code/rounds/$round/basicstandings")).map { EuroleagueParse.standings(it, league) }</ID>
-    <ID>MaxLineLength:SportsSource.kt$EuroleagueSource$val day = EuroleagueParse.onDay(EuroleagueParse.games(list(league, code).getOrElse { return Result.failure(it) }, league), from, zone, to)</ID>
-    <ID>MaxLineLength:SportsSource.kt$EuroleagueSource$val round = EuroleagueParse.lastRound(list(league, code).getOrElse { return Result.failure(it) }) ?: return Result.success(Standings(league.id, emptyList()))</ID>
-    <ID>MaxLineLength:SportsSource.kt$TvfSource$lock.withLock { daily?.takeIf { clock() - it.first &lt; SportsHub.LIVE_TTL }?.let { return Result.success(it.second) } }</ID>
-    <ID>MaxLineLength:SportsTools.kt$(inSport == null || l?.sport == inSport) &amp;&amp; (inLeague == null || l?.let { SportsHub.fold(it.name) } == inLeague)</ID>
-    <ID>MaxLineLength:SportsTools.kt$LiveTool$"Games live right now in the user's followed leagues of switched-on sports, with goals, cards and period scores."</ID>
-    <ID>MaxLineLength:SportsTools.kt$MatchTool$"once it has started also team statistics, cards and substitutions and the line-ups where the source has them."</ID>
-    <ID>MaxLineLength:SportsTools.kt$MatchTool$if (g.state == GameState.PRE) null else hub.summary(g).getOrNull()?.let { SportsFormat.summaryText(it) }?.ifEmpty { null }</ID>
-    <ID>MaxLineLength:SportsTools.kt$SearchTool$if (leagues.isEmpty() &amp;&amp; teams.isEmpty()) return ToolResult("Nothing matches $q in switched-on sports.", Effect.NO_CHANGE)</ID>
-    <ID>MaxLineLength:SportsTools.kt$SearchTool$val leagues = hub.visibleLeagues().filter { SportsHub.fold(it.name).contains(SportsHub.fold(q)) || it.id == q }.map { "league ${it.id}: ${it.name} (${it.sport.key})" }</ID>
-    <ID>MaxLineLength:SportsTools.kt$SetTool$"favourite team in that sport (\"none\" clears); alerts: off, default (goals/periods + full time) or every "</ID>
-    <ID>MaxLineLength:SportsTools.kt$SetTool$if (!ctx.requestApproval(enableTitle(s.key), "")) return ToolResult("The user did not turn ${s.key} on.", Effect.NEEDS_USER)</ID>
-    <ID>MaxLineLength:SportsTools.kt$SetTool$val level = NotifyLevel.entries.firstOrNull { it.name.equals(a, ignoreCase = true) } ?: return ToolResult("alerts: off, default or every", Effect.FAILED)</ID>
-    <ID>MaxLineLength:SportsTools.kt$SetTool$val sport = args.str("sport")?.let { Sport.byKey(it)?.takeIf { s -&gt; s in Leagues.sports() } ?: return ToolResult("Unknown sport $it", Effect.FAILED) }</ID>
-    <ID>MaxLineLength:SportsTools.kt$SettingsTool$"${s.key}: ${if (p.enabled(s)) "on" else "off"} · team ${p.favorite(s)?.name ?: "none"} · alerts ${p.notify(s).name.lowercase()} · leagues: $leagues"</ID>
-    <ID>MaxLineLength:SportsTools.kt$SettingsTool$"The user's sports settings: which sports are on, favourite team per sport, followed leagues, alert level, lock screen card, watches."</ID>
-    <ID>MaxLineLength:SportsTools.kt$SettingsTool$}</ID>
-    <ID>MaxLineLength:SportsTools.kt$SportsFormat$if (g.home.score == null || g.away.score == null) "${g.home.name} – ${g.away.name}" else "${g.home.name} ${g.home.score}–${g.away.score} ${g.away.name}"</ID>
-    <ID>MaxLineLength:SportsTools.kt$SportsFormat$return (listOf(line(g)) + events + listOfNotNull(periods.joinToString(" · ").ifEmpty { null })).joinToString("\n")</ID>
-    <ID>MaxLineLength:SportsTools.kt$SportsFormat$val events = g.events.map { e -&gt; "${if (e.kind == EventKind.GOAL) "goal" else "red card"} ${e.clock} ${names[e.teamId] ?: e.teamId}" + (e.player?.let { " ($it)" } ?: "") }</ID>
-    <ID>MaxLineLength:SportsTools.kt$SportsFormat.Companion$if (s.stats.isNotEmpty()) add("Statistics:\n" + s.stats.joinToString("\n") { "${it.label}: ${it.home} – ${it.away}" })</ID>
-    <ID>MaxLineLength:SportsTools.kt$StandingsTool$"${r.rank}. ${if (r.teamId == fav) "★ " else ""}${r.name} · ${r.played} played · ${r.points} $unit"</ID>
-    <ID>MaxLineLength:SportsTools.kt$StandingsTool$val t = hub.standings(l).getOrElse { return ToolResult("${l.name}: could not be read right now (${it.message}).", Effect.FAILED) }</ID>
-    <ID>MaxLineLength:SportsTools.kt$TeamTool$if (next.isNotEmpty()) add("Coming:\n" + next.joinToString("\n") { g -&gt; "${g.start.let { Instant.ofEpochMilli(it).atZone(hub.zone).toLocalDate() }} ${f.line(g)}" })</ID>
-    <ID>MaxLineLength:SportsTools.kt$TeamTool$string("team", "Team name, or a line from sports_search such as Fenerbahçe (basketball, EuroLeague)", required = true)</ID>
-    <ID>MaxLineLength:SportsTools.kt$TeamTool$val games = hub.gamesOf(listOf(l), today.minusDays(14), today.plusDays(14)).games.filter { it.has(t.id) }.sortedBy { it.start }</ID>
-    <ID>MaxLineLength:SportsTools.kt$TeamTool$val sport = args.str("sport")?.let { Sport.byKey(it) ?: return ToolResult("Unknown sport $it; one of ${SPORT_KEYS.joinToString()}", Effect.FAILED) }</ID>
-    <ID>MaxLineLength:SportsTools.kt$TeamTool$val t = hub.oneTeam(args.reqStr("team"), sport).getOrElse { return ToolResult(it.message ?: "not found", Effect.FAILED) }</ID>
-    <ID>MaxLineLength:SportsTools.kt$TodayTool$"(★). Filter by sport, league or team name. Each line ends with the game id for sports_match / sports_watch."</ID>
-    <ID>MaxLineLength:SportsTools.kt$TodayTool$"Games of a day in the user's sports area: followed leagues of switched-on sports and the favourite team's games "</ID>
-    <ID>MaxLineLength:SportsTools.kt$TodayTool$val games = board.games.filter { g -&gt; team == null || SportsHub.fold(g.home.name).contains(team) || SportsHub.fold(g.away.name).contains(team) }</ID>
-    <ID>MaxLineLength:SportsTools.kt$ToolResult("${s.key} is switched off (Ayarlar › Spor). Ask the user before turning it on with sports_set.", Effect.NO_CHANGE)</ID>
-    <ID>MaxLineLength:SportsTools.kt$WatchTool$hub.board().games.firstOrNull { it.id == id } ?: hub.gamesOf(hub.visibleLeagues(), hub.today()).games.firstOrNull { it.id == id }</ID>
-    <ID>MaxLineLength:SportsTools.kt$WatchTool$if (g.state == GameState.POST) return ToolResult("That game is already over: ${SportsFormat(hub).score(g)}.", Effect.NO_CHANGE)</ID>
-    <ID>MaxLineLength:SportsTools.kt$WatchTool$return ToolResult("Watching ${SportsFormat(hub).score(g)}; the user gets the final score when it ends.", Effect.CHANGED)</ID>
-    <ID>MaxLineLength:SportsTools.kt$if (all.isEmpty()) "No team named $query in switched-on sports." else "Several teams match $query: ${all.take(8).joinToString(transform = ::teamLabel)}; pass one as written or give sport."</ID>
-    <ID>MaxLineLength:SportsTools.kt$return Leagues.ALL.firstOrNull { it.id == q.trim() } ?: Leagues.ALL.firstOrNull { SportsHub.fold(it.name) == f } ?: Leagues.ALL.firstOrNull { SportsHub.fold(it.name).contains(f) }</ID>
-    <ID>MaxLineLength:SportsTools.kt$val s = Sport.byKey(key) ?: return null to ToolResult("Unknown sport $key; one of ${SPORT_KEYS.joinToString()}", Effect.FAILED)</ID>
-    <ID>MaxLineLength:SportsView.kt$SportsView$/** Takip: the favourite team's games first, then live, coming (by start), finished (latest first); empty ones dropped. */</ID>
-    <ID>MaxLineLength:SportsWatch.kt$AlertKind</ID>
-    <ID>MaxLineLength:SportsWatch.kt$SportsWatch$*</ID>
-    <ID>MaxLineLength:SportsWatch.kt$SportsWatch$every -&gt; out += Alert(key, if (e.kind == EventKind.GOAL) AlertKind.GOAL else AlertKind.RED_CARD, g.sport, false, g, e)</ID>
-    <ID>MaxLineLength:SportsWatch.kt$SportsWatch$if (g.period == 5 &amp;&amp; prev.period &lt; 5) out += Alert("tb:${g.id}", AlertKind.TIE_BREAK, g.sport, true, g, teamName = fav.name, period = 5)</ID>
-    <ID>MaxLineLength:SportsWatch.kt$SportsWatch$if (g.period &gt;= 5 &amp;&amp; g.period &gt; prev.period) out += Alert("ot:${g.id}:${g.period}", AlertKind.OVERTIME, g.sport, true, g, teamName = fav.name, period = g.period)</ID>
-    <ID>MaxLineLength:SportsWatch.kt$SportsWatch$if (saved == null || saved == now) null else Alert("rank:${s.key}:$saved:$now", AlertKind.RANK, s, true, rank = saved to now, teamName = fav.name)</ID>
-    <ID>MaxLineLength:SportsWatch.kt$SportsWatch$out += Alert(key, if (e.teamId == fav.id) AlertKind.GOAL_FOR else AlertKind.GOAL_AGAINST, g.sport, true, g, e, teamName = fav.name)</ID>
-    <ID>MaxLineLength:SportsWatch.kt$SportsWatch$val saved = kv.get("rank_${s.key}")?.split(':')?.takeIf { it.size == 2 &amp;&amp; it[0] == fav.id }?.get(1)?.toIntOrNull()</ID>
-    <ID>MaxLineLength:TvfParse.kt$TvfParse$away = Side(teamId(awayName), title(awayName), m["guestTeamCode"].str().orEmpty(), if (started) aws ?: 0 else null)</ID>
-    <ID>MaxLineLength:TvfParse.kt$TvfParse$home = Side(teamId(homeName), title(homeName), m["homeTeamCode"].str().orEmpty(), if (started) hs ?: 0 else null)</ID>
-    <ID>MaxLineLength:TvfParse.kt$TvfParse$if (!SportsHub.fold(m["leagueName"].str().orEmpty()).contains(key) || m["isPostponed"].flag()) return@mapNotNull null</ID>
-    <ID>MaxLineLength:TvfParse.kt$TvfParse$return o.entries.mapNotNull { (k, v) -&gt; k.toIntOrNull()?.let { it to (v.int() ?: 0) } }.sortedBy { it.first }.map { it.second }</ID>
-    <ID>MaxLineLength:TvfParse.kt$TvfParse$val start = OffsetDateTime.parse(m["date"].list().firstOrNull().str() ?: m["date"].str() ?: return null).toInstant().toEpochMilli()</ID>
-    <ID>MaxLineLength:TvfParse.kt$TvfParse$val text = raw.replace("&amp;quot;", "\"").replace("&amp;#039;", "'").replace("&amp;lt;", "&lt;").replace("&amp;gt;", "&gt;").replace("&amp;amp;", "&amp;")</ID>
-    <ID>ReturnCount:EspnParse.kt$EspnParse$private fun game( e: JsonElement, league: League, ): Game?</ID>
-    <ID>ReturnCount:EuroleagueParse.kt$EuroleagueParse$private fun game( g: JsonElement, league: League, ): Game?</ID>
-    <ID>ReturnCount:SportsSource.kt$EuroleagueSource$override suspend fun standings(league: League): Result&lt;Standings&gt;</ID>
-    <ID>ReturnCount:SportsTools.kt$MatchTool$override suspend fun run(args: Args): ToolResult</ID>
-    <ID>ReturnCount:SportsTools.kt$SetTool$override suspend fun run( args: Args, ctx: ToolContext, ): ToolResult</ID>
-    <ID>ReturnCount:SportsTools.kt$StandingsTool$override suspend fun run(args: Args): ToolResult</ID>
-    <ID>ReturnCount:SportsTools.kt$TeamTool$override suspend fun run(args: Args): ToolResult</ID>
-    <ID>ReturnCount:SportsTools.kt$TodayTool$override suspend fun run(args: Args): ToolResult</ID>
-    <ID>ReturnCount:SportsTools.kt$WatchTool$override suspend fun run(args: Args): ToolResult</ID>
-    <ID>ReturnCount:SportsTools.kt$private fun Args.sportOrReply(hub: SportsHub): Pair&lt;Sport?, ToolResult?&gt;</ID>
-    <ID>ReturnCount:SportsWatch.kt$SportsWatch$private fun periods( g: Game, prev: Game?, fav: FavTeam?, every: Boolean, ): List&lt;Alert&gt;</ID>
-    <ID>ReturnCount:SportsWatch.kt$SportsWatch.Companion$fun secondsLeft(clock: String): Int?</ID>
-    <ID>ReturnCount:TvfParse.kt$TvfParse$private fun game( m: JsonElement, league: League, ): Game?</ID>
-    <ID>TooManyFunctions:EspnParse.kt$EspnParse</ID>
-    <ID>TooManyFunctions:EuroleagueParse.kt$EuroleagueParse</ID>
-    <ID>TooManyFunctions:SportsHub.kt$SportsHub</ID>
-    <ID>TooManyFunctions:SportsPrefs.kt$SportsPrefs</ID>
-    <ID>TooManyFunctions:TvfParse.kt$TvfParse</ID>
+    <ID>LongMethod:EspnParse.kt$EspnParse$private fun game( e: JsonElement, league: League, ): Game?</ID>
+    <ID>LongMethod:SportsTools.kt$SetTool$override suspend fun run( args: Args, ctx: ToolContext, ): ToolResult</ID>
   </CurrentIssues>
 </SmellBaseline>

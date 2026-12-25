@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clavent.settings.AppSettings
 
@@ -200,8 +199,7 @@ internal val CpTypography =
     )
 
 /** extraSmall shapes text fields, menus and snackbars: 12 dp, so a field matches the cards around it. */
-private fun shapesOf() =
-    Shapes(extraSmall = Radius.md, small = Radius.sm, medium = Radius.md, large = Radius.lg, extraLarge = Radius.panel)
+private fun shapesOf() = Shapes(extraSmall = Radius.md, small = Radius.sm, medium = Radius.md, large = Radius.lg, extraLarge = Radius.panel)
 
 /**
  * The Material scheme built from the Cp tokens. [CpColors.accent] is the primary colour, because Material paints

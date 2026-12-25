@@ -158,5 +158,4 @@ internal fun ruleChangeWho(
 internal fun ruleEffectText(
     context: Context,
     effect: Summary,
-): String =
-    context.resources.getQuantityString(R.plurals.rule_effect, effect.trades, effect.trades, fmtR(effect.avgR, context.locale()))
+): String = context.resources.getQuantityString(R.plurals.rule_effect, effect.trades, effect.trades, fmtR(effect.avgR, context.locale()))

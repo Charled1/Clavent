@@ -9,11 +9,15 @@ class UsageEventsTest {
     private val p = UsageSummary.PAUSED
 
     @Test fun `spans between resumed and paused, per app`() {
-        val ev = listOf(
-            UsageSummary.Ev("a", r, 100), UsageSummary.Ev("a", p, 400),
-            UsageSummary.Ev("b", r, 400), UsageSummary.Ev("b", p, 500),
-            UsageSummary.Ev("a", r, 600), UsageSummary.Ev("a", p, 700),
-        )
+        val ev =
+            listOf(
+                UsageSummary.Ev("a", r, 100),
+                UsageSummary.Ev("a", p, 400),
+                UsageSummary.Ev("b", r, 400),
+                UsageSummary.Ev("b", p, 500),
+                UsageSummary.Ev("a", r, 600),
+                UsageSummary.Ev("a", p, 700),
+            )
         assertEquals(mapOf("a" to (400L to 700L), "b" to (100L to 500L)), UsageSummary.foreground(ev, 0, 1_000))
     }
 

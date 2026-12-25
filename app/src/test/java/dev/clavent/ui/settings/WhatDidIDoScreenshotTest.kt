@@ -5,11 +5,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.clavent.mcp.BulkUndoItem
+import dev.clavent.mcp.UndoEntry
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
@@ -20,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
@@ -33,14 +38,14 @@ import java.time.ZoneOffset
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "w390dp-h844dp",
 )
 class WhatDidIDoScreenshotTest {
     @Composable
     private fun Frame(content: @Composable () -> Unit) {
         ClaventTheme(AppSettings.Theme.DARK) {
-            androidx.compose.material3.Surface(
+            Surface(
                 color = Cp.colors.bgBase,
                 contentColor = Cp.colors.labelPrimary,
             ) {
@@ -69,7 +74,7 @@ class WhatDidIDoScreenshotTest {
                                 "detail=Turn Wi-Fi off",
                         ),
                     )
-                val undoAt = java.time.Instant.parse("2026-12-13T12:00:00Z").toEpochMilli()
+                val undoAt = Instant.parse("2026-12-13T12:00:00Z").toEpochMilli()
                 WhatDidIContent(
                     groups =
                         groupWhatDidIActions(
@@ -83,13 +88,13 @@ class WhatDidIDoScreenshotTest {
                         BulkUndoUiState(
                             entries =
                                 listOf(
-                                    dev.clavent.mcp.UndoEntry(
+                                    UndoEntry(
                                         "u-aaaa1111",
                                         "file_restore",
                                         "file_delete",
                                         undoAt,
                                     ),
-                                    dev.clavent.mcp.UndoEntry(
+                                    UndoEntry(
                                         "u-bbbb2222",
                                         "file_move",
                                         "file_move",
@@ -100,7 +105,7 @@ class WhatDidIDoScreenshotTest {
                             results =
                                 mapOf(
                                     "u-bbbb2222" to
-                                        dev.clavent.mcp.BulkUndoItem(
+                                        BulkUndoItem(
                                             "u-bbbb2222",
                                             "file_move",
                                             false,

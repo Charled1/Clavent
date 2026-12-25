@@ -358,7 +358,6 @@
     <string name="mcp_skills_busy">Şu an çalışıyorum; bitince değiştirebilirsin.</string>
     <string name="mcp_skills_delete_confirm">%1$s silinsin mi? Geri alınamaz.</string>
     <string name="mcp_skills_failed">Değiştiremedim.</string>
-    <string name="ready_checking">Kontrol ediliyor…</string>
     <string name="trace_untitled">Sohbet</string>
     <string name="grp_missing_screen">İzin yok: erişilebilirliği ya da Shizuku’yu aç.</string>
     <string name="a11y_suspended">Başka bir araç erişilebilirliği geçici olarak askıya aldı; o araç kapanınca kendiliğinden döner.</string>

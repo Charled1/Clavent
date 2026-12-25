@@ -51,10 +51,11 @@ internal fun PcConnectRows(
     val confirmTitle = stringResource(R.string.pc_connect_confirm_title)
     val confirmDetail = stringResource(R.string.pc_connect_confirm_detail)
     val resolvedTokenProvider: () -> String = tokenProvider ?: { TokenStore.get(context) }
-    val resolvedConfirm: suspend () -> Boolean = confirmCopy ?: {
-        val host = activity
-        host != null && ConfirmGate.confirm(host, confirmTitle, confirmDetail)
-    }
+    val resolvedConfirm: suspend () -> Boolean =
+        confirmCopy ?: {
+            val host = activity
+            host != null && ConfirmGate.confirm(host, confirmTitle, confirmDetail)
+        }
     var confirming by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Int?>(null) }
 
@@ -139,8 +140,7 @@ private class AndroidSensitiveClipboard(context: Context) : SensitiveClipboardPo
     private val clipboard = context.getSystemService(ClipboardManager::class.java)
     private val label = context.getString(R.string.app_name)
 
-    override fun readText(): String? =
-        clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(appContext)?.toString()
+    override fun readText(): String? = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(appContext)?.toString()
 
     override fun writeSensitive(text: String) {
         val clip = ClipData.newPlainText(label, text)

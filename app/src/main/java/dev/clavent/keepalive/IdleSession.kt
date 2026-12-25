@@ -14,13 +14,17 @@ internal class IdleSession(private val context: Context) : BroadcastReceiver() {
     private val session = AtomicLong(System.currentTimeMillis())
     private val registered =
         runCatching {
-            val filter = IntentFilter(Intent.ACTION_SCREEN_ON).apply {
-                addAction(Intent.ACTION_POWER_CONNECTED)
-            }
+            val filter =
+                IntentFilter(Intent.ACTION_SCREEN_ON).apply {
+                    addAction(Intent.ACTION_POWER_CONNECTED)
+                }
             ContextCompat.registerReceiver(context, this, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         }.isSuccess
 
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         session.incrementAndGet()
     }
 

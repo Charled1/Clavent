@@ -77,7 +77,6 @@ object Cockpit {
 
     /** Where [price] sits between stop (0) and take profit (1), clamped. */
     fun barFraction(
-        side: Side,
         stop: Double,
         tp: Double,
         price: Double,

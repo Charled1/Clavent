@@ -31,8 +31,7 @@ class ThinkLevelBook(private val prefs: SharedPreferences) {
         prefs.edit().putString(KEY, json.encodeToString(next)).apply()
     }
 
-    private fun load(): Map<String, ThinkLevels> =
-        runCatching { json.decodeFromString<Map<String, ThinkLevels>>(prefs.getString(KEY, "{}")!!) }.getOrDefault(emptyMap())
+    private fun load(): Map<String, ThinkLevels> = runCatching { json.decodeFromString<Map<String, ThinkLevels>>(prefs.getString(KEY, "{}")!!) }.getOrDefault(emptyMap())
 
     private companion object {
         const val KEY = "levels"

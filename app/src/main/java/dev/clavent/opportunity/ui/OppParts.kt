@@ -69,7 +69,8 @@ internal fun Way.text(): Int =
         Way.HAND -> R.string.opp_way_hand
     }
 
-private val HOURS = listOf(R.string.opp_hours_1, R.string.opp_hours_2, R.string.opp_hours_3, R.string.opp_hours_4, R.string.opp_hours_5, R.string.opp_hours_5, R.string.opp_hours_7, R.string.opp_hours_7)
+private val HOURS =
+    listOf(R.string.opp_hours_1, R.string.opp_hours_2, R.string.opp_hours_3, R.string.opp_hours_4, R.string.opp_hours_5, R.string.opp_hours_5, R.string.opp_hours_7, R.string.opp_hours_7)
 
 /** Hours are said whole and never smaller than they are. */
 internal fun needs(
@@ -154,8 +155,7 @@ private fun Sides() {
 }
 
 @Composable
-internal fun verdict(idea: Idea): Pair<String, Color> =
-    if (idea.worth) stringResource(R.string.opp_mark_worth) to Cp.colors.success else stringResource(R.string.opp_mark_thin) to Cp.colors.warn
+internal fun verdict(idea: Idea): Pair<String, Color> = if (idea.worth) stringResource(R.string.opp_mark_worth) to Cp.colors.success else stringResource(R.string.opp_mark_thin) to Cp.colors.warn
 
 private class Inks(
     val pro: Color,

@@ -1,6 +1,9 @@
 package dev.clavent.ui
 
 import dev.clavent.engine.Capability
+import dev.clavent.engine.CapabilityPick
+import dev.clavent.engine.CapabilityPicks
+import dev.clavent.engine.DshRoute
 import dev.clavent.engine.ProviderSpec
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,11 +31,11 @@ class CapabilityDefaultsTest {
 
 class AssignedRoutesTest {
     @Test fun stalePicksShowAsThePhonePath() {
-        val primary = dev.clavent.engine.DshRoute("opengo", "chat")
+        val primary = DshRoute("opengo", "chat")
         val picks =
-            dev.clavent.engine.CapabilityPicks(
-                speechToText = dev.clavent.engine.CapabilityPick("opengo", "whisper-1"),
-                embedding = dev.clavent.engine.CapabilityPick("opengo", "gemini-embedding-2"),
+            CapabilityPicks(
+                speechToText = CapabilityPick("opengo", "whisper-1"),
+                embedding = CapabilityPick("opengo", "gemini-embedding-2"),
             )
         val now = ModelsNow(emptyList(), emptyMap(), primary, null, null, emptyList(), picks)
 

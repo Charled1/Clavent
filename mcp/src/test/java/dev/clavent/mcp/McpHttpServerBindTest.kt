@@ -7,8 +7,10 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.BindException
+import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.net.URL
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -203,7 +205,7 @@ class McpHttpServerBindTest {
         port: Int,
         token: String?,
     ): Int {
-        val conn = java.net.URL("http://127.0.0.1:$port/mcp").openConnection() as java.net.HttpURLConnection
+        val conn = URL("http://127.0.0.1:$port/mcp").openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.doOutput = true
         conn.setRequestProperty("Content-Type", "application/json")

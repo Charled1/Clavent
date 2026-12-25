@@ -81,6 +81,5 @@ object PinPadPlan {
                 (desc != null && ENTER_DESC.containsMatchIn(desc))
         }.takeIf { it >= 0 }
 
-    private fun safe(s: String?) =
-        s.orEmpty().substringAfter(":id/").take(80).filter { it.isLetterOrDigit() || it in "._$" }.ifEmpty { "none" }
+    private fun safe(s: String?) = s.orEmpty().substringAfter(":id/").take(80).filter { it.isLetterOrDigit() || it in "._$" }.ifEmpty { "none" }
 }

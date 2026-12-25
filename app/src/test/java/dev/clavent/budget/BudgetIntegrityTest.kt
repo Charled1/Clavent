@@ -76,8 +76,12 @@ class BudgetIntegrityTest {
             val store = RoomBudgetStore(db)
             val repo = RoomInvestRepo(db)
             val entry = store.insertChecked(Entry(date, 30000, Kind.INVEST, "Yatırım", "", "")).entries.single()
-            fun trade(side: TradeSide) = repo.addTrade(AssetClass.BIST, "TEST", null, side, BigDecimal.ONE,
-                BigDecimal(300), BigDecimal.ZERO, date, TradeSource.BUDGET, entry.id)
+
+            fun trade(side: TradeSide) =
+                repo.addTrade(
+                    AssetClass.BIST, "TEST", null, side, BigDecimal.ONE,
+                    BigDecimal(300), BigDecimal.ZERO, date, TradeSource.BUDGET, entry.id,
+                )
             assertTrue(trade(TradeSide.SELL) is WriteResult.Rejected)
             assertTrue(trade(TradeSide.BUY) is WriteResult.Ok)
             assertTrue(trade(TradeSide.BUY) is WriteResult.Rejected)

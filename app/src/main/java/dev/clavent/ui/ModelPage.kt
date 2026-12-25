@@ -18,21 +18,21 @@ import dev.clavent.budget.ui.MoneyLine
 import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.budget.ui.MoneyText
 import dev.clavent.engine.Capability
+import dev.clavent.engine.DshRoute
 import dev.clavent.engine.ThinkLevels
 import dev.clavent.mcp.ModelRow
 import dev.clavent.ui.settings.AskChoice
 import dev.clavent.ui.settings.AskSheet
 import dev.clavent.ui.settings.PageSaid
+import dev.clavent.ui.settings.PlainActs
 import dev.clavent.ui.settings.PlainDoor
 import dev.clavent.ui.settings.PlainLine
 import dev.clavent.ui.settings.PlainState
 import dev.clavent.ui.settings.SettingsPart
 import dev.clavent.ui.settings.durationText
 import dev.clavent.ui.settings.said
-import dev.clavent.ui.theme.Space
-import dev.clavent.engine.DshRoute
-import dev.clavent.ui.settings.PlainActs
 import dev.clavent.ui.theme.CpButton
+import dev.clavent.ui.theme.Space
 
 /** What the model page says. A role left null is done by the main model. */
 internal data class ModelPageUi(
@@ -156,10 +156,14 @@ internal fun ModelPage(
             }
         ModelWord.BACKUP ->
             AskSheet(stringResource(R.string.model_backups), close) {
-                BackupWays(ui, acts.copy(pick = { target ->
-                    close()
-                    acts.pick(target)
-                }), offline)
+                BackupWays(
+                    ui,
+                    acts.copy(pick = { target ->
+                        close()
+                        acts.pick(target)
+                    }),
+                    offline,
+                )
             }
         ModelWord.EFFORT ->
             AskSheet(stringResource(R.string.model_effort), close) {

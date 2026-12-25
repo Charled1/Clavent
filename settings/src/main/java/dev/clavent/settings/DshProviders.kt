@@ -1,6 +1,7 @@
 package dev.clavent.settings
 
 import android.content.Context
+import android.content.SharedPreferences
 import dev.clavent.engine.ModelLimits
 import dev.clavent.engine.Provider
 import dev.clavent.engine.ProviderCatalog
@@ -16,7 +17,7 @@ import kotlinx.serialization.json.Json
  * at construction — Application wiring builds this on the main thread but nothing needs it there.
  */
 class DshProviders private constructor(
-    prefsProvider: () -> android.content.SharedPreferences,
+    prefsProvider: () -> SharedPreferences,
     private val secrets: ProviderSecrets,
 ) {
     constructor(
@@ -66,11 +67,12 @@ class DshProviders private constructor(
         val snapshot = profiles.all.value
         return catalog().engineProviders().map { provider ->
             val models = snapshot[provider.id].orEmpty()
-            val limits = provider.models.mapNotNull { id ->
-                val profile = models[id] ?: return@mapNotNull null
-                if (profile.contextTokens == null && profile.outputTokens == null) return@mapNotNull null
-                id to ModelLimits(profile.contextTokens, profile.outputTokens)
-            }.toMap()
+            val limits =
+                provider.models.mapNotNull { id ->
+                    val profile = models[id] ?: return@mapNotNull null
+                    if (profile.contextTokens == null && profile.outputTokens == null) return@mapNotNull null
+                    id to ModelLimits(profile.contextTokens, profile.outputTokens)
+                }.toMap()
             provider.copy(limitsByModel = limits)
         }
     }

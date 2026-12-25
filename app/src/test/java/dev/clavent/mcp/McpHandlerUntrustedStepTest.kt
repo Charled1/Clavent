@@ -1,10 +1,12 @@
 package dev.clavent.mcp
 
 import dev.clavent.policy.Approvals
+import dev.clavent.policy.PolicyEngine
 import dev.clavent.policy.TaskCalls
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,12 +48,12 @@ class McpHandlerUntrustedStepTest {
         override fun summarize(args: JsonObject): String = "summary:${args["content"]?.jsonPrimitive?.content}"
     }
 
-    private val args = JsonObject(mapOf("content" to kotlinx.serialization.json.JsonPrimitive("fatura")))
+    private val args = JsonObject(mapOf("content" to JsonPrimitive("fatura")))
 
     private fun handler(
         approvals: RecordingApprovals,
         vararg tools: PhoneTool,
-    ) = McpHandler(tools.toList(), dev.clavent.policy.PolicyEngine(FakeGuard(), approvals))
+    ) = McpHandler(tools.toList(), PolicyEngine(FakeGuard(), approvals))
 
     @Test fun `a WRITE step asks with the tool verb and summary inside AlwaysAsk`() {
         val approvals = RecordingApprovals(answer = false)

@@ -16,11 +16,9 @@ class AgentScreenTargetTest {
     @Test fun `an app on the background display is read there without any mode switch`() =
         assertEquals(bg, AgentScreen.targetDisplay(forceUser = false, userScreenTurn = false, occupied = true, displayId = bg))
 
-    @Test fun `an empty background display means the user's screen`() =
-        assertEquals(Display.DEFAULT_DISPLAY, AgentScreen.targetDisplay(false, false, occupied = false, displayId = bg))
+    @Test fun `an empty background display means the user's screen`() = assertEquals(Display.DEFAULT_DISPLAY, AgentScreen.targetDisplay(false, false, occupied = false, displayId = bg))
 
-    @Test fun `no background display means the user's screen`() =
-        assertEquals(Display.DEFAULT_DISPLAY, AgentScreen.targetDisplay(false, false, occupied = true, displayId = null))
+    @Test fun `no background display means the user's screen`() = assertEquals(Display.DEFAULT_DISPLAY, AgentScreen.targetDisplay(false, false, occupied = true, displayId = null))
 
     @Test fun `a bubble turn or an explicit user-screen call reads the user's screen`() {
         assertEquals(Display.DEFAULT_DISPLAY, AgentScreen.targetDisplay(forceUser = true, userScreenTurn = false, occupied = true, displayId = bg))

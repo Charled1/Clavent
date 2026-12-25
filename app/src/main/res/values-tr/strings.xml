@@ -4,10 +4,7 @@
     <string name="back">Geri</string>
     <string name="app_name">Clavent</string>
     <string name="channel_keepalive">Arka plan ajanı</string>
-    <string name="chat_engine_restarting">Motor durdu; yeniden başlatılıp devam ediliyor…</string>
     <string name="chat_engine_continue_prompt">Motor bu görevin ortasında yeniden başladı. Kaldığın yerden devam et. Zaten gerçekleşmiş bir eylemi tekrarlama; emin değilsen önce güncel durumu kontrol et.</string>
-    <string name="chat_engine_lost">Motor bu turda iki kez durdu.</string>
-    <string name="keepalive_title">phone-mcp çalışıyor</string>
     <string name="futures_scan_title">Vadeli taraması</string>
     <string name="futures_learning_title">Vadeli öğrenme</string>
     <string name="futures_settings">Vadeli</string>
@@ -29,17 +26,6 @@
     <string name="futures_confirm_day_start_detail">Mevcut hesap özkaynağı bugünün gün başı özkaynağı olarak kullanılsın mı? Bu yeni gerçek girişlere izin verebilir.</string>
     <string name="futures_day_start_saved">Gün başı özkaynağı kaydedildi</string>
     <string name="futures_day_start_failed">Gün başı özkaynağı kaydedilemedi</string>
-    <string name="futures_thresholds">Kural eşikleri</string>
-    <string name="futures_threshold_r1">R1 BTC 24s alt sınırı (%)</string>
-    <string name="futures_threshold_r2">R2 tez-iptal tamponu (%)</string>
-    <string name="futures_threshold_r4">R4 3 gün ATR TP çarpanı</string>
-    <string name="futures_threshold_r6">R6 risk bütçesi (%)</string>
-    <string name="futures_threshold_r7a">R7a fitil çarpanı</string>
-    <string name="futures_threshold_r7b">R7b ATR çarpanı</string>
-    <string name="futures_threshold_r8b">R8b asgari net R/R</string>
-    <string name="futures_threshold_r9_breakeven_roi">R9 başabaş ROI (%)</string>
-    <string name="futures_threshold_r9_breakeven_price">R9 başabaş fiyat hareketi (%)</string>
-    <string name="futures_threshold_r9_partial">R9 kısmi kâr ROI (%)</string>
     <string name="futures_confirm_threshold">Kural değişikliğini onayla</string>
     <string name="futures_confirm_real">Gerçek ucu onayla</string>
     <string name="futures_paper_limit">Günlük sanal analiz sınırı</string>
@@ -49,15 +35,10 @@
     <string name="futures_refresh">Yenile</string>
     <string name="futures_exchange_info">Borsa: hedge=%1$s, kaldıraç=%2$s</string>
     <string name="futures_configured_leverage">Ayarlanan kaldıraç: %1$d</string>
-    <string name="futures_rule_history">Kural geçmişi</string>
     <string name="futures_revert">Geri al</string>
-    <string name="futures_change_by">%1$s → %2$s · %3$s</string>
     <string name="futures_confirm_title">Vadeli işlemini onayla</string>
-    <string name="futures_value_invalid">Geçerli bir değer gir</string>
     <string name="futures_history_empty">Henüz kural değişikliği yok</string>
     <string name="futures_group_scan">Tarama</string>
-    <string name="futures_group_risk">Risk kuralları</string>
-    <string name="futures_group_history">Geçmiş</string>
     <string name="futures_agent_banner">Kuralları Clavent kendisi belirler ve hemen uygular; haber verir, istersen tek dokunuşla geri alırsın.</string>
     <string name="futures_pending_title">Onayını bekleyenler (%1$d)</string>
     <string name="futures_reject">Reddet</string>
@@ -97,14 +78,12 @@
     <string name="futures_approve">Onayla</string>
     <string name="futures_skip">Geç</string>
     <string name="futures_card_promote">%1$s engelleyici yapılsın mı?</string>
-    <string name="futures_card_threshold">%1$s: %2$s → %3$s</string>
     <string name="futures_card_setting">%1$s: %2$s → %3$s</string>
     <string name="futures_confirm_setting_change">Vadeli ayar değişikliğini onayla</string>
     <string name="futures_card_stop">Pozisyon önerisi: %1$s</string>
     <string name="futures_card_new_rule">Yeni kural: %1$s</string>
     <string name="futures_kind_real">gerçek</string>
     <string name="futures_kind_paper">sanal</string>
-    <string name="futures_feed_scan">%1$s, %2$s</string>
     <string name="futures_feed_empty">Henüz öneri yok. Tarama açıkken adaylar burada görünür.</string>
     <string name="futures_ask_hint">Vadeli asistanına sor</string>
     <string name="futures_ask_prompt">"Vadeli: "</string>
@@ -112,11 +91,7 @@
     <string name="futures_tab_journal">Günlük</string>
     <string name="futures_tab_lessons">Dersler</string>
     <string name="futures_emergency">Acil durdur</string>
-    <string name="futures_real_today">Bugünkü gerçek K/Z: %1$.2f</string>
     <string name="futures_paper_today">Bugün: %2$d analizden %1$d kullanıldı</string>
-    <string name="futures_month">Ay: %1$.2f · Kazanma %2$.0f%%</string>
-    <string name="futures_no_proposal">Aktif öneri yok</string>
-    <string name="futures_no_chart">Henüz grafik verisi yok</string>
     <string name="futures_position_detail">Giriş %1$s · Miktar %2$s · K/Z %3$s</string>
     <string name="futures_delete">Sil</string>
     <string name="futures_confirm_delete_block_rule">Engelleyici kural silinsin mi?</string>
@@ -148,7 +123,6 @@
     <string name="futures_partial_action">Pozisyonun %%%1$.0f kadarını kapat</string>
     <string name="futures_lessons_used">Dersler: %1$s</string>
     <string name="futures_expires_at">Geçerlilik: %1$s (İstanbul)</string>
-    <string name="futures_position_open">Giriş %1$s · Miktar %2$s</string>
     <string name="futures_position_closed_unknown">Kapalı · Yaşam döngüsü K/Z bilinmiyor</string>
     <string name="futures_leverage">Kaldıraç</string>
     <string name="futures_margin_mode">Marj modu</string>
@@ -161,9 +135,7 @@
     <string name="keepalive_text">127.0.0.1 dinleniyor</string>
     <string name="server_running">phone-mcp sunucusu: 127.0.0.1:%1$d</string>
     <string name="server_not_running">phone-mcp sunucusu: çalışmıyor</string>
-    <string name="copy_command">Elle MCP komutunu kopyala</string>
     <string name="rotate_token">Erişim anahtarını yenile</string>
-    <string name="mcp_register">phone-mcp\'yi yeniden kaydet</string>
 
     <string name="tab_diag">Teşhis</string>
 
@@ -233,7 +205,6 @@
     <string name="engine_turn_interrupted_app_closed">Uygulama iş bitmeden kapandı. Son kayıtlı adımdan devam edebilirsin.</string>
     <string name="engine_turn_silent">3 dakikadır hareket yok, bu tur durduruldu. Şimdiye kadar üretilenler korundu — devam edebilirsin.</string>
     <string name="engine_continue_action">Devam et</string>
-    <string name="engine_resend_action">Yeniden gönder</string>
     <string name="engine_crash_loop_title">Motor sık sık duruyor</string>
     <string name="engine_crash_loop_blocked">Motor birkaç dakika içinde birkaç kez durdu; Clavent onu kendiliğinden yeniden başlatmayacak. Motoru onar ya da bir kez daha dene.</string>
     <string name="engine_crash_loop_chat">Motor birkaç kez durdu ve yeniden başlatılmadı. Onarmak için Teşhis sekmesini aç ya da orada bir kez daha dene.</string>
@@ -263,7 +234,6 @@
     <string name="budget_tab_invest">Yatırım</string>
     <string name="invest_total">Toplam</string>
     <string name="invest_open_pl">açık K/Z %1$s</string>
-    <string name="invest_realized_year">bu yıl gerçekleşen %1$s</string>
     <string name="invest_target_of">%1$s · hedef %%%2$d</string>
     <string name="invest_no_target">%1$s · hedefsiz</string>
     <string name="invest_empty">Henüz yatırım yok. Ekle ya da bugünkü varlıklarını asistana söyle, örneğin \"25 gram altın, ortalama 2.800\".</string>
@@ -397,8 +367,6 @@ Ne yapmalıyım?</string>
     <string name="job_badge">Çalışan arka plan işi: %1$d</string>
     <string name="job_list_title">Arka plan işleri</string>
     <string name="job_stop_failed">İş durdurulamadı.</string>
-    <string name="futures_auto_pending_title">Otomatik limit emri takip ediliyor</string>
-    <string name="futures_auto_pending_body">Emrin gerçekleştiği henüz doğrulanmadı. Durumu Vadeli ekranında görebilirsin.</string>
     <string name="futures_auto_entry">Pozisyonları otomatik aç ve yönet</string>
     <string name="futures_auto_real">Gerçek hesapta yeni emirler, stop değişiklikleri, kısmi satışlar ve kapatmalar tek tek onay almadan yapılacak. Para kaybedebilirsin.</string>
     <string name="futures_auto_demo">Demo hesabında yeni emirler, stop değişiklikleri, kısmi satışlar ve kapatmalar tek tek onay almadan yapılacak.</string>
@@ -698,7 +666,6 @@ Ne yapmalıyım?</string>
     <string name="provider_budget_title">Günlük bütçe</string>
     <string name="provider_budget_tokens">Token limiti (0 = sınırsız)</string>
     <string name="provider_budget_requests">İstek limiti (0 = sınırsız)</string>
-    <string name="provider_budget_unlimited">Sınırsız</string>
     <string name="provider_budget_saved">Bütçe kaydedildi</string>
     <string name="mini_badge">Clavent mini uygulaması</string>
     <string name="mini_request">%1$s şunu yapmak istiyor</string>
@@ -735,8 +702,6 @@ Ne yapmalıyım?</string>
     <string name="jobs_all">Tüm geçmiş (%1$d)</string>
     <string name="jobs_less">Son çalışmalar</string>
     <string name="jobs_background">Arka planda</string>
-    <string name="memory_saved_group">Kaydettiklerin</string>
-    <string name="memory_learned_group">Öğrendiklerim</string>
     <plurals name="memories_used">
         <item quantity="one">🧠 %1$d hatıra kullanıldı</item>
         <item quantity="other">🧠 %1$d hatıra kullanıldı</item>

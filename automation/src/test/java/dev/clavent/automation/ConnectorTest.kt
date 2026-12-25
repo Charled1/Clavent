@@ -152,9 +152,9 @@ class ConnectorTest {
         val c =
             connector(
                 """
-                  - tool: first
-                  - tool: second
-                    args: {content: "${'$'}{result}!"}
+                - tool: first
+                - tool: second
+                  args: {content: "${'$'}{result}!"}
                 """.trimIndent(),
             )
         val result = runBlocking { engine(tools).run(c) }
@@ -177,9 +177,9 @@ class ConnectorTest {
         val c =
             connector(
                 """
-                  - tool: ok_one
-                  - tool: bad
-                  - tool: ok_two
+                - tool: ok_one
+                - tool: bad
+                - tool: ok_two
                 """.trimIndent(),
             )
         val result = runBlocking { engine(tools).run(c) }
@@ -193,9 +193,9 @@ class ConnectorTest {
         val c =
             connector(
                 """
-                  - tool: ok_one
-                  - tool: bad
-                  - tool: ok_two
+                - tool: ok_one
+                - tool: bad
+                - tool: ok_two
                 """.trimIndent(),
                 onError = "continue",
             )
@@ -208,8 +208,8 @@ class ConnectorTest {
     @Test fun `on_error ask_user follows the user's answer`() {
         val steps =
             """
-              - tool: bad
-              - tool: after
+            - tool: bad
+            - tool: after
             """.trimIndent()
         val tools = FakeTools(failOn = "bad")
         val aborted = runBlocking { engine(tools) { false }.run(connector(steps, onError = "ask_user")) }

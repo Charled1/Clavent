@@ -1,6 +1,7 @@
 package dev.clavent.live
 
 import dev.clavent.assistant.VoiceNarration
+import java.util.Locale
 
 /** Short spoken orders the phone obeys by itself, without asking a model. Only a take that is nothing else counts. */
 enum class LiveWord { STOP, TAKE, GIVE, SHOW }
@@ -18,7 +19,7 @@ object LiveWords {
     ): LiveWord? {
         val words =
             heard
-                .lowercase(java.util.Locale.forLanguageTag("tr"))
+                .lowercase(Locale.forLanguageTag("tr"))
                 .replace(Regex("[^\\p{L}\\s]"), "")
                 .replace(Regex("\\s+"), " ")
                 .trim()

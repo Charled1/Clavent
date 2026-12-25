@@ -1,9 +1,11 @@
 package dev.clavent.ui.settings
 
 import androidx.annotation.StringRes
-import dev.clavent.proactive.R as PR
 import dev.clavent.R
+import dev.clavent.engine.ProviderSpec
+import dev.clavent.health.HealthMetric
 import java.util.Locale
+import dev.clavent.proactive.R as PR
 
 /** The subjects of the settings home in the order they are shown (maketler-13), then the two that stand elsewhere. */
 enum class SettingsGroup(
@@ -140,18 +142,18 @@ val SETTINGS_PART_ITEMS: Map<Int, SettingsPart> =
     ).flatMap { (part, items) -> items.map { it to part } }.toMap()
 
 /** The name of each health measurement on screens (ADR-0045). */
-val HEALTH_METRIC_LABELS: Map<dev.clavent.health.HealthMetric, Int> =
-    dev.clavent.health.HealthMetric.entries.associateWith {
+val HEALTH_METRIC_LABELS: Map<HealthMetric, Int> =
+    HealthMetric.entries.associateWith {
         when (it) {
-            dev.clavent.health.HealthMetric.BLOOD_PRESSURE -> R.string.health_metric_blood_pressure
-            dev.clavent.health.HealthMetric.PULSE -> R.string.health_metric_pulse
-            dev.clavent.health.HealthMetric.SPO2 -> R.string.health_metric_spo2
-            dev.clavent.health.HealthMetric.GLUCOSE -> R.string.health_metric_glucose
-            dev.clavent.health.HealthMetric.WEIGHT -> R.string.health_metric_weight
-            dev.clavent.health.HealthMetric.HEIGHT -> R.string.health_metric_height
-            dev.clavent.health.HealthMetric.WATER -> R.string.health_metric_water
-            dev.clavent.health.HealthMetric.STEPS -> R.string.health_metric_steps
-            dev.clavent.health.HealthMetric.SLEEP -> R.string.health_metric_sleep
+            HealthMetric.BLOOD_PRESSURE -> R.string.health_metric_blood_pressure
+            HealthMetric.PULSE -> R.string.health_metric_pulse
+            HealthMetric.SPO2 -> R.string.health_metric_spo2
+            HealthMetric.GLUCOSE -> R.string.health_metric_glucose
+            HealthMetric.WEIGHT -> R.string.health_metric_weight
+            HealthMetric.HEIGHT -> R.string.health_metric_height
+            HealthMetric.WATER -> R.string.health_metric_water
+            HealthMetric.STEPS -> R.string.health_metric_steps
+            HealthMetric.SLEEP -> R.string.health_metric_sleep
         }
     }
 
@@ -367,6 +369,6 @@ fun foldSearchText(
 
 /** Providers the user can actually call: no key needed, or a key is stored ([hasKey] is presence-only). */
 internal fun usableProviderCount(
-    definitions: List<dev.clavent.engine.ProviderSpec>,
+    definitions: List<ProviderSpec>,
     hasKey: (String) -> Boolean,
 ): Int = definitions.count { !it.requiresKey || hasKey(it.id) }

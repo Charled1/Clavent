@@ -22,8 +22,10 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -68,7 +70,7 @@ fun PendingRecurringCard(
         Modifier.fillMaxWidth().padding(horizontal = Space.page),
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.budget2_inbox_title, pending.size),
                 Modifier.weight(1f),
@@ -79,9 +81,9 @@ fun PendingRecurringCard(
         }
         pending.forEach { p ->
             val r = p.recurring
-            androidx.compose.runtime.key(r.id) {
+            key(r.id) {
                 val swipe =
-                    androidx.compose.material3.rememberSwipeToDismissBoxState(
+                    rememberSwipeToDismissBoxState(
                         confirmValueChange = { v ->
                             when (v) {
                                 SwipeToDismissBoxValue.StartToEnd -> onAdd(r.id)
@@ -97,7 +99,7 @@ fun PendingRecurringCard(
                         val adding = swipe.dismissDirection == SwipeToDismissBoxValue.StartToEnd
                         Row(
                             Modifier.fillMaxSize().clip(Radius.lg).background(if (adding) c.success else c.bgModule).padding(horizontal = Space.lg),
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = if (adding) Arrangement.Start else Arrangement.End,
                         ) {
                             Text(
@@ -154,16 +156,23 @@ fun RecurringSheet(
         ) {
             val open = editing
             if (open != null || creating) {
-                RecurringEditor(open, categories, today, onSave = {
-                    onSave(it)
-                    editing = null
-                    creating = false
-                }, onDelete = open?.let { r ->
-                    {
-                        onDelete(r.id)
+                RecurringEditor(
+                    open,
+                    categories,
+                    today,
+                    onSave = {
+                        onSave(it)
                         editing = null
-                    }
-                })
+                        creating = false
+                    },
+                    onDelete =
+                        open?.let { r ->
+                            {
+                                onDelete(r.id)
+                                editing = null
+                            }
+                        },
+                )
                 return@Column
             }
             Text(stringResource(R.string.budget_recurring_title), style = MaterialTheme.typography.titleLarge)

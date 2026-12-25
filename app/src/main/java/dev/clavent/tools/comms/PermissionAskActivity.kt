@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
@@ -62,7 +63,7 @@ class PermissionAskActivity : ComponentActivity() {
                         Text(stringResource(R.string.perm_ask_title), style = MaterialTheme.typography.titleMedium, color = Cp.colors.labelPrimary)
                         reasons.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = Cp.colors.labelPrimary) }
                         Text(stringResource(R.string.perm_ask_note), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary)
-                        Row(Modifier.fillMaxWidth().padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.sm, androidx.compose.ui.Alignment.End)) {
+                        Row(Modifier.fillMaxWidth().padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End)) {
                             TextButton(onClick = ::later) { Text(stringResource(R.string.perm_ask_later)) }
                             CpButton(stringResource(R.string.perm_ask_allow), onClick = ::allow)
                         }

@@ -42,6 +42,7 @@ private class ExamListTool(private val read: () -> ExamDoc) : SimpleTool(
         done: List<Sitting>,
     ) = buildString {
         append("version ${s.version}, model ${s.model}: ${s.good} of ${s.counted} right, ${s.seconds} s, ${s.tokens} tokens")
+
         fun names(
             what: String,
             of: List<Subject>,

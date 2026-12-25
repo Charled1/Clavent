@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDateTime
 
 class SettingsHomeTest {
     private fun said(template: String) = Said(template, SentenceWord("") {})
@@ -22,9 +23,9 @@ class SettingsHomeTest {
         assertEquals(QuietNight(false, "22:00", "08:00"), nights.value)
         nights.set(QuietNight(true, "23:00", "07:30"))
         assertEquals(QuietNight(true, "23:00", "07:30"), QuietNights(prefs).value)
-        assertTrue(QuietHours.active(prefs, java.time.LocalDateTime.of(2026, 12, 23, 23, 30)))
+        assertTrue(QuietHours.active(prefs, LocalDateTime.of(2026, 12, 23, 23, 30)))
         nights.set(nights.value.copy(on = false))
-        assertFalse(QuietHours.active(prefs, java.time.LocalDateTime.of(2026, 12, 23, 23, 30)))
+        assertFalse(QuietHours.active(prefs, LocalDateTime.of(2026, 12, 23, 23, 30)))
         assertEquals("the hours stay for the next time", "23:00", QuietNights(prefs).value.from)
     }
 

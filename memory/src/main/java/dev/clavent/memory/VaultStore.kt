@@ -85,8 +85,7 @@ class VaultStore(private val dir: () -> File, private val zone: () -> ZoneId = {
         return synchronized(lock) { noteFiles().count { (day, file) -> day < cutoff && file.delete() } }
     }
 
-    override fun deleteDay(date: LocalDate): Boolean =
-        synchronized(lock) { noteFiles().any { (day, file) -> day == date && file.delete() } }
+    override fun deleteDay(date: LocalDate): Boolean = synchronized(lock) { noteFiles().any { (day, file) -> day == date && file.delete() } }
 
     /** Removes every day note (and the folder when that leaves it empty). Other files in the folder stay. */
     override fun deleteAll(): Int =
@@ -158,8 +157,7 @@ class VaultStore(private val dir: () -> File, private val zone: () -> ZoneId = {
         private fun oneLine(s: String) = s.replace('\n', ' ').replace('\r', ' ').replace("·", "-").trim().take(80)
 
         /** Screen text must not be able to start a section or a front-matter block of its own. */
-        private fun escape(text: String) =
-            text.lineSequence().joinToString("\n") { if (it.startsWith("#") || it.startsWith("---")) "\\$it" else it }
+        private fun escape(text: String) = text.lineSequence().joinToString("\n") { if (it.startsWith("#") || it.startsWith("---")) "\\$it" else it }
 
         private fun unescape(line: String) = if (line.startsWith("\\#") || line.startsWith("\\---")) line.drop(1) else line
     }

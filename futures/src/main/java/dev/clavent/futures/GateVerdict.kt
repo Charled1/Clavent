@@ -80,5 +80,4 @@ object GateVerdicts {
 }
 
 /** [Lesson] with verdicts backfilled from its tags; lessons that already carry structured verdicts are unchanged. */
-fun Lesson.backfilledVerdicts(hints: Map<String, GateAction> = emptyMap()): Lesson =
-    if (gateVerdicts.isEmpty()) copy(gateVerdicts = GateVerdicts.parse(tags, hints)) else this
+fun Lesson.backfilledVerdicts(hints: Map<String, GateAction> = emptyMap()): Lesson = if (gateVerdicts.isEmpty()) copy(gateVerdicts = GateVerdicts.parse(tags, hints)) else this

@@ -4,32 +4,28 @@ import dev.clavent.mcp.Effect
 import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
+import dev.clavent.mcp.Verification
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
-import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
 
 class BudgetToolsTest {
-    @get:Rule val tmp = TemporaryFolder()
     private val nov = YearMonth.of(2026, 11)
     private val today = LocalDate.of(2026, 11, 14)
-    private val dir by lazy { tmp.newFolder("Bütçe") }
-    private val bf by lazy { BudgetFile({ dir }) }
+    private val bf = MemoryMonths()
     private var changes = 0
     private val tools by lazy {
         budgetTools(
             bf,
             { today },
             { changes++ },
-        ) { folder -> "Bütçe klasörüne yazılamıyor: $folder. Ekran hafızası klasörünü Ayarlar'dan kontrol et." }.associateBy { it.name }
+        ) { "Bütçe veritabanına yazılamadı." }.associateBy { it.name }
     }
     private val ctx =
         object : ToolContext {
@@ -62,10 +58,14 @@ class BudgetToolsTest {
     @Test fun transferIsNeutralAndDecliningAnExactRepeatDoesNotChangeTheStore() {
         val json = """{"amount":"1.000,25","kind":"transfer","category":"Hesaplar arası","note":"A → B"}"""
         val saved = call("budget_add", json)
-        assertEquals(dev.clavent.mcp.Verification.VERIFIED, saved.verification)
-        val decline = object : ToolContext {
-            override suspend fun requestApproval(title: String, detail: String) = false
-        }
+        assertEquals(Verification.VERIFIED, saved.verification)
+        val decline =
+            object : ToolContext {
+                override suspend fun requestApproval(
+                    title: String,
+                    detail: String,
+                ) = false
+            }
         val result = runBlocking { tools.getValue("budget_add").execute(Json.parseToJsonElement(json).jsonObject, decline) }
         assertEquals(Effect.NEEDS_USER, result.effect)
         assertEquals(1, changes)
@@ -121,10 +121,10 @@ class BudgetToolsTest {
 
     @Test fun edit_refuses_when_amount_changed() {
         seed()
-        val before = File(dir, "2026-11.md").readText()
+        val before = bf.read(nov)
         val r = call("budget_edit", """{"month":"2026-11","index":1,"expected_amount":999,"amount":10}""")
         assertTrue(r.text, r.text.contains("Kayıt değişmiş"))
-        assertEquals(before, File(dir, "2026-11.md").readText())
+        assertEquals(before, bf.read(nov))
     }
 
     @Test fun edit_changes_fields() {
@@ -149,7 +149,7 @@ class BudgetToolsTest {
         seed()
         val r = call("budget_edit", """{"month":"2027-01","index":1,"expected_amount":5000,"amount":10}""")
         assertTrue(r.text, r.text.contains("Böyle bir kayıt yok"))
-        assertFalse(File(dir, "2027-01.md").exists())
+        assertFalse(bf.exists(YearMonth.of(2027, 1)))
     }
 
     @Test fun json_number_amount_is_not_read_as_thousands() {
@@ -166,35 +166,22 @@ class BudgetToolsTest {
         assertTrue(runCatching { call("budget_add", """{"amount":0,"kind":"değişken","category":"Kahve"}""") }.isFailure)
     }
 
-    @Test fun status_counts_unreadable() {
-        seed()
-        val f = File(dir, "2026-11.md")
-        f.writeText(f.readText().replace("| 2026-11-03", "| 2026-11-04 | ? | değişken | x | | |\n| 2026-11-03"))
-        val r = call("budget_status", "{}")
-        assertTrue(r.text, r.text.contains("Okunamayan satır: 1"))
-        assertTrue(r.text, r.text.contains("#1 2026-11-03 5.000 Market (değişken)"))
-        assertTrue(r.text, r.text.contains("<untrusted"))
-    }
-
-    @Test fun unwritable_vault_fails_clearly() {
-        val blocker = tmp.newFile("dosya")
+    @Test fun a_store_that_cannot_write_fails_clearly() {
         val broken =
             budgetTools(
-                BudgetFile({ File(blocker, "Bütçe") }),
+                MemoryMonths(broken = true),
                 { today },
-            ) { folder -> "Bütçe klasörüne yazılamıyor: $folder. Ekran hafızası klasörünü Ayarlar'dan kontrol et." }
+            ) { "Bütçe veritabanına yazılamadı." }
                 .single { it.name == "budget_add" }
         val r =
             runBlocking { broken.execute(Json.parseToJsonElement("""{"amount":"1","kind":"değişken","category":"x"}""").jsonObject, ctx) }
         assertEquals(Effect.FAILED, r.effect)
-        assertTrue(r.text, r.text.contains("Bütçe klasörüne yazılamıyor"))
+        assertTrue(r.text, r.text.contains("Bütçe veritabanına yazılamadı"))
     }
 
-    /** Keeps whole entries (the Markdown note has no source column). */
+    /** One month, whatever is asked for. */
     private class MemoryStore : BudgetStore {
-        var month = Month(YearMonth.of(2026, 11), emptyList(), emptyList(), 0)
-
-        override fun folder(): File? = null
+        var month = Month(YearMonth.of(2026, 11), emptyList(), emptyList())
 
         override fun exists(ym: YearMonth) = true
 

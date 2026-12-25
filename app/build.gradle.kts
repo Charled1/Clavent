@@ -24,7 +24,6 @@ plugins {
     alias(libs.plugins.ktlint)
     // G2/A3: unit-test coverage (core Gradle plugin, no new dependency).
     jacoco
-    // G2/A2 (ADR-0058): static analysis beyond formatting; CI runs detekt with a baseline.
     alias(libs.plugins.detekt)
 }
 
@@ -186,21 +185,6 @@ tasks.withType<Test>().configureEach {
 
 room {
     schemaDirectory("$projectDir/schemas")
-}
-
-ktlint {
-    // G2/A2 (2026-12-10): this gate was red on thousands of pre-existing violations, so it caught
-    // nothing. The baseline freezes them; any new violation still fails CI. Shrink the baseline by
-    // formatting files as they are touched (ktlintFormat on those files, then regenerate).
-    baseline.set(file("config/ktlint/baseline.xml"))
-}
-
-detekt {
-    // G2/A2 (ADR-0058): same adoption shape as ktlint — the baseline freezes existing findings,
-    // new ones fail CI. Default rules plus config/detekt/detekt.yml (Composable naming only).
-    buildUponDefaultConfig = true
-    config.setFrom(file("config/detekt/detekt.yml"))
-    baseline = file("config/detekt/baseline.xml")
 }
 
 kotlin {

@@ -1,5 +1,11 @@
 package dev.clavent.engine
 
+import dev.clavent.mcp.PauseGate
+import dev.clavent.mcp.RemoteMcpKind
+import dev.clavent.mcp.RemoteMcpServer
+import dev.clavent.mcp.RunDeadline
+import dev.clavent.policy.ApprovalCenter
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,13 +41,19 @@ class AppLayerPatchTest {
 
     /** D.14: a phone call may wait for a pause (10 min), an approval (1 min) and its own asked wait; dsh's 60 s default would cut it. */
     @Test fun phoneToolCallsOutliveAPauseOnly() {
-        val remote = dev.clavent.mcp.RemoteMcpServer("docs", "Docs", "https://mcp.example.com/mcp")
+        val remote = RemoteMcpServer("docs", "Docs", "https://mcp.example.com/mcp")
         val out = AppLayerPatch.render(emptyList(), url, listOf(remote))
         val phone = out.substringAfter("id: mcp-phone").substringBefore("id: mcp-docs")
         // The longest wait a phone tool may be asked for (notification wait, 30 min) plus its run margin must fit too.
         assertTrue(phone, phone.contains("toolCallTimeoutMs: 2550000"))
-        val longest = dev.clavent.mcp.RunDeadline.limitFor(kotlinx.serialization.json.buildJsonObject { put("timeoutMs", kotlinx.serialization.json.JsonPrimitive(dev.clavent.mcp.RunDeadline.MAX_WAIT_MS)) }, dev.clavent.mcp.RunDeadline.LIMIT_MS)
-        assertTrue(AppLayerPatch.PHONE_TOOL_CALL_TIMEOUT_MS > dev.clavent.mcp.PauseGate.MAX_PAUSE_MS + longest + dev.clavent.policy.ApprovalCenter.TIMEOUT_MS)
+        val longest =
+            RunDeadline.limitFor(
+                kotlinx.serialization.json.buildJsonObject {
+                    put("timeoutMs", JsonPrimitive(RunDeadline.MAX_WAIT_MS))
+                },
+                RunDeadline.LIMIT_MS,
+            )
+        assertTrue(AppLayerPatch.PHONE_TOOL_CALL_TIMEOUT_MS > PauseGate.MAX_PAUSE_MS + longest + ApprovalCenter.TIMEOUT_MS)
         assertFalse(out.substringAfter("id: mcp-docs").contains("toolCallTimeoutMs"))
     }
 
@@ -69,7 +81,7 @@ class AppLayerPatchTest {
     }
 
     @Test fun remoteMcpRowsAreGeneratedWithoutCredentials() {
-        val remote = dev.clavent.mcp.RemoteMcpServer("docs", "Docs", "https://mcp.example.com/mcp")
+        val remote = RemoteMcpServer("docs", "Docs", "https://mcp.example.com/mcp")
         val out = AppLayerPatch.render(emptyList(), url, listOf(remote))
         assertTrue(out.contains("id: mcp-docs"))
         assertTrue(out.contains("serverName: \"docs\""))
@@ -108,11 +120,11 @@ class AppLayerPatchTest {
 
     @Test fun enabledLocalServerGetsARemoteRowAndADisabledOneDoesNot() {
         val local =
-            dev.clavent.mcp.RemoteMcpServer(
+            RemoteMcpServer(
                 "termux",
                 "Termux",
                 "http://127.0.0.1:8800/mcp",
-                kind = dev.clavent.mcp.RemoteMcpKind.LOCAL,
+                kind = RemoteMcpKind.LOCAL,
             )
         val on = AppLayerPatch.render(emptyList(), url, listOf(local), keyed = setOf("termux"))
         assertTrue(on.contains("id: mcp-termux"))

@@ -14,6 +14,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -73,7 +74,7 @@ class JsonRpcPeer(
     val isClosed: Boolean get() = closed
 
     /** Number of active [notifications] collectors (late collectors miss earlier events). */
-    val notificationSubscribers: kotlinx.coroutines.flow.StateFlow<Int> get() = flow.subscriptionCount
+    val notificationSubscribers: StateFlow<Int> get() = flow.subscriptionCount
 
     /** Handler for requests the engine sends us. Throw [JsonRpcException] to answer with an error. */
     @Volatile

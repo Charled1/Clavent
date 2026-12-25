@@ -4,6 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 class HardlineTest {
     @Before fun setOwnPackage() {
@@ -48,7 +49,7 @@ class HardlineTest {
     @Test fun `no Android-incompatible regex flags in app sources`() {
         val bad = Regex("""\(\?[a-zA-Z]*[Uu][a-zA-Z]*\)""")
         val offenders =
-            java.io.File("src/main/java").walkTopDown()
+            File("src/main/java").walkTopDown()
                 .filter { it.extension == "kt" }
                 .filter { bad.containsMatchIn(it.readText()) }
                 .map { it.name }

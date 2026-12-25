@@ -80,8 +80,10 @@ class AccountSyncTest {
         runBlocking {
             val store = InMemoryFuturesStore()
             store.savePosition(
-                Position("live", Kind.REAL, null, "BTCUSDT", Side.LONG, 100.0, 1.0, 95.0, 110.0, now - 60000, now - 1000,
-                    contextId = contextId, initialRisk = 5.0, originalQty = 1.0),
+                Position(
+                    "live", Kind.REAL, null, "BTCUSDT", Side.LONG, 100.0, 1.0, 95.0, 110.0, now - 60000, now - 1000,
+                    contextId = contextId, initialRisk = 5.0, originalQty = 1.0,
+                ),
             )
             for (mark in listOf(97, 108, 100)) {
                 val rows = """[{"symbol":"BTCUSDT","positionAmt":"1","entryPrice":"100","unRealizedProfit":"0","markPrice":"$mark"}]"""

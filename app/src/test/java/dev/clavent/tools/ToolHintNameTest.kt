@@ -1,5 +1,6 @@
 package dev.clavent.tools
 
+import dev.clavent.tools.files.AgentFolder
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -16,7 +17,7 @@ class ToolHintNameTest {
                     f.readLines().mapIndexedNotNull { i, line ->
                         val code = line.trim()
                         if (code.startsWith("//") || code.startsWith("/*") || code.startsWith("*")) return@mapIndexedNotNull null
-                        if (oldName.containsMatchIn(code.replace(dev.clavent.tools.files.AgentFolder.FORMER, ""))) "${f.name}:${i + 1}" else null
+                        if (oldName.containsMatchIn(code.replace(AgentFolder.FORMER, ""))) "${f.name}:${i + 1}" else null
                     }
                 }.toList()
         assertTrue("still use a former name: $hits", hits.isEmpty())

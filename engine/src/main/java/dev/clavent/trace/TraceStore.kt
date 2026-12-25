@@ -1,6 +1,7 @@
 package dev.clavent.trace
 
 import dev.clavent.diag.ContentRedaction
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
@@ -8,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.UUID
@@ -157,7 +159,7 @@ class TraceStore(private val dir: File) {
     private fun writeIndex(runs: List<TraceRun>) =
         write(
             indexFile,
-            json.encodeToString(kotlinx.serialization.builtins.ListSerializer(TraceRun.serializer()), runs),
+            json.encodeToString(ListSerializer(TraceRun.serializer()), runs),
         )
 
     private fun prune() {
@@ -213,7 +215,7 @@ class TraceStore(private val dir: File) {
 
 /** Non-blocking live view over [TraceStore]. Persistence is ordered on one IO consumer and failures never break chat. */
 class TraceRecorder(private val store: TraceStore) {
-    private val scope = kotlinx.coroutines.CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writes = Channel<() -> Unit>(Channel.UNLIMITED)
     private val stateLock = Any()
     private val retained = mutableListOf<TraceRun>()

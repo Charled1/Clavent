@@ -31,8 +31,7 @@ class OwnToolLiveInstrumentedTest {
 
     private fun shares() = app.budgetStore.read(YearMonth.now()).entries.count { it.note == "Fiş payı" }
 
-    private fun bill(total: Int) =
-        Json.parseToJsonElement("""{"total":$total,"people":["Sen","Can","Ece"],"me":"Sen","items":[{"name":"Pide","price":1080}]}""") as JsonObject
+    private fun bill(total: Int) = Json.parseToJsonElement("""{"total":$total,"people":["Sen","Can","Ece"],"me":"Sen","items":[{"name":"Pide","price":1080}]}""") as JsonObject
 
     @Test fun anApprovedToolWritesItsRecordWithoutACardAndAWrongReceiptWritesNothing() =
         runBlocking {

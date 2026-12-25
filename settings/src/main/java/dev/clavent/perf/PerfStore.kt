@@ -1,5 +1,6 @@
 package dev.clavent.perf
 
+import dev.clavent.diag.DiagLog
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -62,7 +63,7 @@ class PerfStore(private val file: File) {
             } else {
                 runCatching { json.decodeFromString<Data>(file.readText()) }.getOrElse {
                     runCatching { file.renameTo(File(file.parentFile, file.name + ".bak")) }
-                    dev.clavent.diag.DiagLog.error("perf", "${file.name} unreadable; kept as ${file.name}.bak", it)
+                    DiagLog.error("perf", "${file.name} unreadable; kept as ${file.name}.bak", it)
                     Data()
                 }
             }

@@ -137,11 +137,9 @@ class ClaventSuggestionsCacheTest {
     private val cards = ClaventSuggestions.parse("""[{"text":"a","action":"Yap","prompt":"p"}]""")
     private val h = 3_600_000L
 
-    @Test fun cache_shown_when_on_and_fresh() =
-        assertEquals(cards, ClaventSuggestions.visibleCache(cards, enabled = true, cachedAt = 10 * h, now = 11 * h))
+    @Test fun cache_shown_when_on_and_fresh() = assertEquals(cards, ClaventSuggestions.visibleCache(cards, enabled = true, cachedAt = 10 * h, now = 11 * h))
 
-    @Test fun cache_hidden_when_setting_off() =
-        assertTrue(ClaventSuggestions.visibleCache(cards, enabled = false, cachedAt = 10 * h, now = 11 * h).isEmpty())
+    @Test fun cache_hidden_when_setting_off() = assertTrue(ClaventSuggestions.visibleCache(cards, enabled = false, cachedAt = 10 * h, now = 11 * h).isEmpty())
 
     @Test fun cache_hidden_when_stale() =
         assertTrue(

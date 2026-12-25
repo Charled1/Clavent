@@ -36,6 +36,5 @@ object HomeCards {
      * Null = never saved (the default); an empty string is a choice of no areas. A choice saved while Bugün was its
      * own page had no Hedefler to choose: Bugün's place goes to it. "Uygulamalar" and the mini apps are one page now.
      */
-    fun decode(s: String?): Set<String> =
-        s?.split(',')?.map { MOVED[it] ?: it }?.filter { it in ALL }?.distinct()?.take(MAX)?.toSet() ?: DEFAULT
+    fun decode(s: String?): Set<String> = s?.split(',')?.map { MOVED[it] ?: it }?.filter { it in ALL }?.distinct()?.take(MAX)?.toSet() ?: DEFAULT
 }

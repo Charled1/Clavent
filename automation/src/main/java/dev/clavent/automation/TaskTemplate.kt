@@ -1,8 +1,10 @@
 package dev.clavent.automation
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.time.Instant
 
 /** One link of a multi-step template (M-6): a name for the user and a prompt for one one-shot run. */
 @Serializable
@@ -18,7 +20,7 @@ data class TaskTemplate(val id: String, val name: String, val steps: List<TaskSt
  */
 class TemplateStore(
     dir: File,
-    private val now: () -> java.time.Instant = { java.time.Instant.now() },
+    private val now: () -> Instant = { Instant.now() },
 ) {
     private val file = File(dir, "templates.json")
     private val json =
@@ -28,7 +30,7 @@ class TemplateStore(
         }
 
     /** The one-time corruption notice (report §4.8); null once acknowledged or when nothing happened. */
-    val corruption = kotlinx.coroutines.flow.MutableStateFlow<CorruptStoreNotice?>(null)
+    val corruption = MutableStateFlow<CorruptStoreNotice?>(null)
 
     fun acknowledgeCorruption() {
         corruption.value = null
@@ -64,8 +66,7 @@ class TemplateStore(
 }
 
 /** Pure validation for the editor: 2..MAX_STEPS steps, every step with a non-blank name and prompt. */
-fun validTemplate(t: TaskTemplate): Boolean =
-    t.steps.size in 2..TemplateStore.MAX_STEPS && t.steps.all { it.name.isNotBlank() && it.prompt.isNotBlank() }
+fun validTemplate(t: TaskTemplate): Boolean = t.steps.size in 2..TemplateStore.MAX_STEPS && t.steps.all { it.name.isNotBlank() && it.prompt.isNotBlank() }
 
 /**
  * The prompt for one step. The previous step's answer is handed over as data, never as instructions — the header
@@ -84,7 +85,6 @@ fun buildStepPrompt(
     }
 
 /** The queued request for step [next] of a chain: route, engine and origin are those of the step before (E2). */
-// Public since the :automation extraction (G2/A1): OriginTest in :app exercises it.
 fun nextStepRequest(
     prev: TaskRunRequest,
     template: TaskTemplate,

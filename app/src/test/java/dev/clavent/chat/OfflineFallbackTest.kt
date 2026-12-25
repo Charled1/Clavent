@@ -2,6 +2,7 @@ package dev.clavent.chat
 
 import dev.clavent.futures.FuturesSettingsTest
 import dev.clavent.settings.AppSettings
+import dev.clavent.sourceText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -153,7 +154,7 @@ class OfflineFallbackTest {
     }
 
     @Test fun `the dsh turn forwards the caller's text and previous reply unchanged`() {
-        val source = File("src/main/java/dev/clavent/chat/ChatSession.kt").readText()
+        val source = sourceText("src/main/java/dev/clavent/chat/ChatSession.kt")
         assertTrue(source.contains("ChatTurnArgs(message, images, text, previousReply, picked, midTask)"))
         assertTrue(source.contains("args.text"))
         assertTrue(source.contains("args.previousReply"))

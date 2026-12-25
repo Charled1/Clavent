@@ -131,8 +131,7 @@ class TwiceTest {
     fun `a level that moved is told after two more weeks at the new place`() {
         val r = Random(4)
 
-        fun pulse(after: (Int) -> Double) =
-            mapOf("pulse" to DaySeries("pulse", (0 until 120).associate { i -> start.plusDays(i.toLong()) to 62 + r.nextInt(5) + after(i) }))
+        fun pulse(after: (Int) -> Double) = mapOf("pulse" to DaySeries("pulse", (0 until 120).associate { i -> start.plusDays(i.toLong()) to 62 + r.nextInt(5) + after(i) }))
         val stayed = year(pulse { if (it >= 80) 8.0 else 0.0 })
         assertEquals(listOf("move:pulse"), stayed.map { it.second })
         val memory =

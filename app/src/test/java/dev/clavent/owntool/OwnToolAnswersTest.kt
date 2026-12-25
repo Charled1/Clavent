@@ -27,8 +27,7 @@ class OwnToolAnswersTest {
         ) = true
     }
 
-    private fun PhoneTool.answer(vararg args: Pair<String, String>): String =
-        OwnToolFormats.plain(runBlocking { execute(JsonObject(args.associate { (k, v) -> k to JsonPrimitive(v) }), Asks) }.text)
+    private fun PhoneTool.answer(vararg args: Pair<String, String>): String = OwnToolFormats.plain(runBlocking { execute(JsonObject(args.associate { (k, v) -> k to JsonPrimitive(v) }), Asks) }.text)
 
     @Test fun `the fund's form is the fund tool's own`() {
         val prices = listOf("23" to "0.400000", "24" to "0.400100", "25" to "0.400200").map { (day, price) -> LocalDate.parse("2026-11-$day") to BigDecimal(price) }

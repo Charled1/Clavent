@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SnackbarHost
@@ -17,7 +18,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,9 +36,11 @@ import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.budget.BudgetExport
 import dev.clavent.budget.BudgetPdf
+import dev.clavent.budget.DuplicateEntry
 import dev.clavent.budget.Entry
 import dev.clavent.budget.EntrySource
 import dev.clavent.budget.Kind
+import dev.clavent.budget.MainMoneySnapshot
 import dev.clavent.budget.Recurring
 import dev.clavent.budget.RecurringCatchUp
 import dev.clavent.budget.db.CategoryRow
@@ -47,11 +52,11 @@ import dev.clavent.money.MoneyQuestion
 import dev.clavent.money.MoneyView
 import dev.clavent.money.Way
 import dev.clavent.quick.QuickChatActivity
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.pageGround
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -102,7 +107,7 @@ fun BudgetScreen(
         }
 
     val month by remember(ym) { store.observeMonth(ym) }.collectAsState(null)
-    val categories by remember { app.budgetDb.dao().observeCategories() }.collectAsState(emptyList())
+    val categories by remember { app.databases.budget.dao().observeCategories() }.collectAsState(emptyList())
     val recurring by remember { store.observeRecurring() }.collectAsState(emptyList())
     val limits by remember { store.observeLimits() }.collectAsState(emptyMap())
     // G: due recurring records wait here for Add/Skip (never added on their own).
@@ -110,11 +115,11 @@ fun BudgetScreen(
     val moves by remember(movesYm) { store.observeMonth(movesYm) }.collectAsState(null)
     // Main balance and goals (user decisions 2026-12-06): re-read when records or goals change.
     var goalOpen by rememberSaveable { mutableStateOf(false) }
-    val kindTotals by remember { app.budgetDb.dao().observeKindTotals() }.collectAsState(emptyList())
-    val goalRows by remember { app.budgetDb.dao().observeGoals() }.collectAsState(emptyList())
+    val kindTotals by remember { app.databases.budget.dao().observeKindTotals() }.collectAsState(emptyList())
+    val goalRows by remember { app.databases.budget.dao().observeGoals() }.collectAsState(emptyList())
     val mmTick by app.mainMoneyPrefs.changes.collectAsState()
     val hidden by app.mainMoneyPrefs.hideAmounts.collectAsState()
-    val mainMoney by androidx.compose.runtime.produceState<dev.clavent.budget.MainMoneySnapshot?>(null, kindTotals, goalRows, mmTick) {
+    val mainMoney by androidx.compose.runtime.produceState<MainMoneySnapshot?>(null, kindTotals, goalRows, mmTick) {
         value = withContext(Dispatchers.IO) { runCatching { app.mainMoney.snapshot() }.getOrNull() }
     }
     // The pay cycle (ADR-0101): everything its pages show, read together off the main thread whenever a part of it changes.
@@ -130,14 +135,10 @@ fun BudgetScreen(
             }
     }
 
-    // Writes go through budgetTools so the one-time notes migration runs before the first screen write (it skips a month
-    // that already has records).
-    val writer = app.budgetTools
-
     fun write(block: () -> Unit) {
         scope.launch {
             val ok = withContext(Dispatchers.IO) { runCatching(block).isSuccess }
-            app.budgetChanged()
+            app.budgetDesk.changed()
             if (!ok) snackbar.showSnackbar(context.getString(R.string.budget_write_failed_db))
         }
     }
@@ -155,7 +156,7 @@ fun BudgetScreen(
         scope.launch {
             val file =
                 withContext(Dispatchers.IO) {
-                    runCatching { BudgetExport.write(context, app.poolReader, app.budgetTools::read, store::recurring, of) }.getOrNull()
+                    runCatching { BudgetExport.write(context, app.budgetDesk.poolReader, app.budgetStore::read, store::recurring, of) }.getOrNull()
                 }
             if (file == null) snackbar.showSnackbar(context.getString(R.string.budget_write_failed_db)) else BudgetPdf.share(context, file)
         }
@@ -164,20 +165,24 @@ fun BudgetScreen(
     var saving by remember { mutableStateOf(false) }
     var duplicate by remember { mutableStateOf<Triple<Entry, Boolean, Int>?>(null) }
 
-    fun save(e: Entry, repeat: Boolean, approvedCount: Int = 0) {
+    fun save(
+        e: Entry,
+        repeat: Boolean,
+        approvedCount: Int = 0,
+    ) {
         if (saving) return
         val old = editing
         saving = true
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { BudgetEdits.save(writer, old, e, approvedCount) }
+                withContext(Dispatchers.IO) { BudgetEdits.save(store, old, e, approvedCount) }
                 editing = null
                 adding = false
-                app.budgetChanged()
+                app.budgetDesk.changed()
                 if (repeat) write { store.saveRecurring(RecurringCatchUp.fromEntry(e)) }
-            } catch (match: dev.clavent.budget.DuplicateEntry) {
+            } catch (match: DuplicateEntry) {
                 duplicate = Triple(e, repeat, match.count)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 scope.launch { snackbar.showSnackbar(context.getString(R.string.budget_write_failed_db)) }
@@ -188,21 +193,27 @@ fun BudgetScreen(
     }
 
     duplicate?.let { (record, repeat, count) ->
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { duplicate = null },
             title = { Text(stringResource(R.string.budget_duplicate_title)) },
             text = {
-                Text(stringResource(R.string.budget_duplicate_body, record.date.toString(),
-                    MainMoneyLabels.amount(record.amount, hidden), record.category))
+                Text(
+                    stringResource(
+                        R.string.budget_duplicate_body,
+                        record.date.toString(),
+                        MainMoneyLabels.amount(record.amount, hidden),
+                        record.category,
+                    ),
+                )
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
+                TextButton(onClick = {
                     duplicate = null
                     save(record, repeat, count)
                 }) { Text(stringResource(R.string.budget_duplicate_confirm)) }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { duplicate = null }) { Text(stringResource(android.R.string.cancel)) }
+                TextButton(onClick = { duplicate = null }) { Text(stringResource(android.R.string.cancel)) }
             },
         )
     }
@@ -211,17 +222,18 @@ fun BudgetScreen(
         if (saving) return
         saving = true
         scope.launch {
-            val deleted = try {
-                withContext(Dispatchers.IO) { runCatching { BudgetEdits.delete(writer, e) }.isSuccess }
-            } finally {
-                saving = false
-            }
+            val deleted =
+                try {
+                    withContext(Dispatchers.IO) { runCatching { BudgetEdits.delete(store, e) }.isSuccess }
+                } finally {
+                    saving = false
+                }
             if (!deleted) {
                 snackbar.showSnackbar(context.getString(R.string.budget_write_failed_db))
                 return@launch
             }
             editing = null
-            app.budgetChanged()
+            app.budgetDesk.changed()
             val result =
                 snackbar.showSnackbar(
                     context.getString(R.string.budget_deleted),
@@ -229,7 +241,7 @@ fun BudgetScreen(
                     withDismissAction = true,
                 )
             if (result == SnackbarResult.ActionPerformed) {
-                write { BudgetEdits.restore(writer, e) }
+                write { BudgetEdits.restore(store, e) }
             }
         }
     }
@@ -240,18 +252,18 @@ fun BudgetScreen(
         saving = true
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { BudgetEdits.save(writer, null, e) }
-                app.budgetChanged()
+                withContext(Dispatchers.IO) { BudgetEdits.save(store, null, e) }
+                app.budgetDesk.changed()
                 val said = context.getString(R.string.money_saved, e.note.ifBlank { e.category })
                 // The snackbar waits for a finger; the next line must not wait for the snackbar.
                 scope.launch {
                     if (snackbar.showSnackbar(said, context.getString(R.string.budget_undo), withDismissAction = true) == SnackbarResult.ActionPerformed) {
-                        write { BudgetEdits.takeBack(writer, e) }
+                        write { BudgetEdits.takeBack(store, e) }
                     }
                 }
-            } catch (match: dev.clavent.budget.DuplicateEntry) {
+            } catch (match: DuplicateEntry) {
                 duplicate = Triple(e, false, match.count)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 scope.launch { snackbar.showSnackbar(context.getString(R.string.budget_write_failed_db)) }
@@ -268,7 +280,15 @@ fun BudgetScreen(
             Way.INSTALMENTS -> {
                 write {
                     store.saveRecurring(
-                        Recurring(category = INSTALMENT, kind = Kind.FIXED, amount = c.each, note = name, day = today.dayOfMonth, start = ym.plusMonths(1), end = ym.plusMonths(c.instalments.toLong())),
+                        Recurring(
+                            category = INSTALMENT,
+                            kind = Kind.FIXED,
+                            amount = c.each,
+                            note = name,
+                            day = today.dayOfMonth,
+                            start = ym.plusMonths(1),
+                            end = ym.plusMonths(c.instalments.toLong()),
+                        ),
                     )
                 }
                 route = MoneyRoute.PAYMENTS
@@ -314,92 +334,92 @@ fun BudgetScreen(
             ask = { prompt -> askAssistant(context, prompt) },
         )
 
-    androidx.compose.runtime.CompositionLocalProvider(LocalHideAmounts provides hidden) {
+    CompositionLocalProvider(LocalHideAmounts provides hidden) {
         Box(Modifier.fillMaxSize()) {
             val v = view
             val page = route
             if (page != null && v != null) {
                 RoutedPage(page, v, mainMoney, categories, look, act, ::choose) { route = null }
             } else {
-            Column(Modifier.fillMaxSize()) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    SecondaryTabRow(selectedTabIndex = tab, modifier = Modifier.weight(1f), containerColor = pageGround) {
-                        Tab(tab == 0, { tab = 0 }, text = { Text(stringResource(R.string.budget_tab_summary)) })
-                        Tab(tab == 1, { tab = 1 }, text = { Text(stringResource(R.string.budget_tab_records)) })
-                        Tab(tab == 2, { tab = 2 }, text = { Text(stringResource(R.string.budget_tab_invest)) })
+                Column(Modifier.fillMaxSize()) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        SecondaryTabRow(selectedTabIndex = tab, modifier = Modifier.weight(1f), containerColor = pageGround) {
+                            Tab(tab == 0, { tab = 0 }, text = { Text(stringResource(R.string.budget_tab_summary)) })
+                            Tab(tab == 1, { tab = 1 }, text = { Text(stringResource(R.string.budget_tab_records)) })
+                            Tab(tab == 2, { tab = 2 }, text = { Text(stringResource(R.string.budget_tab_invest)) })
+                        }
+                        CpIconButton(
+                            if (hidden) CpIcons.Lock else CpIcons.Eye,
+                            stringResource(if (hidden) R.string.finance_show_amounts else R.string.mm_hide_title),
+                            {
+                                app.mainMoneyPrefs.setHideAmounts(!hidden)
+                                app.budgetDesk.changed()
+                            },
+                        )
                     }
-                    CpIconButton(
-                        if (hidden) CpIcons.Lock else CpIcons.Eye,
-                        stringResource(if (hidden) R.string.finance_show_amounts else R.string.mm_hide_title),
-                        {
-                            app.mainMoneyPrefs.setHideAmounts(!hidden)
-                            app.budgetChanged()
-                        },
-                    )
-                }
-                val waiting: @Composable () -> Unit = {
-                    if (pending.isNotEmpty()) {
-                        PendingRecurringCard(
-                            pending,
-                            categories,
-                            onAdd = { id -> write { RecurringCatchUp.approve(store, id, today) } },
-                            onSkip = { id -> write { RecurringCatchUp.skip(store, id, today) } },
+                    val waiting: @Composable () -> Unit = {
+                        if (pending.isNotEmpty()) {
+                            PendingRecurringCard(
+                                pending,
+                                categories,
+                                onAdd = { id -> write { RecurringCatchUp.approve(store, id, today) } },
+                                onSkip = { id -> write { RecurringCatchUp.skip(store, id, today) } },
+                            )
+                        }
+                    }
+                    if (tab == 1) waiting()
+                    Box(Modifier.weight(1f).padding(top = Space.sm)) {
+                        if (tab == 0 && v != null) {
+                            CycleTab(v, mainMoney, categories, look, act, waiting)
+                        } else if (tab == 1) {
+                            val inbox = v?.inbox.orEmpty()
+                            moves?.let { shown ->
+                                MovesTab(
+                                    month = shown,
+                                    today = today,
+                                    categories = categories,
+                                    recurring = recurring,
+                                    inbox = inbox,
+                                    questions = v?.questions.orEmpty().filterIsInstance<MoneyQuestion.Bank>(),
+                                    onMonth = { movesText = it.toString() },
+                                    onExport = { export(movesYm) },
+                                    onOpen = { editing = it },
+                                    onDelete = ::delete,
+                                    onRecurring = { route = MoneyRoute.PAYMENTS },
+                                    onTake = { id, category -> book { takeSlip(id, category) } },
+                                    onPass = { id -> book { passSlip(id) } },
+                                    onTakeAll = { book { inbox.map { takeSlip(it.id) }.firstOrNull { it !is MoneyDone.Ok } ?: MoneyDone.Ok } },
+                                    onAnswer = { id, yes -> book { answer(id, yes, today) } },
+                                    dues = v?.pool?.dues.orEmpty(),
+                                )
+                            }
+                        } else if (tab == 2) {
+                            val cls = openClass
+                            val asset = openAsset
+                            when {
+                                asset != null -> InvestAssetScreen(app, asset, onBack = { openAsset = null })
+                                cls != null -> InvestClassScreen(app, cls, onBack = { openClass = null }, onOpenAsset = { openAsset = it })
+                                else -> InvestTab(app, onOpenClass = { openClass = it }, onOpenAsset = { openAsset = it })
+                            }
+                        }
+                    }
+                    if (tab != 2) {
+                        QuickEntry(
+                            view = v,
+                            categories = categories,
+                            today = today,
+                            look = look,
+                            onEntry = { e, ready -> if (ready) quick(e) else editing = e },
+                            onReceipt = { pickReceipt.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onVoice = {
+                                context.startActivity(
+                                    QuickChatActivity.intent(context, null, voice = true, prompt = context.getString(R.string.budget_voice_context) + " "),
+                                )
+                            },
+                            onManual = { adding = true },
                         )
                     }
                 }
-                if (tab == 1) waiting()
-                Box(Modifier.weight(1f).padding(top = Space.sm)) {
-                    if (tab == 0 && v != null) {
-                        CycleTab(v, mainMoney, categories, look, act, waiting)
-                    } else if (tab == 1) {
-                        val inbox = v?.inbox.orEmpty()
-                        moves?.let { shown ->
-                            MovesTab(
-                                month = shown,
-                                today = today,
-                                categories = categories,
-                                recurring = recurring,
-                                inbox = inbox,
-                                questions = v?.questions.orEmpty().filterIsInstance<MoneyQuestion.Bank>(),
-                                onMonth = { movesText = it.toString() },
-                                onExport = { export(movesYm) },
-                                onOpen = { editing = it },
-                                onDelete = ::delete,
-                                onRecurring = { route = MoneyRoute.PAYMENTS },
-                                onTake = { id, category -> book { takeSlip(id, category) } },
-                                onPass = { id -> book { passSlip(id) } },
-                                onTakeAll = { book { inbox.map { takeSlip(it.id) }.firstOrNull { it !is MoneyDone.Ok } ?: MoneyDone.Ok } },
-                                onAnswer = { id, yes -> book { answer(id, yes, today) } },
-                                dues = v?.pool?.dues.orEmpty(),
-                            )
-                        }
-                    } else if (tab == 2) {
-                        val cls = openClass
-                        val asset = openAsset
-                        when {
-                            asset != null -> InvestAssetScreen(app, asset, onBack = { openAsset = null })
-                            cls != null -> InvestClassScreen(app, cls, onBack = { openClass = null }, onOpenAsset = { openAsset = it })
-                            else -> InvestTab(app, onOpenClass = { openClass = it }, onOpenAsset = { openAsset = it })
-                        }
-                    }
-                }
-                if (tab != 2) {
-                    QuickEntry(
-                        view = v,
-                        categories = categories,
-                        today = today,
-                        look = look,
-                        onEntry = { e, ready -> if (ready) quick(e) else editing = e },
-                        onReceipt = { pickReceipt.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        onVoice = {
-                            context.startActivity(
-                                QuickChatActivity.intent(context, null, voice = true, prompt = context.getString(R.string.budget_voice_context) + " "),
-                            )
-                        },
-                        onManual = { adding = true },
-                    )
-                }
-            }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = Space.xxl))
         }
@@ -477,7 +497,7 @@ fun BudgetScreen(
 private fun RoutedPage(
     page: String,
     view: MoneyView,
-    goals: dev.clavent.budget.MainMoneySnapshot?,
+    goals: MainMoneySnapshot?,
     categories: List<CategoryRow>,
     look: MoneyLook,
     act: MoneyActions,

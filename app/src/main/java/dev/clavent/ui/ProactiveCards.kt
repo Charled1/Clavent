@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import dev.clavent.R
+import dev.clavent.proactive.CardSource
 import dev.clavent.proactive.DayLabel
 import dev.clavent.proactive.HabitDrafts
 import dev.clavent.proactive.Kinds
@@ -86,7 +87,7 @@ enum class ProactiveTopic {
 }
 
 private fun topicOf(card: ProactiveCard): Pair<ImageVector, Int> {
-    val topic = ProactiveTopic.of(card.kind, card.source == dev.clavent.proactive.CardSource.TASK)
+    val topic = ProactiveTopic.of(card.kind, card.source == CardSource.TASK)
     return when (topic) {
         ProactiveTopic.BUDGET -> CpIcons.Wallet to PR.string.proactive_source_budget
         ProactiveTopic.FUTURES -> CpIcons.Chart to R.string.nav_futures

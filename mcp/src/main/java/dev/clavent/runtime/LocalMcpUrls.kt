@@ -1,5 +1,7 @@
 package dev.clavent.runtime
 
+import java.net.URI
+
 /**
  * Admission rules for a user-configured LOCAL ([dev.clavent.mcp.RemoteMcpKind.LOCAL]) MCP server:
  * canonical loopback hosts only, an explicit port, a path, no userinfo/query/fragment. Plain http is
@@ -18,7 +20,7 @@ object LocalMcpUrls {
 
     /** Null = acceptable as a loopback MCP URL; otherwise the reason. */
     fun validateLocal(url: String): String? {
-        val u = runCatching { java.net.URI(url) }.getOrNull()
+        val u = runCatching { URI(url) }.getOrNull()
         val host = u?.host
         return when {
             u == null -> "invalid local MCP URL: cannot parse"

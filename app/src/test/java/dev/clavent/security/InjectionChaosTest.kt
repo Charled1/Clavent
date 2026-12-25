@@ -8,11 +8,11 @@ import dev.clavent.mcp.Risk
 import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.untrusted
-import dev.clavent.quick.EntryIntents
 import dev.clavent.policy.Decision
 import dev.clavent.policy.Hardline
 import dev.clavent.policy.PolicyEngine
 import dev.clavent.policy.TaskCalls
+import dev.clavent.quick.EntryIntents
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject

@@ -30,6 +30,5 @@ internal object OwnToolRule {
         return if (allowed) ApprovalAnswer.ALLOWED else ApprovalAnswer.refused(Refusal.OWN_TOOL)
     }
 
-    private fun needsMore(ctx: CoroutineContext): Boolean =
-        ctx[TaskCalls.UserOnly] != null || ctx[TaskCalls.AlwaysAsk] != null || ctx[TaskCalls.Outward] != null
+    private fun needsMore(ctx: CoroutineContext): Boolean = ctx[TaskCalls.UserOnly] != null || ctx[TaskCalls.AlwaysAsk] != null || ctx[TaskCalls.Outward] != null
 }

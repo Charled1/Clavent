@@ -1,5 +1,6 @@
 package dev.clavent.tools.otp
 
+import android.graphics.Rect
 import android.os.Bundle
 import android.text.InputType
 import android.view.Display
@@ -18,8 +19,7 @@ object OtpFiller {
     fun recentCode(
         store: NotificationStore,
         now: Long = System.currentTimeMillis(),
-    ): String? =
-        store.search("", null, now - TEN_MINUTES, 30).firstNotNullOfOrNull { OtpExtractor.code(it.title + " " + it.text) }
+    ): String? = store.search("", null, now - TEN_MINUTES, 30).firstNotNullOfOrNull { OtpExtractor.code(it.title + " " + it.text) }
 
     private fun AccessibilityNodeInfo.numeric() = (inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER
 
@@ -29,6 +29,7 @@ object OtpFiller {
 
     private fun editables(root: AccessibilityNodeInfo): List<AccessibilityNodeInfo> {
         val out = mutableListOf<AccessibilityNodeInfo>()
+
         fun walk(n: AccessibilityNodeInfo?) {
             if (n == null || out.size > 40) return
             if (n.isEditable && n.isVisibleToUser) out += n
@@ -47,7 +48,7 @@ object OtpFiller {
         val boxes = all.filter { it.maxTextLength == 1 && it.numeric() }
         val fields =
             when {
-                boxes.size in 4..8 -> boxes.sortedBy { r -> android.graphics.Rect().also(r::getBoundsInScreen).left }
+                boxes.size in 4..8 -> boxes.sortedBy { r -> Rect().also(r::getBoundsInScreen).left }
                 else -> listOfNotNull(root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.otpLike() } ?: all.filter { it.otpLike() }.singleOrNull())
             }
         return OtpTarget(pkg, label, fields)

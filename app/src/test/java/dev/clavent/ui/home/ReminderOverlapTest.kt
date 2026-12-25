@@ -12,6 +12,7 @@ class ReminderOverlapTest {
     private val now = ZonedDateTime.parse("2026-12-20T08:00:00+03:00")
     private val start = now.plusHours(1).toInstant().toEpochMilli()
     private val event = CalEvent("", start, start + 3600000, false, null)
+
     private fun task(time: String) = AgentTask(name = "", prompt = "", trigger = Trigger("daily", time), remindOnly = true)
 
     @Test fun firstFutureReminderDuringEventOnly() {

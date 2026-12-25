@@ -13,7 +13,10 @@ class MindStoreBackupTest {
     private fun store(
         dir: File,
         key: String,
-    ) = MindStore(dir, { key + it }, { check(it.startsWith(key)) { "another phone's key" }; it.removePrefix(key) })
+    ) = MindStore(dir, { key + it }, {
+        check(it.startsWith(key)) { "another phone's key" }
+        it.removePrefix(key)
+    })
 
     @Test fun `what it knows of the user moves to a phone with another key`() {
         val old = temp.newFolder("old")

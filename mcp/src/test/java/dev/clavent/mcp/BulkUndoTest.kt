@@ -1,6 +1,7 @@
 package dev.clavent.mcp
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
@@ -60,7 +61,7 @@ class BulkUndoTest {
             val result =
                 BulkUndo.undoAll(entries) { tool, args ->
                     assertEquals("undo", tool)
-                    val token = (args["token"] as kotlinx.serialization.json.JsonPrimitive).content
+                    val token = (args["token"] as JsonPrimitive).content
                     called += token
                     if (token == "u-ok") {
                         ToolResult("restored a", Effect.CHANGED)

@@ -48,8 +48,13 @@ internal enum class BackupPart(
         R.string.backup_contents_settings,
         R.string.backup_contents_settings_detail,
         listOf(
-            "approval_grants.json", "agent-muted.txt", "tts/imports", "usage.json", "dsh-home/android/budget.json",
-            "failover-history.json", "screen-counters.json",
+            "approval_grants.json",
+            "agent-muted.txt",
+            "tts/imports",
+            "usage.json",
+            "dsh-home/android/budget.json",
+            "failover-history.json",
+            "screen-counters.json",
         ),
     ),
     CHATS(
@@ -76,8 +81,12 @@ internal enum class BackupPart(
         R.string.bak_skills,
         R.string.bak_skills_detail,
         listOf(
-            "dsh-home/skills", "dsh-home/skills-disabled", "dsh-home/android/subagent-templates.json", "skill-drafts",
-            "skill-library.json", "legacy-skills-migrated",
+            "dsh-home/skills",
+            "dsh-home/skills-disabled",
+            "dsh-home/android/subagent-templates.json",
+            "skill-drafts",
+            "skill-library.json",
+            "legacy-skills-migrated",
         ),
     ),
 }

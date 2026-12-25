@@ -90,7 +90,10 @@ class ScreenUnlockerTest {
         var wrong = 0
         var unlocked = 0
         val unlocker =
-            ScreenUnlocker(device, { enabled }, { pin }, { wrong++; enabled = false }, { unlocked++ }, { audit += it })
+            ScreenUnlocker(device, { enabled }, { pin }, {
+                wrong++
+                enabled = false
+            }, { unlocked++ }, { audit += it })
 
         fun go() = runBlocking { unlocker.unlock() }
     }

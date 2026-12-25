@@ -33,7 +33,11 @@ class VoiceControllerSessionTest {
         val said = ArrayList<String>()
         var done: (Boolean) -> Unit = {}
 
-        override fun speak(text: String, onStart: () -> Unit, onDone: (spoken: Boolean) -> Unit) {
+        override fun speak(
+            text: String,
+            onStart: () -> Unit,
+            onDone: (spoken: Boolean) -> Unit,
+        ) {
             said += text
             done = onDone
         }
@@ -42,10 +46,11 @@ class VoiceControllerSessionTest {
     }
 
     private val speaker = FakeSpeaker()
-    private val voice = VoiceController(app).also {
-        it.piper = { speaker }
-        it.setForeground(true)
-    }
+    private val voice =
+        VoiceController(app).also {
+            it.piper = { speaker }
+            it.setForeground(true)
+        }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
@@ -122,9 +127,11 @@ class VoiceControllerSessionTest {
         voice.startListening({}, {}, {})
         idle()
         val recognizer = shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
-        recognizer.triggerOnPartialResults(Bundle().apply {
-            putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("bir dakika"))
-        })
+        recognizer.triggerOnPartialResults(
+            Bundle().apply {
+                putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("bir dakika"))
+            },
+        )
         recognizer.triggerOnPartialResults(Bundle())
         assertTrue(voice.speechDetected)
         recognizer.triggerOnResults(Bundle())
@@ -136,7 +143,11 @@ class VoiceControllerSessionTest {
         var level: (Float) -> Unit = {}
         voice.remoteListenerProvider = {
             object : RemoteListener {
-                override fun start(onLevel: (Float) -> Unit, onFinal: (String) -> Unit, onError: (VoiceError) -> Unit) {
+                override fun start(
+                    onLevel: (Float) -> Unit,
+                    onFinal: (String) -> Unit,
+                    onError: (VoiceError) -> Unit,
+                ) {
                     level = onLevel
                 }
 
@@ -166,7 +177,11 @@ class VoiceControllerSessionTest {
         var report: (VoiceError) -> Unit = {}
         voice.remoteListenerProvider = {
             object : RemoteListener {
-                override fun start(onLevel: (Float) -> Unit, onFinal: (String) -> Unit, onError: (VoiceError) -> Unit) {
+                override fun start(
+                    onLevel: (Float) -> Unit,
+                    onFinal: (String) -> Unit,
+                    onError: (VoiceError) -> Unit,
+                ) {
                     report = onError
                 }
 

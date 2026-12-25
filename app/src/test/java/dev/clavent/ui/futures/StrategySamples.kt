@@ -1,11 +1,11 @@
 package dev.clavent.ui.futures
 
+import dev.clavent.futures.MarketRegime
 import dev.clavent.futures.Side
 import dev.clavent.futures.Strategy
 import dev.clavent.futures.StrategyCode
 import dev.clavent.futures.StrategyExam
 import dev.clavent.futures.StrategyExit
-import dev.clavent.futures.MarketRegime
 import dev.clavent.futures.StrategyLab
 import dev.clavent.futures.StrategyLineage
 import dev.clavent.futures.StrategyPlan

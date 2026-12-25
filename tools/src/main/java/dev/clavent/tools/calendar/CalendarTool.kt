@@ -101,10 +101,10 @@ class CalendarTool(private val context: Context) : PhoneTool {
         begin: Long,
         end: Long,
     ): List<String>? =
-        if (context.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+        if (context.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
             null
         } else {
-            query(begin, end).filter { !it.allDay }.map { TIME.format(java.time.Instant.ofEpochMilli(it.begin).atZone(java.time.ZoneId.systemDefault())) }
+            query(begin, end).filter { !it.allDay }.map { TIME.format(Instant.ofEpochMilli(it.begin).atZone(ZoneId.systemDefault())) }
         }
 
     private fun query(

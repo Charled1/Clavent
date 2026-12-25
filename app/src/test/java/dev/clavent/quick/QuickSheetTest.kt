@@ -36,8 +36,7 @@ class QuickSheetTest {
         assertEquals(listOf("u", "n"), rows(user, stopNote))
     }
 
-    @Test fun `the small sheet keeps the newest rows`() =
-        assertEquals(listOf("8", "9"), quickRows((0..9).map { ChatItem.Assistant("$it", "x") }, "", 2).map { it.key })
+    @Test fun `the small sheet keeps the newest rows`() = assertEquals(listOf("8", "9"), quickRows((0..9).map { ChatItem.Assistant("$it", "x") }, "", 2).map { it.key })
 
     @Test fun `a locked phone shows only the last question and its answer`() {
         val next = user.copy(key = "u2")
@@ -64,6 +63,5 @@ class QuickSheetTest {
         assertEquals(listOf("a.pdf"), messageFiles(listOf("a.pdf"), user.text))
     }
 
-    @Test fun `what the user typed in square brackets stays`() =
-        assertEquals("[Ek: fatura] ne demek?", displayText("[Ek: fatura] ne demek?") { it })
+    @Test fun `what the user typed in square brackets stays`() = assertEquals("[Ek: fatura] ne demek?", displayText("[Ek: fatura] ne demek?") { it })
 }

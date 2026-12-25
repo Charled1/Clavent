@@ -1,8 +1,10 @@
 package dev.clavent.mcp
 
+import dev.clavent.MainActivity
 import dev.clavent.policy.AutoPolicy
 import dev.clavent.ui.ScreenshotTestApplication
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -68,7 +70,7 @@ class ToolRegistryClassificationTest {
 
     @Test fun `screen_do is registered and tells the model what a step looks like`() {
         val handler = ToolRegistry.handler(RuntimeEnvironment.getApplication(), FakeApprovals())
-        val request = kotlinx.serialization.json.Json.parseToJsonElement("""{"jsonrpc":"2.0","id":3,"method":"tools/list"}""")
+        val request = Json.parseToJsonElement("""{"jsonrpc":"2.0","id":3,"method":"tools/list"}""")
         val listed = runBlocking { handler.handle(request) } as JsonObject
         val tool =
             listed["result"]!!.jsonObject["tools"]!!.jsonArray.map { it.jsonObject }
@@ -85,7 +87,7 @@ class ToolRegistryClassificationTest {
         val handler = ToolRegistry.handler(context, FakeApprovals())
 
         fun handle(json: String): JsonObject? {
-            val request = kotlinx.serialization.json.Json.parseToJsonElement(json)
+            val request = Json.parseToJsonElement(json)
             return runBlocking { handler.handle(request) } as? JsonObject
         }
 
@@ -106,8 +108,8 @@ class ToolRegistryClassificationTest {
             )
         assertTrue("call failed: $response", response?.get("error") == null)
         val started = org.robolectric.Shadows.shadowOf(context).nextStartedActivity
-        assertEquals(dev.clavent.MainActivity::class.java.name, started.component?.className)
-        assertEquals("DIAGNOSTICS", started.getStringExtra(dev.clavent.MainActivity.EXTRA_TAB))
+        assertEquals(MainActivity::class.java.name, started.component?.className)
+        assertEquals("DIAGNOSTICS", started.getStringExtra(MainActivity.EXTRA_TAB))
     }
 
     private fun scannedToolNames(): Set<String> {

@@ -125,8 +125,7 @@ object BankSlips {
                 Math.abs(ChronoUnit.DAYS.between(it.date, slip.day)) <= 1
         }
 
-    private fun hash(s: String) =
-        MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).take(ID_BYTES).joinToString("") { "%02x".format(Locale.ROOT, it) }
+    private fun hash(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).take(ID_BYTES).joinToString("") { "%02x".format(Locale.ROOT, it) }
 
     private const val PLACE_LENGTH = 32
     private const val PLACE_WORD = 4

@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
 import dev.clavent.R
@@ -26,7 +27,7 @@ private const val MAX_REQUEST_DIGITS = 9
 /** Per-provider daily budget editor (0 = unlimited). One-line call site from provider detail. */
 @Composable
 internal fun ProviderBudgetEditor(providerId: String) {
-    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as ClaventApp
+    val app = LocalContext.current.applicationContext as ClaventApp
     val budget = app.dshProviders.budget(providerId)
     val tokensState = remember(providerId) { mutableStateOf(budget.dailyTokens.toString()) }
     val requestsState = remember(providerId) { mutableStateOf(budget.dailyRequests.toString()) }

@@ -82,12 +82,14 @@ data class PortfolioView(
             cashFunds: CashFunds = CashFunds(),
         ): PortfolioView {
             val prices = latest.associateBy { it.assetId }
-            val rateRow = assets.firstOrNull { it.cls == AssetClass.COMMODITY && it.symbol == USDTRY }
-                ?.let { prices[it.id] }?.takeIf { it.currency == "TRY" && it.price.signum() > 0 }
+            val rateRow =
+                assets.firstOrNull { it.cls == AssetClass.COMMODITY && it.symbol == USDTRY }
+                    ?.let { prices[it.id] }?.takeIf { it.currency == "TRY" && it.price.signum() > 0 }
             val rate = rateRow?.price
             val staleRate = PriceSchedule.stale(AssetClass.COMMODITY, rateRow?.at, now)
             val byAsset = trades.groupBy { it.assetId }
             val depositOf = deposits.associateBy { it.assetId }
+
             fun realizedTry(
                 h: Holding,
                 a: AssetRow,
@@ -102,10 +104,12 @@ data class PortfolioView(
                         val p = prices[a.id]
                         val cost = InvestMath.toTry(h.quantity.multiply(h.avgCost, MC), a.currency, rate)
                         // A TRY quote with an unavailable USD cost must not turn the entire holding into profit.
-                        val value = p?.takeIf { cost != null && it.price.signum() > 0 }
-                            ?.let { InvestMath.toTry(h.quantity.multiply(it.price, MC), it.currency, rate) }
-                        val stale = value == null || PriceSchedule.stale(a.cls, p?.at, now) ||
-                            (staleRate && (a.currency == "USD" || p?.currency == "USD"))
+                        val value =
+                            p?.takeIf { cost != null && it.price.signum() > 0 }
+                                ?.let { InvestMath.toTry(h.quantity.multiply(it.price, MC), it.currency, rate) }
+                        val stale =
+                            value == null || PriceSchedule.stale(a.cls, p?.at, now) ||
+                                (staleRate && (a.currency == "USD" || p?.currency == "USD"))
                         AssetView(a, h, p, value, if (value == null) BigDecimal.ZERO else requireNotNull(cost), stale, null, realizedTry(h, a))
                     }
                 }.partition { cashFunds.hides(it.asset) }

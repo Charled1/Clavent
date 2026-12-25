@@ -13,7 +13,7 @@ import java.io.File
 
 /**
  * One health row's decrypted payload, keyed by table and row id (ADR-0068). The plain text is the
- * row's JSON payload exactly as [dev.clavent.health.FieldCipher] sealed it.
+ * row's JSON payload exactly as [FieldCipher] sealed it.
  */
 @Serializable
 data class HealthField(

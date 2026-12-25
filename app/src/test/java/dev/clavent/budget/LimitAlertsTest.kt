@@ -29,7 +29,7 @@ class LimitAlertsTest {
 
     @Test
     fun `check sums the category by folded name, skips income and marks lower thresholds too`() {
-        val m = Month(nov, emptyList(), listOf(e(3000, "market"), e(1500), e(9000, "Gelir", Kind.INCOME), e(100, "Ulaşım")), 0)
+        val m = Month(nov, emptyList(), listOf(e(3000, "market"), e(1500), e(9000, "Gelir", Kind.INCOME), e(100, "Ulaşım")))
         val r = LimitAlerts.check(m, mapOf("Market" to 4000L, "Ulaşım" to 1000L), emptySet())
         assertEquals(listOf(LimitAlerts.Alert("Market", 100, 4500, 4000)), r.alerts)
         assertEquals(setOf("2026-11|market|80", "2026-11|market|100"), r.sent)
@@ -37,7 +37,7 @@ class LimitAlertsTest {
 
     @Test
     fun `a sent threshold is not repeated in the month, and last month's marks are dropped`() {
-        val m = Month(nov, emptyList(), listOf(e(3300)), 0)
+        val m = Month(nov, emptyList(), listOf(e(3300)))
         val first = LimitAlerts.check(m, mapOf("Market" to 4000L), setOf("2026-10|market|80", "2026-10|market|100"))
         assertEquals(listOf(LimitAlerts.Alert("Market", 80, 3300, 4000)), first.alerts)
         assertEquals(setOf("2026-11|market|80"), first.sent)

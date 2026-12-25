@@ -4,6 +4,7 @@ import dev.clavent.R
 import dev.clavent.engine.DshClient
 import dev.clavent.engine.DshEngine
 import dev.clavent.engine.EngineUpdate
+import dev.clavent.ui.ScreenshotTestApplication
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -24,7 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * is refused with the legacy notice.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class ChatSessionLegacyTest {
     private class CountingEngine : DshEngine {
         val clientCalls = AtomicInteger(0)

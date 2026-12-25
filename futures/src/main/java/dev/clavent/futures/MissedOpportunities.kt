@@ -44,41 +44,62 @@ object MissedOpportunities {
     ): MissedReport? {
         val scoped = positions.filter { it.contextId == context }
         val real = scoped.filter { it.kind == Kind.REAL }.mapNotNull { it.proposalId }.toSet()
-        val ideas = proposals.filter {
-            it.contextId == context && it.id !in real && eligible(it) && it.createdAt in (now - MONTH)..now
-        }.associateBy { it.id }
-        val rows = scoped.filter {
-            it.kind in setOf(Kind.PAPER, Kind.SHADOW) && it.experiment == null &&
-                (portfolio == null || it.portfolio == portfolio) && it.hasReviewableOutcome() && it.closedAt!! <= now
-        }.mapNotNull { trade ->
-            val p = ideas[trade.proposalId] ?: return@mapNotNull null
-            if (p.symbol != trade.symbol || p.side != trade.side || trade.openedAt < p.createdAt) return@mapNotNull null
-            trade to p
-        }.sortedByDescending { it.first.closedAt }.distinctBy { it.second.id }
+        val ideas =
+            proposals.filter {
+                it.contextId == context && it.id !in real && eligible(it) && it.createdAt in (now - MONTH)..now
+            }.associateBy { it.id }
+        val rows =
+            scoped.filter {
+                it.kind in setOf(Kind.PAPER, Kind.SHADOW) && it.experiment == null &&
+                    (portfolio == null || it.portfolio == portfolio) && it.hasReviewableOutcome() && it.closedAt!! <= now
+            }.mapNotNull { trade ->
+                val p = ideas[trade.proposalId] ?: return@mapNotNull null
+                if (p.symbol != trade.symbol || p.side != trade.side || trade.openedAt < p.createdAt) return@mapNotNull null
+                trade to p
+            }.sortedByDescending { it.first.closedAt }.distinctBy { it.second.id }
         if (rows.isEmpty()) return null
-        fun group(reason: String, trades: List<Position>) = MissedGroup(
-            reason, trades.size, trades.count { it.exitReason == ExitReason.TP }, trades.count { it.exitReason == ExitReason.STOP },
-            trades.count { it.r!! > 0 }, trades.count { it.r!! < 0 }, trades.map { it.r!! }.average(),
+
+        fun group(
+            reason: String,
+            trades: List<Position>,
+        ) = MissedGroup(
+            reason,
+            trades.size,
+            trades.count { it.exitReason == ExitReason.TP },
+            trades.count { it.exitReason == ExitReason.STOP },
+            trades.count { it.r!! > 0 },
+            trades.count { it.r!! < 0 },
+            trades.map { it.r!! }.average(),
         )
-        val groups = rows.groupBy { (_, p) ->
-            p.gate.blocks.map { it.rule }.distinct().sorted().joinToString("+").ifEmpty { p.status.name }
-        }.map { (reason, pairs) -> group(reason, pairs.map { it.first }) }
-            .sortedWith(compareByDescending<MissedGroup> { it.trades }.thenBy { it.reason })
+        val groups =
+            rows.groupBy { (_, p) ->
+                p.gate.blocks.map { it.rule }.distinct().sorted().joinToString("+").ifEmpty { p.status.name }
+            }.map { (reason, pairs) -> group(reason, pairs.map { it.first }) }
+                .sortedWith(compareByDescending<MissedGroup> { it.trades }.thenBy { it.reason })
         return MissedReport(group("ALL", rows.map { it.first }), groups.take(12), rows.take(5).map { it.second.id })
     }
 
     /** Controlled fixed-exit comparison, in units of the ORIGINAL risk for the same base quantity. */
-    fun compare(p: Proposal, minutes: List<Candle>, now: Long, fee: Double): EntryComparison? {
+    fun compare(
+        p: Proposal,
+        minutes: List<Candle>,
+        now: Long,
+        fee: Double,
+    ): EntryComparison? {
         if (!eligible(p) || fee < 0 || !fee.isFinite()) return null
         val start = p.createdAt / MINUTE * MINUTE
         val bars = minutes.filter { it.openTime >= start && it.openTime + MINUTE <= now }.sortedBy { it.openTime }.take(1000)
-        if (bars.isEmpty() || bars.withIndex().any { (i, b) ->
+        if (bars.isEmpty() ||
+            bars.withIndex().any { (i, b) ->
                 b.openTime != start + i * MINUTE || b.low <= 0 || !b.high.isFinite() || b.open !in b.low..b.high || b.close !in b.low..b.high
             }
-        ) return null
+        ) {
+            return null
+        }
         val risk = abs(p.entry - p.stop)
         val long = p.side == Side.LONG
         val end = p.createdAt + p.waitMs
+
         fun replay(price: Double): EntryOutcome {
             var filled = false
             for (bar in bars) {
@@ -99,13 +120,31 @@ object MissedOpportunities {
                     }
                 }
                 if (!stopped && !target) continue
-                val exit = if (stopped) {
-                    if (partial) p.stop else if (long) minOf(p.stop, bar.open) else maxOf(p.stop, bar.open)
-                } else p.tp
+                val exit =
+                    if (stopped) {
+                        if (partial) {
+                            p.stop
+                        } else if (long) {
+                            minOf(p.stop, bar.open)
+                        } else {
+                            maxOf(p.stop, bar.open)
+                        }
+                    } else {
+                        p.tp
+                    }
                 val net = PaperEngine.simulate(price, exit, 1.0, p.side, fee).pnl
                 return EntryOutcome(price, if (stopped) "STOP" else "TP", net / risk)
             }
-            return EntryOutcome(price, if (filled) "OPEN" else if (bars.last().openTime + MINUTE >= end) "UNFILLED" else "WAITING")
+            return EntryOutcome(
+                price,
+                if (filled) {
+                    "OPEN"
+                } else if (bars.last().openTime + MINUTE >= end) {
+                    "UNFILLED"
+                } else {
+                    "WAITING"
+                },
+            )
         }
         return EntryComparison(bars.size, replay(p.entry), replay(p.entry + (p.stop - p.entry) * 0.25))
     }

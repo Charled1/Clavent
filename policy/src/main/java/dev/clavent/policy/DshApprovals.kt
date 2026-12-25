@@ -417,7 +417,6 @@ internal class EngineFilesGuard(dshHome: String, engineRoot: String, secretPaths
 
     private fun privateHit(abs: String) = privateInside(abs) || (!hasGlob(abs) && realPath(abs)?.let(::privateInside) == true)
 
-    /** A leading `~` written as the workspace it is, so the path rules see it (hardline already refuses `$` variables). */
     /** $HOME and $TMPDIR (plain or braced) are the workspace and scratch dirs the engine sets; nothing else is resolved. */
     private fun expandVars(text: String): String {
         var out = text
@@ -659,6 +658,7 @@ internal class EngineFilesGuard(dshHome: String, engineRoot: String, secretPaths
         val DRIVE = Regex("^[A-Za-z]:(/|$)")
         val CD = setOf("cd", "pushd")
         val TILDE = Regex("""(?<=^|[\s=<>;|&(])~(?=/|$|[\s;|&)])""")
+
         // [$]/[{] classes, not \$ escapes: Android ICU regex misreads \$ (device crash, 2026-12-11).
         val HOME_VAR = Regex("""[$]([{]HOME[}]|HOME(?![A-Za-z0-9_]))""")
         val TMP_VAR = Regex("""[$]([{]TMPDIR[}]|TMPDIR(?![A-Za-z0-9_]))""")

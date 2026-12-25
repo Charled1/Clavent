@@ -141,15 +141,20 @@ internal fun periodChangePct(points: List<BigDecimal>): Double? {
 
 private const val PERCENT_FACTOR = 100.0
 
-
 internal sealed interface InvestmentReason {
     data class Gain(val name: String) : InvestmentReason
+
     data class Loss(val name: String) : InvestmentReason
+
     data object Even : InvestmentReason
+
     data object Unknown : InvestmentReason
 }
 
-internal fun investmentReason(changes: List<Pair<String, BigDecimal>>, partial: Boolean): InvestmentReason {
+internal fun investmentReason(
+    changes: List<Pair<String, BigDecimal>>,
+    partial: Boolean,
+): InvestmentReason {
     if (partial || changes.isEmpty()) return InvestmentReason.Unknown
     return when (changes.sumOf { it.second }.signum()) {
         1 -> InvestmentReason.Gain(changes.maxBy { it.second }.first)
@@ -159,15 +164,22 @@ internal fun investmentReason(changes: List<Pair<String, BigDecimal>>, partial: 
 }
 
 @Composable
-internal fun investmentAmount(amount: BigDecimal, signed: Boolean = false): String {
+internal fun investmentAmount(
+    amount: BigDecimal,
+    signed: Boolean = false,
+): String {
     val plus = if (signed && amount.signum() > 0 && !LocalHideAmounts.current) "+" else ""
     return plus + shownTl(amount).replace(' ', '\u00a0')
 }
 
 @Composable
 private fun InvestHeading(title: String) {
-    Text(title, Modifier.padding(top = Space.md).semantics { heading() },
-        style = MaterialTheme.typography.titleLarge, color = Cp.colors.labelPrimary)
+    Text(
+        title,
+        Modifier.padding(top = Space.md).semantics { heading() },
+        style = MaterialTheme.typography.titleLarge,
+        color = Cp.colors.labelPrimary,
+    )
 }
 
 @Composable
@@ -193,11 +205,12 @@ fun investContent(
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            val headline = when {
-                assets.isEmpty() -> stringResource(R.string.invest_empty)
-                view.incompleteValue -> stringResource(R.string.iv_unknown)
-                else -> stringResource(R.string.iv_head, investmentAmount(view.costTry), investmentAmount(view.totalTry))
-            }
+            val headline =
+                when {
+                    assets.isEmpty() -> stringResource(R.string.invest_empty)
+                    view.incompleteValue -> stringResource(R.string.iv_unknown)
+                    else -> stringResource(R.string.iv_head, investmentAmount(view.costTry), investmentAmount(view.totalTry))
+                }
             Text(headline, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = c.labelPrimary)
             CpIconButton(CpIcons.Plus, stringResource(R.string.invest_add_asset), actions.onAddAsset, container = c.bgModule, visibleSize = 40.dp)
         }
@@ -208,15 +221,18 @@ fun investContent(
                 InvestmentReason.Even -> InvestNote(stringResource(R.string.iv_even))
                 InvestmentReason.Unknown -> Unit
             }
-            if (chartPoints.size > 1) HistoryChart(chartPoints)
-            else {
+            if (chartPoints.size > 1) {
+                HistoryChart(chartPoints)
+            } else {
                 val day = chartPoints.singleOrNull()?.day
                 val firstQuote = assets.mapNotNull { it.lastPrice?.at?.toLocalDate() ?: it.deposit?.start }.minOrNull()
-                InvestNote(when {
-                    day != null -> stringResource(R.string.iv_since, day.format(date))
-                    firstQuote != null -> stringResource(R.string.iv_known, firstQuote.format(date))
-                    else -> stringResource(R.string.iv_no_history)
-                })
+                InvestNote(
+                    when {
+                        day != null -> stringResource(R.string.iv_since, day.format(date))
+                        firstQuote != null -> stringResource(R.string.iv_known, firstQuote.format(date))
+                        else -> stringResource(R.string.iv_no_history)
+                    },
+                )
             }
             CpSegmented(InvestPeriod.entries.map { stringResource(it.labelRes) }, period.ordinal, { onPeriod(InvestPeriod.entries[it]) })
             InvestHeading(stringResource(R.string.iv_bars))
@@ -242,8 +258,11 @@ fun investContent(
             TextButton(actions.onRefresh, enabled = !actions.refreshing) { Text(stringResource(R.string.iv_refresh), color = c.accentText) }
         }
         view.notes.take(NOTES_SHOWN).forEach { note ->
-            NoteCard(if (LocalHideAmounts.current) stringResource(R.string.iv_hidden_note) else note.text,
-                onWhatNow = { actions.onNoteNow(note) }, onLater = { actions.onNoteLater(note) })
+            NoteCard(
+                if (LocalHideAmounts.current) stringResource(R.string.iv_hidden_note) else note.text,
+                onWhatNow = { actions.onNoteNow(note) },
+                onLater = { actions.onNoteLater(note) },
+            )
         }
     }
 }
@@ -268,12 +287,14 @@ private fun HistoryChart(points: List<InvestmentPoint>) {
     val low = points.minOf { minOf(it.cost, it.value) }.toDouble()
     val high = points.maxOf { maxOf(it.cost, it.value) }.toDouble()
     val days = (last.day.toEpochDay() - first.day.toEpochDay()).coerceAtLeast(1)
-    val values = listOf(first, last).map { point ->
-        stringResource(R.string.iv_point, point.day.format(format), investmentAmount(point.cost), investmentAmount(point.value))
-    }.joinToString(". ")
+    val values =
+        listOf(first, last).map { point ->
+            stringResource(R.string.iv_point, point.day.format(format), investmentAmount(point.cost), investmentAmount(point.value))
+        }.joinToString(". ")
     InvestNote(stringResource(R.string.iv_line))
     Canvas(Modifier.fillMaxWidth().height(140.dp).semantics { contentDescription = values }) {
         fun x(p: InvestmentPoint) = 4.dp.toPx() + (size.width - 8.dp.toPx()) * (p.day.toEpochDay() - first.day.toEpochDay()) / days
+
         fun y(v: BigDecimal) = if (high == low) center.y else 6.dp.toPx() + (size.height - 12.dp.toPx()) * ((high - v.toDouble()) / (high - low)).toFloat()
         points.forEachIndexed { index, p ->
             val previous = points.getOrNull(index - 1)

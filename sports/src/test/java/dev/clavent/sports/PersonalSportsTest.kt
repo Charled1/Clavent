@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 import java.time.LocalDate
 
 class PersonalSportsTest {
@@ -27,39 +28,42 @@ class PersonalSportsTest {
     }
 
     @Test
-    fun scoreboardReadsRangeAndEventsWithoutPaidFallback() = runBlocking {
-        val calls = mutableListOf<String>()
-        val source = EspnSource(prefs) { url ->
-            calls += url
-            Result.success(BOARD)
+    fun scoreboardReadsRangeAndEventsWithoutPaidFallback() =
+        runBlocking {
+            val calls = mutableListOf<String>()
+            val source =
+                EspnSource(prefs) { url ->
+                    calls += url
+                    Result.success(BOARD)
+                }
+            val g = source.games(league, date, date.plusDays(3)).getOrThrow().single()
+            assertEquals("https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard?dates=20250518-20250521&limit=200", calls.single())
+            assertEquals(1, g.home.score)
+            assertEquals("Ada", g.events.first().player)
+            assertEquals(EventKind.RED_CARD, g.events.last().kind)
+            assertTrue(source.summary(league, "1&x").isFailure)
+            assertEquals(1, calls.size)
         }
-        val g = source.games(league, date, date.plusDays(3)).getOrThrow().single()
-        assertEquals("https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard?dates=20250518-20250521&limit=200", calls.single())
-        assertEquals(1, g.home.score)
-        assertEquals("Ada", g.events.first().player)
-        assertEquals(EventKind.RED_CARD, g.events.last().kind)
-        assertTrue(source.summary(league, "1&x").isFailure)
-        assertEquals(1, calls.size)
-    }
 
     @Test
-    fun malformedResponseKeepsLastKnownTimeButAnEmptyDayIsValid() = runBlocking {
-        var now = 1000L
-        var response = BOARD
-        val source = EspnSource(prefs) { Result.success(response) }
-        val hub = SportsHub(source, prefs, { now }, keyPresent = { false })
-        val first = hub.gamesOf(listOf(league), date)
-        assertEquals(1, first.games.size)
-        now += SportsHub.TTL
-        response = BOARD.replace("\"score\":\"1\"", "\"missing\":\"1\"")
-        val stale = hub.gamesOf(listOf(league), date)
-        assertEquals(first.games, stale.games)
-        assertEquals(1000L, stale.staleAtMs)
-        assertTrue(prefs.failedFeeds().contains(league.id))
-        response = """{"events":[]}"""
-        assertTrue(hub.gamesOf(listOf(league), date).games.isEmpty())
-        assertTrue(prefs.failedFeeds().isEmpty())
-    }
+    fun malformedResponseKeepsLastKnownTimeButAnEmptyDayIsValid() =
+        runBlocking {
+            var now = 1000L
+            var response = BOARD
+            val source = EspnSource(prefs) { Result.success(response) }
+            val hub = SportsHub(source, prefs, { now }, keyPresent = { false })
+            val first = hub.gamesOf(listOf(league), date)
+            assertEquals(1, first.games.size)
+            now += SportsHub.TTL
+            response = BOARD.replace("\"score\":\"1\"", "\"missing\":\"1\"")
+            val stale = hub.gamesOf(listOf(league), date)
+            assertEquals(first.games, stale.games)
+            assertEquals(1000L, stale.staleAtMs)
+            assertTrue(prefs.failedFeeds().contains(league.id))
+            response = """{"events":[]}"""
+            assertTrue(hub.gamesOf(listOf(league), date).games.isEmpty())
+            assertTrue(prefs.failedFeeds().isEmpty())
+        }
 
     @Test
     fun scoreChangesAndLateEventsDoNotDoubleNotify() {
@@ -104,24 +108,31 @@ class PersonalSportsTest {
     }
 
     @Test
-    fun teamSeasonUsesOneScheduleRequestAndNestedScore() = runBlocking {
-        var calls = 0
-        val source = EspnSource(prefs) {
-            calls++
-            assertTrue(it.endsWith("/teams/5/schedule"))
-            Result.success("""{"events":[{"id":"7","date":"2025-05-18T16:00Z","competitions":[
+    fun teamSeasonUsesOneScheduleRequestAndNestedScore() =
+        runBlocking {
+            var calls = 0
+            val source =
+                EspnSource(prefs) {
+                    calls++
+                    assertTrue(it.endsWith("/teams/5/schedule"))
+                    Result.success(
+                        """{"events":[{"id":"7","date":"2025-05-18T16:00Z","competitions":[
                 {"status":{"type":{"state":"post"}},"competitors":[
                     {"homeAway":"home","score":{"displayValue":"2"},"team":{"displayName":"A","id":"5"}},
-                    {"homeAway":"away","score":{"displayValue":"0"},"team":{"displayName":"B","id":"8"}}]}]}]}""")
+                    {"homeAway":"away","score":{"displayValue":"0"},"team":{"displayName":"B","id":"8"}}]}]}]}""",
+                    )
+                }
+            assertEquals(2, source.season(league, "5").getOrThrow().single().home.score)
+            assertEquals(1, calls)
         }
-        assertEquals(2, source.season(league, "5").getOrThrow().single().home.score)
-        assertEquals(1, calls)
-    }
 
     @Test
     fun whatIfUsesOnlyTheSameGroupAndNeverInventsATieBreaker() {
-        fun row(rank: Int, points: String, group: String = "a") =
-            StandingRow(rank, "$group$rank", "Club $rank", 12, points, "", null, group)
+        fun row(
+            rank: Int,
+            points: String,
+            group: String = "a",
+        ) = StandingRow(rank, "$group$rank", "Club $rank", 12, points, "", null, group)
         val table = Standings(league.id, listOf(row(1, "24"), row(2, "21"), row(3, "20"), row(1, "44", "b")))
         assertEquals(null, table.project("a2", null, 1))
         val rules = LeagueRules(3, 1, 0)
@@ -142,13 +153,14 @@ class PersonalSportsTest {
 
     @Test
     fun aSingleStandingsGroupHasRowsAndNoHeading() {
-        val table = EspnParse.standings(
-            """{"children":[{"name":"League","standings":{"entries":[
+        val table =
+            EspnParse.standings(
+                """{"children":[{"name":"League","standings":{"entries":[
                 {"team":{"id":"a","displayName":"Ada"},"stats":[{"name":"rank","displayValue":"1"},
                 {"name":"gamesPlayed","displayValue":"12"},{"name":"points","displayValue":"27"},
                 {"name":"pointDifferential","displayValue":"+5"}]}]}}]}""",
-            league,
-        )
+                league,
+            )
         assertEquals(StandingRow(1, "a", "Ada", 12, "27", "+5", null, null), table.rows.single())
     }
 
@@ -162,24 +174,28 @@ class PersonalSportsTest {
     }
 
     @Test
-    fun onlyHoursOfFailuresAreReportedAndOnceADayForAllLeagues() = runBlocking {
-        var now = 1_000_000_000L
-        val hour = 3_600_000L
-        val notices = mutableListOf<String>()
-        val p = SportsPrefs(MemoryKv(), personal = true, clock = { now }) { l, failed -> if (failed) notices += l.id }
-        var response = "{}"
-        val hub = SportsHub(EspnSource(p) { Result.success(response) }, p, { now })
-        val other = Leagues.byId("eng.1")!!
-        repeat(5) { assertEquals(listOf(league), hub.gamesOf(listOf(league), date).failed) }
-        assertTrue("a short outage is no news", notices.isEmpty())
-        now += 3 * hour
-        hub.gamesOf(listOf(league, other), date)
-        repeat(4) { now += hour; hub.gamesOf(listOf(league, other), date) }
-        assertEquals(1, notices.size)
-        response = BOARD
-        hub.gamesOf(listOf(league), date)
-        assertFalse(league.id in p.failedFeeds())
-    }
+    fun onlyHoursOfFailuresAreReportedAndOnceADayForAllLeagues() =
+        runBlocking {
+            var now = 1_000_000_000L
+            val hour = 3_600_000L
+            val notices = mutableListOf<String>()
+            val p = SportsPrefs(MemoryKv(), personal = true, clock = { now }) { l, failed -> if (failed) notices += l.id }
+            var response = "{}"
+            val hub = SportsHub(EspnSource(p) { Result.success(response) }, p, { now })
+            val other = Leagues.byId("eng.1")!!
+            repeat(5) { assertEquals(listOf(league), hub.gamesOf(listOf(league), date).failed) }
+            assertTrue("a short outage is no news", notices.isEmpty())
+            now += 3 * hour
+            hub.gamesOf(listOf(league, other), date)
+            repeat(4) {
+                now += hour
+                hub.gamesOf(listOf(league, other), date)
+            }
+            assertEquals(1, notices.size)
+            response = BOARD
+            hub.gamesOf(listOf(league), date)
+            assertFalse(league.id in p.failedFeeds())
+        }
 
     @Test
     fun oneUnreadableGameDoesNotHideTheOthers() {
@@ -190,39 +206,45 @@ class PersonalSportsTest {
     }
 
     @Test
-    fun aTeamSavedFromAnotherSourceIsFoundByItsName() = runBlocking {
-        val p = SportsPrefs(MemoryKv(), personal = true)
-        // "8" is another club here: the name decides, not the old number.
-        p.setFavorite(Sport.FOOTBALL, FavTeam("8", "A SK", league.id))
-        p.followTeam(Sport.FOOTBALL, FavTeam("77", "Başka", league.id), true)
-        val hub = SportsHub(EspnSource(p) { Result.success(BOARD) }, p)
-        val game = hub.gamesOf(listOf(league), date).games.single()
-        assertEquals(listOf("5", "77"), p.teams(Sport.FOOTBALL).map { it.id })
-        assertTrue(hub.isFavorite(game))
-        assertEquals("galatasaray", SportsPrefs.clubKey("Galatasaray SK"))
-        assertEquals(SportsPrefs.clubKey("Beşiktaş"), SportsPrefs.clubKey("Besiktas JK"))
-    }
+    fun aTeamSavedFromAnotherSourceIsFoundByItsName() =
+        runBlocking {
+            val p = SportsPrefs(MemoryKv(), personal = true)
+            // "8" is another club here: the name decides, not the old number.
+            p.setFavorite(Sport.FOOTBALL, FavTeam("8", "A SK", league.id))
+            p.followTeam(Sport.FOOTBALL, FavTeam("77", "Başka", league.id), true)
+            val hub = SportsHub(EspnSource(p) { Result.success(BOARD) }, p)
+            val game = hub.gamesOf(listOf(league), date).games.single()
+            assertEquals(listOf("5", "77"), p.teams(Sport.FOOTBALL).map { it.id })
+            assertTrue(hub.isFavorite(game))
+            assertEquals("galatasaray", SportsPrefs.clubKey("Galatasaray SK"))
+            assertEquals(SportsPrefs.clubKey("Beşiktaş"), SportsPrefs.clubKey("Besiktas JK"))
+        }
 
     @Test
-    fun onlyTheLeagueThatStoppedAnsweringIsOld() = runBlocking {
-        var now = 1000L
-        var down = false
-        val hub = SportsHub(EspnSource(prefs) { url -> if (down && "eng.1" in url) Result.failure(java.io.IOException()) else Result.success(BOARD) }, prefs, { now })
-        val both = listOf(league, Leagues.byId("eng.1")!!)
-        assertTrue(hub.gamesOf(both, date).stale.isEmpty())
-        now += SportsHub.TTL
-        down = true
-        assertEquals(setOf("eng.1"), hub.gamesOf(both, date).stale)
-    }
+    fun onlyTheLeagueThatStoppedAnsweringIsOld() =
+        runBlocking {
+            var now = 1000L
+            var down = false
+            val hub = SportsHub(EspnSource(prefs) { url -> if (down && "eng.1" in url) Result.failure(IOException()) else Result.success(BOARD) }, prefs, { now })
+            val both = listOf(league, Leagues.byId("eng.1")!!)
+            assertTrue(hub.gamesOf(both, date).stale.isEmpty())
+            now += SportsHub.TTL
+            down = true
+            assertEquals(setOf("eng.1"), hub.gamesOf(both, date).stale)
+        }
 
     @Test
     fun theLineUpFollowsPositionsNotTheSourcesNumbers() {
-        fun lineup(formation: String, vararg players: String) =
-            EspnParse.summary(
-                players.withIndex().joinToString(",", "{\"rosters\":[{\"homeAway\":\"home\",\"formation\":\"$formation\",\"team\":{\"displayName\":\"A\"},\"roster\":[", "]}]}") { (i, p) ->
-                    "{\"starter\":true,\"jersey\":\"${i + 1}\",\"formationPlace\":\"${p.substringBefore(':')}\",\"position\":{\"abbreviation\":\"${p.substringAfter(':')}\"},\"athlete\":{\"displayName\":\"P\"}}"
-                },
-            ).lineups.single()
+        fun lineup(
+            formation: String,
+            vararg players: String,
+        ) = EspnParse.summary(
+            players.withIndex().joinToString(",", "{\"rosters\":[{\"homeAway\":\"home\",\"formation\":\"$formation\",\"team\":{\"displayName\":\"A\"},\"roster\":[", "]}]}") { (i, p) ->
+                "{\"starter\":true,\"jersey\":\"${i + 1}\",\"formationPlace\":\"${p.substringBefore(
+                    ':',
+                )}\",\"position\":{\"abbreviation\":\"${p.substringAfter(':')}\"},\"athlete\":{\"displayName\":\"P\"}}"
+            },
+        ).lineups.single()
 
         fun places(l: Lineup) = l.starters.map { it.substringAfter('(').substringBefore(')') }
         // Two real shapes from the source.

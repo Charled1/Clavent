@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.clavent.futures.Kind
 import dev.clavent.futures.Position
+import dev.clavent.tools.miniapp.MiniAppManifest
 import dev.clavent.ui.theme.CpIcons
 import java.text.NumberFormat
 import java.util.Locale
@@ -17,7 +18,7 @@ data class MiniAppEntryUi(
     val id: String,
     /** The archived versions under files/apps/<id>/versions, newest first. */
     val versions: List<String>,
-    val manifest: dev.clavent.tools.miniapp.MiniAppManifest,
+    val manifest: MiniAppManifest,
 ) {
     val name: String get() = manifest.name
     val version: String get() = manifest.version
@@ -34,8 +35,7 @@ data class MiniAppEntryUi(
 }
 
 /** The fallback tile letter of a legacy mini app (no declared icon): its own name's first letter. */
-fun miniAppTileInitial(entry: MiniAppEntryUi): String =
-    entry.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+fun miniAppTileInitial(entry: MiniAppEntryUi): String = entry.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
 
 /** Manifest icon keys and the app's own glyphs (mirrors MiniAppManifests.ICON_KEYS in :tools). */
 private val miniAppIcons: Map<String, ImageVector> by lazy {

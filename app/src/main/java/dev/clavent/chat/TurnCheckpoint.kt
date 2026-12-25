@@ -1,5 +1,8 @@
 package dev.clavent.chat
 
+import dev.clavent.mcp.resultEffect
+import dev.clavent.mcp.resultNeedsCheck
+
 internal enum class Receipt { RETURNED, FAILED, UNKNOWN }
 
 /** Stands in for a result that came back well but is not kept: invisible, and not blank, so the step reads as done. */
@@ -8,10 +11,10 @@ internal const val RESULT_WITHHELD = "\u2060"
 /** The same result must have the same meaning in the card and the recovery prompt. */
 internal fun ChatItem.Tool.receipt(): Receipt {
     val body = result.orEmpty()
-    val effect = dev.clavent.mcp.resultEffect(body)
+    val effect = resultEffect(body)
     return when {
         isError || effect == "FAILED" -> Receipt.FAILED
-        effect == "NEEDS_USER" || dev.clavent.mcp.resultNeedsCheck(body) ->
+        effect == "NEEDS_USER" || resultNeedsCheck(body) ->
             Receipt.UNKNOWN
         body.isBlank() && image == null && filePath.isNullOrBlank() -> Receipt.UNKNOWN
         else -> Receipt.RETURNED

@@ -36,12 +36,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
@@ -207,7 +209,13 @@ private fun DidRowView(
                 color = c.labelTertiary,
             )
             Column(Modifier.weight(1f).alignByBaseline()) {
-                Text(row.title, style = MaterialTheme.typography.bodyLarge, color = c.labelPrimary, maxLines = if (open) Int.MAX_VALUE else 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(
+                    row.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = c.labelPrimary,
+                    maxLines = if (open) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 val (text, color) = ending(row)
                 if (text != null) Text(text, style = MaterialTheme.typography.bodySmall, color = color)
             }
@@ -226,7 +234,7 @@ private fun DidRowView(
 
 /** How it ended, only where there is something to say. */
 @Composable
-private fun ending(row: DidRow): Pair<String?, androidx.compose.ui.graphics.Color> {
+private fun ending(row: DidRow): Pair<String?, Color> {
     val c = Cp.colors
     val n = row.runs.size
     if (n > 1) {

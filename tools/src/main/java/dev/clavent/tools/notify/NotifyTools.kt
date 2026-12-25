@@ -4,17 +4,18 @@ import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import dev.clavent.tools.R
 import dev.clavent.mcp.Args
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.Risk
+import dev.clavent.mcp.RunDeadline
 import dev.clavent.mcp.SchemaBuilder
 import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.schema
 import dev.clavent.mcp.untrusted
 import dev.clavent.policy.Hardline
+import dev.clavent.tools.R
 import dev.clavent.tools.screen.PhoneAccessibilityService
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
@@ -53,7 +54,6 @@ private abstract class NotifyTool(
  * so the same text arriving again is still new. A chat left open and quiet for [idleMs] returns a hint to leave it,
  * so the app posts notifications again.
  */
-// Public since the :tools extraction (G2/A1): ChatScreenWatchTest in :app exercises it.
 class ChatScreenWatch(
     private val screenWidth: Int,
     private val snapshot: () -> PhoneAccessibilityService.Snapshot? = { PhoneAccessibilityService.instance?.snapshot() },
@@ -184,7 +184,7 @@ fun notifyTools(
                 notificationAccessGate(accessOk())?.let { return it }
                 val pkg = args.str("package")
                 val from = args.str("from")
-                val timeout = (args.int("timeoutMs") ?: 300_000).toLong().coerceIn(5_000L, dev.clavent.mcp.RunDeadline.MAX_WAIT_MS)
+                val timeout = (args.int("timeoutMs") ?: 300_000).toLong().coerceIn(5_000L, RunDeadline.MAX_WAIT_MS)
                 val found = CompletableDeferred<ToolResult>()
                 val result =
                     coroutineScope {

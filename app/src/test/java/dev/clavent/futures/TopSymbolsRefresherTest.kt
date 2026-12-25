@@ -13,8 +13,7 @@ class TopSymbolsRefresherTest {
     private val hour = TopSymbolsRefresher.MAX_AGE_MS
     private val now = 10 * hour
 
-    private fun settings() =
-        FuturesSettings(FuturesSettingsTest.FakePrefs(), FuturesSettingsTest.FakeSecrets(), InMemoryFuturesStore())
+    private fun settings() = FuturesSettings(FuturesSettingsTest.FakePrefs(), FuturesSettingsTest.FakeSecrets(), InMemoryFuturesStore())
 
     @Test fun fetchesWhenNeverFetched() =
         runBlocking {
@@ -29,7 +28,12 @@ class TopSymbolsRefresherTest {
             val s = settings()
             s.setAutoWatchlist(listOf("BTCUSDT"), now - 59 * 60_000L)
             var calls = 0
-            assertFalse(TopSymbolsRefresher({ calls++; listOf("ETHUSDT") }, s, { now }).refreshIfStale())
+            assertFalse(
+                TopSymbolsRefresher({
+                    calls++
+                    listOf("ETHUSDT")
+                }, s, { now }).refreshIfStale(),
+            )
             assertEquals(0, calls)
         }
 
@@ -70,7 +74,11 @@ class TopSymbolsRefresherTest {
         runBlocking {
             var t = now
             var calls = 0
-            val r = TopSymbolsRefresher({ calls++; emptyList() }, settings(), { t })
+            val r =
+                TopSymbolsRefresher({
+                    calls++
+                    emptyList()
+                }, settings(), { t })
             r.refreshIfStale()
             t += 4 * 60_000L
             r.refreshIfStale()
@@ -84,7 +92,11 @@ class TopSymbolsRefresherTest {
         runBlocking {
             var t = now
             var calls = 0
-            val r = TopSymbolsRefresher({ calls++; throw IOException("down") }, settings(), { t })
+            val r =
+                TopSymbolsRefresher({
+                    calls++
+                    throw IOException("down")
+                }, settings(), { t })
             r.refreshIfStale()
             t += 60_000L
             r.refreshIfStale()

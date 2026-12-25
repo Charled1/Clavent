@@ -119,8 +119,11 @@ internal fun LiveStrip(
                     val y = HANDS_Y.toPx()
                     val half = HANDS_WIDTH.toPx() / 2
                     drawLine(
-                        colour.copy(alpha = if (faded) FADED else 1f), Offset(a + half, y), Offset(maxOf(a + half + 1, b - half), y),
-                        HANDS_WIDTH.toPx(), StrokeCap.Round,
+                        colour.copy(alpha = if (faded) FADED else 1f),
+                        Offset(a + half, y),
+                        Offset(maxOf(a + half + 1, b - half), y),
+                        HANDS_WIDTH.toPx(),
+                        StrokeCap.Round,
                     )
                 }
             }

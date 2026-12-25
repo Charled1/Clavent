@@ -1,6 +1,7 @@
 package dev.clavent.settings
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -21,7 +22,7 @@ import javax.crypto.spec.GCMParameterSpec
  * never load the key at all).
  */
 class SecretStore internal constructor(
-    prefsProvider: () -> android.content.SharedPreferences,
+    prefsProvider: () -> SharedPreferences,
     private val keyLoader: () -> SecretKey,
 ) : ProviderSecrets {
     constructor(context: Context) : this(

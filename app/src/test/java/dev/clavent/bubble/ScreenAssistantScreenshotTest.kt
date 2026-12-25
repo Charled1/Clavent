@@ -12,6 +12,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.chat.StepState
 import dev.clavent.policy.GrantSpan
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Space
 import org.junit.Test
@@ -19,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
  * Mockup 47 görsel kilidi: balon "Bu ne?" şeridi ve "ne gönderilecek" önizlemesi (A2/A3).
@@ -28,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "w390dp-h844dp",
 )
 class ScreenAssistantScreenshotTest {
@@ -53,7 +55,7 @@ class ScreenAssistantScreenshotTest {
         )
 
     @Test fun lookStrip() {
-        captureRoboImage(java.io.File("src/test/screenshots/bubble-look-strip.png")) {
+        captureRoboImage(File("src/test/screenshots/bubble-look-strip.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(Modifier.width(390.dp).background(Color(0xFF0F0E16)).padding(Space.lg)) {
                     BubbleLookStrip(onAsk = {})
@@ -63,7 +65,7 @@ class ScreenAssistantScreenshotTest {
     }
 
     @Test fun screenDoPreview() {
-        captureRoboImage(java.io.File("src/test/screenshots/bubble-screen-do-preview.png")) {
+        captureRoboImage(File("src/test/screenshots/bubble-screen-do-preview.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(Modifier.width(390.dp).background(Color(0xFF0F0E16)).padding(Space.lg)) {
                     ScreenActionPreviewCard(
@@ -81,7 +83,7 @@ class ScreenAssistantScreenshotTest {
     }
 
     @Test fun screenPreview() {
-        captureRoboImage(java.io.File("src/test/screenshots/bubble-screen-preview.png")) {
+        captureRoboImage(File("src/test/screenshots/bubble-screen-preview.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Box(Modifier.width(390.dp).background(Color(0xFF0F0E16)).padding(Space.lg)) {
                     ScreenSendPreviewCard(preview, onSend = {}, onCancel = {})
@@ -101,7 +103,7 @@ class ScreenAssistantScreenshotTest {
                 display = BubbleSideDisplay.EXPANDED,
                 screenPreview = preview,
             )
-        captureRoboImage(java.io.File("src/test/screenshots/bubble-panel-screen-preview.png")) {
+        captureRoboImage(File("src/test/screenshots/bubble-panel-screen-preview.png")) {
             ClaventTheme(AppSettings.Theme.DARK) {
                 Column(Modifier.width(390.dp).background(Color(0xFF0F0E16)).padding(Space.lg)) {
                     BubblePanel(ui, actions)

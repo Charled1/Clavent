@@ -1,6 +1,9 @@
 package dev.clavent.engine
 
 import android.content.Context
+import dev.clavent.mcp.RemoteMcpStore
+import dev.clavent.mcp.RemoteMcpTokens
+import dev.clavent.settings.ProviderSecrets
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -12,11 +15,10 @@ import java.util.concurrent.TimeUnit
  * same prepared engine, environment and argv as the chat engine except the phone-mcp bearer, which is the run's own
  * token. stderr goes to `logs/task-engine.log` (overwritten per run).
  */
-// G2/A1 seams: providers/secrets are injected (the app's DshProviders/SecretStore live in :settings).
 class TaskEngineLauncher(
     private val context: Context,
     private val providers: EngineProviders,
-    private val secrets: dev.clavent.settings.ProviderSecrets,
+    private val secrets: ProviderSecrets,
     private val personality: () -> String = { "short" },
     private val lightRoute: () -> String? = { null },
 ) : TaskEngine.Launcher {
@@ -26,13 +28,13 @@ class TaskEngineLauncher(
         val reader =
             EngineLaunchReader(
                 EngineLaunchValuesSource {
-                    val servers = dev.clavent.mcp.RemoteMcpStore(context.filesDir).all()
+                    val servers = RemoteMcpStore(context.filesDir).all()
                     EngineLaunchValues(
                         phoneMcpToken = phoneMcpToken,
                         personality = personality(),
                         providers = providers.engineProviders(),
                         keys = providers.keys(),
-                        mcpTokens = dev.clavent.mcp.RemoteMcpTokens(secrets).forServers(servers),
+                        mcpTokens = RemoteMcpTokens(secrets).forServers(servers),
                         remoteMcpServers = servers,
                         lightRoute = lightRoute(),
                     )

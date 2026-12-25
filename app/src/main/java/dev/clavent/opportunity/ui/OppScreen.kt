@@ -22,13 +22,13 @@ import dev.clavent.opportunity.Dropped
 import dev.clavent.opportunity.Halt
 import dev.clavent.opportunity.Idea
 import dev.clavent.opportunity.IdeaState
-import dev.clavent.opportunity.Look
 import dev.clavent.opportunity.LineKind
+import dev.clavent.opportunity.Look
 import dev.clavent.opportunity.LookKind
 import dev.clavent.opportunity.LookState
+import dev.clavent.opportunity.News
 import dev.clavent.opportunity.OppDoc
 import dev.clavent.opportunity.OppHost
-import dev.clavent.opportunity.News
 import dev.clavent.opportunity.OppWork
 import dev.clavent.opportunity.PostState
 import dev.clavent.opportunity.TrialPlan

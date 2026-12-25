@@ -166,7 +166,15 @@ class OwnToolStoreTest {
     }
 
     @Test fun `a tool without a check, with an unused right or a strange name is refused`() {
-        for (bad in listOf(ownTool(check = "true"), ownTool(code = "let x"), ownTool(may = listOf("calendar_add")), ownTool().copy(id = "../x"), ownTool().copy(id = "Büyük"), ownTool().copy(name = "a\nb"), ownTool(code = "run" + " ".repeat(OwnToolRules.MAX_CODE)))) {
+        for (bad in listOf(
+            ownTool(check = "true"),
+            ownTool(code = "let x"),
+            ownTool(may = listOf("calendar_add")),
+            ownTool().copy(id = "../x"),
+            ownTool().copy(id = "Büyük"),
+            ownTool().copy(name = "a\nb"),
+            ownTool(code = "run" + " ".repeat(OwnToolRules.MAX_CODE)),
+        )) {
             assertNotNull(bad.toString().take(80), OwnToolRules.problem(bad))
         }
     }

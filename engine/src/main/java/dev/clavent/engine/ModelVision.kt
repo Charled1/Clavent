@@ -26,9 +26,14 @@ object ModelVision {
     fun rejected(error: String?): Boolean {
         val message = error?.lowercase() ?: return false
         return listOf(
-            "not supported for vision", "does not support vision", "does not support image input",
-            "does not support images", "image input is not supported", "image inputs are not supported",
-            "images are not supported", "only supports text input",
+            "not supported for vision",
+            "does not support vision",
+            "does not support image input",
+            "does not support images",
+            "image input is not supported",
+            "image inputs are not supported",
+            "images are not supported",
+            "only supports text input",
         ).any { it in message }
     }
 

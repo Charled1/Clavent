@@ -12,6 +12,7 @@ import java.io.File
  */
 class ChatDeciderTest {
     private fun noul(id: String) = Noul(id, "Is $id true?", "yes", "no")
+
     private val choice = Choice("target", "Pick one", mapOf("send" to "send it", "back" to "go back"))
 
     @Test fun `the reply budget grows with the questions and options, capped`() {

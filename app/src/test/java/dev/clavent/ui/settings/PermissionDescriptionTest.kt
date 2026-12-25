@@ -12,8 +12,7 @@ import java.io.File
  * send/pay/delete taps ask first. Access, block and ask are separate lines now.
  */
 class PermissionDescriptionTest {
-    private fun line(dir: String): String =
-        File("src/main/res/$dir/strings.xml").readText().lines().first { it.contains("name=\"a11y_description\"") }
+    private fun line(dir: String): String = File("src/main/res/$dir/strings.xml").readText().lines().first { it.contains("name=\"a11y_description\"") }
 
     @Test fun `the description has separate access, block and ask lines in both languages`() {
         listOf("values", "values-tr").forEach { dir ->

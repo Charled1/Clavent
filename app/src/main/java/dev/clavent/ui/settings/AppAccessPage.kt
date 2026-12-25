@@ -42,8 +42,9 @@ fun AppAccessPage(app: ClaventApp) {
     val rules by store.rules.collectAsState()
     val exempt by app.settings.financeExempt.collectAsState()
     val apps by produceState(emptyList<InstalledApps.App>()) {
-        value = withContext(Dispatchers.IO) { runCatching { InstalledApps(context).launchable() }.getOrDefault(emptyList()) }
-            .filter { it.packageName != context.packageName }
+        value =
+            withContext(Dispatchers.IO) { runCatching { InstalledApps(context).launchable() }.getOrDefault(emptyList()) }
+                .filter { it.packageName != context.packageName }
     }
     val sorted = remember(apps, rules) { apps.sortedWith(compareBy({ it.packageName !in rules }, { it.label.lowercase() })) }
     var editing by remember { mutableStateOf<InstalledApps.App?>(null) }
@@ -157,7 +158,14 @@ private fun appAccessRowUi(
         locked = locked,
         read = if (locked) null else eff.read,
         tap = if (locked) null else eff.tap,
-        send = if (locked) null else if (eff.send == AccessLevel.ALLOW) AccessLevel.ASK else eff.send,
+        send =
+            if (locked) {
+                null
+            } else if (eff.send == AccessLevel.ALLOW) {
+                AccessLevel.ASK
+            } else {
+                eff.send
+            },
         spanLabelRes =
             when {
                 locked -> R.string.access_hardline

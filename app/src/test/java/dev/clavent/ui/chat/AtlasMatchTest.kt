@@ -1,5 +1,6 @@
 package dev.clavent.ui.chat
 
+import android.content.pm.ApplicationInfo
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -19,7 +20,7 @@ class AtlasMatchTest {
     @Test fun theEmojiComesFromTheNameThenFromTheKind() {
         assertEquals("📅", AtlasMatch.emoji("Google Takvim", -1))
         assertEquals("📅", AtlasMatch.emoji("Calendar", -1))
-        assertEquals("🎵", AtlasMatch.emoji("Some player", android.content.pm.ApplicationInfo.CATEGORY_AUDIO))
+        assertEquals("🎵", AtlasMatch.emoji("Some player", ApplicationInfo.CATEGORY_AUDIO))
         assertEquals("✨", AtlasMatch.emoji("Something", -1))
     }
 

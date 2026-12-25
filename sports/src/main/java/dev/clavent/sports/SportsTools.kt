@@ -40,7 +40,6 @@ fun sportsTools(
     )
 }
 
-// Public since the :sports extraction (G2/A1): app tests format summaries through it.
 class SportsFormat(
     private val hub: SportsHub,
 ) {
@@ -135,8 +134,7 @@ private fun noKeyReply(hub: SportsHub): ToolResult? =
         ToolResult("live-football-api key is not set; the user can add one in Settings (API keys).", Effect.FAILED)
     }
 
-private fun off(s: Sport) =
-    ToolResult("${s.key} is switched off (Ayarlar › Spor). Ask the user before turning it on with sports_set.", Effect.NO_CHANGE)
+private fun off(s: Sport) = ToolResult("${s.key} is switched off (Ayarlar › Spor). Ask the user before turning it on with sports_set.", Effect.NO_CHANGE)
 
 /** A league by id or name among switched-on sports. */
 private fun SportsHub.league(q: String): League? {
@@ -187,8 +185,9 @@ private class TodayTool(
                     g ->
                 team == null || SportsHub.fold(g.home.name).contains(team) || SportsHub.fold(g.away.name).contains(team)
             }
-        val lines = games.map(f::line) + board.failed.map { "${it.name}: could not be read right now" } +
-            listOfNotNull(board.staleAtMs?.let { "Last known data: ${java.time.Instant.ofEpochMilli(it)}. Check sports_settings." })
+        val lines =
+            games.map(f::line) + board.failed.map { "${it.name}: could not be read right now" } +
+                listOfNotNull(board.staleAtMs?.let { "Last known data: ${java.time.Instant.ofEpochMilli(it)}. Check sports_settings." })
         if (lines.isEmpty()) return ToolResult("No games on $date.", Effect.NO_CHANGE)
         return ToolResult(untrusted("sports", lines.joinToString("\n")), Effect.NO_CHANGE)
     }
@@ -238,8 +237,9 @@ private class MatchTool(
         val date = day(args, hub).getOrElse { return ToolResult("date must be yyyy-MM-dd", Effect.FAILED) }
         val followed = hub.gamesOf(hub.boardLeagues(), date)
         val board = if (followed.games.any { it.id == id }) followed else hub.gamesOf(hub.visibleLeagues(), date)
-        val g = board.games.firstOrNull { it.id == id }
-            ?: return ToolResult("No game on $date in switched-on sports; use sports_today.", Effect.FAILED)
+        val g =
+            board.games.firstOrNull { it.id == id }
+                ?: return ToolResult("No game on $date in switched-on sports; use sports_today.", Effect.FAILED)
         val stale = board.staleAtMs?.let { "Last known data: ${Instant.ofEpochMilli(it)}.\n" }.orEmpty()
         val personal = hub.leagueById(g.leagueId)?.let(hub.prefs::espnCode) != null
         val extra =
@@ -281,7 +281,12 @@ private class StandingsTool(
         if (!hub.prefs.enabled(l.sport)) return off(l.sport)
         val t = hub.standings(l).getOrElse { return ToolResult("${l.name}: could not be read right now (${it.message}).", Effect.FAILED) }
         if (t.rows.isEmpty()) return ToolResult("${l.name} has no table right now.", Effect.NO_CHANGE)
-        val text = (t.staleAtMs?.let { "Last known data: ${Instant.ofEpochMilli(it)}.\n" } ?: "") + "${l.name}\n" + (hub.prefs.rules(l.id)?.let { "$it\n" } ?: "") + standingsLines(hub, l, t).joinToString("\n")
+        val text =
+            (
+                t.staleAtMs?.let {
+                    "Last known data: ${Instant.ofEpochMilli(it)}.\n"
+                } ?: ""
+            ) + "${l.name}\n" + (hub.prefs.rules(l.id)?.let { "$it\n" } ?: "") + standingsLines(hub, l, t).joinToString("\n")
         return ToolResult(untrusted("sports", text), Effect.NO_CHANGE)
     }
 }
@@ -355,9 +360,10 @@ private class TeamTool(
         val today = hub.today()
         if (args.bool("season") == true) {
             val season = hub.season(l, t.id).getOrElse { return ToolResult("Schedule unavailable.", Effect.FAILED) }
-            val text = season.sortedBy { it.start }.joinToString("\n") { game ->
-                "${Instant.ofEpochMilli(game.start).atZone(hub.zone).toLocalDate()} ${f.line(game)}"
-            }
+            val text =
+                season.sortedBy { it.start }.joinToString("\n") { game ->
+                    "${Instant.ofEpochMilli(game.start).atZone(hub.zone).toLocalDate()} ${f.line(game)}"
+                }
             return ToolResult(untrusted("sports", text.ifBlank { "No games supplied." }), Effect.NO_CHANGE)
         }
         val games = hub.gamesOf(listOf(l), today.minusDays(14), today.plusDays(14)).games.filter { it.has(t.id) }.sortedBy { it.start }
@@ -440,10 +446,14 @@ private class SettingsTool(
             } + "lock screen live card: ${if (p.lockCard()) "on" else "off"}" + "watches: ${p.watches().joinToString { id -> "$id (${p.moments(id).joinToString()})" }.ifEmpty { "none" }}"
         val failed = p.failedFeeds().toSet()
         val feeds =
-            if (!p.personal) emptyList() else Leagues.ALL.map { league ->
-                val state = if (league.id in failed) "unavailable" else "configured"
-                "${league.id}: ${p.feed(league)} ${p.espnCode(league).orEmpty()} $state"
-            } + "Live refresh: ${p.refreshMinutes()} min. Undo: ${p.canUndoFeed()}"
+            if (!p.personal) {
+                emptyList()
+            } else {
+                Leagues.ALL.map { league ->
+                    val state = if (league.id in failed) "unavailable" else "configured"
+                    "${league.id}: ${p.feed(league)} ${p.espnCode(league).orEmpty()} $state"
+                } + "Live refresh: ${p.refreshMinutes()} min. Undo: ${p.canUndoFeed()}"
+            }
         return ToolResult(untrusted("sports", (lines + feeds).joinToString("\n")), Effect.NO_CHANGE)
     }
 }
@@ -489,9 +499,18 @@ private class SetTool(
         args.str("rules_league")?.let { id ->
             val league = hub.leagueById(id) ?: return ToolResult("Unknown league.", Effect.FAILED)
             if (league.sport != Sport.FOOTBALL) return ToolResult("Football rules only.", Effect.FAILED)
-            val rules = if (args.bool("clear_rules") == true) null else LeagueRules(
-                args.reqInt("win"), args.reqInt("draw"), args.reqInt("loss"), args.int("qualify"), args.int("relegate"),
-            )
+            val rules =
+                if (args.bool("clear_rules") == true) {
+                    null
+                } else {
+                    LeagueRules(
+                        args.reqInt("win"),
+                        args.reqInt("draw"),
+                        args.reqInt("loss"),
+                        args.int("qualify"),
+                        args.int("relegate"),
+                    )
+                }
             if (rules != null && !rules.valid()) return ToolResult("Invalid rules.", Effect.FAILED)
             p.setRules(id, rules)
             return ToolResult("League rules updated.", Effect.CHANGED)
@@ -533,9 +552,10 @@ private class SetTool(
             } else {
                 val action = args.str("team_action") ?: "primary"
                 val saved = p.teams(s).singleOrNull { it.id == q || SportsHub.fold(it.name) == SportsHub.fold(q) }
-                val team = saved ?: hub.oneTeam(q, s).map { FavTeam(it.id, it.name, it.leagueId) }.getOrElse {
-                    return ToolResult(untrusted("sports", it.message ?: "not found"), Effect.FAILED)
-                }
+                val team =
+                    saved ?: hub.oneTeam(q, s).map { FavTeam(it.id, it.name, it.leagueId) }.getOrElse {
+                        return ToolResult(untrusted("sports", it.message ?: "not found"), Effect.FAILED)
+                    }
                 if (action == "primary") p.setFavorite(s, team) else p.followTeam(s, team, action == "add")
                 done += "${s.key} team ${team.name}"
             }
@@ -586,10 +606,11 @@ private class WatchTool(
             return ToolResult("Watch on $id removed.", Effect.CHANGED)
         }
         val date = day(args, hub).getOrElse { return ToolResult("Invalid date.", Effect.FAILED) }
-        val selected = args.str("moments")?.split(',')?.map { value ->
-            Moment.entries.firstOrNull { it.name.equals(value.trim(), true) }
-                ?: return ToolResult("Unknown moment.", Effect.FAILED)
-        }?.toSet() ?: setOf(Moment.FINAL)
+        val selected =
+            args.str("moments")?.split(',')?.map { value ->
+                Moment.entries.firstOrNull { it.name.equals(value.trim(), true) }
+                    ?: return ToolResult("Unknown moment.", Effect.FAILED)
+            }?.toSet() ?: setOf(Moment.FINAL)
         val g =
             hub.board(date).games.firstOrNull { it.id == id }
                 ?: hub.gamesOf(hub.visibleLeagues(), date).games.firstOrNull { it.id == id }

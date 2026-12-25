@@ -2,6 +2,7 @@ package dev.clavent.ui.search
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Environment
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
@@ -101,7 +102,7 @@ private fun openArchiveUri(
     uriText: String,
 ) {
     runCatching {
-        val uri = android.net.Uri.parse(uriText)
+        val uri = Uri.parse(uriText)
         val mime = context.contentResolver.getType(uri) ?: "*/*"
         val intent =
             Intent(Intent.ACTION_VIEW).apply {

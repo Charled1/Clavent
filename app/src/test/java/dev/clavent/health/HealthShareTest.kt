@@ -29,7 +29,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -128,8 +130,8 @@ class HealthShareTest {
             for (d in 1..9L) repo.upsert(Measurement(metric = HealthMetric.WATER, takenAt = now - d * 86_400_000L, reading = Reading(1750.0), source = "x"))
             book.saveLabs(listOf(LabParse.result(LabRow("Glukoz", "73", "mg/dL", "70-100", false), now, "lab")))
             book.saveEntry(HealthEntry(type = EntryType.COMPLAINT, at = now, title = "Baş ağrısı 73"))
-            val daily = listOf(java.time.LocalTime.NOON)
-            book.saveMed(Med(kind = MedKind.MEDICINE, name = "Ramipril", dose = "73 mg", frequency = MedFrequency.Daily, times = daily, start = java.time.LocalDate.of(2026, 12, 1)))
+            val daily = listOf(LocalTime.NOON)
+            book.saveMed(Med(kind = MedKind.MEDICINE, name = "Ramipril", dose = "73 mg", frequency = MedFrequency.Daily, times = daily, start = LocalDate.of(2026, 12, 1)))
         }
         val may = { open }
         val tools =

@@ -114,8 +114,7 @@ private fun <T> FieldCipher.open(
     p: String,
 ): T? = runCatching { json.decodeFromString(s, decrypt(p)) }.getOrNull()
 
-internal fun Med.toRow(c: FieldCipher) =
-    MedRow(id, kind.key, start.toEpochDay(), end?.toEpochDay(), c.seal(MedP.serializer(), MedP(name, dose, frequency.text(), times.map { it.toString() }, note)))
+internal fun Med.toRow(c: FieldCipher) = MedRow(id, kind.key, start.toEpochDay(), end?.toEpochDay(), c.seal(MedP.serializer(), MedP(name, dose, frequency.text(), times.map { it.toString() }, note)))
 
 internal fun MedRow.toMed(c: FieldCipher): Med? {
     val p = c.open(MedP.serializer(), payload) ?: return null
@@ -146,8 +145,7 @@ internal fun LabResultRow.toLab(c: FieldCipher): LabResult? {
     return LabResult(id, takenAt, p.test, p.text, p.value, p.unit, p.low, p.high, p.range, p.source)
 }
 
-internal fun LabDraft.toRow(c: FieldCipher) =
-    DraftRow(id, createdAt, takenAt, c.seal(DraftP.serializer(), DraftP(source, rows.map { RowP(it.test, it.valueText, it.unit, it.rangeText, it.unsure) })))
+internal fun LabDraft.toRow(c: FieldCipher) = DraftRow(id, createdAt, takenAt, c.seal(DraftP.serializer(), DraftP(source, rows.map { RowP(it.test, it.valueText, it.unit, it.rangeText, it.unsure) })))
 
 internal fun DraftRow.toDraft(c: FieldCipher): LabDraft? {
     val p = c.open(DraftP.serializer(), payload) ?: return null

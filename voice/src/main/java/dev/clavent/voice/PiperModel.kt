@@ -1,9 +1,11 @@
 package dev.clavent.voice
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -48,7 +50,7 @@ object PiperCatalog {
         val code = connection.responseCode
         if (code !in 200..299) {
             connection.disconnect()
-            throw java.io.IOException("HTTP $code")
+            throw IOException("HTTP $code")
         }
         return connection.inputStream
     }
@@ -113,7 +115,7 @@ class PiperModel(
                         written == file.size && hex == file.sha256
                     }.getOrElse { error ->
                         part.delete()
-                        if (error is kotlinx.coroutines.CancellationException) throw error
+                        if (error is CancellationException) throw error
                         false
                     }
                 if (!ok || !part.renameTo(out)) {

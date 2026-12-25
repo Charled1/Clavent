@@ -7,9 +7,10 @@ import java.time.ZonedDateTime
 
 class NightDrainTest {
     private val midnight = ZonedDateTime.parse("2026-12-20T00:00:00+03:00")
-    private val series = (0..24).map {
-        PerfStore.BatterySample(midnight.plusMinutes(it * 15L).toInstant().toEpochMilli(), 90 - it / 4, false)
-    }
+    private val series =
+        (0..24).map {
+            PerfStore.BatterySample(midnight.plusMinutes(it * 15L).toInstant().toEpochMilli(), 90 - it / 4, false)
+        }
 
     @Test fun idleRequiresContinuousUnpluggedSessions() {
         val now = midnight.plusHours(7)

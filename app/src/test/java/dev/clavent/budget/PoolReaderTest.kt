@@ -20,8 +20,11 @@ class PoolReaderTest {
     private var asked: LocalDate? = null
     private val reader =
         PoolReader(
-            carried = { day -> asked = day; listOf(MainMoney.Total(Kind.INCOME, lira(10_000))) },
-            month = { ym -> Month(ym, emptyList(), entries, 0) },
+            carried = { day ->
+                asked = day
+                listOf(MainMoney.Total(Kind.INCOME, lira(10_000)))
+            },
+            month = { ym -> Month(ym, emptyList(), entries) },
             recurring = { listOf(rent) },
             share = share,
         )
@@ -43,7 +46,7 @@ class PoolReaderTest {
     }
 
     @Test fun `a store without recurring records leaves nothing fixed`() {
-        val md = PoolReader({ emptyList() }, { ym -> Month(ym, emptyList(), entries, 0) }, { emptyList() }, share)
+        val md = PoolReader({ emptyList() }, { ym -> Month(ym, emptyList(), entries) }, { emptyList() }, share)
         assertEquals(0L, md.read(dec, today).fixedLeft)
     }
 }

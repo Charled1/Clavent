@@ -63,8 +63,6 @@ jobs:
       - name: Engine tests
         run: node --test engine/test/*.test.mjs
 
-  # Shown on the pull request but not asked for by main: thousands of older findings are missing from the baselines
-  # (ADR-0119). Once those are refrozen or fixed, add this job to "build" below.
   style:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -78,8 +76,8 @@ jobs:
 
   # The one check main asks for.
   build:
-    needs: [tests, apk]
+    needs: [tests, apk, style]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.tests.result }}${{ needs.apk.result }}" = successsuccess
+      - run: test "${{ needs.tests.result }}${{ needs.apk.result }}${{ needs.style.result }}" = successsuccesssuccess

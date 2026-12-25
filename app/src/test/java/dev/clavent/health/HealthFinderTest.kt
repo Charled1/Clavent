@@ -1,5 +1,7 @@
 package dev.clavent.health
 
+import android.app.Application
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.ToolContext
@@ -23,7 +25,7 @@ import java.time.ZoneId
 
 /** ADR-0113 slice 6: the weekly look on the user's own stores. Made-up values. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = android.app.Application::class)
+@Config(sdk = [34], application = Application::class)
 class HealthFinderTest {
     private val zone = ZoneId.of("Europe/Istanbul")
     private var today = LocalDate.of(2026, 9, 1)
@@ -114,7 +116,7 @@ class HealthFinderTest {
 
                 override fun decrypt(cipher: String) = cipher.reversed()
             }
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val context = ApplicationProvider.getApplicationContext<Context>()
         val memory =
             TwiceMemory(today, mapOf("a>b" to Suspicion(true, today)), mapOf(link to Settled(false, today.minusDays(30), today)), setOf("move:pulse"))
         SharedFoundStore(context, cipher).run {
@@ -124,7 +126,7 @@ class HealthFinderTest {
         val again = SharedFoundStore(context, cipher)
         assertEquals(memory, again.read())
         assertEquals(setOf(link), again.unsaid)
-        val prefs = context.getSharedPreferences("health_found", android.content.Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences("health_found", Context.MODE_PRIVATE)
         assertFalse(prefs.all.values.any { plain in "$it" })
         prefs.edit().putString("looks", cipher.encrypt("settled\tx\nhidden\tmove:pulse")).apply()
         assertEquals(TwiceMemory(hidden = setOf("move:pulse")), again.read())

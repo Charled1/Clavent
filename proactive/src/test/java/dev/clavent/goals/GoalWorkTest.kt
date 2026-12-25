@@ -374,7 +374,8 @@ class GoalWorkTest {
 
     @Test fun `no goal can be given a tool that sends, pays, deletes or reads health and messages`() {
         val all = GoalRights.tools(Plan(1, emptyList(), FreeKind.entries.toSet()), FreeKind.entries.toSet(), budget = true, calendar = true)
-        val never = listOf("send", "reply", "sms", "delete", "remove", "health", "notif", "call", "shell", "bash", "task_", "futures", "memory", "screen_", "approve", "settings", "write", "move", "password", "otp")
+        val never =
+            listOf("send", "reply", "sms", "delete", "remove", "health", "notif", "call", "shell", "bash", "task_", "futures", "memory", "screen_", "approve", "settings", "write", "move", "password", "otp")
         for (t in all) assertTrue(t, never.none { it in t } || t == "goal_remind")
         assertTrue("budget_add" !in all && "calendar_update" !in all)
     }

@@ -2,8 +2,7 @@ package dev.clavent.futures
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.math.BigDecimal
-import java.math.RoundingMode
+import java.util.Locale
 import java.util.UUID
 import kotlin.math.abs
 
@@ -79,48 +78,48 @@ sealed interface PositionStep {
 }
 
 class OrderExecutor(
-    private val client: BinanceFutures,
-    private val store: FuturesStore,
+    internal val client: BinanceFutures,
+    internal val store: FuturesStore,
     rules: () -> RuleSet,
-    private val account: suspend (BinanceFutures) -> AccountState,
+    internal val account: suspend (BinanceFutures) -> AccountState,
     private val market: suspend (String) -> GateInputData,
-    private val audit: (String) -> Unit,
-    private val notify: (OrderEvent) -> Unit,
+    internal val audit: (String) -> Unit,
+    internal val notify: (OrderEvent) -> Unit,
     private val latchEmergency: () -> Unit = {},
     /** The user leaves trading on this account to the agent: its steps on open positions need no card. */
     private val autonomous: (String) -> Boolean = { false },
-    private val clock: () -> Long,
+    internal val clock: () -> Long,
 ) {
     private val executionMutex = Mutex()
 
     /** Whoever hands the rules over, an order is never sent above the leverage ceiling in force. */
-    private val rules: () -> RuleSet = { rules().inForce() }
+    internal val rules: () -> RuleSet = { rules().inForce() }
 
     /** When the stored positions were last compared with the exchange; 0 asks for it on the next look. */
-    private var comparedAt = 0L
-    private val symbols = mutableMapOf<String, SymbolInfo>()
+    internal var comparedAt = 0L
+    internal val symbols = mutableMapOf<String, SymbolInfo>()
 
     /** When a refused kind of step may be tried again, by position and step. */
-    private val restUntil = mutableMapOf<String, Long>()
+    internal val restUntil = mutableMapOf<String, Long>()
 
     /** Steps of plans whose answer was lost, by position. */
-    private val unsure = mutableMapOf<String, Unsure>()
+    internal val unsure = mutableMapOf<String, Unsure>()
 
     /** Positions whose lost stop could not be put back; the user was told once. */
-    private val unguarded = mutableSetOf<String>()
+    internal val unguarded = mutableSetOf<String>()
 
     /** Counts emergency stops, so a look that is under way ends with its current step. */
     @Volatile private var emergencies = 0
 
     /** A sale that may or may not have happened: the position [before] it and the [orderId] it was sent with. */
-    private class Unsure(
+    internal class Unsure(
         val step: Management,
         val before: Position,
         val orderId: String,
         val at: Long,
     )
 
-    private companion object {
+    internal companion object {
         val GONE = ExecResult.Failed("exchange position not found")
 
         /** Binance: order does not exist. */
@@ -162,16 +161,17 @@ class OrderExecutor(
         proposal: Proposal,
         scoped: BinanceFutures,
         enabled: (String) -> Boolean,
-    ): ExecResult? = executionMutex.withLock {
-        val contextId = scoped.contextId()
-        if (proposal.source != Source.SCAN || !proposal.gate.go || proposal.contextId != contextId || !enabled(contextId)) return@withLock null
-        audit("futures automatic entry proposal=${proposal.id}")
-        executeLocked(proposal.id, ActionBinding.proposal(proposal), scoped, contextId) { enabled(contextId) }
-            .also {
-                recordFailure(proposal.id, it)
-                if (it is ExecResult.Waiting) notify(OrderEvent.AutomaticEntryPending)
-            }
-    }
+    ): ExecResult? =
+        executionMutex.withLock {
+            val contextId = scoped.contextId()
+            if (proposal.source != Source.SCAN || !proposal.gate.go || proposal.contextId != contextId || !enabled(contextId)) return@withLock null
+            audit("futures automatic entry proposal=${proposal.id}")
+            executeLocked(proposal.id, ActionBinding.proposal(proposal), scoped, contextId) { enabled(contextId) }
+                .also {
+                    recordFailure(proposal.id, it)
+                    if (it is ExecResult.Waiting) notify(OrderEvent.AutomaticEntryPending)
+                }
+        }
 
     private suspend fun executeLocked(
         proposalId: String,
@@ -191,6 +191,7 @@ class OrderExecutor(
         if (actionKey != ActionBinding.proposal(proposal)) {
             return ExecResult.Failed("biometric confirmation does not match this proposal")
         }
+
         fun expire(): ExecResult {
             store.saveProposal(proposal.copy(status = ProposalStatus.EXPIRED))
             audit("futures proposal expired id=${proposal.id}")
@@ -265,7 +266,7 @@ class OrderExecutor(
             val minimumNotional = maxOf(currentRules.h5MinNotional, input.minNotional ?: 0.0)
             val orderNotional = orderQty * proposal.entry
             if (orderNotional + 1e-9 < minimumNotional) {
-                val args = listOf(orderNotional, minimumNotional).map { String.format(java.util.Locale.ROOT, "%.2f", it) }
+                val args = listOf(orderNotional, minimumNotional).map { String.format(Locale.ROOT, "%.2f", it) }
                 val small = blocked("H5", "notional ${args[0]} is below ${args[1]} USDT", "h5_low", args)
                 store.saveProposal(proposal.copy(gate = small, status = ProposalStatus.BLOCKED))
                 audit("futures gate blocked proposal=${proposal.id}")
@@ -429,12 +430,13 @@ class OrderExecutor(
             )
         store.savePosition(position)
         appendEntry(position, now)
-        val result = try {
-            protect(client, proposal, position, needStop = true, needTp = true)
-        } finally {
-            // A fill happens once. Retrying protection must not announce another position.
-            notify(OrderEvent.OrderPlaced(position, client.isTestnet))
-        }
+        val result =
+            try {
+                protect(client, proposal, position, needStop = true, needTp = true)
+            } finally {
+                // A fill happens once. Retrying protection must not announce another position.
+                notify(OrderEvent.OrderPlaced(position, client.isTestnet))
+            }
         // The rest of the order may still be live: look again to withdraw it.
         if (!ended && result is ExecResult.Done) store.saveProposal(proposal)
         return result
@@ -522,74 +524,12 @@ class OrderExecutor(
         }
     }
 
-    private fun withdraw(
+    internal fun withdraw(
         client: BinanceFutures,
         proposal: Proposal,
     ) {
         runCatching { client.cancelOrderByClientOrderId(proposal.symbol, entryOrderId(proposal)) }
             .onFailure { audit("futures entry withdraw failed proposal=${proposal.id}") }
-    }
-
-    private fun heldOf(
-        client: BinanceFutures,
-        position: Position,
-    ): ExchangePosition? =
-        client.positions().firstOrNull { it.qty > 0.0 && it.symbol.equals(position.symbol, ignoreCase = true) && it.side == position.side }
-
-    private fun flat(
-        client: BinanceFutures,
-        position: Position,
-    ): Boolean =
-        try {
-            heldOf(client, position) == null
-        } catch (_: BinanceError) {
-            false
-        }
-
-    /** Open again with [left] of [filled]; what the parts made is no longer known one by one. */
-    private fun Position.reopened(
-        left: Double,
-        filled: Double,
-    ): Position =
-        if (closedAt == null && abs(left - qty) <= QTY_EPSILON && abs(filled - (originalQty ?: qty)) <= QTY_EPSILON) {
-            this
-        } else {
-            copy(
-                closedAt = null, exit = null, exitReason = null, pnl = null, r = null,
-                qty = left, originalQty = filled, reconciliationUnknown = true,
-            )
-        }
-
-    /** The rest of a partly filled entry is withdrawn; once the order ended, the size and risk of the trade are known. */
-    private fun withWholeFill(
-        client: BinanceFutures,
-        proposal: Proposal,
-        position: Position,
-    ): Position {
-        withdraw(client, proposal)
-        val order =
-            try {
-                client.orderByClientOrderId(proposal.symbol, entryOrderId(proposal))
-            } catch (_: BinanceError) {
-                return position
-            }
-        return wholeFill(proposal, position, order)
-    }
-
-    private fun wholeFill(
-        proposal: Proposal,
-        position: Position,
-        order: Fill,
-    ): Position {
-        if (!position.reconciliationUnknown) return position
-        if (position.closedAt != null || order.status !in ENDED || order.qty <= 0.0 || order.avgPrice <= 0.0) return position
-        return position.copy(
-            entry = order.avgPrice,
-            qty = order.qty,
-            originalQty = order.qty,
-            initialRisk = order.qty * abs(order.avgPrice - proposal.stop),
-            reconciliationUnknown = false,
-        ).also(store::savePosition)
     }
 
     private suspend fun protect(
@@ -636,7 +576,7 @@ class OrderExecutor(
         return ExecResult.Done(guarded)
     }
 
-    private fun entryOrderId(proposal: Proposal): String = "cp-${proposal.id.take(32)}"
+    internal fun entryOrderId(proposal: Proposal): String = "cp-${proposal.id.take(32)}"
 
     suspend fun tightenStop(
         tap: ConfirmedTap,
@@ -711,216 +651,13 @@ class OrderExecutor(
         }
 
     /** A refusal or a lost connection is an answer for the caller, not a crash. */
-    private suspend fun answered(act: suspend () -> ExecResult): ExecResult =
+    internal suspend fun answered(act: suspend () -> ExecResult): ExecResult =
         try {
             act()
         } catch (error: BinanceError) {
             comparedAt = 0L
             ExecResult.Failed(error.message ?: "Binance request failed", unsure = !error.refused)
         }
-
-    /** [act] on a position this account holds here and on the exchange, while both still describe the same trade. */
-    private suspend fun onPosition(
-        client: BinanceFutures,
-        contextId: String,
-        positionId: String,
-        evenIfChanged: Boolean = false,
-        act: suspend (Position, ExchangePosition) -> ExecResult,
-    ): ExecResult {
-        val local =
-            store.positions(Kind.REAL, true).firstOrNull { it.id == positionId }
-                ?: return ExecResult.Failed("position not found")
-        if (local.contextId != contextId) return ExecResult.Blocked(blocked("KEY", "position belongs to a different account context"))
-        settingsBlock(client, local.symbol, rules(), validateTradingSettings = false)?.let { return ExecResult.Blocked(it) }
-        val exchange =
-            client.positions().firstOrNull {
-                it.qty > 0.0 && it.symbol.equals(local.symbol, ignoreCase = true) && it.side == local.side
-            } ?: return GONE
-        if (!evenIfChanged && lifecycleDiverged(local, exchange)) {
-            return ExecResult.Blocked(blocked("R9", "the position changed on the exchange; sync before acting"))
-        }
-        return act(local, exchange)
-    }
-
-    private fun perform(
-        client: BinanceFutures,
-        local: Position,
-        exchange: ExchangePosition,
-        step: PositionStep,
-        actionId: String,
-        reason: ExitReason = ExitReason.MANUAL,
-    ): ExecResult =
-        when (step) {
-            is PositionStep.MoveStop -> moveStop(client, local, exchange, step.price, actionId)
-            is PositionStep.MoveTarget -> moveTarget(client, local, exchange, step.price, actionId)
-            is PositionStep.TakePart -> takePart(client, local, exchange, step.fraction, actionId)
-            PositionStep.Close -> closeNow(client, local, exchange, reason)
-        }
-
-    private fun stopsOf(
-        client: BinanceFutures,
-        exchange: ExchangePosition,
-    ): List<ExchangeOrder> =
-        (client.openOrders() + client.openAlgoOrders()).filter {
-            it.symbol.equals(exchange.symbol, ignoreCase = true) && it.isStopFor(exchange)
-        }
-
-    private fun tightest(
-        stops: List<ExchangeOrder>,
-        side: Side,
-    ): Double? = stops.map { it.stopPrice }.filter { it > 0.0 }.let { if (side == Side.LONG) it.maxOrNull() else it.minOrNull() }
-
-    private fun moveStop(
-        client: BinanceFutures,
-        local: Position,
-        exchange: ExchangePosition,
-        newStop: Double,
-        actionId: String,
-    ): ExecResult {
-        if (!newStop.isFinite() || newStop <= 0.0) return ExecResult.Failed("new stop is invalid")
-        // G1/D6: an off-grid stop is rejected by Binance (-4014); round it first (never
-        // looser than confirmed) and judge tightness on the price that will be sent.
-        val tickSize = runCatching { client.symbolInfo(local.symbol).tickSize }.getOrDefault(0.0)
-        val roundedStop = LimitEntry.stopToTick(newStop, tickSize, exchange.side)
-        val stops = stopsOf(client, exchange)
-        if (stops.any { it.type == "TRAILING_STOP_MARKET" || !it.fixedStopKnown }) {
-            return ExecResult.Blocked(blocked("H7", "a trailing or unknown stop cannot be replaced by a fixed stop"))
-        }
-        val floor = tightest(stops, exchange.side) ?: exchange.entryPrice
-        if (if (exchange.side == Side.LONG) roundedStop < floor else roundedStop > floor) {
-            audit("futures tighten blocked position=${local.id}")
-            return ExecResult.Blocked(blocked("H7", "stop cannot be loosened"))
-        }
-        audit("futures tighten stop position=${local.id}")
-        replace(client, local, exchange.qty, stops, "s-${actionId.take(32)}") { qty, id ->
-            client.stopMarketClose(local.symbol, local.side, roundedStop, id, qty)
-        }
-        val updated =
-            local.copy(entry = exchange.entryPrice, qty = exchange.qty, stop = roundedStop, stopKnown = true, lastCandleTime = clock())
-        store.savePosition(updated)
-        return ExecResult.Done(updated)
-    }
-
-    private fun moveTarget(
-        client: BinanceFutures,
-        local: Position,
-        exchange: ExchangePosition,
-        price: Double,
-        actionId: String,
-    ): ExecResult {
-        if (!price.isFinite() || price <= 0.0) return ExecResult.Failed("take-profit price is invalid")
-        // G1/D6: same tick-grid rounding as the stop (away from entry), judged and sent rounded.
-        val tickSize = runCatching { client.symbolInfo(local.symbol).tickSize }.getOrDefault(0.0)
-        val roundedPrice = LimitEntry.tpToTick(price, tickSize, exchange.side)
-        val profitSide = if (exchange.side == Side.LONG) roundedPrice > exchange.entryPrice else roundedPrice < exchange.entryPrice
-        if (!profitSide) {
-            audit("futures take-profit blocked position=${local.id}")
-            return ExecResult.Blocked(blocked("H8", "take-profit must be on the profit side of the entry"))
-        }
-        val old =
-            (client.openOrders() + client.openAlgoOrders()).filter {
-                it.symbol.equals(local.symbol, ignoreCase = true) && it.isTakeProfitFor(exchange)
-            }
-        audit("futures set take-profit position=${local.id}")
-        replace(client, local, exchange.qty, old, "t-${actionId.take(32)}") { qty, id ->
-            client.takeProfitClose(local.symbol, local.side, roundedPrice, id, qty)
-        }
-        val updated = local.copy(tp = roundedPrice, tpKnown = true, lastCandleTime = clock())
-        store.savePosition(updated)
-        return ExecResult.Done(updated)
-    }
-
-    /**
-     * Puts a protective order in force before the ones it replaces go, so the position is never without it. Binance keeps
-     * one order per kind and direction that closes the whole position: then a reduce-only order of the same size holds the
-     * new level while the two change places. [place] takes that size, or null for the whole position.
-     */
-    private fun replace(
-        client: BinanceFutures,
-        position: Position,
-        qty: Double,
-        old: List<ExchangeOrder>,
-        id: String,
-        place: (Double?, String) -> String,
-    ) {
-        val bridge =
-            try {
-                place(null, id)
-                null
-            } catch (error: BinanceError.Rejected) {
-                if (error.code != ONE_CLOSING_ORDER || old.isEmpty()) throw error
-                place(qty, "b$id").toLong()
-            }
-        try {
-            for (order in old) {
-                audit("futures cancel old protective order position=${position.id} order=${order.orderId}")
-                if (order.algo) client.cancelAlgoOrder(order.orderId) else client.cancelOrder(order.symbol, order.orderId)
-            }
-            if (bridge != null) {
-                place(null, id)
-                client.cancelAlgoOrder(bridge)
-            }
-        } catch (_: BinanceError) {
-            // The new level is in force; what is left over goes with the next change or with the position.
-            audit("futures protective orders not tidied position=${position.id}")
-        }
-    }
-
-    private fun takePart(
-        client: BinanceFutures,
-        local: Position,
-        exchange: ExchangePosition,
-        fraction: Double,
-        actionId: String,
-    ): ExecResult {
-        if (fraction <= 0.0 || fraction >= 1.0) return ExecResult.Failed("partial fraction must be between zero and one")
-        val stops = stopsOf(client, exchange)
-        if (stops.any { it.type == "TRAILING_STOP_MARKET" || !it.fixedStopKnown }) {
-            return ExecResult.Blocked(blocked("R9", "partial close requires known fixed stops"))
-        }
-        val stop =
-            tightest(stops, exchange.side)
-                ?: return ExecResult.Blocked(blocked("R9", "partial close requires a stop on the exchange"))
-        if (if (exchange.side == Side.LONG) stop < exchange.entryPrice else stop > exchange.entryPrice) {
-            audit("futures partial blocked position=${local.id}")
-            return ExecResult.Blocked(blocked("R9", "partial close requires a breakeven-or-better stop"))
-        }
-        val qty = floorToStep(exchange.qty * fraction, client.symbolInfo(exchange.symbol).qtyStep)
-        if (qty <= 0.0) return ExecResult.Failed("partial quantity is below the exchange step")
-        audit("futures partial close position=${local.id}")
-        val position = local.copy(entry = exchange.entryPrice, qty = exchange.qty, stop = stop, stopKnown = true)
-        val fill = client.closeMarket(position.symbol, position.side, qty, partOrderId(actionId))
-        return sold(position, fill, ExitReason.MANUAL, "partial close returned no fill")
-    }
-
-    private fun partOrderId(actionId: String): String = "cp-c-${actionId.take(31)}"
-
-    /** Records what a closing order sold. One that is still working has no outcome yet, like a lost answer. */
-    private fun sold(
-        position: Position,
-        fill: Fill,
-        reason: ExitReason,
-        nothing: String,
-    ): ExecResult {
-        if (fill.qty <= 0.0) return if (fill.status in ENDED) ExecResult.Failed(nothing) else throw BinanceError.BadData()
-        val updated = applyCloseFill(position, fill, clock(), reason)
-        store.savePosition(updated)
-        appendClose(updated, realizedPnl(fill, position))
-        return ExecResult.Done(updated)
-    }
-
-    private fun closeNow(
-        client: BinanceFutures,
-        local: Position,
-        exchange: ExchangePosition,
-        reason: ExitReason,
-    ): ExecResult {
-        audit("futures close position=${local.id}")
-        val position =
-            if (lifecycleDiverged(local, exchange)) local.copy(qty = exchange.qty, reconciliationUnknown = true) else local
-        val fill = client.closeMarket(position.symbol, position.side, position.qty, "cp-x-${local.id.take(31)}")
-        return sold(position, fill, reason, "close returned no fill")
-    }
 
     /** An open position of the active account follows a plan. */
     suspend fun hasManaged(): Boolean {
@@ -947,43 +684,8 @@ class OrderExecutor(
         }
     }
 
-    /**
-     * Judges a position on fresh candles. Only a due step, a passed level or the time for a comparison costs more than that
-     * one request: then the account is read first and every step is judged again on what the exchange holds.
-     */
-    private suspend fun follow(
-        client: BinanceFutures,
-        contextId: String,
-        positionId: String,
-        goOn: () -> Boolean,
-    ) {
-        fun held() = store.positions(Kind.REAL).firstOrNull { it.id == positionId }?.takeIf { goOn() && it.followsPlan }
-
-        val position = held() ?: return
-        // Its stop and target are still being placed; that has its own watch.
-        if (position.proposalId?.let(store::proposal)?.status == ProposalStatus.PENDING) return
-        val bars = client.klines(position.symbol, Timeframe.H1, PLAN_CANDLES)
-        val price = bars.lastOrNull()?.close ?: return
-        val info = symbols[position.symbol] ?: client.symbolInfo(position.symbol).also { symbols[position.symbol] = it }
-
-        fun next(p: Position): Management? =
-            (p.timeExit(clock()) ?: p.management?.decision(p, bars, clock(), rules().feeRoundTrip, info.tickSize))
-                ?.takeIf { clock() >= (restUntil[p.id + it.key] ?: 0L) }
-        val ended = LimitEntry.passed(position.side, position.stop, position.tp, price)
-        val quiet = next(position) == null && !ended && positionId !in unsure
-        if (quiet && clock() - comparedAt < COMPARE_MS) return
-        account(client)
-        comparedAt = clock()
-        if (!answered(client, positionId)) return
-        repeat(MAX_STEPS) {
-            val current = held() ?: return
-            val step = next(current) ?: return
-            if (!take(client, contextId, current, step, info)) return
-        }
-    }
-
     /** Finds out what became of a step whose answer was lost. False while that is still open. */
-    private fun answered(
+    internal fun answered(
         client: BinanceFutures,
         positionId: String,
     ): Boolean {
@@ -1014,111 +716,6 @@ class OrderExecutor(
         store.positions(Kind.REAL).firstOrNull { it.id == positionId }?.let { appendPlan(it, lost.step) }
         return true
     }
-
-    /** Takes one step of a plan; false ends this look. */
-    private suspend fun take(
-        client: BinanceFutures,
-        contextId: String,
-        position: Position,
-        step: Management,
-        info: SymbolInfo,
-    ): Boolean {
-        if (step is Management.Trim) {
-            // Counted before it is sent, so a lost answer cannot sell twice; a refusal takes the count back.
-            store.savePosition(position.copy(planStep = step.step))
-            if (floorToStep(position.qty * step.fraction, info.qtyStep) <= 0.0) {
-                audit("futures plan ${step.key} below the exchange step position=${position.id}")
-                return true
-            }
-        }
-        audit("futures plan ${step.key} position=${position.id}")
-        val actionId = "plan-${UUID.randomUUID()}"
-        // An exit the exchange refused is tried on the next look; what needs the user's eye, or is no exit, can wait.
-        var rest = step !is Management.Exit
-        val refusal =
-            try {
-                when (val result = onPosition(client, contextId, position.id) { local, exchange -> planned(client, local, exchange, step, actionId) }) {
-                    GONE -> {
-                        comparedAt = 0L
-                        return false
-                    }
-                    is ExecResult.Blocked -> result.gate.blocks.joinToString("; ") { it.text }.also { rest = true }
-                    is ExecResult.Failed -> result.reason
-                    else -> null
-                }
-            } catch (error: BinanceError) {
-                comparedAt = 0L
-                if (!error.refused) {
-                    if (step !is Management.Stop) unsure[position.id] = Unsure(step, position, partOrderId(actionId), clock())
-                    return false
-                }
-                // The price ran back while the stop was on its way: nothing is wrong, unless that stop was all there was.
-                if ((error as? BinanceError.Rejected)?.code == WOULD_TRIGGER) {
-                    return step.key == Management.GUARD && take(client, contextId, position, Management.Exit(ExitReason.STOP), info)
-                }
-                if (step.key == Management.GUARD && unguarded.add(position.id)) {
-                    notify(OrderEvent.StopFailed(position.id, error.message ?: "stop placement failed"))
-                }
-                error.message ?: "Binance request failed"
-            }
-        if (refusal != null) {
-            audit("futures plan ${step.key} refused position=${position.id}")
-            if (rest) restUntil[position.id + step.key] = clock() + REST_MS
-            store.savePosition(position.copy(planFailure = refusal))
-            return false
-        }
-        if (step.key == Management.GUARD) unguarded.remove(position.id)
-        unsure.remove(position.id)
-        val done = store.positions(Kind.REAL).firstOrNull { it.id == position.id } ?: return false
-        if (done.planFailure != null) store.savePosition(done.copy(planFailure = null))
-        appendPlan(done, step)
-        return true
-    }
-
-    private fun planned(
-        client: BinanceFutures,
-        local: Position,
-        exchange: ExchangePosition,
-        step: Management,
-        actionId: String,
-    ): ExecResult =
-        when (step) {
-            is Management.Trim -> perform(client, local, exchange, PositionStep.TakePart(step.fraction), actionId)
-            is Management.Exit -> perform(client, local, exchange, PositionStep.Close, actionId, step.reason)
-            is Management.Stop ->
-                if (step.key == Management.GUARD) {
-                    restoreStop(client, local, exchange, actionId)
-                } else {
-                    perform(client, local, exchange, PositionStep.MoveStop(step.price), actionId)
-                }
-        }
-
-    /** Puts a stop the exchange no longer holds back at its last level. */
-    private fun restoreStop(
-        client: BinanceFutures,
-        local: Position,
-        exchange: ExchangePosition,
-        actionId: String,
-    ): ExecResult {
-        if (stopsOf(client, exchange).isNotEmpty()) {
-            return ExecResult.Blocked(blocked("H7", "a trailing or unknown stop cannot be replaced by a fixed stop"))
-        }
-        client.stopMarketClose(local.symbol, local.side, local.stop, "s-${actionId.take(32)}")
-        val updated = local.copy(stopKnown = true)
-        store.savePosition(updated)
-        return ExecResult.Done(updated)
-    }
-
-    private fun floorToStep(
-        qty: Double,
-        step: Double,
-    ): Double =
-        BigDecimal.valueOf(qty)
-            .divide(BigDecimal.valueOf(step), 0, RoundingMode.DOWN)
-            .multiply(BigDecimal.valueOf(step))
-            .stripTrailingZeros()
-            .toPlainString()
-            .toDouble()
 
     suspend fun emergencyStop(): ExecResult {
         emergencies += 1
@@ -1208,12 +805,12 @@ class OrderExecutor(
         return ExecResult.Failed(reason)
     }
 
-    private fun lifecycleDiverged(
+    internal fun lifecycleDiverged(
         local: Position,
         exchange: ExchangePosition,
     ): Boolean = !sameEntry(local.entry, exchange.entryPrice) || abs(local.qty - exchange.qty) > 1e-8
 
-    private suspend fun settingsBlock(
+    internal suspend fun settingsBlock(
         client: BinanceFutures,
         symbol: String,
         currentRules: RuleSet,
@@ -1252,7 +849,7 @@ class OrderExecutor(
             else -> value.lowercase()
         }
 
-    private fun blocked(
+    internal fun blocked(
         rule: String,
         text: String,
         code: String? = null,
@@ -1306,136 +903,6 @@ class OrderExecutor(
         }
         return current
     }
-
-    private fun applyCloseFill(
-        position: Position,
-        fill: Fill,
-        now: Long,
-        reason: ExitReason = ExitReason.MANUAL,
-    ): Position {
-        if (fill.qty <= 0.0) return position
-        val realized = realizedPnl(fill, position)
-        val totalRealized = position.realizedPnl + realized
-        // Binary subtraction would leave a rest the exchange does not have.
-        val remaining = (BigDecimal.valueOf(position.qty) - BigDecimal.valueOf(fill.qty)).toDouble().coerceAtLeast(0.0)
-        if (position.reconciliationUnknown) {
-            return if (remaining <= 1e-8) {
-                position.copy(
-                    closedAt = now,
-                    exit = fill.avgPrice,
-                    exitReason = reason,
-                    pnl = null,
-                    r = null,
-                    realizedPnl = 0.0,
-                    unrealizedPnl = null,
-                )
-            } else {
-                position.copy(
-                    qty = remaining,
-                    pnl = null,
-                    r = null,
-                    realizedPnl = 0.0,
-                    localCloseVersion = position.localCloseVersion + 1,
-                    unrealizedPnl = null,
-                )
-            }
-        }
-        val originalQty = position.originalQty ?: position.qty
-        val initialRisk = position.initialRisk
-        return if (remaining <= 1e-8) {
-            position.observe(fill.avgPrice).copy(
-                closedAt = now,
-                exit = fill.avgPrice,
-                exitReason = reason,
-                pnl = totalRealized,
-                r = if (initialRisk != null && initialRisk > 0.0) totalRealized / initialRisk else null,
-                realizedPnl = totalRealized,
-                unrealizedPnl = null,
-            )
-        } else {
-            position.observe(fill.avgPrice).copy(
-                qty = remaining,
-                pnl = null,
-                r = null,
-                realizedPnl = totalRealized,
-                originalQty = originalQty,
-                localCloseVersion = position.localCloseVersion + 1,
-                unrealizedPnl = null,
-            )
-        }
-    }
-
-    private fun realizedPnl(
-        fill: Fill,
-        position: Position,
-    ): Double {
-        val direction = if (position.side == Side.LONG) 1.0 else -1.0
-        val gross = (fill.avgPrice - position.entry) * fill.qty * direction
-        val unsyncedEntry = if (position.commissionNet == 0.0 && position.appliedIncomeIds.none { it.startsWith("COMMISSION:") }) position.entry else 0.0
-        val fees = (unsyncedEntry + fill.avgPrice) * fill.qty * rules().feeRoundTrip / 2.0
-        return gross - fees
-    }
-
-    private fun appendEntry(
-        position: Position,
-        now: Long,
-    ) {
-        store.appendJournal(
-            JournalLine(
-                id = "entry-${position.proposalId}",
-                at = now,
-                event = JournalEvent.ENTRY,
-                kind = Kind.REAL,
-                text = "real entry",
-                positionId = position.id,
-                symbol = position.symbol,
-                contextId = position.contextId,
-            ),
-        )
-    }
-
-    private fun appendPlan(
-        position: Position,
-        step: Management,
-    ) {
-        val detail =
-            when (step) {
-                is Management.Stop -> " stop=${position.stop}"
-                is Management.Trim -> " left=${position.qty}"
-                is Management.Exit -> ""
-            }
-        store.appendJournal(
-            JournalLine(
-                id = "plan-${UUID.randomUUID()}",
-                at = clock(),
-                event = JournalEvent.SYSTEM,
-                kind = Kind.REAL,
-                text = "$PLAN_STEP_TEXT${step.key}$detail",
-                positionId = position.id,
-                symbol = position.symbol,
-                contextId = position.contextId,
-            ),
-        )
-    }
-
-    private fun appendClose(
-        position: Position,
-        realized: Double,
-    ) {
-        store.appendJournal(
-            JournalLine(
-                id = "close-${position.id}-${UUID.randomUUID()}",
-                at = position.closedAt ?: clock(),
-                event = JournalEvent.CLOSE,
-                kind = Kind.REAL,
-                text = REAL_CLOSE_TEXT,
-                positionId = position.id,
-                symbol = position.symbol,
-                pnl = if (position.reconciliationUnknown) null else realized,
-                contextId = position.contextId,
-            ),
-        )
-    }
 }
 
 /** Journal text of a step the app took by the trade's plan: the step's key and what it left. */
@@ -1445,7 +912,7 @@ internal const val PLAN_STEP_TEXT = "plan "
 internal val Position.openedByApp: Boolean get() = proposalId != null && !reconciliationUnknown
 
 /** The exchange refused it; nothing was executed. Any other failure leaves the outcome open. */
-private val BinanceError.refused: Boolean get() = this is BinanceError.Rejected && definite
+internal val BinanceError.refused: Boolean get() = this is BinanceError.Rejected && definite
 
 internal val Position.followsPlan: Boolean get() = (management != null || maxHoldMs != null) && openedByApp && closedAt == null
 

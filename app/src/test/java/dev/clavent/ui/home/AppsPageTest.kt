@@ -4,6 +4,7 @@ import dev.clavent.R
 import dev.clavent.tools.miniapp.MiniAppManifest
 import dev.clavent.tools.miniapp.MiniAppNetwork
 import dev.clavent.ui.ComposeRenderHarness
+import dev.clavent.ui.ScreenshotTestApplication
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -12,7 +13,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class, qualifiers = "tr")
+@Config(sdk = [35], application = ScreenshotTestApplication::class, qualifiers = "tr")
 class AppsPageTest {
     private val screen = ComposeRenderHarness()
 

@@ -2,6 +2,7 @@ package dev.clavent.futures
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Instant
 import java.util.UUID
 import kotlin.math.abs
 
@@ -18,9 +19,7 @@ class AccountSync(
             mutex.withLock { syncOnce(scoped, contextId) }
         }
 
-    // Public since the :futures extraction (G2/A1): ClaventApp settles the account through it.
-suspend fun sync(scopedClient: BinanceFutures): AccountState =
-        mutex.withLock { syncOnce(scopedClient, scopedClient.contextId()) }
+    suspend fun sync(scopedClient: BinanceFutures): AccountState = mutex.withLock { syncOnce(scopedClient, scopedClient.contextId()) }
 
     suspend fun captureDayStart(): Boolean = captureDayStart(userConfirmed = false)
 
@@ -31,7 +30,7 @@ suspend fun sync(scopedClient: BinanceFutures): AccountState =
                 if (!userConfirmed) {
                     val zone = TradingDay.ZONE
                     val midnight =
-                        java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+                        Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
                             .atStartOfDay(zone).toInstant().toEpochMilli()
                     if (now !in midnight until midnight + 5_000L) return@withSnapshot false
                 }
@@ -472,7 +471,16 @@ suspend fun sync(scopedClient: BinanceFutures): AccountState =
         val transfers = peakLine?.let { line -> moved.filter { it.time > line.at }.sumOf { it.income } } ?: 0.0
         val before = equity - transfers
         // The same share below the peak before and after the money moved.
-        val carried = peakLine?.equity?.let { if (transfers == 0.0) it else if (before > 0.0) it * equity / before else equity }
+        val carried =
+            peakLine?.equity?.let {
+                if (transfers == 0.0) {
+                    it
+                } else if (before > 0.0) {
+                    it * equity / before
+                } else {
+                    equity
+                }
+            }
         val peak = maxOf(carried ?: equity, equity)
         // Not every tick upward is written: each write makes the open screens read again.
         if (carried == null || transfers != 0.0 || peak > carried * PEAK_STEP) {

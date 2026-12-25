@@ -4,6 +4,7 @@ import dev.clavent.diag.DiagLog
 import dev.clavent.policy.Decision
 import dev.clavent.policy.PolicyEngine
 import dev.clavent.policy.TaskCalls
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
@@ -151,12 +152,14 @@ class McpHandler(
     /** Offer a read-only lookup, never silently substitute a different action. */
     private suspend fun unknownTool(name: String): String {
         val grant = currentCoroutineContext()[TaskCalls.Grant]
-        val words = name.take(128).removePrefix("mcp__phone__").lowercase().split('_', '-')
-            .filter { it.length >= 3 && it !in setOf("get", "read", "list", "set", "find", "search") }
-        val matches = tools.values.asSequence()
-            .filter { it.risk == Risk.READ && (grant == null || grant.allows(it.name)) }
-            .map { it.name to it.name.split('_').count { word -> word in words } }
-            .filter { it.second > 0 }.sortedByDescending { it.second }.take(3).map { it.first }.toList()
+        val words =
+            name.take(128).removePrefix("mcp__phone__").lowercase().split('_', '-')
+                .filter { it.length >= 3 && it !in setOf("get", "read", "list", "set", "find", "search") }
+        val matches =
+            tools.values.asSequence()
+                .filter { it.risk == Risk.READ && (grant == null || grant.allows(it.name)) }
+                .map { it.name to it.name.split('_').count { word -> word in words } }
+                .filter { it.second > 0 }.sortedByDescending { it.second }.take(3).map { it.first }.toList()
         val hint = if (matches.isEmpty()) "" else " Related read-only tools: ${matches.joinToString()}."
         return "Unknown tool: $name.$hint Check tools/list for the exact name and schema."
     }
@@ -169,11 +172,12 @@ class McpHandler(
             (params["name"] as? JsonPrimitive)?.contentOrNull
                 ?: return error(id, INVALID_PARAMS, "Missing tool name")
         if (name !in tools) return error(id, INVALID_PARAMS, unknownTool(name))
-        val args = when (val supplied = params["arguments"]) {
-            null -> JsonObject(emptyMap())
-            is JsonObject -> supplied
-            else -> return error(id, INVALID_PARAMS, "Tool arguments must be a JSON object. No action was taken.")
-        }
+        val args =
+            when (val supplied = params["arguments"]) {
+                null -> JsonObject(emptyMap())
+                is JsonObject -> supplied
+                else -> return error(id, INVALID_PARAMS, "Tool arguments must be a JSON object. No action was taken.")
+            }
         return result(id, toolContent(call(name, args)))
     }
 
@@ -240,18 +244,20 @@ class McpHandler(
         val context = currentCoroutineContext()
         val grant = context[TaskCalls.Grant]
         val turn = context[TaskCalls.ChatTurn]
-        val scope = when {
-            grant != null -> "task:${grant.taskId}:${System.identityHashCode(grant)}"
-            turn?.session != null -> "chat:${turn.generation}"
-            else -> null
-        }
+        val scope =
+            when {
+                grant != null -> "task:${grant.taskId}:${System.identityHashCode(grant)}"
+                turn?.session != null -> "chat:${turn.generation}"
+                else -> null
+            }
         // Reserve before the approval wait: two concurrent writes must not produce two cards.
         val execute: suspend () -> CallOutcome = {
             when (val decision = policy.check(tool, clean)) {
                 is Decision.Deny -> CallOutcome(ToolResult("Denied by policy: ${decision.reason}", Effect.FAILED), true)
                 is Decision.NeedsUser -> CallOutcome(ToolResult(decision.reason, Effect.NEEDS_USER), true)
-                Decision.Allow -> repeatRefusal(tool, clean)?.let { CallOutcome(it, true) }
-                    ?: CallOutcome(admitted(tool, name, clean), false)
+                Decision.Allow ->
+                    repeatRefusal(tool, clean)?.let { CallOutcome(it, true) }
+                        ?: CallOutcome(admitted(tool, name, clean), false)
             }
         }
         val outcome = if (scope == null) execute() else attempts.run(scope, tool, clean, execute)
@@ -264,7 +270,7 @@ class McpHandler(
     ): ToolResult =
         runCatching { DryRun.result(tool.preview(DryRun.strip(args))) }
             .getOrElse {
-                if (it is kotlinx.coroutines.CancellationException) {
+                if (it is CancellationException) {
                     throw it
                 } else {
                     ToolResult("Dry run failed: ${it.message}", Effect.FAILED)
@@ -342,7 +348,7 @@ class McpHandler(
                     // admitted call to finish before unregister() returns.
                     grant.withLease { runTool(tool, args) } ?: expired
                 }
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 // Cut off mid-run: the side effect may have happened. Recorded without suspending.
                 if (sideEffect) ledger.record(owner, name, args)
                 throw e
@@ -352,17 +358,25 @@ class McpHandler(
             }
         // Apply the read-back before observers, replay and the repeat ledger see the claimed change.
         if (outcome.effect == Effect.CHANGED || outcome.effect == Effect.SWITCHED_APP) {
-            outcome = when (outcome.verification) {
-                Verification.CONTRADICTED -> outcome.copy(
-                    effect = Effect.UNKNOWN,
-                    text = "Read-back contradicted the requested change. Do not report success. $CHECK_FIRST",
-                )
-                Verification.UNVERIFIED -> if (outcome.raw || readBack.showsItself(name)) outcome else outcome.copy(
-                    text = "The result is unverified. " +
-                        readBack.hint(name, currentCoroutineContext()[TaskCalls.Grant]) + "\n" + outcome.text,
-                )
-                else -> outcome
-            }
+            outcome =
+                when (outcome.verification) {
+                    Verification.CONTRADICTED ->
+                        outcome.copy(
+                            effect = Effect.UNKNOWN,
+                            text = "Read-back contradicted the requested change. Do not report success. $CHECK_FIRST",
+                        )
+                    Verification.UNVERIFIED ->
+                        if (outcome.raw || readBack.showsItself(name)) {
+                            outcome
+                        } else {
+                            outcome.copy(
+                                text =
+                                    "The result is unverified. " +
+                                        readBack.hint(name, currentCoroutineContext()[TaskCalls.Grant]) + "\n" + outcome.text,
+                            )
+                        }
+                    else -> outcome
+                }
         }
         runCatching { latencyRecorder?.invoke(name, (System.nanoTime() - started) / 1_000_000) }
         DiagLog.log("tool", "$name ${(System.nanoTime() - started) / 1_000_000} ms ${outcome.effect} ${outcome.text.length} ch")
@@ -442,7 +456,7 @@ class McpHandler(
             deadline.run { tool.execute(args, deadline.wrap(policy.context(tool))) } ?: overdue(tool, limit)
         } catch (e: ToolArgumentException) {
             ToolResult("Invalid arguments: ${e.message}", Effect.FAILED)
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
             // Errors too (e.g. ExceptionInInitializerError): the model gets a readable failure instead of HTTP 500.

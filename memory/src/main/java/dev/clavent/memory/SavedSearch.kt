@@ -48,6 +48,7 @@ object SavedSearch {
         zone: ZoneId = ZoneId.systemDefault(),
     ): List<SavedHit> {
         if (words(query).isEmpty() || limit <= 0) return emptyList()
+
         fun date(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
         val own =
             memories.filter { matches(query, it.text) }.sortedByDescending { it.updatedAt }.map {

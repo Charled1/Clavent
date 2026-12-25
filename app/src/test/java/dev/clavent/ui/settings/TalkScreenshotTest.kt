@@ -6,6 +6,7 @@ import dev.clavent.R
 import dev.clavent.settings.AppSettings
 import dev.clavent.signal.Area
 import dev.clavent.signal.Share
+import dev.clavent.ui.ScreenshotTestApplication
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,7 +18,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "tr-w390dp-h2000dp-xhdpi",
 )
 class TalkScreenshotTest {

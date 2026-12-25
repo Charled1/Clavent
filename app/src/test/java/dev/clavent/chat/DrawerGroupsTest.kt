@@ -1,5 +1,9 @@
 package dev.clavent.chat
 
+import android.content.Context
+import dev.clavent.R
+import dev.clavent.sourceText
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.localizedContext
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -20,7 +24,7 @@ import java.util.Locale
 
 /** User 2026-11-29: Vadeli scan runs piled up in the chat list; runs of one task fold into one drawer row. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class DrawerGroupsTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -121,8 +125,8 @@ class DrawerGroupsTest {
         val tr = localizedContext(Locale("tr"))
         val ids =
             listOf(
-                dev.clavent.R.string.history_group_open,
-                dev.clavent.R.string.history_group_close,
+                R.string.history_group_open,
+                R.string.history_group_close,
             )
         ids.forEach { id ->
             val e = en.getString(id)
@@ -139,15 +143,15 @@ class DrawerGroupsTest {
      * behaviour itself is covered above via ChatHistory.markTask.
      */
     @Test fun the_task_runner_marks_its_chats() {
-        val src = File("../automation/src/main/java/dev/clavent/automation/TaskRunner.kt").readText()
+        val src = sourceText("../automation/src/main/java/dev/clavent/automation/TaskRunner.kt")
         assertEquals(true, src.contains("history.markTask("))
     }
 
     @Test fun futures_scan_and_learning_chats_fold_by_their_title() {
         // Scan and learning runs carry no task id, so the drawer groups them by the title they are saved under.
-        val context: android.content.Context = RuntimeEnvironment.getApplication()
-        val scanTitle = context.getString(dev.clavent.R.string.futures_scan_title)
-        val learnTitle = context.getString(dev.clavent.R.string.futures_learning_title)
+        val context: Context = RuntimeEnvironment.getApplication()
+        val scanTitle = context.getString(R.string.futures_scan_title)
+        val learnTitle = context.getString(R.string.futures_learning_title)
         assertTrue(scanTitle.isNotBlank())
         assertTrue(learnTitle.isNotBlank())
         val entries =

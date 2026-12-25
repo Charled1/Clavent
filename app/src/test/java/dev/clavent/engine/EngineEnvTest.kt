@@ -7,6 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.Base64
 
 class EngineEnvTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -85,7 +86,7 @@ class EngineEnvTest {
         assertEquals(2, Regex("-----END CERTIFICATE-----").findAll(pem).count())
         assertTrue(pem.lines().all { it.length <= 64 })
         val body = pem.lines().takeWhile { !it.startsWith("-----END") }.drop(1).joinToString("")
-        assertTrue(java.util.Base64.getDecoder().decode(body).contentEquals(ByteArray(100) { it.toByte() }))
+        assertTrue(Base64.getDecoder().decode(body).contentEquals(ByteArray(100) { it.toByte() }))
     }
 
     @Test fun binLinksPointAtNativeLibs() {

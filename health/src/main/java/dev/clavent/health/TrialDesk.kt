@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 /** What the phone says now about a trial. None of these holds a value or an interim result. */
@@ -196,7 +197,7 @@ class TrialDesk(
             }
         if (days.size < OWN_LEAST) return setup.outcome.spread
         val mean = days.average()
-        return kotlin.math.sqrt(days.sumOf { (it - mean) * (it - mean) } / (days.size - 1)).coerceAtLeast(setup.outcome.spread / 2)
+        return sqrt(days.sumOf { (it - mean) * (it - mean) } / (days.size - 1)).coerceAtLeast(setup.outcome.spread / 2)
     }
 
     /** Two readings past a fixed danger limit end it: then a doctor decides, not a habit. */

@@ -51,6 +51,7 @@ import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Motion
 import dev.clavent.ui.theme.Space
+import kotlin.math.abs
 
 /**
  * What the small sheet shows of the open chat: what was said, and how a job ended. Steps and thoughts live in the app;
@@ -62,7 +63,9 @@ internal fun quickRows(
     most: Int,
 ): List<ChatItem> {
     val talk = visibleChatItems(items).filterNot { it is ChatItem.Tool || it is ChatItem.Reasoning || (it is ChatItem.Assistant && it.interim) }
+
     fun ChatItem?.stopNote() = this is ChatItem.Notice && text == stopped
+
     fun ChatItem?.stopLine() = this is ChatItem.TaskSummary && this.stopped
     return talk.filterIndexed { i, item ->
         when {
@@ -104,7 +107,7 @@ internal fun QuickHead(
                     var pulled = 0f
                     detectVerticalDragGestures(onDragStart = { pulled = 0f }, onDragEnd = {
                         // Up makes it larger, down smaller; a pull the way it already stands changes nothing.
-                        if (kotlin.math.abs(pulled) > viewConfiguration.touchSlop && (pulled < 0) != now.first) now.second()
+                        if (abs(pulled) > viewConfiguration.touchSlop && (pulled < 0) != now.first) now.second()
                     }) { _, by -> pulled += by }
                 },
             contentAlignment = Alignment.Center,

@@ -10,6 +10,7 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 /** B1 measurement: per-task daily wake/alarm/run counters, battery proxies and the 7-day summary. */
 class WakeLedgerTest {
@@ -22,7 +23,7 @@ class WakeLedgerTest {
     private fun at(
         day: LocalDate,
         hour: Int,
-    ): Long = day.atTime(hour, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+    ): Long = day.atTime(hour, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
 
     private fun ledger(dir: File) = WakeLedger(dir) { Instant.parse("2026-12-13T12:00:00Z") }
 
@@ -65,8 +66,8 @@ class WakeLedgerTest {
     @Test fun `day rollover starts a fresh bucket`() {
         val dir = tmp.newFolder("wake-rollover")
         val ledger = ledger(dir)
-        ledger.recordRunStarted("t1", day1.atTime(23, 59).toInstant(java.time.ZoneOffset.UTC).toEpochMilli(), zone, 50)
-        ledger.recordRunStarted("t1", day2.atTime(0, 1).toInstant(java.time.ZoneOffset.UTC).toEpochMilli(), zone, 49)
+        ledger.recordRunStarted("t1", day1.atTime(23, 59).toInstant(ZoneOffset.UTC).toEpochMilli(), zone, 50)
+        ledger.recordRunStarted("t1", day2.atTime(0, 1).toInstant(ZoneOffset.UTC).toEpochMilli(), zone, 49)
         assertEquals(1, ledger.snapshot("t1", day1).runs)
         assertEquals(1, ledger.snapshot("t1", day2).runs)
     }

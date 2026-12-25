@@ -68,35 +68,37 @@ class LiveFootballSourceTest {
     ) = LiveFootballSource(exec, FakeVault(key), { 0L })
 
     @Test
-    fun liveDayExpiresAfterOneMinute() = runBlocking {
-        var now = 0L
-        val exec = FakeExecutor(mapOf("matches" to MATCHES))
-        val source = LiveFootballSource(exec, FakeVault(true), { now })
-        source.games(superLig, day).getOrThrow()
-        now = 59_999L
-        source.games(superLig, day).getOrThrow()
-        assertEquals(1, exec.calls.size)
-        now++
-        source.games(superLig, day).getOrThrow()
-        assertEquals(2, exec.calls.size)
-    }
+    fun liveDayExpiresAfterOneMinute() =
+        runBlocking {
+            var now = 0L
+            val exec = FakeExecutor(mapOf("matches" to MATCHES))
+            val source = LiveFootballSource(exec, FakeVault(true), { now })
+            source.games(superLig, day).getOrThrow()
+            now = 59_999L
+            source.games(superLig, day).getOrThrow()
+            assertEquals(1, exec.calls.size)
+            now++
+            source.games(superLig, day).getOrThrow()
+            assertEquals(2, exec.calls.size)
+        }
 
     @Test
-    fun nextReadAfterGapCompletesDetailsWithLineups() = runBlocking {
-        var now = 0L
-        val squad = """{"data":{"home":{"starting":[{"name":"Ada"}]}}}"""
-        val exec = FakeExecutor(mapOf("live_match_details" to DETAILS, "lineups" to squad))
-        val source = LiveFootballSource(exec, FakeVault(true), { now })
-        assertTrue(source.summary(superLig, "m-live").getOrThrow()!!.stats.isNotEmpty())
-        now = 59_999L
-        source.summary(superLig, "m-live").getOrThrow()
-        assertEquals(listOf("live_match_details"), exec.calls.map { it.endpoint })
-        now++
-        val joined = source.summary(superLig, "m-live").getOrThrow()!!
-        assertTrue(joined.stats.isNotEmpty())
-        assertTrue(joined.lineups.any { it.starters.any { name -> "Ada" in name } })
-        assertEquals(listOf("live_match_details", "lineups"), exec.calls.map { it.endpoint })
-    }
+    fun nextReadAfterGapCompletesDetailsWithLineups() =
+        runBlocking {
+            var now = 0L
+            val squad = """{"data":{"home":{"starting":[{"name":"Ada"}]}}}"""
+            val exec = FakeExecutor(mapOf("live_match_details" to DETAILS, "lineups" to squad))
+            val source = LiveFootballSource(exec, FakeVault(true), { now })
+            assertTrue(source.summary(superLig, "m-live").getOrThrow()!!.stats.isNotEmpty())
+            now = 59_999L
+            source.summary(superLig, "m-live").getOrThrow()
+            assertEquals(listOf("live_match_details"), exec.calls.map { it.endpoint })
+            now++
+            val joined = source.summary(superLig, "m-live").getOrThrow()!!
+            assertTrue(joined.stats.isNotEmpty())
+            assertTrue(joined.lineups.any { it.starters.any { name -> "Ada" in name } })
+            assertEquals(listOf("live_match_details", "lineups"), exec.calls.map { it.endpoint })
+        }
 
     @Test
     fun `without a vault key nothing is called and the failure says where to add one`() =

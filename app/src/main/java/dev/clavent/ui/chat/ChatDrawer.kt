@@ -1,12 +1,15 @@
 package dev.clavent.ui.chat
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,14 +45,24 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.assistant.VoiceModeActivity
+import dev.clavent.browser.BrowserActivity
 import dev.clavent.chat.ChatHistory
-import dev.clavent.proactive.R as PR
+import dev.clavent.chat.DrawerRow
+import dev.clavent.chat.ProjectStore
+import dev.clavent.chat.drawerRows
+import dev.clavent.chat.matchesQuery
+import dev.clavent.diag.DiagLog
+import dev.clavent.quick.ClaventMascotView
 import dev.clavent.ui.ago
 import dev.clavent.ui.label
 import dev.clavent.ui.nav.Destination
@@ -60,16 +75,18 @@ import dev.clavent.ui.theme.SayAsk
 import dev.clavent.ui.theme.SayDialog
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.StateDot
-import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import dev.clavent.proactive.R as PR
 
 /**
  * The app's main navigation: new chat, the other destinations, then the chat list (running chats first, then saved
  * ones with relative time and a ⋯ menu). [open] reloads the list each time the drawer opens.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChatDrawerContent(
     app: ClaventApp,
@@ -84,11 +101,11 @@ fun ChatDrawerContent(
     val archived = listingState?.second ?: emptyList()
     var showArchive by remember { mutableStateOf(false) }
     // Tasarım 5 · çekmece A: projects under the area tiles; a tap shows that project's chats.
-    var projects by remember { mutableStateOf<List<dev.clavent.chat.ProjectStore.Project>>(emptyList()) }
+    var projects by remember { mutableStateOf<List<ProjectStore.Project>>(emptyList()) }
     var projectCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var projectFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var newProject by remember { mutableStateOf(false) }
-    var removeProject by remember { mutableStateOf<dev.clavent.chat.ProjectStore.Project?>(null) }
+    var removeProject by remember { mutableStateOf<ProjectStore.Project?>(null) }
 
     // The personal agent has its own place on top of the list.
     val main = app.chat.mainSession
@@ -139,11 +156,11 @@ fun ChatDrawerContent(
             val proactiveCards by app.proactiveFeed.cards.collectAsState()
             val unseen = remember(proactiveCards) { proactiveCards.count { !it.seen } }
             val runningTask by app.tasks.running.collectAsState()
-            val facts by androidx.compose.runtime.produceState(DayFacts(), open) {
+            val facts by produceState(DayFacts(), open) {
                 if (open) value = withContext(Dispatchers.IO) { DayFacts.read(app) }
             }
             val goalsMenu by app.settings.goals.menu.collectAsState()
-            val browserCtx = androidx.compose.ui.platform.LocalContext.current
+            val browserCtx = LocalContext.current
             val tiles =
                 listOfNotNull(
                     Tile(
@@ -155,7 +172,7 @@ fun ChatDrawerContent(
                     Tile(
                         CpIcons.ArrowUp,
                         stringResource(R.string.nav_futures),
-                        facts.openPositions.takeIf { it > 0 }?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.day_positions, it, it) },
+                        facts.openPositions.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.day_positions, it, it) },
                         0,
                     ) { onNavigate(Destination.FUTURES) },
                     Tile(CpIcons.Chart, stringResource(R.string.settings_health), facts.pressure, 0) { onNavigate(Destination.HEALTH) },
@@ -166,7 +183,7 @@ fun ChatDrawerContent(
                     Tile(CpIcons.Grid, stringResource(R.string.apps_title), null, 0) { onNavigate(Destination.APPS) },
                     Tile(CpIcons.Mic, stringResource(R.string.clavent_live), null, 0) {
                         onClose()
-                        browserCtx.startActivity(dev.clavent.assistant.VoiceModeActivity.live(browserCtx))
+                        browserCtx.startActivity(VoiceModeActivity.live(browserCtx))
                     },
                     Tile(
                         CpIcons.Clock,
@@ -174,7 +191,7 @@ fun ChatDrawerContent(
                         if (runningTask != null) {
                             stringResource(R.string.tile_running)
                         } else {
-                            facts.tasks.takeIf { it > 0 }?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.day_task_count, it, it) }
+                            facts.tasks.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.day_task_count, it, it) }
                         },
                         if (runningTask != null) 1 else 0,
                     ) { onNavigate(Destination.AUTOMATION) },
@@ -184,7 +201,7 @@ fun ChatDrawerContent(
                     // The in-app browser (M-2): sign in here and the agent can use those sites too.
                     Tile(CpIcons.Globe, stringResource(R.string.nav_browser), null, 0) {
                         onClose()
-                        browserCtx.startActivity(dev.clavent.browser.BrowserActivity.intent(browserCtx, null))
+                        browserCtx.startActivity(BrowserActivity.intent(browserCtx, null))
                     },
                     Tile(CpIcons.Chart, stringResource(R.string.nav_traces), null, 0) {
                         onClose()
@@ -193,7 +210,7 @@ fun ChatDrawerContent(
                 )
             // User 2026-12-06: the tiles took the space the chats need. They fold behind one header (folded by default);
             // the choice is kept, and a waiting badge still shows on the folded header.
-            val uiPrefs = remember { app.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE) }
+            val uiPrefs = remember { app.getSharedPreferences("settings", Context.MODE_PRIVATE) }
             var appsOpen by remember { mutableStateOf(uiPrefs.getBoolean("drawer_apps_open", false)) }
             val waiting = tiles.sumOf { it.badge }
             val toggleLabel = stringResource(if (appsOpen) R.string.drawer_apps_collapse else R.string.drawer_apps_expand)
@@ -230,7 +247,7 @@ fun ChatDrawerContent(
                 tiles.chunked(4).forEach { row ->
                     Row(Modifier.fillMaxWidth().padding(vertical = Space.xxs)) {
                         row.forEach { t -> DrawerTile(t, Modifier.weight(1f)) }
-                        repeat(4 - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -306,7 +323,7 @@ fun ChatDrawerContent(
                 if (query.isBlank()) {
                     inProject
                 } else {
-                    inProject.filter { dev.clavent.chat.matchesQuery(it, query, systemLabel) }
+                    inProject.filter { matchesQuery(it, query, systemLabel) }
                 }
             }
         if (loaded && entries.isEmpty()) {
@@ -334,7 +351,7 @@ fun ChatDrawerContent(
         var openGroups by remember { mutableStateOf(emptySet<String>()) }
         val rows =
             remember(shown, openGroups, taskNames, query) {
-                if (query.isBlank()) dev.clavent.chat.drawerRows(shown, openGroups, taskNames) else shown.map { dev.clavent.chat.DrawerRow.Chat(it) }
+                if (query.isBlank()) drawerRows(shown, openGroups, taskNames) else shown.map { DrawerRow.Chat(it) }
             }
         var menuFor by remember { mutableStateOf<String?>(null) }
         var renaming by remember { mutableStateOf<ChatHistory.Entry?>(null) }
@@ -343,11 +360,11 @@ fun ChatDrawerContent(
         LazyColumn(Modifier.weight(1f)) {
             items(
                 rows,
-                key = { r -> if (r is dev.clavent.chat.DrawerRow.Group) "group:${r.key}" else (r as dev.clavent.chat.DrawerRow.Chat).entry.id },
+                key = { r -> if (r is DrawerRow.Group) "group:${r.key}" else (r as DrawerRow.Chat).entry.id },
             ) { row ->
                 Column {
                     headed[row]?.let { DayHead(it) }
-                    if (row is dev.clavent.chat.DrawerRow.Group) {
+                    if (row is DrawerRow.Group) {
                         val toggle = stringResource(if (row.expanded) R.string.history_group_close else R.string.history_group_open)
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(Radius.md)
@@ -376,7 +393,7 @@ fun ChatDrawerContent(
                             Text(ago(row.modified, now, zone).label(), style = MaterialTheme.typography.labelSmall, color = Cp.colors.labelTertiary)
                         }
                     } else {
-                        row as dev.clavent.chat.DrawerRow.Chat
+                        row as DrawerRow.Chat
                         val e = row.entry
                         Box(Modifier.padding(start = if (row.inGroup) Space.lg else 0.dp)) {
                             Row(
@@ -517,12 +534,12 @@ fun ChatDrawerContent(
         }
     }
     removeProject?.let { p ->
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { removeProject = null },
             title = { Text(stringResource(R.string.projects_remove)) },
             text = { Text(stringResource(R.string.projects_remove_desc, p.name)) },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
+                TextButton(onClick = {
                     removeProject = null
                     if (projectFilter == p.slug) projectFilter = null
                     if (app.chat.currentProject() == p.slug) app.chat.setProject(null)
@@ -535,7 +552,7 @@ fun ChatDrawerContent(
                     }
                 }) { Text(stringResource(R.string.projects_remove)) }
             },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { removeProject = null }) { Text(stringResource(R.string.dialog_cancel)) } },
+            dismissButton = { TextButton(onClick = { removeProject = null }) { Text(stringResource(R.string.dialog_cancel)) } },
         )
     }
 }
@@ -592,7 +609,7 @@ internal fun AgentRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        androidx.compose.ui.viewinterop.AndroidView({ dev.clavent.quick.ClaventMascotView(it) }, Modifier.size(44.dp))
+        AndroidView({ ClaventMascotView(it) }, Modifier.size(44.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.thread_personal_agent), style = MaterialTheme.typography.titleSmall, color = Cp.colors.labelPrimary)
             Text(
@@ -625,18 +642,18 @@ internal enum class ChatDay(val label: Int) {
 
 /** The rows that begin a new heading. */
 internal fun dayHeads(
-    rows: List<dev.clavent.chat.DrawerRow>,
+    rows: List<DrawerRow>,
     now: Long,
     zone: ZoneId,
-): Map<dev.clavent.chat.DrawerRow, ChatDay> {
-    fun day(at: Long) = java.time.Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
+): Map<DrawerRow, ChatDay> {
+    fun day(at: Long) = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
     val today = day(now)
     var last: ChatDay? = null
     return buildMap {
         rows.forEach { row ->
-            val chat = row as? dev.clavent.chat.DrawerRow.Chat
+            val chat = row as? DrawerRow.Chat
             if (chat?.inGroup == true) return@forEach
-            val then = day(chat?.entry?.modified ?: (row as dev.clavent.chat.DrawerRow.Group).modified)
+            val then = day(chat?.entry?.modified ?: (row as DrawerRow.Group).modified)
             val head =
                 when {
                     chat?.entry?.pinned == true -> ChatDay.PINNED
@@ -670,7 +687,7 @@ internal fun DrawerFooter(
     notes: () -> Unit,
     settings: () -> Unit,
 ) {
-    androidx.compose.material3.HorizontalDivider(color = Cp.colors.border)
+    HorizontalDivider(color = Cp.colors.border)
     Row(Modifier.fillMaxWidth()) {
         listOf(
             Triple(CpIcons.Clock, R.string.jobs_background, jobs),
@@ -696,5 +713,5 @@ private suspend fun timedListingStage(
 ) {
     val started = System.currentTimeMillis()
     withContext(Dispatchers.IO) { block() }
-    dev.clavent.diag.DiagLog.log("chatlist", "$stage ${System.currentTimeMillis() - started}ms")
+    DiagLog.log("chatlist", "$stage ${System.currentTimeMillis() - started}ms")
 }

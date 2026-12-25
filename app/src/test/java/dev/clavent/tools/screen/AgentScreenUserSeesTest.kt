@@ -1,5 +1,6 @@
 package dev.clavent.tools.screen
 
+import android.view.Display
 import dev.clavent.shizuku.ShizukuShell
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,7 +13,7 @@ import org.junit.Test
 class AgentScreenUserSeesTest {
     private fun row(
         pkg: String,
-        display: Int = android.view.Display.DEFAULT_DISPLAY,
+        display: Int = Display.DEFAULT_DISPLAY,
         visible: Int = 1,
     ) = ShizukuShell.TaskRow(1, display, pkg, visible)
 

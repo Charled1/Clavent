@@ -11,7 +11,6 @@ import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.chat.ThreadPhase
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.page
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -33,7 +32,8 @@ class HomePageTest {
     @After
     fun tearDown() = screen.dispose()
 
-    private val names = listOf("Bütçe" to "Bugün 840 TL kaldı", "Vadeli" to "Açık gerçek işlem yok", "Sağlık" to "3 bardak su", "Spor" to "Galatasaray 20:00'de oynuyor", "Hedefler" to "Tatil, 17.000 ₺ / 60.000 ₺", "Görevler" to "10:00: Kargo nerede?", "Listeler" to "Market, 2 açık madde", "Hafıza" to "48 kayıt", "Yatırım" to null)
+    private val names =
+        listOf("Bütçe" to "Bugün 840 TL kaldı", "Vadeli" to "Açık gerçek işlem yok", "Sağlık" to "3 bardak su", "Spor" to "Galatasaray 20:00'de oynuyor", "Hedefler" to "Tatil, 17.000 ₺ / 60.000 ₺", "Görevler" to "10:00: Kargo nerede?", "Listeler" to "Market, 2 açık madde", "Hafıza" to "48 kayıt", "Yatırım" to null)
     private val keys = listOf("budget", "futures", "health", "sports", "goals", "tasks", "lists", "memory", "invest")
     private val ask = HomeAsk("sugg:1", AskKind.GOAL, "Bilet için hangi tarihe bakayım?", "Tatil", "Bak ve yanıtla", "Şimdi değil")
     private val day =
@@ -42,7 +42,15 @@ class HomePageTest {
             "Günaydın, Deniz",
             DayState.FreeUntil(LocalTime.of(10, 0), "Ekip toplantısı"),
             listOf(DayMark(10f, 11f, "Ekip toplantısı"), DayMark(16.5f, 17.25f, "Diş hekimi")),
-            DayWork(3, 0, null, LocalTime.of(10, 0) to "Kargo nerede?", listOf(7.5f, 8f, 9f).map { WorkMark(it, ThreadPhase.DONE, "Kargo nerede?") } + listOf(10f, 11f, 13.5f, 16f, 18.5f, 21.25f).map { WorkMark(it, ThreadPhase.PLANNED, "Su") }),
+            DayWork(
+                3,
+                0,
+                null,
+                LocalTime.of(10, 0) to "Kargo nerede?",
+                listOf(7.5f, 8f, 9f).map {
+                    WorkMark(it, ThreadPhase.DONE, "Kargo nerede?")
+                } + listOf(10f, 11f, 13.5f, 16f, 18.5f, 21.25f).map { WorkMark(it, ThreadPhase.PLANNED, "Su") },
+            ),
             listOf(ask),
             TodayDigestCard("Sabah özeti", "Takvim\n10:00 Ekip toplantısı", "2026-12-23/MORNING", "07:30 · yerel"),
             keys.zip(names) { k, (n, f) -> HomeArea(k, n, f) },
@@ -72,8 +80,19 @@ class HomePageTest {
                 now = LocalTime.of(17, 40),
                 state = DayState.Reminder(LocalTime.of(18, 30), "Annemi ara"),
                 mine = day.mine + DayMark(18.5f, null, "Annemi ara"),
-                work = DayWork(2, 1, "Akşam özeti", null, listOf(WorkMark(7.5f, ThreadPhase.DONE, "a"), WorkMark(9f, ThreadPhase.DONE, "a"), WorkMark(12f, ThreadPhase.ATTENTION, "a"), WorkMark(17.6f, ThreadPhase.RUNNING, "a"))),
-                asks = listOf(HomeAsk("wait:1", AskKind.WAITING, "Kargo nerede?", "Takip sayfası giriş istedi, şifreni bilmiyorum.", "Bak", "Şimdi değil"), HomeAsk("habit:1", AskKind.HABIT, "x", null, "Kur")),
+                work =
+                    DayWork(
+                        2,
+                        1,
+                        "Akşam özeti",
+                        null,
+                        listOf(WorkMark(7.5f, ThreadPhase.DONE, "a"), WorkMark(9f, ThreadPhase.DONE, "a"), WorkMark(12f, ThreadPhase.ATTENTION, "a"), WorkMark(17.6f, ThreadPhase.RUNNING, "a")),
+                    ),
+                asks =
+                    listOf(
+                        HomeAsk("wait:1", AskKind.WAITING, "Kargo nerede?", "Takip sayfası giriş istedi, şifreni bilmiyorum.", "Bak", "Şimdi değil"),
+                        HomeAsk("habit:1", AskKind.HABIT, "x", null, "Kur"),
+                    ),
             ),
         )
 
@@ -97,7 +116,10 @@ class HomePageTest {
         screen.assertTextShown(page, "10:00'a kadar boşsun, sonra Ekip toplantısı var.")
         screen.assertTextShown(page, "Bugün 3 işi bitirdim. Sana bir sorum var.")
         screen.click(page, "Senin günün: 10:00 Ekip toplantısı, 16:30 Diş hekimi. Takvimi aç")
-        screen.click(page, "Benim işlerim: " + listOf("07:30 Kargo nerede?, Tamam", "08:00 Kargo nerede?, Tamam", "09:00 Kargo nerede?, Tamam", "10:00 Su, Planlı", "11:00 Su, Planlı", "13:30 Su, Planlı", "16:00 Su, Planlı", "18:30 Su, Planlı", "21:15 Su, Planlı").joinToString() + ". Görevleri aç")
+        screen.click(
+            page,
+            "Benim işlerim: " + listOf("07:30 Kargo nerede?, Tamam", "08:00 Kargo nerede?, Tamam", "09:00 Kargo nerede?, Tamam", "10:00 Su, Planlı", "11:00 Su, Planlı", "13:30 Su, Planlı", "16:00 Su, Planlı", "18:30 Su, Planlı", "21:15 Su, Planlı").joinToString() + ". Görevleri aç",
+        )
         for (word in listOf("Bak ve yanıtla", "Şimdi değil", "Sağlık")) screen.click(page, word)
         screen.assertTextGone(page, "Hafıza")
         for (word in listOf("Bütün alanlar", "Hafıza", "Düzenle", "Kişisel ajan", "Atlas")) screen.click(page, word)

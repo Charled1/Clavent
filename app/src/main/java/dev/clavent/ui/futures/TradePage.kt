@@ -2,6 +2,7 @@ package dev.clavent.ui.futures
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -36,8 +38,8 @@ import dev.clavent.budget.ui.dash
 import dev.clavent.budget.ui.label
 import dev.clavent.budget.ui.linePath
 import dev.clavent.budget.ui.lineStroke
-import dev.clavent.futures.Cockpit
 import dev.clavent.futures.Candle
+import dev.clavent.futures.Cockpit
 import dev.clavent.futures.Indicators
 import dev.clavent.futures.Kind
 import dev.clavent.futures.PlanPlay
@@ -147,7 +149,7 @@ private fun Play(
     LevelChart(p, play, there, price, candles, low, high, cash)
     val name = stringResource(R.string.vd_play)
     MoneyChoice(name, cash.price(price) + " $")
-    androidx.compose.foundation.layout.Box(Modifier.semantics { contentDescription = name }) { CpSlider(at, 0..STEPS) { moved = it } }
+    Box(Modifier.semantics { contentDescription = name }) { CpSlider(at, 0..STEPS) { moved = it } }
     val end = cash.signed(there.banked)
     MoneyText(
         when {
@@ -201,7 +203,15 @@ internal fun PlanSteps(
             steps.forEachIndexed { i, (price, title, text) ->
                 MoneyLine(
                     stringResource(title, cash.price(price), part),
-                    stringResource(if (done > i) R.string.vd_plan_done else if (reached > i) R.string.vd_plan_here else text),
+                    stringResource(
+                        if (done > i) {
+                            R.string.vd_plan_done
+                        } else if (reached > i) {
+                            R.string.vd_plan_here
+                        } else {
+                            text
+                        },
+                    ),
                     amount = if (done > i || reached > i) "✓" else null,
                     last = i == steps.lastIndex,
                 )
@@ -343,7 +353,7 @@ private fun LevelChart(
         val places = spread(levels.map { y(it.price) }, 34.dp.toPx(), pad, size.height - pad)
         levels.forEachIndexed { i, l ->
             val line = linePath(listOf(Offset(0f, y(l.price)), Offset(wide, y(l.price)), Offset(wide + 12.dp.toPx(), places[i])))
-            drawPath(line, l.color, alpha = if (l.strong) 1f else 0.6f, style = androidx.compose.ui.graphics.drawscope.Stroke(if (l.strong) 2.5.dp.toPx() else 1.dp.toPx()))
+            drawPath(line, l.color, alpha = if (l.strong) 1f else 0.6f, style = Stroke(if (l.strong) 2.5.dp.toPx() else 1.dp.toPx()))
             label(measurer, l.name, if (l.strong) small.copy(color = c.labelPrimary) else small, Offset(wide + 16.dp.toPx(), places[i] - 7.dp.toPx()))
             label(measurer, cash.price(l.price), quiet, Offset(wide + 16.dp.toPx(), places[i] + 8.dp.toPx()))
         }

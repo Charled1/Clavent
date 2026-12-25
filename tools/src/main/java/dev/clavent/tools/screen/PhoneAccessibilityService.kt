@@ -2,35 +2,45 @@ package dev.clavent.tools.screen
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Path
+import android.graphics.PathMeasure
 import android.graphics.PixelFormat
+import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.Display
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import dev.clavent.diag.DiagLog
+import dev.clavent.unlock.PinPadPlan
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
 /** Eyes and hands on the phone screen. Everything here runs only while the user has enabled the service. */
 class PhoneAccessibilityService : AccessibilityService() {
     /** When something last moved, by display: the user's own screen does not hold up work on the background screen. */
-    private val lastEventAt = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+    private val lastEventAt = ConcurrentHashMap<Int, Long>()
 
     @Volatile var foregroundPackage: String? = null
         private set
@@ -84,12 +94,16 @@ class PhoneAccessibilityService : AccessibilityService() {
     }
 
     /** Report successful taps without delaying input or changing the tool result. */
-    internal fun markTap(displayId: Int, x: Int, y: Int) {
+    internal fun markTap(
+        displayId: Int,
+        x: Int,
+        y: Int,
+    ) {
         val time = SystemClock.elapsedRealtime()
         main.launch {
             runCatching {
-                val screen = getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(displayId) ?: return@launch
-                val size = android.graphics.Point()
+                val screen = getSystemService(DisplayManager::class.java).getDisplay(displayId) ?: return@launch
+                val size = Point()
                 @Suppress("DEPRECATION")
                 screen.getRealSize(size)
                 val event = LiveTouch.fromPixels(displayId, x, y, size.x, size.y, time) ?: return@launch
@@ -226,7 +240,10 @@ class PhoneAccessibilityService : AccessibilityService() {
             rows = rows,
             canBack = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD in actions,
             canForward = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD in actions,
-            left = edge.left, topEdge = edge.top, right = edge.right, bottomEdge = edge.bottom,
+            left = edge.left,
+            topEdge = edge.top,
+            right = edge.right,
+            bottomEdge = edge.bottom,
         )
     }
 
@@ -284,7 +301,7 @@ class PhoneAccessibilityService : AccessibilityService() {
         displayId: Int = display,
     ): Boolean {
         val start = FloatArray(2)
-        android.graphics.PathMeasure(path, false).getPosTan(0f, start, null)
+        PathMeasure(path, false).getPosTan(0f, start, null)
         return touching(displayId, start) { stroke(path, durationMs, displayId) }
     }
 
@@ -349,9 +366,7 @@ class PhoneAccessibilityService : AccessibilityService() {
         displayId,
     )
 
-    private suspend fun dispatch(
-        g: GestureDescription,
-    ): Boolean =
+    private suspend fun dispatch(g: GestureDescription): Boolean =
         suspendCancellableCoroutine { cont ->
             val dispatched =
                 dispatchGesture(
@@ -438,7 +453,7 @@ class PhoneAccessibilityService : AccessibilityService() {
     fun keyguardNodes(): List<Pair<UiNode, AccessibilityNodeInfo>> {
         val r = Rect()
         val out = ArrayList<Pair<UiNode, AccessibilityNodeInfo>>()
-        windowsOn(Display.DEFAULT_DISPLAY).mapNotNull { it.root }.filter { dev.clavent.unlock.PinPadPlan.isKeyguardPackage(it.packageName?.toString()) }.forEach { root ->
+        windowsOn(Display.DEFAULT_DISPLAY).mapNotNull { it.root }.filter { PinPadPlan.isKeyguardPackage(it.packageName?.toString()) }.forEach { root ->
             val stack = ArrayDeque<AccessibilityNodeInfo>().apply { add(root) }
             while (stack.isNotEmpty() && out.size < 300) {
                 val n = stack.removeLast()
@@ -529,7 +544,7 @@ class PhoneAccessibilityService : AccessibilityService() {
      * Another tool holding UiAutomation unbinds us while the service stays enabled in system
      * settings: drop the instance here so the app can tell "suspended" from "off" at once.
      */
-    override fun onUnbind(intent: android.content.Intent): Boolean {
+    override fun onUnbind(intent: Intent): Boolean {
         if (instance === this) instance = null
         return super.onUnbind(intent)
     }
@@ -549,10 +564,10 @@ class PhoneAccessibilityService : AccessibilityService() {
         private val executor = Executors.newSingleThreadExecutor()
 
         /** True while the service is bound; UI observes it instead of polling (no resume needed). */
-        val boundFlow = kotlinx.coroutines.flow.MutableStateFlow(false)
+        val boundFlow = MutableStateFlow(false)
 
         /** Application context remembered at the last bind, so the enabled check survives an unbind. */
-        @Volatile private var appContext: android.content.Context? = null
+        @Volatile private var appContext: Context? = null
 
         @Volatile var instance: PhoneAccessibilityService? = null
             private set(value) {
@@ -564,9 +579,9 @@ class PhoneAccessibilityService : AccessibilityService() {
         fun enabledInSettings(): Boolean {
             val ctx = appContext ?: return false
             val setting =
-                android.provider.Settings.Secure.getString(
+                Settings.Secure.getString(
                     ctx.contentResolver,
-                    android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
                 )
             return enabledServiceSettingContains(setting, ctx.packageName, PhoneAccessibilityService::class.java.name)
         }
@@ -578,7 +593,7 @@ class PhoneAccessibilityService : AccessibilityService() {
         @Volatile var onUserScreenEvent: () -> Unit = {}
 
         /** The glow's active flow, wired by the app (AgentStatus in :app, G2/A1 seam). */
-        @Volatile var screenActiveFlow: kotlinx.coroutines.flow.StateFlow<Boolean>? = null
+        @Volatile var screenActiveFlow: StateFlow<Boolean>? = null
 
         /** User input on the main screen (the app's relock watcher, G2/A1 seam). */
         @Volatile var onUserInput: () -> Unit = {}

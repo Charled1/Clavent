@@ -1,13 +1,14 @@
 package dev.clavent.ui.chat
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Tasarım 5 · uygulama haritası: installed apps by use, 24 at most, no banks, one example request per turn. */
 class AppAtlasTest {
-    private fun app(p: String, l: String) = AppAtlas.App(p, l)
+    private fun app(
+        p: String,
+        l: String,
+    ) = AppAtlas.App(p, l)
 
     @Test fun mostUsedFirstThenByNameWithoutBanksOrItself() {
         val apps = listOf(app("b.bank", "Banka"), app("z.zoo", "Zoo"), app("a.ali", "Ali"), app("y.tube", "YouTube"), app("me", "Orion"))
@@ -32,9 +33,9 @@ class AppAtlasTest {
     }
 
     // 2026-12-06 (user): Clavent throws stars at the app it picks; three stars leave one after another and land on it.
-    
+
     // 2026-12-06 (user): the band under the map shows only the picked app's ideas, e.g. YouTube → "YouTube'dan x izle".
-    
+
     @Test fun labelOnlyBanksAreExcludedEvenWhenPackageIsUnknown() {
         val apps = listOf(app("local.one", "My Bank"), app("local.two", "Takvim"))
         val picked = AppAtlas.pick(apps, mapOf("local.one" to 100L), blocked = { false }, self = "self")
@@ -46,5 +47,4 @@ class AppAtlasTest {
         val picked = AppAtlas.pick(apps, emptyMap(), blocked = { false }, self = "self")
         assertEquals(listOf("c", "b", "a"), picked.map { it.pkg })
     }
-
-    }
+}

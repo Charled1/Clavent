@@ -2,7 +2,6 @@ package dev.clavent.setup
 
 import dev.clavent.shizuku.ShizukuState
 
-/** The setup wizard's required steps, in the order they are shown. */
 /**
  * Tasarım 5 · ilk kurulum: only what Clavent needs to work (user ruling, three steps). Accessibility is part of the
  * Shizuku step and is turned on only after the user consents in the wizard (P0-01); the notification listener waits

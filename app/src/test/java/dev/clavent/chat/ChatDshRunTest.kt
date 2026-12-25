@@ -7,8 +7,11 @@ import dev.clavent.decision.chatOnlyMode
 import dev.clavent.engine.DshClient
 import dev.clavent.engine.DshEngine
 import dev.clavent.engine.EngineRelay
+import dev.clavent.engine.EngineStoppedException
 import dev.clavent.engine.EngineUpdate
+import dev.clavent.engine.JsonRpcException
 import dev.clavent.engine.JsonRpcPeer
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,6 +35,7 @@ import java.io.InputStreamReader
 import java.io.PipedInputStream
 import java.io.PipedOutputStream
 import java.io.PrintWriter
+import java.util.Collections
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** The chat's dsh branch against a scripted engine: a real [DshClient] over pipes, one pipe pair per engine generation. */
@@ -86,8 +90,7 @@ class ChatDshRunTest {
         }
     }
 
-    private fun fixture(name: String): List<String> =
-        checkNotNull(javaClass.classLoader!!.getResourceAsStream("dsh/$name.jsonl")).bufferedReader().readLines().filter { it.isNotBlank() }
+    private fun fixture(name: String): List<String> = checkNotNull(javaClass.classLoader!!.getResourceAsStream("dsh/$name.jsonl")).bufferedReader().readLines().filter { it.isNotBlank() }
 
     private fun JsonObject.method() = this["method"]!!.jsonPrimitive.content
 
@@ -198,7 +201,7 @@ class ChatDshRunTest {
         // Seen on the emulator (PLAN item 9): dsh exits during initialize, client() fails with "channel closed",
         // and no Closed update ever names a client this chat holds. P0-05: the message is kept, not dropped,
         // and the interrupted callback offers Continue / Send again instead of a failure.
-        engine.startFailure = dev.clavent.engine.JsonRpcException(JsonRpcPeer.CLOSED, "channel closed")
+        engine.startFailure = JsonRpcException(JsonRpcPeer.CLOSED, "channel closed")
         val r = run()
         r.send("hello", emptyList())
         waitFor("parked") { r.isParked() }
@@ -223,7 +226,7 @@ class ChatDshRunTest {
      * then the new one — and must not leave the run parked and busy at once.
      */
     @Test fun sendDuringParkNotificationSupersedesTheKeptTurnInOrder() {
-        engine.startFailure = dev.clavent.engine.JsonRpcException(JsonRpcPeer.CLOSED, "channel closed")
+        engine.startFailure = JsonRpcException(JsonRpcPeer.CLOSED, "channel closed")
         var fired = false
         var run: ChatDshRun? = null
         val racingSink =
@@ -336,7 +339,7 @@ class ChatDshRunTest {
     }
 
     @Test fun stopDuringColdStartSendsNothing() {
-        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
         engine.startGate = gate
         val r = run()
         r.send("ghost", emptyList())
@@ -411,7 +414,7 @@ class ChatDshRunTest {
     }
 
     @Test fun anotherChatsStopDuringMyColdStartParksMyTurnWithANotice() {
-        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
         engine.startGate = gate
         val a = run()
         val bEvents = CopyOnWriteArrayList<StreamEvent>()
@@ -809,7 +812,7 @@ class ChatDshRunTest {
         val first = engine.gens.single()
         fixture("turn-basic").take(5).forEach(first::send)
 
-        engine.startFailure = dev.clavent.engine.JsonRpcException(JsonRpcPeer.CLOSED, "channel closed")
+        engine.startFailure = JsonRpcException(JsonRpcPeer.CLOSED, "channel closed")
         first.die()
         waitFor("parked") { r.isParked() }
         waitFor("interrupted callback") { interruptedCount == 1 }
@@ -932,12 +935,12 @@ class FakeDshEngine(private val scope: CoroutineScope) : DshEngine {
     private val relay = EngineRelay(scope)
     val gens = CopyOnWriteArrayList<Gen>()
     private var gen: Gen? = null
-    private val stopped = java.util.Collections.synchronizedSet(HashSet<DshClient>())
+    private val stopped = Collections.synchronizedSet(HashSet<DshClient>())
 
     @Volatile private var generation = 0
 
     /** When set, client() waits on it before starting a generation (a cold start in progress). */
-    @Volatile var startGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    @Volatile var startGate: CompletableDeferred<Unit>? = null
 
     @Volatile var startsEntered = 0
 
@@ -955,7 +958,7 @@ class FakeDshEngine(private val scope: CoroutineScope) : DshEngine {
         val before = generation
         startsEntered++
         startGate?.await()
-        if (generation != before) throw dev.clavent.engine.EngineStoppedException()
+        if (generation != before) throw EngineStoppedException()
         startFailure?.let { throw it }
         return start()
     }

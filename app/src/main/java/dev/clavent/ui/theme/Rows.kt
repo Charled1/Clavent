@@ -27,11 +27,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 
 /** Small group caption above a [GroupCard] ("MODEL", "YETENEKLER"). Read as a heading by TalkBack. */
 @Composable
@@ -40,7 +42,7 @@ fun SectionHeader(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        captionCase(text, androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
+        captionCase(text, LocalConfiguration.current.locales[0]),
         modifier.searchAnchor(text).padding(start = Space.lg, top = Space.lg, bottom = Space.sm).semantics { heading() },
         style = MaterialTheme.typography.labelMedium,
         color = Cp.colors.labelSecondary,
@@ -50,7 +52,7 @@ fun SectionHeader(
 /** Upper-cases a caption in the UI language (Turkish i → İ, not I). */
 fun captionCase(
     text: String,
-    locale: java.util.Locale,
+    locale: Locale,
 ): String = text.uppercase(locale)
 
 /** The card of every screen (2.0/Stitch): layer-1 fill, hairline border, 20 dp corners. Rows inside pad themselves. */

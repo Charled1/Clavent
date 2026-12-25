@@ -1,6 +1,8 @@
 package dev.clavent.futures
 
 import dev.clavent.automation.RunResult
+import kotlinx.coroutines.CancellationException
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.temporal.WeekFields
@@ -23,8 +25,7 @@ class LearningLoop(
     /** What holding a symbol really cost since a time; null when unknown. */
     private val funding: suspend (String, Long) -> FundingRates? = { _, _ -> null },
 ) {
-    private fun currentPortfolio(position: Position): Boolean =
-        position.kind == Kind.REAL || position.portfolio == paperResetAt()
+    private fun currentPortfolio(position: Position): Boolean = position.kind == Kind.REAL || position.portfolio == paperResetAt()
 
     suspend fun tick() {
         val now = clock()
@@ -40,16 +41,17 @@ class LearningLoop(
         for (symbol in symbols) {
             runCatching {
                 market(symbol)
-            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()?.let { candles[symbol] = it }
+            }.onFailure { if (it is CancellationException) throw it }.getOrNull()?.let { candles[symbol] = it }
         }
 
-        val waitingFrom = openPaper.filter { it.pendingUntil != null }.groupBy { it.symbol }
-            .mapValues { (_, ps) -> ps.minOf { maxOf(it.openedAt, it.lastCandleTime) } }
+        val waitingFrom =
+            openPaper.filter { it.pendingUntil != null }.groupBy { it.symbol }
+                .mapValues { (_, ps) -> ps.minOf { maxOf(it.openedAt, it.lastCandleTime) } }
         val minuteRows = mutableMapOf<String, List<Candle>>()
         for ((symbol, from) in waitingFrom) {
             runCatching {
                 minutes(symbol, from - 60_000L)
-            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()?.let { minuteRows[symbol] = it }
+            }.onFailure { if (it is CancellationException) throw it }.getOrNull()?.let { minuteRows[symbol] = it }
         }
         for (position in openPaper) {
             val rows = candles[position.symbol].orEmpty()
@@ -75,7 +77,11 @@ class LearningLoop(
     }
 
     /** Advance one page per tick after a long absence. Re-read the last minute as it may still be forming. */
-    private fun checkEntry(position: Position, minutes: List<Candle>?, now: Long): Position {
+    private fun checkEntry(
+        position: Position,
+        minutes: List<Candle>?,
+        now: Long,
+    ): Position {
         if (position.pendingUntil == null || minutes == null) return position
         val last = minutes.maxOfOrNull { it.openTime } ?: return PaperEngine.fill(position, minutes, now)
         val covered = if (minutes.size >= 1000) minOf(now, last + 60_000L) else now
@@ -145,9 +151,10 @@ class LearningLoop(
                 val gate = if (it.ruleBlocked) "realGateBlocked" else "realGateRaised"
                 val rules = if (it.triggeredRules.isEmpty()) "" else " $gate=${it.triggeredRules.joinToString(",")}"
                 val evidence = TradeReview.reviewEvidence(it, it.proposalId?.let(store::proposal))
-                val cost = TradeReview.paperGross(it)?.let { gross ->
-                    " simulatedGrossUSDT=$gross simulatedCostsUSDT=${gross - it.pnl!!}"
-                }.orEmpty()
+                val cost =
+                    TradeReview.paperGross(it)?.let { gross ->
+                        " simulatedGrossUSDT=$gross simulatedCostsUSDT=${gross - it.pnl!!}"
+                    }.orEmpty()
                 "${it.id} (${it.kind} ${it.symbol} ${it.side} setup=${it.setup.orEmpty()} exit=${it.exitReason} pnl=${it.pnl} r=${it.r}$rules$cost$evidence)"
             }
         val result =
@@ -167,7 +174,7 @@ class LearningLoop(
                         "gate_verdicts entry {rule, action WARN|BLOCK|NONE, verdict RIGHT|PARTIAL|WRONG} " +
                         "judging whether the rule was right; keep the matching tags too: $trades",
                 )
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 RunResult(false, error.message ?: "scan run failed", null)
@@ -263,7 +270,7 @@ class LearningLoop(
         contextId: String?,
     ) {
         val time = ZonedDateTime.ofInstant(Instant.ofEpochMilli(now), TradingDay.ZONE)
-        if (time.dayOfWeek != java.time.DayOfWeek.SUNDAY || time.hour < 20) return
+        if (time.dayOfWeek != DayOfWeek.SUNDAY || time.hour < 20) return
         val week = time.get(WeekFields.ISO.weekOfWeekBasedYear())
         val marker = "weekly review $contextId ${time.year}-W$week"
         if (marker in journalTexts) return

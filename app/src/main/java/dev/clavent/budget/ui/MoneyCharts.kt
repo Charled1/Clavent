@@ -213,7 +213,14 @@ internal fun DecisionChart(
         }
         val y = size.height - 8.dp.toPx()
         chosen.points.forEachIndexed { i, p ->
-            val side = if (i == 0) 0f else if (i == n) 1f else 0.5f
+            val side =
+                if (i == 0) {
+                    0f
+                } else if (i == n) {
+                    1f
+                } else {
+                    0.5f
+                }
             if (i % 2 == 0) label(measurer, look.short(p.day), small, Offset(x(i), y), side)
         }
         label(measurer, look.lira(0), small, Offset(size.width, zero + 10.dp.toPx()), 1f)

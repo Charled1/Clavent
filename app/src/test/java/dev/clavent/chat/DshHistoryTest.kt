@@ -43,8 +43,7 @@ class DshHistoryTest {
         put("seq", seq)
     }
 
-    private fun loggedSeqs(id: String) =
-        File(dir(), "$id.jsonl").readLines().map { Json.parseToJsonElement(it).jsonObject["seq"]!!.jsonPrimitive.content.toLong() }
+    private fun loggedSeqs(id: String) = File(dir(), "$id.jsonl").readLines().map { Json.parseToJsonElement(it).jsonObject["seq"]!!.jsonPrimitive.content.toLong() }
 
     @Test fun sessionsListedAfterRestart() {
         val first = DshHistory(dir())
@@ -101,7 +100,17 @@ class DshHistoryTest {
             putJsonObject("data") {
                 put("id", "m$seq")
                 putJsonObject("source") { put("kind", "user") }
-                put("content", buildJsonArray { add(buildJsonObject { put("type", "text"); put("text", text) }) })
+                put(
+                    "content",
+                    buildJsonArray {
+                        add(
+                            buildJsonObject {
+                                put("type", "text")
+                                put("text", text)
+                            },
+                        )
+                    },
+                )
             }
         }
         h.append("s", message(0, "raporu gönder"))

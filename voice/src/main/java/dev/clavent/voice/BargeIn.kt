@@ -49,6 +49,7 @@ class BargeIn(
 ) {
     @Volatile private var running = false
     private var thread: Thread? = null
+
     @Volatile private var record: AudioRecord? = null
 
     @SuppressLint("MissingPermission") // The controller only starts this after canListen() (RECORD_AUDIO granted).

@@ -39,7 +39,9 @@ class DshCardsMapperTest {
         val done =
             DshEventMapper.map(
                 "s1",
-                ev("""{"type":"job/settled","data":{"jobId":"j1","owner":"s1","kind":"bash","label":"npm test","startedAt":1000,"finishedAt":4000,"status":"failed","cause":"producer","detail":"exit 1"}}"""),
+                ev(
+                    """{"type":"job/settled","data":{"jobId":"j1","owner":"s1","kind":"bash","label":"npm test","startedAt":1000,"finishedAt":4000,"status":"failed","cause":"producer","detail":"exit 1"}}""",
+                ),
             )
         assertEquals(listOf(StreamEvent.Job(JobInfo("j1", "bash", "npm test", 1000, "failed", 4000, "exit 1"))), done)
     }

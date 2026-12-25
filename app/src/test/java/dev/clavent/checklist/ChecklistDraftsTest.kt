@@ -44,8 +44,7 @@ class ChecklistDraftsTest {
         assertEquals(expected.copy(savedAt = stored.savedAt), stored)
     }
 
-    private fun storedDrafts(secrets: FakeSecrets): Map<String, ChecklistEditDraft> =
-        json.decodeFromString(secrets.values.getValue(DRAFTS_KEY))
+    private fun storedDrafts(secrets: FakeSecrets): Map<String, ChecklistEditDraft> = json.decodeFromString(secrets.values.getValue(DRAFTS_KEY))
 
     private fun assertCorrupt(action: () -> Unit) {
         val error = runCatching(action).exceptionOrNull()

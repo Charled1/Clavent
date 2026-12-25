@@ -12,35 +12,35 @@ class WrittenDigestSettingsTest {
     @Test fun defaultsAreOnWithMorningAndEveningTimes_andSurviveRestart() {
         val prefs = FuturesSettingsTest.FakePrefs()
         val settings = AppSettings(prefs)
-        assertTrue(settings.writtenDigestEnabled.value)
-        assertTrue(settings.writtenDigestMorningOn.value)
-        assertTrue(settings.writtenDigestEveningOn.value)
-        assertEquals(LocalTime.of(8, 0), settings.digestMorningTimeOrNull())
-        assertEquals(LocalTime.of(21, 0), settings.digestEveningTimeOrNull())
+        assertTrue(settings.digest.enabled.value)
+        assertTrue(settings.digest.morningOn.value)
+        assertTrue(settings.digest.eveningOn.value)
+        assertEquals(LocalTime.of(8, 0), settings.digest.morningTimeOrNull())
+        assertEquals(LocalTime.of(21, 0), settings.digest.eveningTimeOrNull())
 
-        settings.setWrittenDigestMorningTime("7:05")
-        settings.setWrittenDigestEveningTime("22:30")
+        settings.digest.setMorningTime("7:05")
+        settings.digest.setEveningTime("22:30")
         val again = AppSettings(prefs)
-        assertEquals(LocalTime.of(7, 5), again.digestMorningTimeOrNull())
-        assertEquals(LocalTime.of(22, 30), again.digestEveningTimeOrNull())
+        assertEquals(LocalTime.of(7, 5), again.digest.morningTimeOrNull())
+        assertEquals(LocalTime.of(22, 30), again.digest.eveningTimeOrNull())
     }
 
     @Test fun offSwitchesTurnTheirSlotTimeNull_andInvalidTimesAreIgnored() {
         val prefs = FuturesSettingsTest.FakePrefs()
         val settings = AppSettings(prefs)
-        settings.setWrittenDigestMorningTime("25:99")
-        settings.setWrittenDigestEveningTime("abc")
-        assertEquals(LocalTime.of(8, 0), settings.digestMorningTimeOrNull())
-        assertEquals(LocalTime.of(21, 0), settings.digestEveningTimeOrNull())
+        settings.digest.setMorningTime("25:99")
+        settings.digest.setEveningTime("abc")
+        assertEquals(LocalTime.of(8, 0), settings.digest.morningTimeOrNull())
+        assertEquals(LocalTime.of(21, 0), settings.digest.eveningTimeOrNull())
 
-        settings.setWrittenDigestMorningOn(false)
-        assertNull(settings.digestMorningTimeOrNull())
-        assertEquals(LocalTime.of(21, 0), settings.digestEveningTimeOrNull())
+        settings.digest.setMorningOn(false)
+        assertNull(settings.digest.morningTimeOrNull())
+        assertEquals(LocalTime.of(21, 0), settings.digest.eveningTimeOrNull())
 
-        settings.setWrittenDigestEnabled(false)
-        assertNull(settings.digestEveningTimeOrNull())
+        settings.digest.setEnabled(false)
+        assertNull(settings.digest.eveningTimeOrNull())
         val again = AppSettings(prefs)
-        assertNull(again.digestEveningTimeOrNull())
+        assertNull(again.digest.eveningTimeOrNull())
     }
 
     @Test fun habitMemoryJsonRoundTrips() {

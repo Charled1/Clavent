@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import dev.clavent.R
 import dev.clavent.ui.chat.drawCompanion
 import java.time.LocalDate
+import kotlin.math.sin
 
 /** The Clavent launch animation runs at most once a day and can be skipped. */
 object ClaventSplash {
@@ -72,13 +74,15 @@ fun ClaventSplashOverlay(onDone: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         val progress = (ms / 500f).coerceIn(0f, 1f)
-        val wing = remember { androidx.compose.ui.graphics.Path() }
+        val wing = remember { Path() }
         Canvas(Modifier.fillMaxWidth().height(120.dp).alpha((progress * 3).coerceAtMost(1f))) {
             val lift = (1f - progress) * (1f - progress)
             drawCompanion(
-                wing, center + Offset(0f, size.height * 0.22f * lift),
-                size.height * (1f - 0.4f * lift), progress * 0.16f,
-                flap = kotlin.math.sin(progress * 6.28f) * 10f,
+                wing,
+                center + Offset(0f, size.height * 0.22f * lift),
+                size.height * (1f - 0.4f * lift),
+                progress * 0.16f,
+                flap = sin(progress * 6.28f) * 10f,
             )
         }
         Text(

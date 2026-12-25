@@ -6,14 +6,15 @@ import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.Risk
 import dev.clavent.mcp.SchemaBuilder
 import dev.clavent.mcp.SimpleTool
-import dev.clavent.policy.TaskCalls
 import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.Verification
 import dev.clavent.mcp.untrusted
+import dev.clavent.policy.TaskCalls
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.math.BigDecimal
 import java.time.DateTimeException
 import java.time.LocalDate
 
@@ -62,7 +63,7 @@ object OppTexts {
 
 private const val KURUS = 100
 
-private fun lira(kurus: Long) = java.math.BigDecimal.valueOf(kurus, 2).stripTrailingZeros().toPlainString() + " TRY"
+private fun lira(kurus: Long) = BigDecimal.valueOf(kurus, 2).stripTrailingZeros().toPlainString() + " TRY"
 
 private fun Args.short(
     name: String,
@@ -106,7 +107,11 @@ private class OppListTool(private val corner: Corner) : SimpleTool(
                 if (doc.rest) appendLine("${TrialRules.ROW} trials in a row did not work; the corner rests until the user says go on.")
                 doc.trials.forEach { appendLine(line(it)) }
                 if (doc.trials.isNotEmpty()) {
-                    appendLine("ledger: pocket ${lira(doc.trials.sumOf { it.pocket() })}, with the user's hours counted ${lira(doc.trials.sumOf { it.real() })}. The model's own cost is not known and not in it.")
+                    appendLine(
+                        "ledger: pocket ${lira(
+                            doc.trials.sumOf { it.pocket() },
+                        )}, with the user's hours counted ${lira(doc.trials.sumOf { it.real() })}. The model's own cost is not known and not in it.",
+                    )
                 }
             }
         return ToolResult(untrusted("opportunity", text.trim()), Effect.NO_CHANGE)
@@ -215,7 +220,10 @@ private class OppSetTool(private val corner: Corner) : SimpleTool(
         integer("hours", "The user's hours a week, ${OppDoc.HOUR_RANGE.first} to ${OppDoc.HOUR_RANGE.last}")
         integer("money", "TRY one trial may cost; you can only lower it, the user raises it on the page")
         integer("hour_value", "TRY an hour of the user counts for in the next trial's ledger, ${OppDoc.HOUR_VALUES.first / KURUS} to ${OppDoc.HOUR_VALUES.last / KURUS}; only when the user names it")
-        stringArray("topics", "What the user knows well, up to ${OppDoc.MAX_TOPICS} short entries in their words; replaces the old list. They are searched on the web: no names, addresses or anything private")
+        stringArray(
+            "topics",
+            "What the user knows well, up to ${OppDoc.MAX_TOPICS} short entries in their words; replaces the old list. They are searched on the web: no names, addresses or anything private",
+        )
     },
 ) {
     override suspend fun run(args: Args): ToolResult {
@@ -241,7 +249,14 @@ private class OppSetTool(private val corner: Corner) : SimpleTool(
             null -> Unit
         }
         val now = corner.store.open()
-        val state = "The corner is ${if (now.on) "on" else "off"}, ${now.hours} hours a week, at most ${lira(now.money)} a trial, an hour counts ${lira(now.hour)}, topics: " + untrusted("topics", now.topics.joinToString().ifEmpty { "none" })
+        val state =
+            "The corner is ${if (now.on) "on" else "off"}, ${now.hours} hours a week, at most ${lira(now.money)} a trial, an hour counts ${lira(now.hour)}, topics: " +
+                untrusted(
+                    "topics",
+                    now.topics.joinToString().ifEmpty {
+                        "none"
+                    },
+                )
         return if (now == old) ToolResult("Nothing changed. $state", Effect.NO_CHANGE) else done(state)
     }
 }
@@ -264,7 +279,14 @@ private class OppLookTool(private val corner: Corner) : SimpleTool(
         val doc = corner.store.open()
         corner.known(doc, idea)?.let { return ToolResult("KNOWN: it was looked at already as \"$it\"; opp_list has what was found.", Effect.NO_CHANGE) }
         val kept = corner.wish(idea, now)
-        val after = if (!doc.on) " The corner is off, so nothing looks at it yet: ask whether to turn it on (opp_set)." else if (now) " The look starts as soon as the phone is free." else " The look is on Monday."
+        val after =
+            if (!doc.on) {
+                " The corner is off, so nothing looks at it yet: ask whether to turn it on (opp_set)."
+            } else if (now) {
+                " The look starts as soon as the phone is free."
+            } else {
+                " The look is on Monday."
+            }
         return when {
             kept -> done("On the list.$after")
             doc.wishes.size >= OppDoc.MAX_WISHES -> failed("FULL: ${OppDoc.MAX_WISHES} ideas wait already.")
@@ -415,7 +437,12 @@ private class OppAgainstTool(
                 Against(a.short("text", LINE), url.takeUnless { unknown }, unknown)
             }
         val solid = reasons.filterNot { it.unknown }
-        if (solid.map { Pages.plain(it.text) }.distinct().size < IdeaRules.AGAINST) return failed("TOO_FEW: at least ${IdeaRules.AGAINST} different reasons that are not unknown. Every idea has them; keep looking.")
+        if (solid.map {
+                Pages.plain(it.text)
+            }.distinct().size < IdeaRules.AGAINST
+        ) {
+            return failed("TOO_FEW: at least ${IdeaRules.AGAINST} different reasons that are not unknown. Every idea has them; keep looking.")
+        }
         val broken = args.jsonArray("broken").orEmpty().map { (it as? JsonPrimitive)?.content?.toIntOrNull() ?: throw ToolArgumentException("broken holds the claims' numbers") }.toSet()
         val verdict = args.reqOneOf("verdict", VERDICTS)
         corner.weighed(idea.id, reasons, broken, doubted = verdict != OPEN, fatal = solid.first().text.takeIf { verdict == STOP })

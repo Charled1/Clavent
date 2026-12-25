@@ -11,8 +11,8 @@ import dev.clavent.navpaths.StopReason
 import dev.clavent.navpaths.handoverPrefix
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -27,7 +27,7 @@ internal data class JudgeInput(
 )
 
 /**
- * The decision model judging one chat's turns (ADR-0037/D4, extracted from ChatSession.ChatRun):
+ * The decision model judging one chat's turns (ADR-0037/D4, extracted from ChatRun):
  * a message sent while the previous one is judged waits its turn, a judged route is replayed
  * before the message goes out, and the chat-only hold is applied by the run. The host supplies
  * the decision hub, the saved routes, the run and the sends.
@@ -129,11 +129,12 @@ internal class ChatTurnJudge(
     /** Replays [route] and returns the note for the main model ("" when nothing was done); shows the user a notice. */
     private suspend fun replayRoute(route: NavPath): String {
         val nav = sink.navPaths()
-        val o = nav?.let {
-            runCatching { it.replay(route) }.onFailure { error ->
-                if (error is CancellationException) throw error
-            }.getOrNull()
-        }
+        val o =
+            nav?.let {
+                runCatching { it.replay(route) }.onFailure { error ->
+                    if (error is CancellationException) throw error
+                }.getOrNull()
+            }
         currentCoroutineContext().ensureActive()
         if (nav == null || o == null || o.done == 0) return ""
         val app = nav.appName(route.pkg)
@@ -156,12 +157,13 @@ internal class PendingJudgements(private val scope: CoroutineScope) {
     fun active(): Boolean = synchronized(jobs) { jobs.isNotEmpty() }
 
     fun enqueue(block: suspend () -> Unit) {
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            sends.withLock {
-                currentCoroutineContext().ensureActive()
-                block()
+        val job =
+            scope.launch(start = CoroutineStart.LAZY) {
+                sends.withLock {
+                    currentCoroutineContext().ensureActive()
+                    block()
+                }
             }
-        }
         synchronized(jobs) { jobs.add(job) }
         job.invokeOnCompletion { synchronized(jobs) { jobs.remove(job) } }
         job.start()

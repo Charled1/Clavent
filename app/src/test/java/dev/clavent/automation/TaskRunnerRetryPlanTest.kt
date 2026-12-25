@@ -75,8 +75,7 @@ class TaskRunnerRetryPlanTest {
             openIntent = { ctx -> Intent(ctx, PlainTestApplication::class.java) },
         )
 
-    private fun request() =
-        TaskRunRequest(id = "batch:r:0", name = "Gönder", prompt = "raporu gönder", model = "", batchId = "r")
+    private fun request() = TaskRunRequest(id = "batch:r:0", name = "Gönder", prompt = "raporu gönder", model = "", batchId = "r")
 
     private fun awaitEnd(
         queue: TaskQueue,

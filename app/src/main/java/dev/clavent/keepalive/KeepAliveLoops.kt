@@ -1,12 +1,40 @@
 package dev.clavent.keepalive
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.os.BatteryManager
+import android.os.PowerManager
+import android.service.notification.NotificationListenerService
+import androidx.core.app.NotificationManagerCompat
 import dev.clavent.ClaventApp
+import dev.clavent.archivefiles.indexArchiveFilesNow
+import dev.clavent.diag.DiagLog
+import dev.clavent.futures.FuturesNotifier
+import dev.clavent.futures.Kind
+import dev.clavent.futures.LearningLoop
+import dev.clavent.futures.PriceAlertWatcher
+import dev.clavent.futures.Scanner
+import dev.clavent.futures.StrategyWorkshop
+import dev.clavent.invest.AssetClass
+import dev.clavent.memory.ArchiveIndexing
+import dev.clavent.perf.PerfMath
+import dev.clavent.perf.recordBatterySample
+import dev.clavent.quick.ClaventWidget
 import dev.clavent.shizuku.ShizukuShell
+import dev.clavent.siteapi.AndroidSiteApi
+import dev.clavent.siteapi.repairSiteRecipes
+import dev.clavent.sports.SharedKv
+import dev.clavent.sports.SportsNotifier
+import dev.clavent.sports.SportsWatcher
+import dev.clavent.tools.notify.PhoneNotificationListener
 import dev.clavent.tools.screen.PhoneAccessibilityService
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDateTime
 
 private const val ARCHIVE_DAYS = 30
 private const val IDLE_RECHECK_MS = 5 * 60_000L
@@ -15,10 +43,10 @@ private const val WATCHDOG_SETTLE_MS = 3_000L
 
 /** The workers the consolidated heartbeat drives, built once in [KeepAliveService.startKeepAliveLoops]. */
 private class LoopWorkers(
-    val scanner: dev.clavent.futures.Scanner,
-    val learning: dev.clavent.futures.LearningLoop,
-    val priceWatcher: dev.clavent.futures.PriceAlertWatcher,
-    val sportsWatcher: dev.clavent.sports.SportsWatcher,
+    val scanner: Scanner,
+    val learning: LearningLoop,
+    val priceWatcher: PriceAlertWatcher,
+    val sportsWatcher: SportsWatcher,
 )
 
 /**
@@ -31,25 +59,25 @@ private class LoopWorkers(
  */
 internal fun KeepAliveService.startKeepAliveLoops(
     app: ClaventApp,
-    scanner: dev.clavent.futures.Scanner,
-    learning: dev.clavent.futures.LearningLoop,
+    scanner: Scanner,
+    learning: LearningLoop,
 ) {
     val schedule = KeepAliveSchedule()
     val wakeVersion = MutableStateFlow(0)
     // Price alerts (PriceAlerts.kt): model-free, the public mark price once a minute while any alert waits.
-    val priceNotifier = dev.clavent.futures.FuturesNotifier(this@startKeepAliveLoops)
+    val priceNotifier = FuturesNotifier(this@startKeepAliveLoops)
     val priceWatcher =
-        dev.clavent.futures.PriceAlertWatcher(priceAlerts, { s ->
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.futures.client.markPrice(s) }
+        PriceAlertWatcher(priceAlerts, { s ->
+            withContext(Dispatchers.IO) { app.futures.client.markPrice(s) }
         }) { a, p ->
             priceNotifier.priceAlert(a, p)
         }
     // Sports watcher (ADR-0046): alerts, the favourite team's cards and the lock-screen live score.
     val sportsWatcher =
-        dev.clavent.sports.SportsWatcher(
+        SportsWatcher(
             app.sports,
-            dev.clavent.sports.SharedKv(this@startKeepAliveLoops),
-            dev.clavent.sports.SportsNotifier(this@startKeepAliveLoops, app.proactiveFeed),
+            SharedKv(this@startKeepAliveLoops),
+            SportsNotifier(this@startKeepAliveLoops, app.proactiveFeed),
             onDash = { g -> dashMatch = g?.let(::matchLine) },
             dashOwnsMatch = { app.dashPrefs.get().match },
         )
@@ -60,9 +88,9 @@ internal fun KeepAliveService.startKeepAliveLoops(
             app.settings.guardA11y,
             app.settings.memoryEnabled,
             app.settings.memoryDigest,
-            app.settings.writtenDigestEnabled,
-            app.settings.writtenDigestMorningOn,
-            app.settings.writtenDigestEveningOn,
+            app.settings.digest.enabled,
+            app.settings.digest.morningOn,
+            app.settings.digest.eveningOn,
             app.settings.autoArchive,
             app.settings.archiveFilesEnabled,
             app.settings.archiveFilesCamera,
@@ -96,21 +124,21 @@ private suspend fun KeepAliveService.keepAliveFlags(app: ClaventApp): KeepAliveF
         app.futuresSettings.scanEnabled.value ||
             runCatching { app.futures.executor.hasPending() }.getOrDefault(false) ||
             runCatching { app.futures.store.positions(open = true).isNotEmpty() }.getOrDefault(false) ||
-            runCatching { app.futures.store.positions(dev.clavent.futures.Kind.REAL, true).isNotEmpty() }
+            runCatching { app.futures.store.positions(Kind.REAL, true).isNotEmpty() }
                 .getOrDefault(false)
     val invest =
         runCatching {
-            app.invest.assets().any { !it.archived && it.cls != dev.clavent.invest.AssetClass.DEPOSIT }
+            app.invest.assets().any { !it.archived && it.cls != AssetClass.DEPOSIT }
         }.getOrDefault(false)
     val notifUnbound =
-        dev.clavent.tools.notify.PhoneNotificationListener.instance == null &&
-            androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+        PhoneNotificationListener.instance == null &&
+            NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
     val watchdog = app.settings.guardA11y.value || notifUnbound
     val widget =
         runCatching {
-            android.appwidget.AppWidgetManager.getInstance(this)
+            AppWidgetManager.getInstance(this)
                 .getAppWidgetIds(
-                    android.content.ComponentName(this, dev.clavent.quick.ClaventWidget::class.java),
+                    ComponentName(this, ClaventWidget::class.java),
                 ).isNotEmpty()
         }.getOrDefault(false)
     return KeepAliveFlags(
@@ -119,7 +147,7 @@ private suspend fun KeepAliveService.keepAliveFlags(app: ClaventApp): KeepAliveF
         watchdog = watchdog,
         digest = app.settings.memoryEnabled.value && app.settings.memoryDigest.value,
         writtenDigest =
-            app.settings.digestMorningTimeOrNull() != null || app.settings.digestEveningTimeOrNull() != null,
+            app.settings.digest.morningTimeOrNull() != null || app.settings.digest.eveningTimeOrNull() != null,
         sports = runCatching { app.sports.prefs.visibleSports().isNotEmpty() }.getOrDefault(false),
         widget = widget,
         nightShift = app.settings.nightShift.value,
@@ -130,7 +158,7 @@ private suspend fun KeepAliveService.keepAliveFlags(app: ClaventApp): KeepAliveF
         futuresReport = runCatching { app.futures.dailyReports.due() }.getOrDefault(false),
         mind = app.settings.proactiveEnabled.value,
         money = runCatching { app.money.active }.getOrDefault(false),
-        siteApi = runCatching { dev.clavent.siteapi.AndroidSiteApi.get(app).hasRepairDue() }.getOrDefault(false),
+        siteApi = runCatching { AndroidSiteApi.get(app).hasRepairDue() }.getOrDefault(false),
         goals = runCatching { app.goals.active }.getOrDefault(false),
         opportunity = runCatching { app.opportunity.active }.getOrDefault(false),
         exam = runCatching { app.exam.active }.getOrDefault(false),
@@ -147,72 +175,72 @@ private suspend fun KeepAliveService.dispatchKeepAliveJob(
     when (job) {
         KeepAliveJob.WATCHDOG -> watchdogTick(app)
         KeepAliveJob.FUTURES -> {
-            app.watchPendingEntries()
-            val workshop = app.strategyWorkshop
+            app.futuresDesk.watchPendingEntries()
+            val workshop = app.futuresDesk.strategyWorkshop
             if (app.futuresSettings.scanEnabled.value) {
                 // First, because a scan may keep the model busy for minutes and a strategy's signal does not wait.
-                runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.strategyRunner.tick() } }
-                    .onFailure { dev.clavent.diag.DiagLog.error("futures-strategy", "tick failed", it) }
-                if (workshop.due()) app.searchStrategy()
+                runCatching { withContext(Dispatchers.IO) { app.futuresDesk.strategyRunner.tick() } }
+                    .onFailure { DiagLog.error("futures-strategy", "tick failed", it) }
+                if (workshop.due()) app.futuresDesk.searchStrategy()
             }
             // Both use the one background model run; waiting for it here would hold up every other job of the heartbeat.
-            if (workshop.state.value !is dev.clavent.futures.StrategyWorkshop.State.Working) {
+            if (workshop.state.value !is StrategyWorkshop.State.Working) {
                 runCatching { workers.scanner.tick() }
-                    .onFailure { dev.clavent.diag.DiagLog.error("futures-scan", "tick failed", it) }
+                    .onFailure { DiagLog.error("futures-scan", "tick failed", it) }
             }
             runCatching { workers.learning.tick() }
-                .onFailure { dev.clavent.diag.DiagLog.error("futures-learning", "tick failed", it) }
+                .onFailure { DiagLog.error("futures-learning", "tick failed", it) }
         }
 
         // After FUTURES, so the virtual trades of the day are settled first. No model and no notice.
         KeepAliveJob.FUTURES_REPORT ->
             runCatching { app.futures.dailyReports.write() }
-                .onFailure { dev.clavent.diag.DiagLog.error("futures-report", "daily report failed", it) }
+                .onFailure { DiagLog.error("futures-report", "daily report failed", it) }
 
         KeepAliveJob.PRICE_ALERTS ->
             runCatching { workers.priceWatcher.tick() }
-                .onFailure { dev.clavent.diag.DiagLog.log("KeepAlive", "price alert tick failed") }
+                .onFailure { DiagLog.log("KeepAlive", "price alert tick failed") }
 
         KeepAliveJob.INVEST_PRICES ->
-            runCatching { app.priceUpdater.tick(java.time.LocalDateTime.now()) }
-                .onFailure { dev.clavent.diag.DiagLog.log("KeepAlive", "price tick failed") }
+            runCatching { app.priceUpdater.tick(LocalDateTime.now()) }
+                .onFailure { DiagLog.log("KeepAlive", "price tick failed") }
 
-        KeepAliveJob.WIDGET -> dev.clavent.quick.ClaventWidget.refresh(this, app.currentTopSuggestion())
+        KeepAliveJob.WIDGET -> ClaventWidget.refresh(this, app.currentTopSuggestion())
         KeepAliveJob.NIGHT_SHIFT ->
             runCatching { nightTick(app) }
-                .onFailure { dev.clavent.diag.DiagLog.log("KeepAlive", "night shift failed") }
+                .onFailure { DiagLog.log("KeepAlive", "night shift failed") }
 
         KeepAliveJob.MIND -> app.mind.beat()
 
         KeepAliveJob.MONEY -> app.money.beat()
 
         // Its own coroutine: loading a page takes up to half a minute and must not hold up the other jobs.
-        KeepAliveJob.SITE_API -> scope.launch { dev.clavent.siteapi.repairSiteRecipes(app) }
+        KeepAliveJob.SITE_API -> scope.launch { repairSiteRecipes(app) }
         KeepAliveJob.GOALS -> app.goals.beat()
         KeepAliveJob.OPPORTUNITY -> app.opportunity.beat()
         KeepAliveJob.EXAM -> app.exam.beat()
         KeepAliveJob.OWN_TOOLS -> app.ownTools.night.beat()
 
         KeepAliveJob.INVEST_NOTES ->
-            runCatching { app.investNotes.tick(java.time.LocalDateTime.now()) }
-                .onFailure { dev.clavent.diag.DiagLog.log("KeepAlive", "invest notes failed") }
+            runCatching { app.investNotes.tick(LocalDateTime.now()) }
+                .onFailure { DiagLog.log("KeepAlive", "invest notes failed") }
 
         KeepAliveJob.DIGEST -> runCatching { app.digest.runIfDue() }
         KeepAliveJob.WRITTEN_DIGEST ->
-            runCatching { app.maybeWrittenDigest() }
-                .onFailure { dev.clavent.diag.DiagLog.log("KeepAlive", "written digest failed") }
+            runCatching { app.writtenDigest.writeIfDue() }
+                .onFailure { DiagLog.log("KeepAlive", "written digest failed") }
         KeepAliveJob.AUTO_ARCHIVE -> {
             val open = app.chat.runs.value.mapNotNull { it.sessionId }.toSet()
             runCatching { app.chat.history.archiveIdle(ARCHIVE_DAYS, open) }
-                .onFailure { dev.clavent.diag.DiagLog.log("KeepAlive", "archive failed") }
+                .onFailure { DiagLog.log("KeepAlive", "archive failed") }
         }
 
         KeepAliveJob.ARCHIVE_FILES -> {
             // ADR-0073: background indexing only while charging or the phone is idle; never log the text.
-            val battery = getSystemService(android.os.BatteryManager::class.java)
-            val power = getSystemService(android.os.PowerManager::class.java)
+            val battery = getSystemService(BatteryManager::class.java)
+            val power = getSystemService(PowerManager::class.java)
             val run =
-                dev.clavent.memory.ArchiveIndexing.shouldRun(
+                ArchiveIndexing.shouldRun(
                     enabled = app.settings.archiveFilesEnabled.value,
                     sourcesSelected = app.settings.archiveFilesSourcesSelected(),
                     charging = battery?.isCharging == true,
@@ -220,17 +248,17 @@ private suspend fun KeepAliveService.dispatchKeepAliveJob(
                 )
             if (run) {
                 runCatching {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        dev.clavent.archivefiles.indexArchiveFilesNow(app)
+                    withContext(Dispatchers.IO) {
+                        indexArchiveFilesNow(app)
                     }
-                }.onFailure { dev.clavent.diag.DiagLog.log("KeepAlive", "archive files indexing failed") }
+                }.onFailure { DiagLog.log("KeepAlive", "archive files indexing failed") }
             }
         }
 
         KeepAliveJob.SPORTS -> {
             val wait =
                 runCatching { workers.sportsWatcher.tick() }
-                    .onFailure { dev.clavent.diag.DiagLog.log("KeepAlive", "sports tick failed") }
+                    .onFailure { DiagLog.log("KeepAlive", "sports tick failed") }
                     .getOrDefault(SPORTS_FALLBACK_MS)
             schedule.recordSportsDelay(wait)
         }
@@ -247,14 +275,14 @@ private suspend fun KeepAliveService.watchdogTick(app: ClaventApp) {
     }
     // Notification access can drop without a callback (Y10): notif_* would silently return nothing.
     // Access granted but not bound → ask for a rebind, the same way the a11y guard works.
-    if (dev.clavent.tools.notify.PhoneNotificationListener.instance == null &&
-        androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+    if (PhoneNotificationListener.instance == null &&
+        NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
     ) {
         runCatching {
-            android.service.notification.NotificationListenerService.requestRebind(
-                android.content.ComponentName(
+            NotificationListenerService.requestRebind(
+                ComponentName(
                     this,
-                    dev.clavent.tools.notify.PhoneNotificationListener::class.java,
+                    PhoneNotificationListener::class.java,
                 ),
             )
         }
@@ -272,9 +300,9 @@ internal fun KeepAliveService.startPerfBatteryLoop(app: ClaventApp) {
         val idle = IdleSession(this@startPerfBatteryLoop)
         try {
             while (true) {
-                runCatching { dev.clavent.perf.recordBatterySample(this@startPerfBatteryLoop, perf, idle::current) }
-                    .onFailure { dev.clavent.diag.DiagLog.error("perf", "battery sample failed", it) }
-                delay(dev.clavent.perf.PerfMath.BATTERY_INTERVAL_MS)
+                runCatching { recordBatterySample(this@startPerfBatteryLoop, perf, idle::current) }
+                    .onFailure { DiagLog.error("perf", "battery sample failed", it) }
+                delay(PerfMath.BATTERY_INTERVAL_MS)
             }
         } finally {
             idle.close()

@@ -7,10 +7,12 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.theme.ClaventTheme
@@ -35,7 +37,7 @@ internal class ComposeRenderHarness {
 
     fun idleMain() {
         val looper = Shadows.shadowOf(Looper.getMainLooper())
-        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+        Snapshot.sendApplyNotifications()
         looper.idle()
         host?.frame()
         looper.idleFor(Duration.ofMillis(32))
@@ -133,10 +135,9 @@ internal class ComposeRenderHarness {
             node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text } +
                 node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() } + node.children.flatMap(::words)
 
-        fun find(node: SemanticsNode): SemanticsNode? =
-            node.takeIf { SemanticsActions.SetText in it.config && label in words(it) } ?: node.children.firstNotNullOfOrNull(::find)
+        fun find(node: SemanticsNode): SemanticsNode? = node.takeIf { SemanticsActions.SetText in it.config && label in words(it) } ?: node.children.firstNotNullOfOrNull(::find)
         val field = ownersOf(activity).firstNotNullOfOrNull { find(it.rootSemanticsNode) } ?: throw AssertionError("no field $label")
-        activity.runOnUiThread { field.config[SemanticsActions.SetText].action?.invoke(androidx.compose.ui.text.AnnotatedString(text)) }
+        activity.runOnUiThread { field.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text)) }
         idleMain()
     }
 

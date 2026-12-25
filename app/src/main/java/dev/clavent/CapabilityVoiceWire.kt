@@ -1,8 +1,6 @@
 package dev.clavent
 
 import android.media.MediaPlayer
-import dev.clavent.voice.PcmSpeaker
-import dev.clavent.voice.stream
 import dev.clavent.engine.Capability
 import dev.clavent.engine.CapabilityCall
 import dev.clavent.engine.CapabilityClient
@@ -15,8 +13,10 @@ import dev.clavent.keepalive.modelsForCapability
 import dev.clavent.keepalive.needsChatApi
 import dev.clavent.ui.offersCapabilityModel
 import dev.clavent.voice.CapabilityListenRecorder
+import dev.clavent.voice.PcmSpeaker
 import dev.clavent.voice.RemoteListener
 import dev.clavent.voice.ReplySpeaker
+import dev.clavent.voice.stream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,12 +51,16 @@ internal fun ClaventApp.replySpeaker(): ReplySpeaker? {
         val spec = capabilitySpec(route.pick)
         if (spec != null) {
             val target = CapabilityCall(spec, route.pick.model, dshProviders.key(spec.id))
-            return if (target.stream() != null) PcmSpeaker(scope, target) else RemoteReplySpeaker(
-                scope = scope,
-                client = CapabilityClient(),
-                call = target,
-                cacheDir = cacheDir,
-            )
+            return if (target.stream() != null) {
+                PcmSpeaker(scope, target)
+            } else {
+                RemoteReplySpeaker(
+                    scope = scope,
+                    client = CapabilityClient(),
+                    call = target,
+                    cacheDir = cacheDir,
+                )
+            }
         }
     }
     return piperVoice.speakerIfChosen()
@@ -73,15 +77,15 @@ internal fun ClaventApp.capabilityUsable(
     pick: CapabilityPick,
 ): Boolean {
     val spec = capabilitySpec(pick) ?: return false
-    val usable = (spec.api == ProviderSpec.API_CHAT || !capability.needsChatApi()) &&
-        (!spec.requiresKey || dshProviders.hasKey(spec.id)) &&
-        offersCapabilityModel(spec, capability, pick.model, dshProviders.modelsForCapability(spec, capability))
+    val usable =
+        (spec.api == ProviderSpec.API_CHAT || !capability.needsChatApi()) &&
+            (!spec.requiresKey || dshProviders.hasKey(spec.id)) &&
+            offersCapabilityModel(spec, capability, pick.model, dshProviders.modelsForCapability(spec, capability))
     return usable
 }
 
 /** The configured service behind a pick, or null when it is not (or no longer) configured. */
-internal fun ClaventApp.capabilitySpec(pick: CapabilityPick): ProviderSpec? =
-    dshProviders.catalog().definitions().firstOrNull { it.id == pick.provider }
+internal fun ClaventApp.capabilitySpec(pick: CapabilityPick): ProviderSpec? = dshProviders.catalog().definitions().firstOrNull { it.id == pick.provider }
 
 /**
  * Reads replies with a picked speech provider (ROADMAP 3b-3): downloads the audio, plays it, and reports

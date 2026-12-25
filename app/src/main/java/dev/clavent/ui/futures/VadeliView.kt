@@ -9,6 +9,7 @@ import dev.clavent.futures.Position
 import dev.clavent.futures.Proposal
 import dev.clavent.futures.ProposalStatus
 import dev.clavent.futures.RuleSet
+import dev.clavent.futures.ScanCoin
 import dev.clavent.futures.TradingDay
 import dev.clavent.ui.settings.SettingsPart
 
@@ -70,7 +71,7 @@ internal class VadeliActions(
     val skip: (Proposal) -> Unit,
     val withdraw: (Proposal) -> Unit,
     val close: (Position) -> Unit,
-    val coin: (dev.clavent.futures.ScanCoin) -> Unit,
+    val coin: (ScanCoin) -> Unit,
     val ask: (String) -> Unit,
     /** Goes to the account that is not chosen; to the real one only behind the phone's lock. */
     val otherAccount: () -> Unit = {},

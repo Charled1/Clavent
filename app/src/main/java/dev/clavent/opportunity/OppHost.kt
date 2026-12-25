@@ -9,6 +9,7 @@ import dev.clavent.chat.StreamEvent
 import dev.clavent.diag.DiagLog
 import dev.clavent.goals.GoalQueue
 import dev.clavent.goals.GoalTalk
+import dev.clavent.goals.RunState
 import dev.clavent.health.KeystoreFieldCipher
 import dev.clavent.mcp.PhoneTool
 import dev.clavent.ui.nav.Destination
@@ -126,7 +127,7 @@ class OppHost(private val app: ClaventApp) {
             val taken = doc.trials.flatMap { it.lines }.mapNotNull { it.record }.toSet()
             val month = YearMonth.from(corner.day())
             _incomes.value =
-                (0L until MONTHS).flatMap { app.budgetTools.read(month.minusMonths(it)).entries }
+                (0L until MONTHS).flatMap { app.budgetStore.read(month.minusMonths(it)).entries }
                     .filter { it.kind == Kind.INCOME && it.id != 0L && it.date >= from && it.id !in taken }
                     .sortedByDescending { it.date }.take(INCOMES)
         }
@@ -223,9 +224,9 @@ internal class OppQueue(
 
     override fun state(look: Look): LookEnd =
         when (val s = GoalQueue.of(app.tasks.runHistory.value.firstOrNull { it.request.triggerKey == look.id }, 0)) {
-            dev.clavent.goals.RunState.Going -> LookEnd.Going
-            dev.clavent.goals.RunState.Lost -> LookEnd.Lost
-            is dev.clavent.goals.RunState.Ended -> LookEnd.Ended(s.ok, s.seconds)
+            RunState.Going -> LookEnd.Going
+            RunState.Lost -> LookEnd.Lost
+            is RunState.Ended -> LookEnd.Ended(s.ok, s.seconds)
         }
 
     fun engine(

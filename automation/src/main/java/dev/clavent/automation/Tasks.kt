@@ -1,11 +1,16 @@
 package dev.clavent.automation
 
-import dev.clavent.automation.R
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 import java.util.UUID
 
 /** A task Claude runs on its own: a prompt plus a trigger, stored in app storage (not proot).
@@ -52,12 +57,10 @@ data class AgentTask(
             fallbackName: String,
             /** E2: the chat the message came from. */
             origin: String? = null,
-        ): AgentTask =
-            AgentTask(name = typed.trim().take(40).ifBlank { fallbackName }, prompt = typed, trigger = Trigger("manual"), originSession = origin)
+        ): AgentTask = AgentTask(name = typed.trim().take(40).ifBlank { fallbackName }, prompt = typed, trigger = Trigger("manual"), originSession = origin)
 
         /** The single line a conditional task writes when its condition does not hold (see the TaskRunner prompt). */
-        fun conditionUnmet(result: String): Boolean =
-            result.trim().trimEnd('.', '!').lowercase(java.util.Locale.forLanguageTag("tr")) == "koşul sağlanmadı"
+        fun conditionUnmet(result: String): Boolean = result.trim().trimEnd('.', '!').lowercase(Locale.forLanguageTag("tr")) == "koşul sağlanmadı"
 
         /**
          * Whether [now] falls in a daily quiet window [from]..[to] ("HH:mm"). Blank or malformed ends disable it;
@@ -103,11 +106,11 @@ data class Trigger(
     val eventKind: String? = null,
 ) {
     /** A short line for the user, e.g. "Her gün 08:00"; [text] resolves a string resource with its arguments. */
-    fun describe(text: (resId: Int, args: List<Any>) -> String): String = describe(java.util.Locale.getDefault(), text)
+    fun describe(text: (resId: Int, args: List<Any>) -> String): String = describe(Locale.getDefault(), text)
 
     /** [describe] with day names in [locale] (weekly). */
     fun describe(
-        locale: java.util.Locale,
+        locale: Locale,
         text: (resId: Int, args: List<Any>) -> String,
     ): String {
         val unknown by lazy { text(R.string.trigger_unknown, emptyList()) }
@@ -118,7 +121,7 @@ data class Trigger(
                     R.string.trigger_weekly,
                     listOf(
                         days.orEmpty().filter { it in 1..7 }.distinct().sorted().joinToString(", ") {
-                            java.time.DayOfWeek.of(it).getDisplayName(java.time.format.TextStyle.SHORT, locale)
+                            DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale)
                         },
                         time ?: unknown,
                     ),
@@ -148,7 +151,7 @@ data class Trigger(
         lastRunAt: Long,
         zone: ZoneId = ZoneId.systemDefault(),
     ): Boolean {
-        val last = if (lastRunAt == 0L) null else LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(lastRunAt), zone)
+        val last = if (lastRunAt == 0L) null else LocalDateTime.ofInstant(Instant.ofEpochMilli(lastRunAt), zone)
         return when (type) {
             "daily" -> {
                 val (h, m) = time?.split(":")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 } ?: return false
@@ -210,7 +213,7 @@ data class Trigger(
     fun validate(now: LocalDateTime = LocalDateTime.now()): String? = problem(now)?.let { MODEL_TEXT.getValue(it) }
 
     companion object {
-        private val AT = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+        private val AT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
         private val MODEL_TEXT =
             mapOf(
@@ -232,7 +235,7 @@ data class Trigger(
 
 class TaskStore(
     dir: File,
-    private val now: () -> java.time.Instant = { java.time.Instant.now() },
+    private val now: () -> Instant = { Instant.now() },
 ) {
     private val file = File(dir, "tasks.json")
     private val json =
@@ -242,7 +245,7 @@ class TaskStore(
         }
 
     /** The one-time corruption notice (report §4.8); null once acknowledged or when nothing happened. */
-    val corruption = kotlinx.coroutines.flow.MutableStateFlow<CorruptStoreNotice?>(null)
+    val corruption = MutableStateFlow<CorruptStoreNotice?>(null)
 
     fun acknowledgeCorruption() {
         corruption.value = null
@@ -285,5 +288,5 @@ class TaskStore(
 /** "2026-12-20 21:00" as a person writes it ("20 Ara 2026 21:00"); the raw text when it is not a date. */
 private fun onceText(
     at: String,
-    locale: java.util.Locale,
-): String = Trigger.parseAt(at)?.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", locale)) ?: at
+    locale: Locale,
+): String = Trigger.parseAt(at)?.format(DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", locale)) ?: at

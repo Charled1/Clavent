@@ -1,6 +1,8 @@
 package dev.clavent.chat
 
+import dev.clavent.engine.JsonRpcException
 import dev.clavent.engine.JsonRpcPeer
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,6 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -91,7 +94,7 @@ class TurnInFlightChatDshRunTest {
         return blocks[0].jsonObject["text"]!!.jsonPrimitive.content
     }
 
-    private fun inFlightStore() = TurnInFlightStore(java.io.File(tmp.root, "turn-in-flight"))
+    private fun inFlightStore() = TurnInFlightStore(File(tmp.root, "turn-in-flight"))
 
     /** App death mid-turn: the record is written at turn start and cleared at Done, so a leftover means killed. */
     @Test fun turnInFlightRecordWrittenAtStartAndClearedAtDone() {
@@ -127,9 +130,9 @@ class TurnInFlightChatDshRunTest {
         val store = inFlightStore()
         // The gate holds the delivery before the failing client() call, so the record written at send is
         // observable before the park (and its clear) can run.
-        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
         engine.startGate = gate
-        engine.startFailure = dev.clavent.engine.JsonRpcException(JsonRpcPeer.CLOSED, "channel closed")
+        engine.startFailure = JsonRpcException(JsonRpcPeer.CLOSED, "channel closed")
         val r =
             ChatDshRun(engine, scope, "rec-basic", sink, newSessionId = { "rec-basic" }).also { it.inFlight = store }
         r.send("hello", emptyList())

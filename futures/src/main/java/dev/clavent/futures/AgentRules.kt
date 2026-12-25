@@ -199,8 +199,7 @@ class AgentRules(
     fun changedAt(setting: FuturesSetting): Long = last(setting, store.ruleChanges())?.at ?: 0L
 
     /** When the learned rule last changed its mode; hits before this already had their say. */
-    fun ruleChangedAt(ruleId: String): Long =
-        store.ruleChanges().firstOrNull { it.learned != null && it.rule?.id == ruleId }?.at ?: 0L
+    fun ruleChangedAt(ruleId: String): Long = store.ruleChanges().firstOrNull { it.learned != null && it.rule?.id == ruleId }?.at ?: 0L
 
     /** True when the user ever undid this, so the learning loop leaves it alone for good. */
     fun wasUndone(setting: FuturesSetting): Boolean {

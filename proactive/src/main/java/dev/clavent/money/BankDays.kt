@@ -8,8 +8,7 @@ import java.time.MonthDay
 class BankDays(
     private val extra: Collection<LocalDate> = emptyList(),
 ) {
-    fun open(day: LocalDate): Boolean =
-        day.dayOfWeek != DayOfWeek.SATURDAY && day.dayOfWeek != DayOfWeek.SUNDAY && MonthDay.from(day) !in FIXED && day !in extra
+    fun open(day: LocalDate): Boolean = day.dayOfWeek != DayOfWeek.SATURDAY && day.dayOfWeek != DayOfWeek.SUNDAY && MonthDay.from(day) !in FIXED && day !in extra
 
     /** [day] itself, or the last open day before it. */
     fun before(day: LocalDate): LocalDate = generateSequence(day) { it.minusDays(1) }.first(::open)

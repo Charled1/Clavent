@@ -9,6 +9,7 @@ import dev.clavent.engine.CapabilityPicks
 import dev.clavent.settings.AppSettings
 import dev.clavent.support.CoffeeCard
 import dev.clavent.support.CoffeeView
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.update.ReleaseAsset
 import dev.clavent.update.ReleaseCandidate
 import dev.clavent.update.UpdateUiState
@@ -23,7 +24,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "tr-w390dp-h2000dp-xhdpi",
 )
 class AppPagesScreenshotTest {
@@ -32,8 +33,7 @@ class AppPagesScreenshotTest {
             LookView(LookUi(AppSettings.Theme.DARK, preview = true, backupAt = 0L), LookActs())
         }
 
-    @Test fun theme() =
-        SettingsShots.shots("settings-theme") { AskBody(stringResource(R.string.set_appearance)) { ThemeChoiceRow(AppSettings.Theme.DARK) {} } }
+    @Test fun theme() = SettingsShots.shots("settings-theme") { AskBody(stringResource(R.string.set_appearance)) { ThemeChoiceRow(AppSettings.Theme.DARK) {} } }
 
     @Test fun about() =
         SettingsShots.shots("settings-about") {

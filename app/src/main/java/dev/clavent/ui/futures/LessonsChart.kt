@@ -25,7 +25,10 @@ import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.futures.Kind
 import dev.clavent.futures.Position
+import dev.clavent.futures.Side
+import dev.clavent.futures.Stats
 import dev.clavent.futures.TradeMath
+import dev.clavent.futures.TradeReview
 import dev.clavent.futures.TradingDay
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpChip
@@ -73,11 +76,12 @@ internal fun CurveSection(
             )
         } else {
             ProgressChart(kind, closed, mode)
-            dev.clavent.futures.TradeReview.recentComparison(closed, System.currentTimeMillis())?.let { comparison ->
+            TradeReview.recentComparison(closed, System.currentTimeMillis())?.let { comparison ->
                 val latest = comparison.latest
-                val side = stringResource(
-                    if (latest.side == dev.clavent.futures.Side.LONG) R.string.futures_long else R.string.futures_short,
-                )
+                val side =
+                    stringResource(
+                        if (latest.side == Side.LONG) R.string.futures_long else R.string.futures_short,
+                    )
                 Text(
                     stringResource(
                         R.string.field_compare,
@@ -92,7 +96,7 @@ internal fun CurveSection(
                     color = Cp.colors.labelSecondary,
                 )
             }
-            val stats = dev.clavent.futures.Stats.summary(closed)
+            val stats = Stats.summary(closed)
             Text(
                 stringResource(R.string.review_numbers, fmtR(stats.avgR), signedCents(stats.pnl), fmtR(-stats.maxDrawdownR)),
                 style = MaterialTheme.typography.bodyMedium,
@@ -101,7 +105,7 @@ internal fun CurveSection(
             TradeMath.latest(closed, System.currentTimeMillis())?.let { (anchor, report) ->
                 TradeMathSummary(anchor, report)
             }
-            dev.clavent.futures.TradeReview.pnlWithoutBestWin(closed)?.let { rest ->
+            TradeReview.pnlWithoutBestWin(closed)?.let { rest ->
                 Text(
                     stringResource(R.string.review_without_best, signedCents(rest)),
                     style = MaterialTheme.typography.bodySmall,
@@ -113,9 +117,12 @@ internal fun CurveSection(
 }
 
 @Composable
-private fun TradeMathSummary(anchor: Position, report: TradeMath) {
+private fun TradeMathSummary(
+    anchor: Position,
+    report: TradeMath,
+) {
     fun number(value: Double?) = value?.let { String.format(Locale.getDefault(), "%.2f", it) } ?: "—"
-    val side = stringResource(if (anchor.side == dev.clavent.futures.Side.LONG) R.string.futures_long else R.string.futures_short)
+    val side = stringResource(if (anchor.side == Side.LONG) R.string.futures_long else R.string.futures_short)
     Text(
         stringResource(R.string.math_sample, anchor.symbol, side, anchor.setup.orEmpty(), report.trades),
         style = MaterialTheme.typography.labelLarge,
@@ -123,8 +130,12 @@ private fun TradeMathSummary(anchor: Position, report: TradeMath) {
     )
     Text(
         stringResource(
-            R.string.math_metrics, number(100 * report.bayesWinRate), number(report.expectedShortfall95R),
-            number(report.sortino), number(report.profitFactor), number(report.quarterKelly?.times(100)),
+            R.string.math_metrics,
+            number(100 * report.bayesWinRate),
+            number(report.expectedShortfall95R),
+            number(report.sortino),
+            number(report.profitFactor),
+            number(report.quarterKelly?.times(100)),
         ),
         style = MaterialTheme.typography.bodySmall,
         color = Cp.colors.labelSecondary,
@@ -136,7 +147,7 @@ private fun TradeMathSummary(anchor: Position, report: TradeMath) {
             color = Cp.colors.labelSecondary,
         )
     }
-    if (report.trades < dev.clavent.futures.Stats.MIN_TRADES) {
+    if (report.trades < Stats.MIN_TRADES) {
         Text(stringResource(R.string.review_small), style = MaterialTheme.typography.bodySmall, color = Cp.colors.warn)
     }
 }

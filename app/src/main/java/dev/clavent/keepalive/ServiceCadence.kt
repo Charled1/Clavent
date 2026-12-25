@@ -24,7 +24,10 @@ internal class DayStartSchedule(private val zone: ZoneId) {
         return date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - now
     }
 
-    fun record(at: Long, captured: Boolean) {
+    fun record(
+        at: Long,
+        captured: Boolean,
+    ) {
         retryAt = at + if (captured) WINDOW_MS else RETRY_MS
     }
 

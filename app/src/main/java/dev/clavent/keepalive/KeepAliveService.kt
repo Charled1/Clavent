@@ -1,5 +1,6 @@
 package dev.clavent.keepalive
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -7,34 +8,141 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.BatteryManager
+import android.os.Environment
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import dev.clavent.ClaventApp
 import dev.clavent.MainActivity
 import dev.clavent.R
+import dev.clavent.apivault.DefaultApiExecutor
+import dev.clavent.apivault.androidApiVault
+import dev.clavent.archivefiles.archiveFileEntries
+import dev.clavent.automation.ConnectorStore
+import dev.clavent.automation.ConnectorTools
+import dev.clavent.budget.BudgetExport
+import dev.clavent.budget.BudgetPdf
+import dev.clavent.budget.mainMoneyTools
+import dev.clavent.chat.SkillDrafts
 import dev.clavent.diag.DiagLog
+import dev.clavent.futures.FUTURES_SCAN_TOOLS
+import dev.clavent.futures.FUTURES_TOOLS
+import dev.clavent.futures.Kind
+import dev.clavent.futures.LearningLoop
+import dev.clavent.futures.LiquidationFeed
+import dev.clavent.futures.PriceAlertStore
+import dev.clavent.futures.ProtectedScreen
+import dev.clavent.futures.ScanPause
+import dev.clavent.futures.Scanner
+import dev.clavent.futures.Timeframe
+import dev.clavent.futures.TopSymbolsRefresher
+import dev.clavent.futures.TradingDay
+import dev.clavent.futures.futuresTools
+import dev.clavent.futures.loadMarketSnapshot
+import dev.clavent.futures.priceAlertTools
+import dev.clavent.health.LabReader
+import dev.clavent.health.WatchWalk
+import dev.clavent.health.foundTools
+import dev.clavent.health.goalTools
+import dev.clavent.health.healthDeleteTool
+import dev.clavent.health.healthKeptOnPhone
+import dev.clavent.health.healthTools
+import dev.clavent.health.labTools
+import dev.clavent.health.medTools
+import dev.clavent.health.noteTools
+import dev.clavent.health.trialTools
+import dev.clavent.health.watchTools
+import dev.clavent.health.waterTools
+import dev.clavent.health.weekTools
+import dev.clavent.invest.fundPricesTool
+import dev.clavent.invest.investTools
+import dev.clavent.invest.price.Http
+import dev.clavent.invest.price.TefasReader
+import dev.clavent.mail.mailTools
+import dev.clavent.mcp.Effect
 import dev.clavent.mcp.McpHttpServer
+import dev.clavent.mcp.PauseGate
+import dev.clavent.mcp.PhoneMcpBindGate
+import dev.clavent.mcp.PhoneMcpEndpoint
+import dev.clavent.mcp.RemoteMcpTokens
+import dev.clavent.mcp.Risk
 import dev.clavent.mcp.ToolRegistry
+import dev.clavent.mcp.ToolResult
+import dev.clavent.mcp.providerTools
+import dev.clavent.money.moneyTools
+import dev.clavent.night.NightChecks
+import dev.clavent.night.NightShift
+import dev.clavent.notify.QuietHours
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.ApprovalReceiver
 import dev.clavent.shizuku.ShizukuShell
+import dev.clavent.shizuku.ShizukuState
+import dev.clavent.signal.mindTools
+import dev.clavent.siteapi.AndroidSiteApi
+import dev.clavent.siteapi.siteApiTools
+import dev.clavent.sports.Game
+import dev.clavent.sports.GameState
+import dev.clavent.sports.Kv
+import dev.clavent.sports.SharedKv
+import dev.clavent.sports.Sport
+import dev.clavent.sports.SportsSourceMappingStore
+import dev.clavent.sports.SportsWatch
+import dev.clavent.sports.sportsSourceTools
+import dev.clavent.sports.sportsTools
+import dev.clavent.sports.ui.periodClock
+import dev.clavent.sports.ui.sportName
+import dev.clavent.tools.apps.InstalledApps
+import dev.clavent.tools.automation.SkillListTool
+import dev.clavent.tools.automation.SkillProposeTool
 import dev.clavent.tools.automation.automationTools
+import dev.clavent.tools.automation.connectorTools
+import dev.clavent.tools.automation.taskEditTools
+import dev.clavent.tools.calendar.CalendarTool
+import dev.clavent.tools.files.AgentFolder
+import dev.clavent.tools.files.FileRules
+import dev.clavent.tools.media.ScreenSemanticEntry
+import dev.clavent.tools.memory.ArchiveSearchTool
+import dev.clavent.tools.memory.SavedSearchTool
+import dev.clavent.tools.memory.explicitMemoryTools
+import dev.clavent.tools.memory.gapTools
+import dev.clavent.tools.memory.memoryTools
+import dev.clavent.tools.screen.ImageOcrTool
+import dev.clavent.tools.screen.UploadPath
+import dev.clavent.tools.screen.ocrImageFile
+import dev.clavent.tools.system.ApprovalSnapshot
+import dev.clavent.tools.system.McpSnapshot
+import dev.clavent.tools.system.RemoteState
+import dev.clavent.tools.system.statusTools
+import dev.clavent.tools.workspace.workspaceHostRoot
+import dev.clavent.tools.workspace.workspaceTools
 import dev.clavent.ui.chat.DayFacts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.concurrent.atomic.AtomicReference
 
 /** Promotes [service] to foreground with [notification]; false when the system refuses it (logged here). */
 private fun tryStartForeground(
     service: Service,
-    notification: android.app.Notification,
+    notification: Notification,
 ): Boolean =
     runCatching {
         ServiceCompat.startForeground(
@@ -53,8 +161,8 @@ class KeepAliveService : Service() {
     /** Shared by the price alert tools and their watcher (one preferences file of its own). */
     internal val priceAlerts by lazy {
         val prefs = getSharedPreferences("price_alerts", MODE_PRIVATE)
-        dev.clavent.futures.PriceAlertStore(
-            object : dev.clavent.sports.Kv {
+        PriceAlertStore(
+            object : Kv {
                 override fun get(key: String): String? = prefs.getString(key, null)
 
                 override fun put(
@@ -78,16 +186,16 @@ class KeepAliveService : Service() {
         startedAtMs.value = System.currentTimeMillis()
         // One store shared by connector_* tools and the ConnectorEngine below (ADR-0004): the engine
         // re-reads it on every event, so a save/delete through the tools takes effect at once.
-        val connectorStore = dev.clavent.automation.ConnectorStore(java.io.File(filesDir, "connectors"))
-        val riskOf = java.util.concurrent.atomic.AtomicReference<(String) -> dev.clavent.mcp.Risk?>({ null })
+        val connectorStore = ConnectorStore(File(filesDir, "connectors"))
+        val riskOf = AtomicReference<(String) -> Risk?>({ null })
         installMediaImageGate(app)
         installMediaEnds(app)
         // ADR-0076: one vault/executor pair behind the agent's sports-source mapping tools.
-        val sportsVault = dev.clavent.apivault.androidApiVault(app, app.secrets)
-        val sportsExecutor = dev.clavent.apivault.DefaultApiExecutor(sportsVault, audit = app.audit::write)
+        val sportsVault = androidApiVault(app, app.secrets)
+        val sportsExecutor = DefaultApiExecutor(sportsVault, audit = app.audit::write)
         val sportsMappingStore =
-            app.sports.mappingStore ?: dev.clavent.sports.SportsSourceMappingStore(
-                dev.clavent.sports.SharedKv(app),
+            app.sports.mappingStore ?: SportsSourceMappingStore(
+                SharedKv(app),
                 app.audit::write,
             )
         val handler =
@@ -96,30 +204,30 @@ class KeepAliveService : Service() {
                 app.approvals,
                 { app.settings.disabledGroups.value },
                 automationTools(app.tasks) { app.chatTaskOrigin() } +
-                    dev.clavent.tools.automation.taskEditTools(app.tasks) +
-                    dev.clavent.tools.automation.connectorTools(connectorStore) { riskOf.get().invoke(it) } +
-                    dev.clavent.tools.workspace.workspaceTools(
-                        dev.clavent.tools.workspace.workspaceHostRoot(java.io.File(filesDir, "home")),
+                    taskEditTools(app.tasks) +
+                    connectorTools(connectorStore) { riskOf.get().invoke(it) } +
+                    workspaceTools(
+                        workspaceHostRoot(File(filesDir, "home")),
                     ) +
-                    dev.clavent.tools.memory.memoryTools(app.memory.store, app.digest.digests) { app.memory.recording } +
-                    dev.clavent.tools.memory.explicitMemoryTools(app.userMemory) { res, arg ->
+                    memoryTools(app.memory.store, app.digest.digests) { app.memory.recording } +
+                    explicitMemoryTools(app.userMemory) { res, arg ->
                         if (arg == null) getString(res) else getString(res, arg)
                     } +
-                    dev.clavent.tools.memory.gapTools(app.gaps) +
-                    dev.clavent.health.healthKeptOnPhone(
+                    gapTools(app.gaps) +
+                    healthKeptOnPhone(
                         dev.clavent.tools.own.ownTools(app.ownTools.store, app.ownTools.runner),
                         app.ownTools.store,
                         app.settings::modelSeesHealth,
                     ) +
-                    dev.clavent.tools.memory.SavedSearchTool(app::savedSearch) +
-                    dev.clavent.tools.memory.ArchiveSearchTool {
-                        dev.clavent.archivefiles.archiveFileEntries(this)
+                    SavedSearchTool(app::savedSearch) +
+                    ArchiveSearchTool {
+                        archiveFileEntries(this)
                     } +
-                    dev.clavent.tools.automation.SkillProposeTool(dev.clavent.chat.SkillDrafts(filesDir)) +
-                    dev.clavent.tools.automation.SkillListTool(filesDir) +
+                    SkillProposeTool(SkillDrafts(filesDir)) +
+                    SkillListTool(filesDir) +
                     dev.clavent.budget.budgetTools(
-                        app.budgetTools,
-                        onChange = app::budgetChanged,
+                        app.budgetStore,
+                        onChange = app.budgetDesk::changed,
                         rules = app.budgetStore,
                         mainLine = app.mainMoney::statusLine,
                         recurringApproval = { what, dates ->
@@ -127,152 +235,146 @@ class KeepAliveService : Service() {
                                 getString(R.string.budget_recurring_approve_detail, what, dates)
                         },
                         share = app.mainMoneyPrefs,
-                        pool = app.poolReader,
+                        pool = app.budgetDesk.poolReader,
                         savingMoveTitle = { getString(R.string.budget_saving_move_title) },
                         export = { ym ->
                             val ctx = this@KeepAliveService
                             val file =
-                                dev.clavent.budget.BudgetExport.write(ctx, app.poolReader, app.budgetTools::read, {
+                                BudgetExport.write(ctx, app.budgetDesk.poolReader, app.budgetStore::read, {
                                     runCatching { app.budgetStore.recurring() }.getOrDefault(emptyList())
                                 }, ym)
-                            dev.clavent.budget.BudgetPdf.share(ctx, file)
+                            BudgetPdf.share(ctx, file)
                             file
                         },
-                    ) { folder ->
-                        if (folder == null) {
-                            getString(R.string.budget_write_failed_db)
-                        } else {
-                            getString(R.string.budget_write_failed_folder, folder)
-                        }
-                    } +
-                    dev.clavent.budget.mainMoneyTools(app.mainMoney) +
-                    dev.clavent.money.moneyTools(app.money.book) +
-                    dev.clavent.siteapi.siteApiTools(dev.clavent.siteapi.AndroidSiteApi.get(app)) +
-                    dev.clavent.invest.investTools(
+                    ) { getString(R.string.budget_write_failed_db) } +
+                    mainMoneyTools(app.mainMoney) +
+                    moneyTools(app.money.book) +
+                    siteApiTools(AndroidSiteApi.get(app)) +
+                    investTools(
                         app.invest,
                         unverified = { app.getString(R.string.invest_price_unverified, it) },
                     ) +
-                    dev.clavent.invest.fundPricesTool(
-                        dev.clavent.invest.price.TefasReader(dev.clavent.invest.price.Http.default)::history,
+                    fundPricesTool(
+                        TefasReader(Http.default)::history,
                     ) +
-                    dev.clavent.health.healthTools(
+                    healthTools(
                         app.health,
                         app.healthPrefs,
                         modelMayRead = app.settings::modelSeesHealth,
                     ) {
                         getString(R.string.health_record_approve_title)
                     } +
-                    dev.clavent.health.medTools(
+                    medTools(
                         app.healthBook,
-                        onChange = { scope.launch { app.medNotifier.refresh() } },
+                        onChange = { scope.launch { app.healthDesk.medicines.refresh() } },
                         modelMayRead = app.settings::modelSeesHealth,
                         deleteTitle = { getString(R.string.health_med_delete_title) },
                     ) +
-                    dev.clavent.health.noteTools(app.healthBook, modelMayRead = app.settings::modelSeesHealth) {
+                    noteTools(app.healthBook, modelMayRead = app.settings::modelSeesHealth) {
                         getString(R.string.health_note_delete_title)
                     } +
-                    dev.clavent.health.goalTools(app.health, app.healthPrefs, modelMayRead = app.settings::modelSeesHealth) +
-                    dev.clavent.health.waterTools(app.health, app.healthPrefs, modelMayRead = app.settings::modelSeesHealth) +
-                    dev.clavent.health.weekTools(app.weekNotifier.desk, app.healthPrefs, app.settings::modelSeesHealth) {
-                        scope.launch { app.weekNotifier.refresh() }
+                    goalTools(app.health, app.healthPrefs, modelMayRead = app.settings::modelSeesHealth) +
+                    waterTools(app.health, app.healthPrefs, modelMayRead = app.settings::modelSeesHealth) +
+                    weekTools(app.healthDesk.week.desk, app.healthPrefs, app.settings::modelSeesHealth) {
+                        scope.launch { app.healthDesk.week.refresh() }
                     } +
-                    dev.clavent.health.trialTools(app.trialNotifier.desk, app.healthPrefs) { scope.launch { app.trialNotifier.refresh() } } +
-                    dev.clavent.health.watchTools(
-                        app.watchDesk,
-                        dev.clavent.health.WatchWalk(
-                            read = { dev.clavent.mcp.ToolRegistry.readScreen() },
-                            call = { n, a -> dev.clavent.mcp.ToolRegistry.liveHandler?.call(n, a) ?: dev.clavent.mcp.ToolResult("the phone tools are not ready", dev.clavent.mcp.Effect.FAILED) },
+                    trialTools(app.healthDesk.trials.desk, app.healthPrefs) { scope.launch { app.healthDesk.trials.refresh() } } +
+                    watchTools(
+                        app.healthDesk.watch,
+                        WatchWalk(
+                            read = { ToolRegistry.readScreen() },
+                            call = { n, a -> ToolRegistry.liveHandler?.call(n, a) ?: ToolResult("the phone tools are not ready", Effect.FAILED) },
                         ),
-                        appName = dev.clavent.tools.apps.InstalledApps(this)::label,
+                        appName = InstalledApps(this)::label,
                     ) { getString(R.string.health_record_approve_title) } +
-                    dev.clavent.health.foundTools(app.healthFinder, app.settings::modelSeesHealth) +
-                    dev.clavent.signal.mindTools(app.mind.store, app.mind.settings, app.mind.words) +
+                    foundTools(app.healthDesk.finder, app.settings::modelSeesHealth) +
+                    mindTools(app.mind.store, app.mind.settings, app.mind.words) +
                     app.goals.tools() +
                     app.opportunity.tools() +
                     app.exam.tools() +
-                    dev.clavent.mail.mailTools(
+                    mailTools(
                         app.mail,
-                        java.io.File(android.os.Environment.getExternalStorageDirectory(), dev.clavent.tools.files.AgentFolder.PATH),
+                        File(Environment.getExternalStorageDirectory(), AgentFolder.PATH),
                     ) +
                     listOf(
-                        dev.clavent.health.healthDeleteTool(app.health, app.healthBook) {
+                        healthDeleteTool(app.health, app.healthBook) {
                             getString(R.string.health_delete_title)
                         },
                     ) +
-                    dev.clavent.sports.sportsTools(app.sports) { key ->
+                    sportsTools(app.sports) { key ->
                         getString(
                             R.string.sports_enable_title,
-                            dev.clavent.sports.Sport.byKey(key)?.let {
-                                getString(dev.clavent.sports.ui.sportName(it))
+                            Sport.byKey(key)?.let {
+                                getString(sportName(it))
                             } ?: key,
                         )
                     } +
-                    dev.clavent.sports.sportsSourceTools(
+                    sportsSourceTools(
                         app.sports,
                         sportsMappingStore,
                         sportsVault,
                         sportsExecutor,
                     ) +
-                    dev.clavent.health.labTools(app.healthBook, modelMayRead = app.settings::modelSeesHealth, read = { path ->
-                        val uploads = java.io.File(filesDir, "home/uploads")
+                    labTools(app.healthBook, modelMayRead = app.settings::modelSeesHealth, read = { path ->
+                        val uploads = File(filesDir, "home/uploads")
                         val shared = uploads
-                        dev.clavent.health.LabReader(
+                        LabReader(
                             upload = {
-                                dev.clavent.tools.screen.UploadPath.resolve(
+                                UploadPath.resolve(
                                     it,
                                     listOf(uploads, shared),
                                     mapOf("/root/uploads/" to uploads, "/root/shared/uploads/" to shared),
                                 )
                             },
                             shared = {
-                                val root = android.os.Environment.getExternalStorageDirectory()
-                                dev.clavent.tools.files.FileRules(root).resolve(it)
+                                val root = Environment.getExternalStorageDirectory()
+                                FileRules(root).resolve(it)
                             },
                         ).read(path)
                     }) +
-                    dev.clavent.tools.screen.ImageOcrTool(
+                    ImageOcrTool(
                         roots = {
-                            listOf(java.io.File(filesDir, "home/uploads"))
+                            listOf(File(filesDir, "home/uploads"))
                         },
                         aliases = {
                             mapOf(
-                                "/root/uploads/" to java.io.File(filesDir, "home/uploads"),
-                                "/root/shared/uploads/" to java.io.File(filesDir, "home/uploads"),
+                                "/root/uploads/" to File(filesDir, "home/uploads"),
+                                "/root/shared/uploads/" to File(filesDir, "home/uploads"),
                             )
                         },
-                        ocr = { dev.clavent.tools.screen.ocrImageFile(it) },
+                        ocr = { ocrImageFile(it) },
                     ) +
-                    dev.clavent.futures.futuresTools(app.futures) +
-                    dev.clavent.futures.priceAlertTools(priceAlerts, { app.futures.client.markPrice(it) }) +
-                    dev.clavent.tools.system.statusTools(
+                    futuresTools(app.futures) +
+                    priceAlertTools(priceAlerts, { app.futures.client.markPrice(it) }) +
+                    statusTools(
                         approval = {
-                            dev.clavent.tools.system.ApprovalSnapshot(
+                            ApprovalSnapshot(
                                 autonomous = app.approvals.autoActive,
                                 fullApproval = app.approvals.fullActive.value,
                                 pending = app.approvals.pending.value.map { it.tool to it.title },
-                                paused = dev.clavent.mcp.PauseGate.shared.paused.value,
-                                protectedScreen = dev.clavent.futures.ProtectedScreen.isOpen(),
+                                paused = PauseGate.shared.paused.value,
+                                protectedScreen = ProtectedScreen.isOpen(),
                                 disabledGroups = app.settings.disabledGroups.value,
                             )
                         },
                         mcp = {
-                            dev.clavent.tools.system.McpSnapshot(
+                            McpSnapshot(
                                 phonePort = server?.boundPort,
                                 remote =
                                     app.remoteMcp.all().map {
-                                        dev.clavent.tools.system.RemoteState(
+                                        RemoteState(
                                             it.id,
                                             it.name,
                                             it.url,
                                             it.enabled,
-                                            dev.clavent.mcp.RemoteMcpTokens(app.secrets).has(it.id),
+                                            RemoteMcpTokens(app.secrets).has(it.id),
                                         )
                                     },
                             )
                         },
                         usage = app.usage::lastDays,
                     ) +
-                    dev.clavent.mcp.providerTools(
+                    providerTools(
                         app.dshProviders,
                         app.settings,
                         app.usage,
@@ -294,7 +396,7 @@ class KeepAliveService : Service() {
                         .reversed()
                         .take(200)
                         .mapIndexed { index, e ->
-                            dev.clavent.tools.media.ScreenSemanticEntry(
+                            ScreenSemanticEntry(
                                 id = "${e.date} ${e.time} #$index",
                                 date = e.date.toString(),
                                 time = e.time,
@@ -305,7 +407,7 @@ class KeepAliveService : Service() {
                         }
                 },
                 onScreenChanged = app.approvals::screenChanged,
-                screenImagesAllowed = app::screenImagesAllowed,
+                screenImagesAllowed = app.routes::imagesAllowed,
                 mediaProviders = app.dshProviders::mediaProviders,
             )
         // Deterministic connectors (ADR-0004, G3/U6): steps go through the same handler, so PolicyEngine gates them.
@@ -313,11 +415,11 @@ class KeepAliveService : Service() {
         app.tasks.connectors =
             dev.clavent.automation.ConnectorEngine(
                 connectorStore,
-                dev.clavent.automation.ConnectorTools { tool, args ->
+                ConnectorTools { tool, args ->
                     // P0-07: stamp connector activity so the background-health card can show it.
                     BackgroundRunStore(this@KeepAliveService).recordConnectorRun(System.currentTimeMillis())
                     val result = handler.call(tool, args)
-                    if (result.effect == dev.clavent.mcp.Effect.FAILED || result.effect == dev.clavent.mcp.Effect.NEEDS_USER) {
+                    if (result.effect == Effect.FAILED || result.effect == Effect.NEEDS_USER) {
                         throw IllegalStateException(result.text)
                     }
                     result.text
@@ -333,9 +435,9 @@ class KeepAliveService : Service() {
         kotlin.concurrent.thread(name = "memory-prune", isDaemon = true) {
             if (app.settings.memoryEnabled.value) app.memory.store.prune(app.settings.memoryKeepDays.value)
             if (app.settings.memoryEnabled.value) {
-                runCatching { app.vault.pruneLegacy(app.settings.memoryKeepDays.value, java.time.LocalDate.now()) }
+                runCatching { app.vault.pruneLegacy(app.settings.memoryKeepDays.value, LocalDate.now()) }
             }
-            if (app.settings.memoryEnabled.value) app.notificationLog.prune(app.settings.memoryKeepDays.value, java.time.LocalDate.now())
+            if (app.settings.memoryEnabled.value) app.notificationLog.prune(app.settings.memoryKeepDays.value, LocalDate.now())
         }
         // One listener per process: a repeated onCreate must not build (or bind) a second server.
         if (server == null) {
@@ -356,18 +458,18 @@ class KeepAliveService : Service() {
         scope.launch(Dispatchers.IO) { bindPhoneMcp(server, filesDir, phoneMcpBindGate) { isActive } }
         scope.launch {
             app.futuresSettings.scanEnabled.collectLatest { enabled ->
-                if (enabled) dev.clavent.futures.LiquidationFeed.watch(app.futures.liquidations)
+                if (enabled) LiquidationFeed.watch(app.futures.liquidations)
             }
         }
         val topSymbols =
-            dev.clavent.futures.TopSymbolsRefresher(
+            TopSymbolsRefresher(
                 fetch = { app.futures.client.topUsdtPerpetuals() },
                 settings = app.futuresSettings,
                 clock = System::currentTimeMillis,
             )
         val scanner =
-            dev.clavent.futures.Scanner(
-                market = { symbol -> dev.clavent.futures.loadMarketSnapshot(app.futures.client, symbol) },
+            Scanner(
+                market = { symbol -> loadMarketSnapshot(app.futures.client, symbol) },
                 enabled = { app.futuresSettings.scanEnabled.value },
                 watchlist = { app.futuresSettings.watchlist.value },
                 intervalMin = { app.futuresSettings.scanIntervalMin.value },
@@ -378,45 +480,45 @@ class KeepAliveService : Service() {
                         app.tasks.scanRun(
                             prompt,
                             getString(R.string.futures_scan_title),
-                            dev.clavent.futures.FUTURES_SCAN_TOOLS,
+                            FUTURES_SCAN_TOOLS,
                         )
                     },
                 clock = System::currentTimeMillis,
                 contextId = { app.futures.client.contextId() },
-                beforeTick = { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { topSymbols.refreshIfStale() } },
+                beforeTick = { withContext(Dispatchers.IO) { topSymbols.refreshIfStale() } },
                 pause = {
-                    val prefs = getSharedPreferences(dev.clavent.notify.QuietHours.PREFS, MODE_PRIVATE)
-                    val quiet = dev.clavent.notify.QuietHours.active(prefs)
+                    val prefs = getSharedPreferences(QuietHours.PREFS, MODE_PRIVATE)
+                    val quiet = QuietHours.active(prefs)
                     // One signed request per tick: scanning resumes by itself once the key works and is locked to an IP.
                     // A network error gives no status; the scan then runs and reports its own failure.
                     val real =
                         if (quiet) {
                             null
                         } else {
-                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            withContext(Dispatchers.IO) {
                                 runCatching { app.futures.client.activeKeyStatus() }.getOrNull()
                             }
                         }
-                    dev.clavent.futures.ScanPause.decide(quiet, real)
+                    ScanPause.decide(quiet, real)
                 },
                 onPause = { app.futures.scanPause.value = it },
                 entries = app.futures.scanEntries,
                 futures = app.futures,
-                onRunFailed = { app.futuresNotifier.scanFailed(it) },
+                onRunFailed = { app.futuresDesk.notifier.scanFailed(it) },
             )
         val learning =
-            dev.clavent.futures.LearningLoop(
+            LearningLoop(
                 store = app.futures.store,
                 paperResetAt = { app.futuresSettings.paperResetAt.value },
-                onPaperOpened = { app.notifyPositionOpened(it) },
-                market = { symbol -> app.futures.client.klines(symbol, dev.clavent.futures.Timeframe.H1, 500) },
+                onPaperOpened = { app.futuresDesk.notifyPositionOpened(it) },
+                market = { symbol -> app.futures.client.klines(symbol, Timeframe.H1, 500) },
                 minutes = { symbol, from -> app.futures.client.minuteKlines(symbol, from) },
                 run =
                     { prompt ->
                         app.tasks.scanRun(
                             prompt,
                             getString(R.string.futures_learning_title),
-                            dev.clavent.futures.FUTURES_TOOLS,
+                            FUTURES_TOOLS,
                         )
                     },
                 rules = { app.futures.rules() },
@@ -424,12 +526,12 @@ class KeepAliveService : Service() {
                 clock = System::currentTimeMillis,
                 contextId = { app.futures.client.contextId() },
                 asks = { it.proposalId == null || !app.futures.executor.actsAlone(it.contextId.orEmpty()) },
-                funding = { symbol, from -> app.futuresFunding.load(symbol, from) },
+                funding = { symbol, from -> app.futuresDesk.funding.load(symbol, from) },
             )
         startKeepAliveLoops(app, scanner, learning)
         DayStartReceiver.schedule(this)
         scope.launch {
-            val schedule = DayStartSchedule(dev.clavent.futures.TradingDay.ZONE)
+            val schedule = DayStartSchedule(TradingDay.ZONE)
             while (isActive) {
                 val now = System.currentTimeMillis()
                 val wait = schedule.waitMs(now)
@@ -437,9 +539,10 @@ class KeepAliveService : Service() {
                     delay(wait)
                     continue
                 }
-                val captured = runCatching { app.futures.sync.captureDayStart() }
-                    .onFailure { DiagLog.error("futures-day-start", "midnight snapshot failed", it) }
-                    .getOrDefault(false)
+                val captured =
+                    runCatching { app.futures.sync.captureDayStart() }
+                        .onFailure { DiagLog.error("futures-day-start", "midnight snapshot failed", it) }
+                        .getOrDefault(false)
                 schedule.record(now, captured)
             }
         }
@@ -452,7 +555,7 @@ class KeepAliveService : Service() {
             while (isActive) {
                 val seen = app.dashPrefs.changes.value
                 runCatching { refreshStatus() }.onFailure { DiagLog.log("KeepAlive", "status refresh failed") }
-                kotlinx.coroutines.withTimeoutOrNull(60_000L) { app.dashPrefs.changes.first { v -> v != seen } }
+                withTimeoutOrNull(60_000L) { app.dashPrefs.changes.first { v -> v != seen } }
             }
         }
     }
@@ -503,8 +606,8 @@ class KeepAliveService : Service() {
         runCatching { server?.stop() }
             .onFailure { DiagLog.error("keepalive", "phone-mcp server stop failed", it) }
         server = null
-        dev.clavent.mcp.PhoneMcpEndpoint.clear(
-            java.io.File(filesDir, dev.clavent.mcp.PhoneMcpEndpoint.FILE_NAME),
+        PhoneMcpEndpoint.clear(
+            File(filesDir, PhoneMcpEndpoint.FILE_NAME),
         )
         super.onDestroy()
     }
@@ -518,17 +621,17 @@ class KeepAliveService : Service() {
     @Volatile private var dashFacts: DashFacts? = null
 
     /** "GS 2–1 TS · 67' · Süper Lig" for a live game, "GS – TS · 20:00 · Süper Lig" for a coming one. */
-    internal fun matchLine(g: dev.clavent.sports.Game): String {
+    internal fun matchLine(g: Game): String {
         val league = (application as ClaventApp).sports.leagueName(g.leagueId)
         val head =
-            if (g.state == dev.clavent.sports.GameState.LIVE) {
+            if (g.state == GameState.LIVE) {
                 listOf(
-                    dev.clavent.sports.SportsWatch.score(g),
-                    dev.clavent.sports.ui.periodClock(g) { id, args -> getString(id, *args) }.ifBlank { null },
+                    SportsWatch.score(g),
+                    periodClock(g) { id, args -> getString(id, *args) }.ifBlank { null },
                 )
             } else {
-                val at = java.time.Instant.ofEpochMilli(g.start).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
-                listOf("${g.home.name} – ${g.away.name}", java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(at))
+                val at = Instant.ofEpochMilli(g.start).atZone(ZoneId.systemDefault()).toLocalTime()
+                listOf("${g.home.name} – ${g.away.name}", DateTimeFormatter.ofPattern("HH:mm").format(at))
             }
         return (head + league).filterNotNull().joinToString(" · ")
     }
@@ -536,14 +639,15 @@ class KeepAliveService : Service() {
     /** Reads the facts (blocking, on this IO scope) and redraws the one notification. */
     private suspend fun refreshStatus() {
         val app = application as ClaventApp
-        dashFacts = readDashboard(
-            app.dashPrefs.get(),
-            match = dashMatch,
-            pressure = { DayFacts.pressure(app) },
-            spend = { DayFacts.budgetLeft(app) },
-            money = { DayFacts.mainMoney(app) },
-            futures = { futuresLine(app) },
-        )
+        dashFacts =
+            readDashboard(
+                app.dashPrefs.get(),
+                match = dashMatch,
+                pressure = { DayFacts.pressure(app) },
+                spend = { DayFacts.budgetLeft(app) },
+                money = { DayFacts.mainMoney(app) },
+                futures = { futuresLine(app) },
+            )
         publishStatus()
     }
 
@@ -561,16 +665,18 @@ class KeepAliveService : Service() {
 
     private suspend fun futuresLine(app: ClaventApp): String? {
         val contextId = app.futures.client.contextId()
-        val positions = app.futures.store.positions(dev.clavent.futures.Kind.REAL, true)
-            .filter { it.contextId == contextId }
+        val positions =
+            app.futures.store.positions(Kind.REAL, true)
+                .filter { it.contextId == contextId }
         return StatusDashboard.futures(positions.map { it.unrealizedPnl }) { n, sum ->
             if (sum == null) {
                 getString(R.string.dash_futures_open, n)
             } else {
-                val pnl = java.text.NumberFormat.getNumberInstance().apply {
-                    maximumFractionDigits = 2
-                    minimumFractionDigits = 2
-                }
+                val pnl =
+                    NumberFormat.getNumberInstance().apply {
+                        maximumFractionDigits = 2
+                        minimumFractionDigits = 2
+                    }
                 getString(R.string.dash_futures_value, n, (if (sum > 0) "+" else "") + pnl.format(sum))
             }
         }
@@ -589,11 +695,11 @@ class KeepAliveService : Service() {
         )
 
     internal fun nightTick(app: ClaventApp) {
-        val now = java.time.ZonedDateTime.now()
-        val battery = getSystemService(android.os.BatteryManager::class.java)
-        val power = getSystemService(android.os.PowerManager::class.java)
+        val now = ZonedDateTime.now()
+        val battery = getSystemService(BatteryManager::class.java)
+        val power = getSystemService(PowerManager::class.java)
         val run =
-            dev.clavent.night.NightShift.shouldRun(
+            NightShift.shouldRun(
                 now,
                 enabled = app.settings.nightShift.value,
                 charging = battery?.isCharging == true,
@@ -604,33 +710,36 @@ class KeepAliveService : Service() {
         app.settings.nightShiftLast = now.toLocalDate()
         val dayStart = now.toLocalDate().atStartOfDay(now.zone)
         val checks =
-            dev.clavent.night.NightChecks(
+            NightChecks(
                 engine = runCatching { app.dshEngine.alive.value }.getOrDefault(false),
                 mcp = McpHttpServer.live.value,
-                shizuku = runCatching { ShizukuShell.refresh() == dev.clavent.shizuku.ShizukuState.READY }.getOrDefault(false),
+                shizuku = runCatching { ShizukuShell.refresh() == ShizukuState.READY }.getOrDefault(false),
                 eventTimes =
                     runCatching {
-                        dev.clavent.tools.calendar.CalendarTool(this)
+                        CalendarTool(this)
                             .startTimes(dayStart.toInstant().toEpochMilli(), dayStart.plusDays(1).toInstant().toEpochMilli())
                     }.getOrNull(),
             )
         val text: (Int, List<Any>) -> String = { id, args -> getString(id, *args.toTypedArray()) }
-        val lines = dev.clavent.night.NightShift.lines(checks, text)
-        app.proactiveFeed.add(dev.clavent.night.NightShift.card(now, lines, text))
+        val lines = NightShift.lines(checks, text)
+        app.proactiveFeed.add(NightShift.card(now, lines, text))
     }
 
     /** Engine, phone-mcp and Shizuku's watchdog in one line for the expanded view. */
     private fun servicesLine(app: ClaventApp): String {
         fun mark(on: Boolean) = if (on) "✓" else "—"
         val engine = runCatching { app.dshEngine.alive.value }.getOrDefault(false)
-        val shizuku = runCatching { ShizukuShell.refresh() == dev.clavent.shizuku.ShizukuState.READY }.getOrDefault(false)
+        val shizuku = runCatching { ShizukuShell.refresh() == ShizukuState.READY }.getOrDefault(false)
         return getString(R.string.dash_services, mark(engine), mark(McpHttpServer.live.value), mark(shizuku))
     }
 
     private fun dashboardPost(full: Boolean): DashboardPost {
         val app = application as ClaventApp
         return DashboardPost(
-            full, app.dashPrefs.get(), dashFacts ?: DashFacts(), servicesLine(app),
+            full,
+            app.dashPrefs.get(),
+            dashFacts ?: DashFacts(),
+            servicesLine(app),
             getString(if (full) R.string.full_approval_on_notice else R.string.keepalive_text, server?.boundPort ?: 0),
             resources.configuration.locales.toLanguageTags(),
         )
@@ -652,6 +761,7 @@ class KeepAliveService : Service() {
                     Intent(this, MainActivity::class.java),
                     PendingIntent.FLAG_IMMUTABLE,
                 )
+
             fun make(masked: Boolean): NotificationCompat.Builder {
                 val lines = StatusDashboard.lines(facts, prefs, masked).map(::lineText)
                 // Collapsed: the facts on one line (the full-approval notice comes first while it is on).
@@ -680,8 +790,8 @@ class KeepAliveService : Service() {
                     PendingIntent.getBroadcast(
                         this,
                         FULL_OFF_REQUEST,
-                        Intent(this, dev.clavent.policy.ApprovalReceiver::class.java)
-                            .putExtra(dev.clavent.policy.ApprovalCenter.EXTRA_FULL_OFF, true),
+                        Intent(this, ApprovalReceiver::class.java)
+                            .putExtra(ApprovalCenter.EXTRA_FULL_OFF, true),
                         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                     )
                 builder.addAction(0, getString(R.string.full_approval_turn_off), off)
@@ -690,21 +800,21 @@ class KeepAliveService : Service() {
         }
 
     /** One phone-mcp bind at a time: onCreate and the onStartCommand right after it must not double-bind. */
-    private val phoneMcpBindGate = dev.clavent.mcp.PhoneMcpBindGate()
+    private val phoneMcpBindGate = PhoneMcpBindGate()
 
     companion object {
         /** True only while an instance is foreground; the background-health card shows it. */
-        val live = kotlinx.coroutines.flow.MutableStateFlow(false)
+        val live = MutableStateFlow(false)
 
         /**
          * True when the last start attempt was refused (startForegroundService threw, or
          * startForeground failed): the card shows "failed to start" with a retry instead of
          * reading an existing instance as running (2.0 report item 25).
          */
-        val startFailed = kotlinx.coroutines.flow.MutableStateFlow(false)
+        val startFailed = MutableStateFlow(false)
 
         /** When the current instance started (epoch ms); the card shows it next to [live]. */
-        val startedAtMs = kotlinx.coroutines.flow.MutableStateFlow(0L)
+        val startedAtMs = MutableStateFlow(0L)
 
         /** Records one foreground attempt: success marks the service live, failure marks it failed. */
         internal fun recordForegroundResult(ok: Boolean) {
@@ -756,19 +866,19 @@ class KeepAliveService : Service() {
  */
 internal fun bindPhoneMcp(
     server: McpHttpServer?,
-    filesDir: java.io.File,
-    gate: dev.clavent.mcp.PhoneMcpBindGate,
+    filesDir: File,
+    gate: PhoneMcpBindGate,
     isActive: () -> Boolean,
 ) {
     if (!isActive()) return
-    val portFile = java.io.File(filesDir, dev.clavent.mcp.PhoneMcpEndpoint.FILE_NAME)
+    val portFile = File(filesDir, PhoneMcpEndpoint.FILE_NAME)
     val ran =
         gate.tryRun {
             if (!isActive()) return@tryRun
             val bound = if (server?.start() == true) server?.boundPort else null
             if (bound != null) {
                 if (isActive()) {
-                    dev.clavent.mcp.PhoneMcpEndpoint.writePort(portFile, bound) { e ->
+                    PhoneMcpEndpoint.writePort(portFile, bound) { e ->
                         DiagLog.error("keepalive", "phone-mcp port write failed", e)
                     }
                     DiagLog.log(
@@ -777,7 +887,7 @@ internal fun bindPhoneMcp(
                     )
                 }
             } else if (isActive()) {
-                dev.clavent.mcp.PhoneMcpEndpoint.clear(portFile)
+                PhoneMcpEndpoint.clear(portFile)
                 DiagLog.error(
                     "keepalive",
                     "phone-mcp did not bind; engine will start without phone tools",

@@ -16,6 +16,8 @@ import dev.clavent.proactive.Kinds
 import dev.clavent.proactive.ProactiveCard
 import dev.clavent.proactive.ProactiveFeed
 import dev.clavent.proactive.Route
+import dev.clavent.sports.ui.periodClock
+import dev.clavent.ui.nav.Destination
 
 /**
  * ADR-0046: posts sports alerts on "sports" (silent in quiet hours) and keeps the live score on the lock screen on
@@ -44,7 +46,10 @@ class SportsNotifier(
         notify(a.key, a.teamName ?: context.getString(R.string.sports_title), text, a.updateOnly)
     }
 
-    fun sourceNotice(league: League, failed: Boolean) {
+    fun sourceNotice(
+        league: League,
+        failed: Boolean,
+    ) {
         val title = context.getString(R.string.sports_title)
         val text = context.getString(if (failed) R.string.sports_feed_failed else R.string.sports_feed_changed, league.name)
         val key = "source:${league.id}"
@@ -55,7 +60,12 @@ class SportsNotifier(
         notify(key, title, text)
     }
 
-    private fun notify(key: String, title: String, text: String, update: Boolean = false) {
+    private fun notify(
+        key: String,
+        title: String,
+        text: String,
+        update: Boolean = false,
+    ) {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         if (update && manager()?.activeNotifications?.none { it.tag == TAG && it.id == key.hashCode() } != false) return
         val quiet = QuietHours.active(context.getSharedPreferences(QuietHours.PREFS, Context.MODE_PRIVATE))
@@ -73,7 +83,10 @@ class SportsNotifier(
     }
 
     /** Shows, updates or (with null) removes the lock-screen live card. */
-    fun lock(g: Game?, hub: SportsHub) {
+    fun lock(
+        g: Game?,
+        hub: SportsHub,
+    ) {
         val m = manager() ?: return
         if (g == null || !NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             m.cancel(TAG, LOCK_ID)
@@ -83,7 +96,7 @@ class SportsNotifier(
             NotificationCompat.Builder(context, CHANNEL_LIVE)
                 .setSmallIcon(R.drawable.ic_stat_clavent)
                 .setContentTitle(SportsWatch.score(g))
-                .setContentText(listOfNotNull(dev.clavent.sports.ui.periodClock(g) { id, args -> context.getString(id, *args) }.ifBlank { null }, hub.leagueName(g.leagueId)).joinToString(" · "))
+                .setContentText(listOfNotNull(periodClock(g) { id, args -> context.getString(id, *args) }.ifBlank { null }, hub.leagueName(g.leagueId)).joinToString(" · "))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
@@ -126,7 +139,7 @@ class SportsNotifier(
         PendingIntent.getActivity(
             context,
             request,
-            Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, dev.clavent.ui.nav.Destination.SPORTS.name)
+            Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Destination.SPORTS.name)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -174,9 +187,11 @@ class SportsWatcher(
         hub.favorites().forEach { f ->
             val league = hub.leagueById(f.leagueId) ?: return@forEach
             val live = games.any { it.state == GameState.LIVE && it.has(f.id) }
-            if (!live && hub.covers(league)) hub.watchStandings(league)?.let { table ->
-                val rows = (tables[league.sport]?.rows.orEmpty() + table.rows).distinctBy { it.teamId }
-                tables[league.sport] = table.copy(rows = rows)
+            if (!live && hub.covers(league)) {
+                hub.watchStandings(league)?.let { table ->
+                    val rows = (tables[league.sport]?.rows.orEmpty() + table.rows).distinctBy { it.teamId }
+                    tables[league.sport] = table.copy(rows = rows)
+                }
             }
         }
         watch.step(games).forEach(notifier::post)

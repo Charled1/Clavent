@@ -33,13 +33,3 @@ dependencies {
     implementation(project(":chat"))
     testImplementation(libs.junit)
 }
-
-ktlint {
-    // Same adoption shape as :app (G2/A2): existing findings frozen in the baseline.
-    baseline.set(file("config/ktlint/baseline.xml"))
-}
-
-detekt {
-    // ADR-0058 applies here too: baseline freezes existing findings, new ones fail.
-    baseline = file("config/detekt/baseline.xml")
-}

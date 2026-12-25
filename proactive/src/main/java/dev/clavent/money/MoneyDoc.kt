@@ -56,7 +56,7 @@ data class Facts(
     val holidays: List<
         @Serializable(Day::class)
         LocalDate,
-    > = emptyList(),
+        > = emptyList(),
     @Serializable(Day::class) val holidaysChecked: LocalDate? = null,
 )
 
@@ -120,7 +120,7 @@ data class SavedPlan(
     val done: List<
         @Serializable(Day::class)
         LocalDate,
-    > = emptyList(),
+        > = emptyList(),
 )
 
 @Serializable

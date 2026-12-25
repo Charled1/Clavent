@@ -15,10 +15,12 @@ import android.widget.RemoteViews
 import dev.clavent.ClaventApp
 import dev.clavent.MainActivity
 import dev.clavent.R
+import dev.clavent.diag.DiagLog
 import dev.clavent.health.HealthMetric
 import dev.clavent.health.HealthRepo
 import dev.clavent.signal.Deviations
 import dev.clavent.ui.nav.Destination
+import dev.clavent.ui.settings.HEALTH_METRIC_LABELS
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,7 +63,7 @@ class NormalWidget : AppWidgetProvider() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                dev.clavent.diag.DiagLog.error("NormalWidget", "redraw failed", e)
+                DiagLog.error("NormalWidget", "redraw failed", e)
             }
         }
 
@@ -110,7 +112,7 @@ class NormalWidget : AppWidgetProvider() {
             n: Normal?,
         ): String {
             if (n == null) return context.getString(R.string.health_widget_label)
-            val name = context.getString(dev.clavent.ui.settings.HEALTH_METRIC_LABELS.getValue(n.metric))
+            val name = context.getString(HEALTH_METRIC_LABELS.getValue(n.metric))
             return if (n.today == null) name else "$name, " + context.getString(todayLabel(n.time)).lowercase(context.resources.configuration.locales[0])
         }
 

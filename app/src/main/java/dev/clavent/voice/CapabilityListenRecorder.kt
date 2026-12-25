@@ -130,9 +130,16 @@ class CapabilityListenRecorder(
         }
     }
 
-    private fun shouldRecord(done: Boolean, silent: Boolean): Boolean = running && !cancelled && !done && !silent
+    private fun shouldRecord(
+        done: Boolean,
+        silent: Boolean,
+    ): Boolean = running && !cancelled && !done && !silent
 
-    private fun writeSamples(pcm: ByteArrayOutputStream, buffer: ShortArray, read: Int) {
+    private fun writeSamples(
+        pcm: ByteArrayOutputStream,
+        buffer: ShortArray,
+        read: Int,
+    ) {
         for (index in 0 until read) {
             val sample = buffer[index].toInt()
             pcm.write(sample and BYTE_MASK)

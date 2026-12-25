@@ -5,12 +5,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
+import dev.clavent.R
 import dev.clavent.diag.DiagLog
+import dev.clavent.engine.DshRoute
+import dev.clavent.engine.EngineInstallError
+import dev.clavent.engine.ModelVision
 import dev.clavent.engine.Readiness
+import dev.clavent.engine.isNetworkFailure
 import dev.clavent.engine.modelReadiness
 import dev.clavent.engine.routeKey
 import dev.clavent.engine.unlessOffline
@@ -37,18 +43,17 @@ suspend fun probeEngine(app: ClaventApp): EngineProbe =
             { EngineProbe(null, it["status"]?.jsonPrimitive?.content == "credential-stored") },
             { e ->
                 DiagLog.error("model-readiness", "engine probe failed", e)
-                if (dev.clavent.engine.isNetworkFailure(e)) {
+                if (isNetworkFailure(e)) {
                     return@withContext EngineProbe(null, null, offline = true)
                 }
-                val shown = e.message?.takeIf { dev.clavent.engine.EngineInstallError.textRes(it) != null }
+                val shown = e.message?.takeIf { EngineInstallError.textRes(it) != null }
                 EngineProbe(shown ?: ENGINE_FAILED_MARKER, null)
             },
         )
     }
 
 /** The friendly install-error line for an engine failure, or null: raw exception text never reaches the UI. */
-internal fun engineFailedDetailRes(engineError: String?): Int? =
-    dev.clavent.engine.EngineInstallError.textRes(engineError)
+internal fun engineFailedDetailRes(engineError: String?): Int? = EngineInstallError.textRes(engineError)
 
 /** Settings › Models status line (OpenCode audit P0.5): "ready" only after this route has answered. */
 @Composable
@@ -62,7 +67,7 @@ fun ModelReadinessStatus(
     val fetched by app.dshProviders.modelOverrides.collectAsState()
     val custom by app.dshProviders.custom.collectAsState()
     val last by app.modelOutcomes.last.collectAsState()
-    var again by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    var again by androidx.compose.runtime.remember { mutableIntStateOf(0) }
     val probe by produceState<EngineProbe?>(null, resumed, provider, again) { value = probeEngine(app) }
     val current = probe
     if (current == null) return
@@ -75,16 +80,16 @@ fun ModelReadinessStatus(
             signedIn = current.signedIn,
             needsKey = needsKey,
             hasKey = hasKey,
-            route = routeKey(dev.clavent.engine.DshRoute(provider, model, effort)),
+            route = routeKey(DshRoute(provider, model, effort)),
             last = last,
         ).unlessOffline(current.offline)
     val tripped = app.dshEngine.crashGuard.isTripped()
     val detail =
         when {
             // P0-08: while the crash-loop guard blocks starts, say so plainly instead of the raw exception.
-            tripped -> stringResource(dev.clavent.R.string.engine_crash_loop_blocked)
-            state == Readiness.LAST_FAILED && dev.clavent.engine.ModelVision.rejected(last?.error) ->
-                stringResource(dev.clavent.R.string.live_vision_refused)
+            tripped -> stringResource(R.string.engine_crash_loop_blocked)
+            state == Readiness.LAST_FAILED && ModelVision.rejected(last?.error) ->
+                stringResource(R.string.live_vision_refused)
             state == Readiness.LAST_FAILED -> last?.error
             else -> null
         }.orEmpty().take(DETAIL_MAX)
@@ -115,6 +120,6 @@ fun ModelReadinessStatus(
 internal fun readinessMessage(
     state: Readiness,
     listed: Boolean,
-): Int = if (state == Readiness.UNTRIED && listed) dev.clavent.R.string.model_listed else state.text
+): Int = if (state == Readiness.UNTRIED && listed) R.string.model_listed else state.text
 
 private const val DETAIL_MAX = 160

@@ -5,8 +5,10 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Point
 import android.os.SystemClock
 import android.view.View
+import dev.clavent.tools.R
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -16,13 +18,23 @@ data class LiveTouch(val display: Int, val x: Float, val y: Float, val time: Lon
     companion object {
         const val DURATION = 840L
 
-        fun fromPixels(display: Int, x: Int, y: Int, width: Int, height: Int, time: Long): LiveTouch? {
+        fun fromPixels(
+            display: Int,
+            x: Int,
+            y: Int,
+            width: Int,
+            height: Int,
+            time: Long,
+        ): LiveTouch? {
             if (display < 0 || x !in 0 until width || y !in 0 until height) return null
             return LiveTouch(display, x.toFloat() / width, y.toFloat() / height, time)
         }
     }
 
-    fun visibleOn(id: Int?, now: Long): Boolean = id == display && now - time in 0 until DURATION
+    fun visibleOn(
+        id: Int?,
+        now: Long,
+    ): Boolean = id == display && now - time in 0 until DURATION
 }
 
 object LiveTouches {
@@ -46,7 +58,7 @@ object LiveTouches {
 internal class LiveBorder(context: Context) : View(context) {
     private var touch: LiveTouch? = null
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val sprite = context.getDrawable(dev.clavent.tools.R.drawable.ic_live)?.mutate()
+    private val sprite = context.getDrawable(R.drawable.ic_live)?.mutate()
     private val origin = IntArray(2)
     private val density = resources.displayMetrics.density
 
@@ -59,7 +71,13 @@ internal class LiveBorder(context: Context) : View(context) {
     /** With a thread the mark stays long enough to be followed with the eye. */
     private fun lasting() = if (LiveDock.anchor.value != null) THREAD_MS else LiveTouch.DURATION
 
-    private fun drawThread(canvas: Canvas, from: android.graphics.Point, x: Float, y: Float, opacity: Int) {
+    private fun drawThread(
+        canvas: Canvas,
+        from: Point,
+        x: Float,
+        y: Float,
+        opacity: Int,
+    ) {
         val radius = 22f * density
         val fx = from.x.toFloat() - origin[0]
         val fy = from.y.toFloat() - origin[1]
@@ -81,7 +99,11 @@ internal class LiveBorder(context: Context) : View(context) {
         canvas.drawCircle(x, y, radius, paint)
     }
 
-    fun mark(event: LiveTouch, x: Int, y: Int) {
+    fun mark(
+        event: LiveTouch,
+        x: Int,
+        y: Int,
+    ) {
         targetX = x
         targetY = y
         touch = event

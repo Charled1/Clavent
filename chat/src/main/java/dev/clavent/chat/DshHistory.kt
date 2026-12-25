@@ -11,6 +11,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
+import java.io.RandomAccessFile
 
 /**
  * Starts every prompt the app sends by itself to continue an interrupted turn. The engine (plugin-guard plan-carry.js,
@@ -203,7 +204,7 @@ class DshHistory(private val dir: File) {
 
     private fun endsWithoutNewline(file: File): Boolean =
         file.isFile && file.length() > 0 &&
-            java.io.RandomAccessFile(file, "r").use { r ->
+            RandomAccessFile(file, "r").use { r ->
                 r.seek(r.length() - 1)
                 r.read() != '\n'.code
             }

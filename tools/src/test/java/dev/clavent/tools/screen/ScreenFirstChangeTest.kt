@@ -8,10 +8,15 @@ import org.junit.Test
 
 /** ADR-0097: a step inside a series moves on at the first change, and gives a slow screen a fair chance to show one. */
 class ScreenFirstChangeTest {
-    private fun read(fingerprint: Int, pkg: String = "a") =
-        ScreenSession.Read(pkg, emptyList(), emptyList(), emptyList(), fingerprint, 1)
+    private fun read(
+        fingerprint: Int,
+        pkg: String = "a",
+    ) = ScreenSession.Read(pkg, emptyList(), emptyList(), emptyList(), fingerprint, 1)
 
-    private fun run(changeAt: Long, after: ScreenSession.Read): Pair<Effect, Long> {
+    private fun run(
+        changeAt: Long,
+        after: ScreenSession.Read,
+    ): Pair<Effect, Long> {
         var clock = 0L
         val before = read(1)
         val got =

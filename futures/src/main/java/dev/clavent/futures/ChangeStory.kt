@@ -30,7 +30,6 @@ class ChangeStory(
             return ChangeStory(results { it in from until change.at }, results { it in change.at until until })
         }
 
-        private fun name(change: RuleChange): String =
-            FuturesSetting.fromHistory(change.key, change.ruleKey)?.name ?: change.key
+        private fun name(change: RuleChange): String = FuturesSetting.fromHistory(change.key, change.ruleKey)?.name ?: change.key
     }
 }

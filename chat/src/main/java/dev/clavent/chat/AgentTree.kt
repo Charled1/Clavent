@@ -103,8 +103,7 @@ private val siblingOrder =
     compareBy<AgentTreeNode> { statusRank(it.status) }
         .thenBy { it.startedAt ?: Long.MAX_VALUE }
 
-private fun sortSiblings(nodes: List<AgentTreeNode>): List<AgentTreeNode> =
-    nodes.sortedWith(siblingOrder).map { it.copy(children = sortSiblings(it.children)) }
+private fun sortSiblings(nodes: List<AgentTreeNode>): List<AgentTreeNode> = nodes.sortedWith(siblingOrder).map { it.copy(children = sortSiblings(it.children)) }
 
 private fun jobStatus(status: String): AgentStatus =
     when (status) {

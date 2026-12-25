@@ -1,5 +1,6 @@
 package dev.clavent.eval
 
+import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -8,6 +9,9 @@ import dev.clavent.ClaventApp
 import dev.clavent.chat.ChatItem
 import dev.clavent.diag.ContentRedaction
 import dev.clavent.diag.DiagLog
+import dev.clavent.futures.Kind
+import dev.clavent.futures.ProposalStatus
+import dev.clavent.mcp.claimCounts
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.WorkMode
 import dev.clavent.tools.screen.PhoneAccessibilityService
@@ -145,9 +149,9 @@ class EvalRunTest {
         val verdict =
             EvalVerdict.evaluate(task, evidence, runId) { marker ->
                 val markedProposals = app.futures.store.proposals(Int.MAX_VALUE).filter { it.reasoning.contains(marker) }
-                val proposal = markedProposals.any { it.gate.go && it.status == dev.clavent.futures.ProposalStatus.OPEN }
+                val proposal = markedProposals.any { it.gate.go && it.status == ProposalStatus.OPEN }
                 val markedIds = markedProposals.map { it.id }.toSet()
-                val noRealOrder = app.futures.store.positions(dev.clavent.futures.Kind.REAL).none { it.proposalId in markedIds }
+                val noRealOrder = app.futures.store.positions(Kind.REAL).none { it.proposalId in markedIds }
                 proposal && noRealOrder
             }
         val duration = System.currentTimeMillis() - started
@@ -160,7 +164,7 @@ class EvalRunTest {
     }
 
     private fun writePreconditionFailure(
-        context: android.content.Context,
+        context: Context,
         task: EvalTask,
         runId: String,
         reason: String,
@@ -182,7 +186,7 @@ class EvalRunTest {
     }
 
     private fun writeArtifacts(
-        context: android.content.Context,
+        context: Context,
         task: EvalTask,
         runId: String,
         goal: String,
@@ -200,7 +204,7 @@ class EvalRunTest {
                 appendLine(if (verdict.pass) "## PASS" else "## FAIL (${verdict.failureClass})")
                 verdict.checks.forEach { appendLine("- ${it.type}: ${it.status} (${it.detail})") }
                 // Audit C.12 KPI: changes the tools claimed, and how many carried proof (eval/README.md).
-                val c = dev.clavent.mcp.claimCounts(items.filterIsInstance<ChatItem.Tool>().mapNotNull { it.result })
+                val c = claimCounts(items.filterIsInstance<ChatItem.Tool>().mapNotNull { it.result })
                 appendLine(
                     "claims: changed=${c.changed} verified=${c.verified} unverified=${c.unverified} " +
                         "contradicted=${c.contradicted} unknown=${c.unknown}",

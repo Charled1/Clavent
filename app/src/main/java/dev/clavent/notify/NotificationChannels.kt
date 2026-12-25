@@ -4,8 +4,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import androidx.annotation.StringRes
-import dev.clavent.proactive.R as PR
 import dev.clavent.R
+import dev.clavent.proactive.R as PR
 
 /** One notification kind the user sees on Settings › Notifications. [task]: listed under "Task notifications". */
 data class NotifyKind(

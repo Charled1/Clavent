@@ -7,6 +7,7 @@ internal data class CallOutcome(val result: ToolResult, val refused: Boolean)
 /** Scoped to a handler. Keep only bounded fingerprints, never prompts, arguments or results. */
 internal class CallAttempts(private val millis: () -> Long = { System.nanoTime() / 1_000_000L }) {
     private data class Failure(val scope: String, val count: Int, val at: Long)
+
     private val failures = linkedMapOf<String, Failure>()
     private val activeWrites = mutableSetOf<String>()
 
@@ -21,17 +22,23 @@ internal class CallAttempts(private val millis: () -> Long = { System.nanoTime()
         synchronized(this) {
             val previous = failures[key]
             if (previous != null && millis() - previous.at < COOL_DOWN_MS && previous.count >= 2) {
-                return CallOutcome(ToolResult(
-                    "Two identical attempts failed. This call did not run. Inspect the last error and current state. " +
-                        "Correct the inputs or explain the blocker. Do not wait and poll.",
-                    Effect.FAILED,
-                ), false)
+                return CallOutcome(
+                    ToolResult(
+                        "Two identical attempts failed. This call did not run. Inspect the last error and current state. " +
+                            "Correct the inputs or explain the blocker. Do not wait and poll.",
+                        Effect.FAILED,
+                    ),
+                    false,
+                )
             }
             if (write && !activeWrites.add(key)) {
-                return CallOutcome(ToolResult(
-                    "An identical action is still in progress. This duplicate did not run. Check the original result before continuing.",
-                    Effect.FAILED,
-                ), false)
+                return CallOutcome(
+                    ToolResult(
+                        "An identical action is still in progress. This duplicate did not run. Check the original result before continuing.",
+                        Effect.FAILED,
+                    ),
+                    false,
+                )
             }
         }
         try {

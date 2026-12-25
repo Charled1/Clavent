@@ -1,6 +1,9 @@
 package dev.clavent.engine
 
 import dev.clavent.chat.Attachment
+import dev.clavent.decision.chatOnlyMode
+import dev.clavent.policy.ApprovalAnswer
+import dev.clavent.policy.Refusal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -168,7 +171,7 @@ class DshClientTest {
     @Test fun turnModeIsSentAndSteerSendsNone() =
         runBlocking(Dispatchers.Default) {
             withTimeout(5000) {
-                val p = async { client.prompt("s1", "hi", emptyList(), steer = false, mode = dev.clavent.decision.chatOnlyMode()) }
+                val p = async { client.prompt("s1", "hi", emptyList(), steer = false, mode = chatOnlyMode()) }
                 ok(engine.readFrame())
                 val mode = engine.readFrame()
                 assertEquals("android/session/mode", mode.method())
@@ -177,7 +180,7 @@ class DshClientTest {
                 val prompt = engine.readFrame()
                 ok(prompt, """{"messageId":"m3","delivery":"turn"}""")
                 assertEquals("m3", p.await())
-                val s = async { client.prompt("s1", "and", emptyList(), steer = true, mode = dev.clavent.decision.chatOnlyMode()) }
+                val s = async { client.prompt("s1", "and", emptyList(), steer = true, mode = chatOnlyMode()) }
                 assertEquals("android/session/permission", engine.readFrame().also { ok(it) }.method())
                 assertEquals("session/prompt", engine.readFrame().also { ok(it, """{"messageId":"m4","delivery":"step"}""") }.method())
                 assertEquals("m4", s.await())
@@ -242,7 +245,7 @@ class DshClientTest {
                 var seen: ApprovalRequest? = null
                 client.approvals = {
                     seen = it
-                    dev.clavent.policy.ApprovalAnswer.ALLOWED
+                    ApprovalAnswer.ALLOWED
                 }
                 engine.send(
                     """{"jsonrpc":"2.0","id":11,"method":"approval/request","params":{"sessionId":"s1","toolName":"shell",""" +
@@ -252,13 +255,13 @@ class DshClientTest {
                 assertEquals("allowed-once", f["result"]!!.jsonObject["outcome"]!!.jsonPrimitive.content)
                 assertEquals("shell", seen!!.toolName)
                 assertEquals("ls", seen!!.input["command"]!!.jsonPrimitive.content)
-                client.approvals = { dev.clavent.policy.ApprovalAnswer.refused(dev.clavent.policy.Refusal.USER_DENIED) }
+                client.approvals = { ApprovalAnswer.refused(Refusal.USER_DENIED) }
                 engine.send(
                     """{"jsonrpc":"2.0","id":12,"method":"approval/request","params":{"sessionId":"s1","toolName":"write",""" +
                         """"input":{"path":"/x"}}}""",
                 )
                 assertEquals("rejected", engine.readFrame()["result"]!!.jsonObject["outcome"]!!.jsonPrimitive.content)
-                client.approvals = { dev.clavent.policy.ApprovalAnswer.refused(dev.clavent.policy.Refusal.NOT_ANSWERED) }
+                client.approvals = { ApprovalAnswer.refused(Refusal.NOT_ANSWERED) }
                 engine.send(
                     """{"jsonrpc":"2.0","id":13,"method":"approval/request","params":{"sessionId":"s1","toolName":"bash","input":{}}}""",
                 )

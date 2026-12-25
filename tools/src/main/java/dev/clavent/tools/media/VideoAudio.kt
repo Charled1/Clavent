@@ -45,9 +45,14 @@ object VideoAudio {
     /** Parses a PCM16 WAV file (the format Android TTS `synthesizeToFile` writes). */
     fun parseWav(bytes: ByteArray): PcmAudio {
         require(bytes.size >= 44) { "not a WAV file" }
-        fun ascii(offset: Int, length: Int): String = String(bytes, offset, length, Charsets.US_ASCII)
-        fun u16(offset: Int): Int =
-            (bytes[offset].toInt() and 0xFF) or ((bytes[offset + 1].toInt() and 0xFF) shl 8)
+
+        fun ascii(
+            offset: Int,
+            length: Int,
+        ): String = String(bytes, offset, length, Charsets.US_ASCII)
+
+        fun u16(offset: Int): Int = (bytes[offset].toInt() and 0xFF) or ((bytes[offset + 1].toInt() and 0xFF) shl 8)
+
         fun u32(offset: Int): Int =
             (bytes[offset].toInt() and 0xFF) or
                 ((bytes[offset + 1].toInt() and 0xFF) shl 8) or
@@ -173,10 +178,12 @@ object VideoAudio {
 
         val out = mutableListOf<String>()
         var current = ""
+
         fun flush() {
             if (current.isNotEmpty()) out += current
             current = ""
         }
+
         fun add(piece: String) {
             if (current.isEmpty()) {
                 current = piece

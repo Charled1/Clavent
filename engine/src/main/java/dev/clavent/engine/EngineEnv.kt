@@ -4,7 +4,11 @@
 // Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
 package dev.clavent.engine
 
+import dev.clavent.mcp.mcpTokenEnvName
+import dev.clavent.policy.DshApprovals
 import java.io.File
+import java.nio.file.Files
+import java.util.Base64
 
 /** Process environment and argv of the dsh engine (`node::Start`). Pure: no Android types. */
 object EngineEnv {
@@ -50,9 +54,9 @@ object EngineEnv {
         // F2 (ADR-0065): no verified phone-mcp endpoint (blank token), no credential handed to the engine at all.
         if (phoneMcpToken.isNotBlank()) out["DSH_MCP_PHONE_AUTHORIZATION"] = "Bearer $phoneMcpToken"
         // Token holders plugin-guard refuses to read or write inside the engine (reads never reach the app).
-        out["DSH_ANDROID_PROTECTED_PATHS"] = dev.clavent.policy.DshApprovals.protectedPaths(filesDir.path).joinToString(":")
+        out["DSH_ANDROID_PROTECTED_PATHS"] = DshApprovals.protectedPaths(filesDir.path).joinToString(":")
         keys.forEach { (id, value) -> out[keyEnvName(id)] = value }
-        mcpTokens.forEach { (id, token) -> out[dev.clavent.mcp.mcpTokenEnvName(id)] = "Bearer $token" }
+        mcpTokens.forEach { (id, token) -> out[mcpTokenEnvName(id)] = "Bearer $token" }
         return out
     }
 
@@ -99,7 +103,7 @@ object EngineEnv {
 
     /** DER certificates as one PEM bundle (NODE_EXTRA_CA_CERTS). */
     fun pem(certs: List<ByteArray>): String {
-        val enc = java.util.Base64.getMimeEncoder(64, "\n".toByteArray())
+        val enc = Base64.getMimeEncoder(64, "\n".toByteArray())
         return certs.joinToString("") { "-----BEGIN CERTIFICATE-----\n${enc.encodeToString(it)}\n-----END CERTIFICATE-----\n" }
     }
 
@@ -113,7 +117,7 @@ object EngineEnv {
             File(filesDir, "bin/node") to File(nativeLibDir, "libdshnode.so"),
         )
 
-    /** Creates or refreshes [binLinks]; [symlink] is `android.system.Os.symlink` at runtime. */
+    /** Creates or refreshes [binLinks]; [symlink] is `Os.symlink` at runtime. */
     fun ensureBinLinks(
         filesDir: File,
         nativeLibDir: File,
@@ -121,7 +125,7 @@ object EngineEnv {
     ) {
         File(filesDir, "bin").mkdirs()
         binLinks(filesDir, nativeLibDir).forEach { (link, target) ->
-            if (link.exists() || java.nio.file.Files.isSymbolicLink(link.toPath())) link.delete()
+            if (link.exists() || Files.isSymbolicLink(link.toPath())) link.delete()
             symlink(target.path, link.path)
         }
     }

@@ -35,8 +35,7 @@ class MindTest {
         day: LocalDate = today,
     ): ZonedDateTime = day.atTime(hour, 5).atZone(zone)
 
-    private fun days(value: (LocalDate, Int) -> Double) =
-        (0 until 56).associate { i -> today.minusDays(56L - i).let { it to value(it, i) } }
+    private fun days(value: (LocalDate, Int) -> Double) = (0 until 56).associate { i -> today.minusDays(56L - i).let { it to value(it, i) } }
 
     /** Doubled on the last two weekends. */
     private fun market(): Watched {
@@ -286,8 +285,7 @@ class MindTest {
         val touching = EventRecord("b", "Öğle", today.plusDays(1).atTime(11, 0), today.plusDays(1).atTime(12, 0))
         val over = EventRecord("c", "Toplantı", today.plusDays(1).atTime(10, 30), today.plusDays(1).atTime(11, 30))
 
-        fun kinds(vararg e: EventRecord) =
-            MindScan.run(MindInputs(today, emptyList(), events = e.toList()), Track(emptyList()), emptyList(), 0).findings.map { it.kind }
+        fun kinds(vararg e: EventRecord) = MindScan.run(MindInputs(today, emptyList(), events = e.toList()), Track(emptyList()), emptyList(), 0).findings.map { it.kind }
         assertEquals(emptyList<FindingKind>(), kinds(a, touching))
         assertEquals(listOf(FindingKind.CLASH), kinds(a, over))
         assertEquals(emptyList<FindingKind>(), kinds(a.copy(allDay = true), over))

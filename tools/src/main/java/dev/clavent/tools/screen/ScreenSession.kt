@@ -1,12 +1,16 @@
 package dev.clavent.tools.screen
 
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import dev.clavent.decision.ScreenFlags
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.ToolResult
+import dev.clavent.mcp.Verification
 import dev.clavent.mcp.untrusted
 import dev.clavent.policy.TaskCalls
 import kotlinx.coroutines.currentCoroutineContext
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * State shared by all screen tools: the latest read (ids → nodes) and its fingerprint, so actions can
@@ -60,7 +64,7 @@ class ScreenSession(
     @Volatile var last: Read? = null
         private set
 
-    private val target = java.util.concurrent.atomic.AtomicReference<Pair<String?, UiNode>?>(null)
+    private val target = AtomicReference<Pair<String?, UiNode>?>(null)
 
     /** The element a screen tool is about to act on, for route recording (İş 4b). */
     fun putTarget(
@@ -80,7 +84,7 @@ class ScreenSession(
      * the rest of the process, which is the safe failure mode.
      */
     private val maskedPasswordFields =
-        java.util.concurrent.ConcurrentHashMap.newKeySet<Pair<String, String>>()
+        ConcurrentHashMap.newKeySet<Pair<String, String>>()
 
     /** Registers a field whose filled value must never be read back (see [maskFilledPasswordFields]). */
     fun maskPasswordField(
@@ -219,7 +223,7 @@ class ScreenSession(
     }
 
     /** Packages whose window answered FLAG_SECURE (error 6): their content is never read (A10). */
-    internal val secureLatchedPackages = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    internal val secureLatchedPackages = ConcurrentHashMap.newKeySet<String>()
 
     companion object {
         /** Between the steps of a series (ADR-0097): a short rest is enough, the next step looks for its own target. */
@@ -279,7 +283,7 @@ class ScreenSession(
         before: Read?,
         done: String,
         /** The tool's own read-back of its result (ADR-0040); null when it does not check. */
-        verify: (Read) -> dev.clavent.mcp.Verification? = { null },
+        verify: (Read) -> Verification? = { null },
     ): ToolResult {
         if (before != null && currentCoroutineContext()[TaskCalls.Series] != null) {
             val now =
@@ -287,7 +291,7 @@ class ScreenSession(
                     before,
                     settle = { service.settle(quietMs = STEP_QUIET_MS, maxMs = STEP_SETTLE_MS) },
                     read = { read(service) },
-                    clock = android.os.SystemClock::elapsedRealtime,
+                    clock = SystemClock::elapsedRealtime,
                 )
             return ToolResult(done, effectOf(before, now), verification = verify(now))
         }

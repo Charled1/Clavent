@@ -7,6 +7,7 @@ import dev.clavent.tools.own.OwnTool
 import dev.clavent.tools.own.OwnTry
 import dev.clavent.tools.own.OwnTurn
 import dev.clavent.tools.own.OwnWork
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.memory.MemoryClock
 import dev.clavent.ui.settings.SettingsShots
 import org.junit.Assert.assertEquals
@@ -23,7 +24,7 @@ import java.util.Locale
 /** The pages of the agent's own tools (maketler-9) with invented jobs. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h1900dp-xhdpi")
+@Config(sdk = [35], application = ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h1900dp-xhdpi")
 class OwnToolsScreenshotTest {
     private val zone = ZoneId.of("Europe/Istanbul")
 
@@ -46,7 +47,10 @@ class OwnToolsScreenshotTest {
     private val used = OwnShelf("nobetci", pharmacy, older = listOf(pharmacy.copy(version = 1, writtenAt = day(12))), runs = runs)
     private val acts = OwnToolActs()
 
-    @Test fun list() = SettingsShots.shots("own-tools") { OwnToolsView(listOf(OwnShelf("fis-bolen", waiting = tried), used, OwnShelf("bos", live = bill.copy(name = "Boş saat bulucu"))), acts, NightUi(2, 4, 11), day(23)) }
+    @Test fun list() =
+        SettingsShots.shots("own-tools") {
+            OwnToolsView(listOf(OwnShelf("fis-bolen", waiting = tried), used, OwnShelf("bos", live = bill.copy(name = "Boş saat bulucu"))), acts, NightUi(2, 4, 11), day(23))
+        }
 
     @Test fun resting() =
         SettingsShots.shots("own-tools-resting") {

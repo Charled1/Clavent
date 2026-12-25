@@ -23,7 +23,14 @@ class AgentStepToolsTest {
     private var autonomous = true
     private val executor =
         OrderExecutor(
-            client, store, { rules }, { sync.sync(it) }, { error("no entry here") }, {}, {}, autonomous = { autonomous },
+            client,
+            store,
+            { rules },
+            { sync.sync(it) },
+            { error("no entry here") },
+            {},
+            {},
+            autonomous = { autonomous },
         ) { now }
     private val futures = Futures(store, client, sync, executor, { rules }, { 24 }, {}, { now })
 
@@ -150,7 +157,10 @@ class AgentStepToolsTest {
         open()
         store.savePosition(
             position.copy(
-                management = PositionPlan(0.3, 0.6, 0.5, 1.5, 3, 600), planStep = 1, planFailure = "refused", invalidation = 98.0,
+                management = PositionPlan(0.3, 0.6, 0.5, 1.5, 3, 600),
+                planStep = 1,
+                planFailure = "refused",
+                invalidation = 98.0,
             ),
         )
         val text = call("futures_position_detail", "position_id" to "real-1").text

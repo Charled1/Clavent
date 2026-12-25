@@ -7,6 +7,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.sin
 import kotlin.random.Random
 
 class StrategyExprTest {
@@ -40,8 +41,7 @@ class StrategyExprTest {
         bitcoin: Bars? = null,
     ) = StrategyLanguage.parse(rule).signals(bars, bitcoin).withIndex().filter { it.value }.map { it.index }
 
-    private fun refused(rule: String): String =
-        assertThrows(rule, StrategyRuleException::class.java) { StrategyLanguage.parse(rule) }.message.orEmpty()
+    private fun refused(rule: String): String = assertThrows(rule, StrategyRuleException::class.java) { StrategyLanguage.parse(rule) }.message.orEmpty()
 
     @Test fun `conditions read prices, offsets and arithmetic with the usual precedence`() {
         val b = bars(10.0, 12.0, 11.0, 15.0, 14.0)
@@ -80,7 +80,7 @@ class StrategyExprTest {
 
     @Test fun `a strong trend reads a higher adx than a range`() {
         val trend = bars(*DoubleArray(120) { 100.0 + 3 * it })
-        val range = bars(*DoubleArray(120) { 100.0 + 4 * kotlin.math.sin(it * 1.1) })
+        val range = bars(*DoubleArray(120) { 100.0 + 4 * sin(it * 1.1) })
         assertTrue(fired("adx(14) > 60", trend).contains(119))
         assertFalse(fired("adx(14) > 25", range).contains(119))
         assertEquals(27, fired("adx(14) >= 0", trend).first())

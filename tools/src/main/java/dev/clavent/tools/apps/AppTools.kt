@@ -1,9 +1,15 @@
 package dev.clavent.tools.apps
 
+import android.app.ActivityOptions
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import dev.clavent.browser.BrowserCommand
+import dev.clavent.browser.BrowserNavigationPolicy
+import dev.clavent.browser.BrowserRead
+import dev.clavent.browser.BrowserScripts
+import dev.clavent.browser.BrowserStore
 import dev.clavent.diag.DiagLog
 import dev.clavent.mcp.Args
 import dev.clavent.mcp.Effect
@@ -13,10 +19,13 @@ import dev.clavent.mcp.SchemaBuilder
 import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
+import dev.clavent.mcp.Verify
 import dev.clavent.mcp.schema
+import dev.clavent.mcp.untrusted
 import dev.clavent.tools.screen.AgentScreen
 import dev.clavent.tools.screen.PhoneAccessibilityService
 import dev.clavent.tools.screen.ScreenSession
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -109,7 +118,7 @@ fun appTools(
                         // would open the same target again on the user's screen.
                         return if (service != null) {
                             session.after(service, null, done) {
-                                dev.clavent.mcp.Verify.foreground(target, it.packageName)
+                                Verify.foreground(target, it.packageName)
                             }
                         } else {
                             ToolResult("$done. (Accessibility service is off, so the screen cannot be read.)", Effect.CHANGED)
@@ -138,7 +147,7 @@ fun appTools(
                 }
                 val done = "Opened ${uri ?: pkg ?: name}"
                 return if (service != null) {
-                    session.after(service, before, done) { dev.clavent.mcp.Verify.foreground(target, it.packageName) }
+                    session.after(service, before, done) { Verify.foreground(target, it.packageName) }
                 } else {
                     ToolResult("$done. (Accessibility service is off, so the screen cannot be read.)", Effect.CHANGED)
                 }
@@ -162,11 +171,11 @@ fun appTools(
         ) {
             override suspend fun run(args: Args): ToolResult {
                 val page =
-                    when (val read = dev.clavent.browser.BrowserStore.read(args.int("tab_id"), READ_WAIT_MS)) {
-                        is dev.clavent.browser.BrowserRead.Page -> read.page
-                        dev.clavent.browser.BrowserRead.NoPage ->
+                    when (val read = BrowserStore.read(args.int("tab_id"), READ_WAIT_MS)) {
+                        is BrowserRead.Page -> read.page
+                        BrowserRead.NoPage ->
                             return ToolResult("No embedded browser page is open. Use browser_open first.", Effect.FAILED)
-                        is dev.clavent.browser.BrowserRead.Mismatch ->
+                        is BrowserRead.Mismatch ->
                             return ToolResult(
                                 "MISMATCH: tab_id ${read.tabId} (${read.requestedUrl}) did not load; the browser shows " +
                                     "${read.shownUrl ?: "no page"}. Open the URL again with browser_open, or use web_fetch.",
@@ -176,7 +185,7 @@ fun appTools(
                 val maxChars = (args.int("maxChars") ?: 8_000).coerceIn(1_000, 20_000)
                 // The Form fields section goes after the bounded text, so a long page cannot crowd it out.
                 val pageText =
-                    dev.clavent.browser.BrowserScripts.withFormFields(
+                    BrowserScripts.withFormFields(
                         page.text.take(maxChars),
                         page.formFields,
                     )
@@ -193,9 +202,9 @@ fun appTools(
                         page.retryAfterMs?.let { put("retryAfterMs", it) }
                     }.toString()
                 return if (page.blocked || page.pausedByUser) {
-                    ToolResult("TAKEOVER_REQUIRED\n" + dev.clavent.mcp.untrusted("web", payload), Effect.NEEDS_USER)
+                    ToolResult("TAKEOVER_REQUIRED\n" + untrusted("web", payload), Effect.NEEDS_USER)
                 } else {
-                    ToolResult(dev.clavent.mcp.untrusted("web", payload), Effect.NO_CHANGE)
+                    ToolResult(untrusted("web", payload), Effect.NO_CHANGE)
                 }
             }
         },
@@ -214,7 +223,7 @@ fun appTools(
             override suspend fun run(args: Args): ToolResult {
                 val text = args.reqStr("text").trim()
                 if (text.isBlank()) throw ToolArgumentException("text is required")
-                return runBrowserCommand(args) { target -> dev.clavent.browser.BrowserCommand.ClickText(target, text) }
+                return runBrowserCommand(args) { target -> BrowserCommand.ClickText(target, text) }
             }
         },
         object : AppTool(
@@ -235,7 +244,7 @@ fun appTools(
                 if (label.isBlank()) throw ToolArgumentException("label is required")
                 val value = args.reqStr("value")
                 if (value.length > 2_000) throw ToolArgumentException("value is too long (max 2000 characters)")
-                return runBrowserCommand(args) { target -> dev.clavent.browser.BrowserCommand.FillField(target, label, value) }
+                return runBrowserCommand(args) { target -> BrowserCommand.FillField(target, label, value) }
             }
         },
         object : AppTool(
@@ -250,16 +259,16 @@ fun appTools(
         ) {
             override suspend fun run(args: Args): ToolResult {
                 val uri =
-                    dev.clavent.browser.BrowserNavigationPolicy.canonicalHttpUrl(args.reqStr("uri"))
+                    BrowserNavigationPolicy.canonicalHttpUrl(args.reqStr("uri"))
                         ?: throw ToolArgumentException("uri must be a full http(s) URL")
-                val tab = dev.clavent.browser.BrowserStore.request(uri).also { registerBrowserTurn() }
+                val tab = BrowserStore.request(uri).also { registerBrowserTurn() }
                 if (agent != null) {
                     // Our own activity is not exported, so the shell cannot start it; the app launches it on the
                     // background display itself (same-app activities may choose their display).
                     val displayId = agent.ensure()
                     if (displayId != null) {
                         val intent = browserIntent(context, uri, tab)
-                        val options = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(displayId)
+                        val options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId)
                         val launched = runCatching { context.startActivity(intent, options.toBundle()) }.isSuccess
                         agent.refresh(force = true)
                         if (launched) {
@@ -300,16 +309,16 @@ private const val COMMAND_WAIT_MS = 15_000L
 /** Runs one controlled browser command (U1b) and reports the outcome with the refreshed page text. */
 private suspend fun runBrowserCommand(
     args: Args,
-    make: (Int) -> dev.clavent.browser.BrowserCommand,
+    make: (Int) -> BrowserCommand,
 ): ToolResult {
     registerBrowserTurn()
     val target =
-        args.int("tab_id") ?: dev.clavent.browser.BrowserStore.snapshot?.tabId
+        args.int("tab_id") ?: BrowserStore.snapshot?.tabId
             ?: return ToolResult("No embedded browser page is open. Use browser_open first.", Effect.FAILED)
     val command = make(target)
-    val id = dev.clavent.browser.BrowserStore.requestCommand(command)
+    val id = BrowserStore.requestCommand(command)
     if (id < 0) {
-        val page = dev.clavent.browser.BrowserStore.snapshot
+        val page = BrowserStore.snapshot
         return if (page?.pausedByUser == true) {
             ToolResult(
                 "TAKEOVER_REQUIRED\nThe user is interacting with this page; wait for them to resume it in the browser.",
@@ -320,24 +329,24 @@ private suspend fun runBrowserCommand(
         }
     }
     val outcome =
-        dev.clavent.browser.BrowserStore.awaitCommand(id, COMMAND_WAIT_MS)
+        BrowserStore.awaitCommand(id, COMMAND_WAIT_MS)
             ?: return ToolResult("The page did not answer the command in time.", Effect.FAILED)
-    if (outcome == dev.clavent.browser.BrowserStore.PAUSED_OUTCOME) {
+    if (outcome == BrowserStore.PAUSED_OUTCOME) {
         return ToolResult(
             "TAKEOVER_REQUIRED\nThe user is interacting with this page; wait for them to resume it in the browser.",
             Effect.NEEDS_USER,
         )
     }
-    val fresh = dev.clavent.browser.BrowserStore.read(target, 3_000)
+    val fresh = BrowserStore.read(target, 3_000)
     val pageText =
-        (fresh as? dev.clavent.browser.BrowserRead.Page)?.page?.let { page ->
-            dev.clavent.browser.BrowserScripts.withFormFields(page.text.take(4_000), page.formFields)
+        (fresh as? BrowserRead.Page)?.page?.let { page ->
+            BrowserScripts.withFormFields(page.text.take(4_000), page.formFields)
         } ?: ""
     val ok = outcome.endsWith(":ok")
-    val verb = if (command is dev.clavent.browser.BrowserCommand.ClickText) "click" else "fill"
+    val verb = if (command is BrowserCommand.ClickText) "click" else "fill"
     val verdict = if (ok) "$verb done ($outcome)" else "$verb did not run ($outcome)"
     return ToolResult(
-        "$verdict\n" + dev.clavent.mcp.untrusted("web", pageText),
+        "$verdict\n" + untrusted("web", pageText),
         if (ok) Effect.CHANGED else Effect.FAILED,
     )
 }
@@ -347,10 +356,10 @@ private suspend fun runBrowserCommand(
  * it (TurnResources): a page left running in the background after the task kept heating the phone.
  */
 private suspend fun registerBrowserTurn() {
-    val turn = dev.clavent.mcp.TurnResources.turnKey(kotlinx.coroutines.currentCoroutineContext())
+    val turn = dev.clavent.mcp.TurnResources.turnKey(currentCoroutineContext())
     dev.clavent.mcp.TurnResources.shared.register(
         turn,
-        dev.clavent.browser.BrowserStore.RESOURCE_NAME,
-        dev.clavent.browser.BrowserStore::requestAgentClose,
+        BrowserStore.RESOURCE_NAME,
+        BrowserStore::requestAgentClose,
     )
 }

@@ -3,7 +3,6 @@ package dev.clavent.ui.futures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import dev.clavent.R
@@ -36,9 +37,9 @@ import dev.clavent.ui.theme.CpChip
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
 
 /**
  * Günlük (Stitch 57a): the filtered journal — summary strip, open positions with live P/L in USDT and R,
@@ -126,7 +127,7 @@ fun JournalTab(
 
 @Composable
 private fun dayHeader(
-    day: java.time.LocalDate,
+    day: LocalDate,
     label: DayLabel,
 ): String =
     when (label) {
@@ -215,7 +216,7 @@ private fun JournalSummaryStrip(summary: JournalSummary) {
 private fun SummaryStat(
     value: String,
     label: String,
-    color: androidx.compose.ui.graphics.Color,
+    color: Color,
 ) {
     Column {
         Text(value, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1)
@@ -224,7 +225,7 @@ private fun SummaryStat(
 }
 
 @Composable
-private fun pnlTint(value: Double): androidx.compose.ui.graphics.Color {
+private fun pnlTint(value: Double): Color {
     val c = Cp.colors
     return when {
         value > 0 -> c.success

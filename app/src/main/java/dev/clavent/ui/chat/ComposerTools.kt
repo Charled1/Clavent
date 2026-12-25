@@ -1,7 +1,8 @@
 package dev.clavent.ui.chat
 
-import androidx.compose.foundation.clickable
+import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -25,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -33,8 +37,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
-import dev.clavent.policy.WorkMode
+import dev.clavent.engine.DshRoute
+import dev.clavent.engine.ProviderSpec
 import dev.clavent.engine.of
+import dev.clavent.policy.WorkMode
 import dev.clavent.ui.effortLabel
 import dev.clavent.ui.settings.SettingsPage
 import dev.clavent.ui.theme.Cp
@@ -51,7 +57,7 @@ class ComposerActions(
     /** E1: system camera into a private cache file; the shot becomes an attachment. */
     val takePhoto: () -> Unit = {},
     /** E1: a content URI (clipboard) imported like a picked file. */
-    val attach: (android.net.Uri) -> Unit = {},
+    val attach: (Uri) -> Unit = {},
     /** E1: rewrites the draft (the "+" sheet's inserts); never sends. */
     val edit: ((String) -> String) -> Unit = {},
 )
@@ -99,7 +105,7 @@ private fun DshModelPicker(app: ClaventApp) {
         if (eff.custom) stringResource(R.string.chat_route_custom, text) else stringResource(R.string.chat_model_effort, text)
 
     // A level the newly picked model does not have goes back to the model's own way.
-    fun pick(route: dev.clavent.engine.DshRoute) {
+    fun pick(route: DshRoute) {
         run.setRoute(route.copy(effort = thinking.of(route).fitting(route.effort).ifBlank { null }))
         open = false
     }
@@ -113,7 +119,7 @@ private fun DshModelPicker(app: ClaventApp) {
             if (eff.custom) {
                 Box(
                     Modifier.padding(end = Space.xs).size(6.dp)
-                        .background(Cp.colors.accent, androidx.compose.foundation.shape.CircleShape),
+                        .background(Cp.colors.accent, CircleShape),
                 )
             }
             Text(
@@ -129,18 +135,18 @@ private fun DshModelPicker(app: ClaventApp) {
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             MenuHeader(text)
             MenuHeader(stringResource(R.string.dsh_provider))
-            PickItem(account, provider == dev.clavent.engine.DshRoute.DEFAULT.provider) {
-                pick(dev.clavent.engine.DshRoute(dev.clavent.engine.DshRoute.DEFAULT.provider, dev.clavent.engine.DshRoute.DEFAULT.model, eff.route.effort))
+            PickItem(account, provider == DshRoute.DEFAULT.provider) {
+                pick(DshRoute(DshRoute.DEFAULT.provider, DshRoute.DEFAULT.model, eff.route.effort))
             }
             definitions.filter { !it.requiresKey || app.dshProviders.hasKey(it.id) }.forEach { spec ->
                 PickItem(spec.displayName, spec.id == provider) {
                     val m = if (spec.models.any { it == model }) model else spec.models.firstOrNull() ?: model
-                    pick(dev.clavent.engine.DshRoute(spec.id, m, eff.route.effort))
+                    pick(DshRoute(spec.id, m, eff.route.effort))
                 }
             }
             HorizontalDivider(color = Cp.colors.border)
             MenuHeader(stringResource(R.string.dsh_model))
-            (definitions.firstOrNull { it.id == provider }?.models ?: listOf(dev.clavent.engine.DshRoute.DEFAULT.model)).forEach { id ->
+            (definitions.firstOrNull { it.id == provider }?.models ?: listOf(DshRoute.DEFAULT.model)).forEach { id ->
                 PickItem(id, id == model) { pick(eff.route.copy(model = id)) }
             }
             HorizontalDivider(color = Cp.colors.border)
@@ -164,11 +170,11 @@ private fun DshModelPicker(app: ClaventApp) {
 /** The provider's own name as Settings shows it, never its id; the built-in route is the user's [account]. */
 internal fun providerName(
     id: String,
-    definitions: List<dev.clavent.engine.ProviderSpec>,
+    definitions: List<ProviderSpec>,
     account: String,
 ): String =
     when (id) {
-        dev.clavent.engine.DshRoute.DEFAULT.provider -> account
+        DshRoute.DEFAULT.provider -> account
         else -> definitions.firstOrNull { it.id == id }?.displayName ?: id
     }
 
@@ -218,7 +224,7 @@ private fun WorkModeButton(
 ) {
     val mode by app.settings.workMode.collectAsState()
     val full by app.approvals.fullActive.collectAsState()
-    val autonomous = mode == dev.clavent.policy.WorkMode.AUTONOMOUS
+    val autonomous = mode == WorkMode.AUTONOMOUS
     var open by remember { mutableStateOf(false) }
     val label = stringResource(shieldLabelRes(mode, full))
     Box {
@@ -266,9 +272,9 @@ private fun WorkModeButton(
 /** One quiet entry of the line: an icon and what is set now. */
 @Composable
 internal fun ToolLine(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     text: String,
-    tint: androidx.compose.ui.graphics.Color,
+    tint: Color,
     onClick: () -> Unit,
 ) {
     Row(

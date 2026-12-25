@@ -1,6 +1,5 @@
 package dev.clavent.ui.futures
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -191,22 +190,30 @@ private fun StagesCard(line: StrategyLine) {
             report.stress?.let {
                 Text(
                     stringResource(
-                        R.string.strategy_stress, it.runs, wholePercent(it.losingShare, locale),
-                        fmtR(-it.drawdown95R, locale), it.losingStreak95Days,
+                        R.string.strategy_stress,
+                        it.runs,
+                        wholePercent(it.losingShare, locale),
+                        fmtR(-it.drawdown95R, locale),
+                        it.losingStreak95Days,
                     ),
                     style = style,
                 )
             }
             report.execution.forEach { scenario ->
-                val title = when (scenario.name) {
-                    "OUTAGE" -> R.string.lab_outage
-                    "CRASH" -> R.string.lab_crash
-                    else -> R.string.lab_liquidity
-                }
+                val title =
+                    when (scenario.name) {
+                        "OUTAGE" -> R.string.lab_outage
+                        "CRASH" -> R.string.lab_crash
+                        else -> R.string.lab_liquidity
+                    }
                 Text(
                     stringResource(
-                        R.string.lab_execution, stringResource(title), fmtR(scenario.avgNetRPerAttempt, locale),
-                        wholePercent(scenario.avgFilledShare, locale), scenario.partial, scenario.missed,
+                        R.string.lab_execution,
+                        stringResource(title),
+                        fmtR(scenario.avgNetRPerAttempt, locale),
+                        wholePercent(scenario.avgFilledShare, locale),
+                        scenario.partial,
+                        scenario.missed,
                     ),
                     style = style,
                 )
@@ -279,7 +286,14 @@ private fun TableRow(
                 text,
                 Modifier.weight(1f),
                 style = if (head) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
-                color = if (live && head) c.accentText else if (live) c.labelPrimary else c.labelSecondary,
+                color =
+                    if (live && head) {
+                        c.accentText
+                    } else if (live) {
+                        c.labelPrimary
+                    } else {
+                        c.labelSecondary
+                    },
                 textAlign = TextAlign.End,
             )
         }

@@ -8,8 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.R
-import dev.clavent.settings.AppSettings
 import dev.clavent.selfadb.PrivilegedBackendChoice
+import dev.clavent.settings.AppSettings
 import dev.clavent.settings.HealthInputs
 import dev.clavent.setup.SetupInputs
 import dev.clavent.setup.SetupStep

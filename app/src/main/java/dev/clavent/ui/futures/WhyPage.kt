@@ -52,6 +52,7 @@ import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpFilterChip
 import dev.clavent.ui.theme.CpSlider
 import dev.clavent.ui.theme.Space
+import kotlin.math.abs
 import kotlin.math.exp
 
 /** Neden bu işlem: what trades like it made, how sure that is once costs and doubt are counted, and what speaks for and against. */
@@ -185,7 +186,7 @@ private fun Curve(
     val gain = stringResource(R.string.vd_curve_gain, cash.chance(belief.gains))
     MoneySection(stringResource(R.string.vd_curve), stringResource(R.string.vd_curve_text)) {
         Canvas(Modifier.fillMaxWidth().height(150.dp).clearAndSetSemantics { contentDescription = "$lose, $gain" }) {
-            val reach = maxOf(0.7, kotlin.math.abs(belief.avg) + 3 * belief.error)
+            val reach = maxOf(0.7, abs(belief.avg) + 3 * belief.error)
             val floor = size.height - 24.dp.toPx()
 
             fun x(v: Double) = ((v + reach) / (2 * reach) * size.width).toFloat()

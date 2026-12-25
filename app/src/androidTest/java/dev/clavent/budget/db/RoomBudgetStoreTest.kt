@@ -8,6 +8,7 @@ import dev.clavent.budget.Kind
 import dev.clavent.budget.PlanRow
 import dev.clavent.budget.Recurring
 import dev.clavent.budget.budgetTools
+import dev.clavent.budget.ui.BudgetEdits
 import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.ToolContext
 import kotlinx.coroutines.flow.first
@@ -68,7 +69,7 @@ class RoomBudgetStoreTest {
     @Test fun editMovingDateToNextMonthMovesTheRowOnce() {
         store.update(nov) { it.copy(entries = it.entries + e(30, 270)) }
         val saved = store.read(nov).entries.single()
-        dev.clavent.budget.ui.BudgetEdits.save(store, saved, saved.copy(date = LocalDate.of(2026, 12, 1)))
+        BudgetEdits.save(store, saved, saved.copy(date = LocalDate.of(2026, 12, 1)))
         assertTrue(store.read(nov).entries.isEmpty())
         val moved = store.read(nov.plusMonths(1)).entries.single()
         assertEquals(saved.id, moved.id)

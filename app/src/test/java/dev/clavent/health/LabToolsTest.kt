@@ -19,7 +19,10 @@ class LabToolsTest {
     private val now = LocalDateTime.parse("2026-12-05T10:00").atZone(zone).toInstant().toEpochMilli()
     private val book = InMemoryHealthBook()
     private val sheet = "Glukoz 104 mg/dL 70-100\nTSH 2.1\nHasta: X"
-    private val tools = labTools(book, read = { if (it == "/root/uploads/lab.jpg") Result.success(sheet) else Result.failure(IllegalArgumentException("REFUSED: not a chat upload or shared storage")) }, clock = { now }, zone = zone, modelMayRead = { true })
+    private val tools =
+        labTools(book, read = {
+            if (it == "/root/uploads/lab.jpg") Result.success(sheet) else Result.failure(IllegalArgumentException("REFUSED: not a chat upload or shared storage"))
+        }, clock = { now }, zone = zone, modelMayRead = { true })
 
     private object Ctx : ToolContext {
         override suspend fun requestApproval(

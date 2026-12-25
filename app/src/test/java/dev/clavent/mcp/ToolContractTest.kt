@@ -1,5 +1,7 @@
 package dev.clavent.mcp
 
+import dev.clavent.proactive.NotificationDraft
+import dev.clavent.proactive.NotificationDraftKind
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -21,10 +23,11 @@ class ToolContractTest {
     ) : PhoneTool, DryRunnable {
         var runs = 0
         override val description = "test\nPolicy: test."
-        override val inputSchema = buildJsonObject {
-            put("type", "object")
-            putJsonObject("properties") { putJsonObject("path") { put("type", "string") } }
-        }
+        override val inputSchema =
+            buildJsonObject {
+                put("type", "object")
+                putJsonObject("properties") { putJsonObject("path") { put("type", "string") } }
+            }
         override val needsUnlock = false
         override val group = "files"
 
@@ -57,10 +60,14 @@ class ToolContractTest {
             val tool = Previewable("p_delete", Risk.SENSITIVE)
             val approvals = FakeApprovals()
             val handler = McpHandler(listOf(tool), testPolicy(approvals = approvals))
-            val r = handler.call("p_delete", buildJsonObject {
-                put("path", "a.txt")
-                put("dry_run", true)
-            })
+            val r =
+                handler.call(
+                    "p_delete",
+                    buildJsonObject {
+                        put("path", "a.txt")
+                        put("dry_run", true)
+                    },
+                )
             assertEquals(Effect.NO_CHANGE, r.effect)
             assertTrue(r.text, r.text.contains("would delete a.txt") && r.text.contains("nothing changed"))
             assertEquals(0, tool.runs)
@@ -74,10 +81,14 @@ class ToolContractTest {
     @Test fun `a hardline tool has no dry run either`() =
         runBlocking {
             val handler = McpHandler(listOf(Previewable("p_danger", Risk.DANGEROUS)), testPolicy())
-            val r = handler.call("p_danger", buildJsonObject {
-                put("path", "x")
-                put("dry_run", true)
-            })
+            val r =
+                handler.call(
+                    "p_danger",
+                    buildJsonObject {
+                        put("path", "x")
+                        put("dry_run", true)
+                    },
+                )
             assertEquals(Effect.FAILED, r.effect)
         }
 
@@ -120,8 +131,8 @@ class ToolContractTest {
             val approvals = FakeApprovals(answer = false)
             val handler = McpHandler(listOf(reply), testPolicy(approvals = approvals))
             val draft =
-                dev.clavent.proactive.NotificationDraft(
-                    kind = dev.clavent.proactive.NotificationDraftKind.REPLY,
+                NotificationDraft(
+                    kind = NotificationDraftKind.REPLY,
                     sourceTitle = "Mehmet",
                     sourceText = "selam",
                     replyKey = "k1",

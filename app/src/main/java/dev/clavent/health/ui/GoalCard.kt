@@ -33,6 +33,7 @@ import dev.clavent.ui.theme.SayDialog
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
 import dev.clavent.ui.theme.panelFill
+import java.util.Locale
 
 /** A goal as the user reads it: "2,75 L", "6 000 adım", "7:00 sa". */
 @Composable
@@ -41,7 +42,7 @@ fun goalText(
     v: Double,
 ): String =
     when (m) {
-        HealthMetric.WATER -> stringResource(R.string.health_goal_water, String.format(java.util.Locale.getDefault(), "%.2f", v / 1000).trimEnd('0').trimEnd(',', '.'))
+        HealthMetric.WATER -> stringResource(R.string.health_goal_water, String.format(Locale.getDefault(), "%.2f", v / 1000).trimEnd('0').trimEnd(',', '.'))
         HealthMetric.STEPS -> stringResource(R.string.health_goal_steps, v.toLong())
         HealthMetric.SLEEP -> stringResource(R.string.health_goal_sleep, "%d:%02d".format(v.toInt() / 60, v.toInt() % 60))
         else -> v.toLong().toString()

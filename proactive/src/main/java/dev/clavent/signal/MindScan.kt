@@ -76,8 +76,10 @@ object MindScan {
             .sortedWith(compareByDescending<RulerRow> { it.outside }.thenByDescending { it.position?.let(::abs) ?: -1.0 })
             .take(RULER_ROWS)
 
-    private fun forecast(b: BalanceNow, today: LocalDate): BalanceForecast? =
-        Forecast.balance(b.now, b.spend, b.payments.map { it.day to it.amount }, today, b.until)
+    private fun forecast(
+        b: BalanceNow,
+        today: LocalDate,
+    ): BalanceForecast? = Forecast.balance(b.now, b.spend, b.payments.map { it.day to it.amount }, today, b.until)
 
     private fun outlook(inputs: MindInputs): Outlook? {
         val b = inputs.balance ?: return null
@@ -118,11 +120,12 @@ object MindScan {
         track: Track,
         answers: List<Answer>,
     ): Finding {
-        val share = when (s.part) {
-            DayPart.ALL -> 1.0
-            DayPart.WEEKEND -> WEEKENDS_SHARE
-            DayPart.WORKDAY -> 1 - WEEKENDS_SHARE
-        }
+        val share =
+            when (s.part) {
+                DayPart.ALL -> 1.0
+                DayPart.WEEKEND -> WEEKENDS_SHARE
+                DayPart.WORKDAY -> 1 - WEEKENDS_SHARE
+            }
         val monthly = abs(s.after - s.before) * DAYS_IN_MONTH * share
         val spend = inputs.balance?.spend?.before(inputs.today)?.map { it.second }?.takeIf { it.isNotEmpty() }?.average()
         val impact =

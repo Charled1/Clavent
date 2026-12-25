@@ -2,6 +2,7 @@ package dev.clavent.automation
 
 import dev.clavent.chat.SkillTools
 import dev.clavent.policy.AutoPolicy
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -72,7 +73,7 @@ class OtomasyonKurucuSkillTest {
         assertEquals("json example count", 2, blocks.size)
         val now = LocalDateTime.of(2026, 1, 1, 0, 0)
         blocks.forEach { block ->
-            val args = kotlinx.serialization.json.Json.parseToJsonElement(block) as? JsonObject
+            val args = Json.parseToJsonElement(block) as? JsonObject
             assertTrue("task example is not a JSON object\n$block", args != null)
             args!!
             assertTrue("task example needs a name\n$block", !args.str("name").isNullOrBlank())

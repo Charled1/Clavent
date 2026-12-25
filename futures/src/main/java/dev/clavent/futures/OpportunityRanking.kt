@@ -37,17 +37,20 @@ internal object OpportunityRanking {
         val empty = OpportunityScore(RankReason.INACTIVE, regime = regime)
         if (!p.gate.go || p.source != Source.SCAN || p.status != ProposalStatus.SKIPPED || p.strategyId != null ||
             p.contextId.isNullOrBlank() || p.setup.isBlank() || p.createdAt > now
-        ) return empty
+        ) {
+            return empty
+        }
         if (now >= p.expiresAt) return empty.copy(reason = RankReason.EXPIRED)
         val size = p.gate.sizing ?: return empty
         if (size.risk <= 0 || size.notional <= 0 || !size.netRr.isFinite() || size.netRr <= 0) return empty
         val account = history.filter { it.contextId == p.contextId }
         val realIds = account.filter { it.kind == Kind.REAL }.mapNotNull { it.proposalId }.toSet()
-        val known = account.filter {
-            it.symbol == p.symbol && it.side == p.side && it.setup?.trim().equals(p.setup.trim(), true) &&
-                it.hasReviewableOutcome() && it.closedAt!! <= p.createdAt && it.proposalId != p.id &&
-                (it.kind == Kind.REAL || (it.kind == Kind.PAPER && !it.ruleBlocked && it.portfolio == portfolio && it.proposalId !in realIds))
-        }.sortedByDescending { it.closedAt }.distinctDecisions()
+        val known =
+            account.filter {
+                it.symbol == p.symbol && it.side == p.side && it.setup?.trim().equals(p.setup.trim(), true) &&
+                    it.hasReviewableOutcome() && it.closedAt!! <= p.createdAt && it.proposalId != p.id &&
+                    (it.kind == Kind.REAL || (it.kind == Kind.PAPER && !it.ruleBlocked && it.portfolio == portfolio && it.proposalId !in realIds))
+            }.sortedByDescending { it.closedAt }.distinctDecisions()
         val real = known.filter { it.kind == Kind.REAL }
         val kind = if (real.size >= SetupScorecard.MIN_TRADES) Kind.REAL else Kind.PAPER
         val sample = known.filter { it.kind == kind }.take(100)
@@ -57,7 +60,9 @@ internal object OpportunityRanking {
         if (counter || regime == MarketRegime.UNKNOWN) return base.copy(reason = RankReason.REGIME)
         if (quote == null || quote.symbol != p.symbol || now - quote.snapshotAt !in 0..60_000L ||
             quote.requestedUsdt < size.notional || minOf(quote.buy.filledShare, quote.sell.filledShare) < 0.999999
-        ) return base.copy(reason = RankReason.DEPTH)
+        ) {
+            return base.copy(reason = RankReason.DEPTH)
+        }
         val distance = abs(p.entry - p.stop)
         val carry = p.management?.let { it.fundingBps8h * it.holdMinutes / 480.0 } ?: 0.0
         val friction = (quote.spreadBps + quote.buy.impactBps + quote.sell.impactBps + carry) * p.entry / 10000 / distance
@@ -74,16 +79,20 @@ internal object OpportunityRanking {
         val win = (returns.count { it > 0 } + 1.0) / (returns.size + 2)
         val planned = win * reward - (1 - win) * (1 + fee) - friction
         val net = minOf(mean - friction, planned)
-        val penalty = when (regime) {
-            MarketRegime.SHOCK -> 0.25
-            MarketRegime.RANGE -> 0.10
-            else -> 0.0
-        }
+        val penalty =
+            when (regime) {
+                MarketRegime.SHOCK -> 0.25
+                MarketRegime.RANGE -> 0.10
+                else -> 0.0
+            }
         val score = net - se - penalty
         if (!score.isFinite()) return base.copy(reason = RankReason.EDGE)
         return base.copy(
             reason = if (score > 0) RankReason.LOWER else RankReason.EDGE,
-            estimatedNetR = net, uncertaintyR = se, costR = totalCost, scoreR = score,
+            estimatedNetR = net,
+            uncertaintyR = se,
+            costR = totalCost,
+            scoreR = score,
         )
     }
 
@@ -104,18 +113,22 @@ internal suspend fun Futures.rankScan(
     stillScanning: () -> Boolean,
 ): Map<String, OpportunityScore> {
     if (offers.isEmpty() || !stillScanning()) return emptyMap()
-    val books = offers.associate { offer ->
-        val p = offer.proposal
-        val size = p.gate.sizing?.notional
-        val book = if (size != null && size > 0 && clock() < p.expiresAt && stillScanning()) {
-            try {
-                publicMarket.bookQuote(p.symbol, size, null)
-            } catch (_: BinanceError) {
-                null
-            }
-        } else null
-        p.symbol to book
-    }
+    val books =
+        offers.associate { offer ->
+            val p = offer.proposal
+            val size = p.gate.sizing?.notional
+            val book =
+                if (size != null && size > 0 && clock() < p.expiresAt && stillScanning()) {
+                    try {
+                        publicMarket.bookQuote(p.symbol, size, null)
+                    } catch (_: BinanceError) {
+                        null
+                    }
+                } else {
+                    null
+                }
+            p.symbol to book
+        }
     val history = store.positions()
     val portfolio = paperResetAt()
     return client.withSnapshot { scoped, context ->
@@ -123,12 +136,17 @@ internal suspend fun Futures.rankScan(
             return@withSnapshot offers.associate { it.proposal.symbol to OpportunityScore(RankReason.INACTIVE) }
         }
         val now = clock()
-        val scores = offers.associate { offer ->
-            val p = offer.proposal
-            val usable = stillScanning() && p.contextId == context && store.proposal(p.id) == p
-            p.symbol to if (usable) OpportunityRanking.score(offer, history, portfolio, books[p.symbol], now)
-            else OpportunityScore(RankReason.INACTIVE)
-        }
+        val scores =
+            offers.associate { offer ->
+                val p = offer.proposal
+                val usable = stillScanning() && p.contextId == context && store.proposal(p.id) == p
+                p.symbol to
+                    if (usable) {
+                        OpportunityRanking.score(offer, history, portfolio, books[p.symbol], now)
+                    } else {
+                        OpportunityScore(RankReason.INACTIVE)
+                    }
+            }
         val ranked = OpportunityRanking.rank(scores)
         val winner = offers.singleOrNull { ranked[it.proposal.symbol]?.reason == RankReason.SELECTED } ?: return@withSnapshot ranked
         val p = winner.proposal

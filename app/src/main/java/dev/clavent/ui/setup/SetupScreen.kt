@@ -13,10 +13,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -26,6 +28,8 @@ import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyGo
+import dev.clavent.engine.credentialReady
+import dev.clavent.engine.usesAccount
 import dev.clavent.selfadb.SelfAdbLink
 import dev.clavent.selfadb.SelfAdbState
 import dev.clavent.setup.SetupAction
@@ -38,16 +42,22 @@ import dev.clavent.setup.shizukuChecklist
 import dev.clavent.setup.shizukuSetup
 import dev.clavent.setup.shouldEnableAccessibility
 import dev.clavent.shizuku.ShizukuShell
+import dev.clavent.shizuku.ShizukuState
+import dev.clavent.tools.screen.AccessibilityState
+import dev.clavent.tools.screen.PhoneAccessibilityService
+import dev.clavent.tools.screen.accessibilityState
 import dev.clavent.ui.DshModelServices
 import dev.clavent.ui.rememberResumeCount
 import dev.clavent.ui.settings.LocalSettingsNav
 import dev.clavent.ui.settings.SettingsNav
 import dev.clavent.ui.settings.SettingsPage
+import dev.clavent.ui.settings.probeEngine
 import dev.clavent.ui.settings.rememberHealthInputs
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.CpTopBar
+import dev.clavent.ui.theme.PageScaffold
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
 
@@ -86,8 +96,8 @@ fun SetupScreen(
                     },
                 )
             }
-            androidx.compose.runtime.CompositionLocalProvider(LocalSettingsNav provides nav) {
-                dev.clavent.ui.theme.PageScaffold(scrollable = nav.providerId == null) {
+            CompositionLocalProvider(LocalSettingsNav provides nav) {
+                PageScaffold(scrollable = nav.providerId == null) {
                     DshModelServices(app, resumed, inSetup = true)
                 }
             }
@@ -113,15 +123,15 @@ fun SetupScreen(
     val wirelessDebug = remember(resumed, recheck) { globalOn(context, "adb_wifi_enabled") }
     // Screen reading is asked for in the wizard and switched on through Shizuku only after consent (P0-01).
     var a11yConsent by rememberSaveable { mutableStateOf(false) }
-    val boundNow by dev.clavent.tools.screen.PhoneAccessibilityService.boundFlow.collectAsState()
+    val boundNow by PhoneAccessibilityService.boundFlow.collectAsState()
     val a11yBound =
         remember(resumed, recheck, a11yConsent, boundNow) {
-            dev.clavent.tools.screen.PhoneAccessibilityService.instance != null
+            PhoneAccessibilityService.instance != null
         }
     val a11yStateNow =
         remember(resumed, boundNow) {
-            dev.clavent.tools.screen.accessibilityState(
-                dev.clavent.tools.screen.PhoneAccessibilityService.enabledInSettings(),
+            accessibilityState(
+                PhoneAccessibilityService.enabledInSettings(),
                 boundNow,
             )
         }
@@ -129,30 +139,30 @@ fun SetupScreen(
         if (
             shouldEnableAccessibility(
                 consent = a11yConsent,
-                shizukuReady = shizukuState == dev.clavent.shizuku.ShizukuState.READY,
+                shizukuReady = shizukuState == ShizukuState.READY,
                 serviceBound = a11yBound,
             )
         ) {
             runCatching {
                 ShizukuShell.ensureAccessibility(
-                    context.packageName + "/" + dev.clavent.tools.screen.PhoneAccessibilityService::class.java.name,
+                    context.packageName + "/" + PhoneAccessibilityService::class.java.name,
                 )
             }
             recheck++
         }
     }
     // A signed-in DeepSeek account counts as much as a key (OpenCode audit P0.5); the key check needs no engine.
-    val model by androidx.compose.runtime.produceState(false, resumed) {
+    val model by produceState(false, resumed) {
         val provider = app.settings.dshProvider.value
         val hasKey = app.dshProviders.hasKey(provider)
-        val account = dev.clavent.engine.usesAccount(provider, hasKey)
+        val account = usesAccount(provider, hasKey)
         val definition = app.dshProviders.catalog().definitions().firstOrNull { it.id == provider }
         val needsKey = definition?.requiresKey ?: true
         modelProviderName = definition?.displayName
-        value = dev.clavent.engine.credentialReady(account, null, needsKey, hasKey)
+        value = credentialReady(account, null, needsKey, hasKey)
         if (account) {
-            val signedIn = dev.clavent.ui.settings.probeEngine(app).signedIn
-            value = dev.clavent.engine.credentialReady(true, signedIn, needsKey, hasKey)
+            val signedIn = probeEngine(app).signedIn
+            value = credentialReady(true, signedIn, needsKey, hasKey)
         }
     }
     val inputs =
@@ -201,7 +211,7 @@ fun SetupScreen(
                         checked = a11yBound || a11yConsent,
                         ready = inputs.shizuku == ShizukuSetup.READY,
                         bound = a11yBound,
-                        held = a11yStateNow == dev.clavent.tools.screen.AccessibilityState.ENABLED_NOT_BOUND,
+                        held = a11yStateNow == AccessibilityState.ENABLED_NOT_BOUND,
                     ) { a11yConsent = it }
                     if (inputs.shizuku != ShizukuSetup.READY || selfAdbState == SelfAdbState.PAIRED) SetupSelfAdbSection()
                 }

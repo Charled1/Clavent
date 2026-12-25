@@ -10,6 +10,7 @@ import android.net.NetworkRequest
 import android.provider.Settings
 import dev.clavent.diag.DiagLog
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /**
@@ -55,7 +56,7 @@ internal object WifiDebuggingBoot {
         manager: ConnectivityManager,
         timeoutMs: Long,
     ): Boolean =
-        kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
+        withTimeoutOrNull(timeoutMs) {
             suspendCancellableCoroutine { continuation ->
                 val callback =
                     object : ConnectivityManager.NetworkCallback() {

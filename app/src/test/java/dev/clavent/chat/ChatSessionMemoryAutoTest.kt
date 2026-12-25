@@ -1,5 +1,6 @@
 package dev.clavent.chat
 
+import dev.clavent.R
 import dev.clavent.engine.DshClient
 import dev.clavent.engine.DshEngine
 import dev.clavent.engine.EngineUpdate
@@ -7,10 +8,13 @@ import dev.clavent.memory.MemoryAuto
 import dev.clavent.memory.MemoryCandidate
 import dev.clavent.memory.MemoryKind
 import dev.clavent.memory.MemoryProvenance
+import dev.clavent.memory.MemoryRecall
 import dev.clavent.memory.MemorySaveResult
 import dev.clavent.memory.UserMemoryStore
 import dev.clavent.memory.encodeSuggestionArg
 import dev.clavent.settings.ProviderSecrets
+import dev.clavent.ui.ScreenshotTestApplication
+import dev.clavent.ui.chat.displayText
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -31,7 +35,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
 )
 class ChatSessionMemoryAutoTest {
     private class FakeSecrets : ProviderSecrets {
@@ -109,8 +113,8 @@ class ChatSessionMemoryAutoTest {
 
         // The open run's own list: chat.items mirrors it through a coroutine and may lag under load.
         val prompt = chat.current.value.items.value.filterIsInstance<ChatItem.User>().single().text
-        assertTrue(prompt.contains(dev.clavent.memory.MemoryRecall.HEADER))
-        assertEquals("is tea served at breakfast today?", dev.clavent.ui.chat.displayText(prompt) { it })
+        assertTrue(prompt.contains(MemoryRecall.HEADER))
+        assertEquals("is tea served at breakfast today?", displayText(prompt) { it })
         assertTrue("the matching memory must be stamped recalled", store.all().single().lastRecalledAt > 0)
     }
 
@@ -160,7 +164,7 @@ class ChatSessionMemoryAutoTest {
 
         chat.addLearnedSuggestion(change)
         val context = RuntimeEnvironment.getApplication()
-        val text = context.getString(dev.clavent.R.string.learned_change, old.text, change.text)
+        val text = context.getString(R.string.learned_change, old.text, change.text)
         chat.resolveLearned(awaitNotice(chat, text).key, save = true, beside = true)
         assertEquals(2, store.all().size)
 

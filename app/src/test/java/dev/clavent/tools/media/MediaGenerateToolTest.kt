@@ -3,6 +3,7 @@ package dev.clavent.tools.media
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.ToolContext
 import dev.clavent.tools.files.FileRules
+import dev.clavent.usage.UsageStore
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -13,6 +14,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import java.time.LocalDate
 import java.util.Base64
 
 /** Host contract of `media_generate_image` (ADR-0056 P4) with a fake transport. */
@@ -200,14 +202,15 @@ class MediaGenerateToolTest {
             api = "openai-images",
             models = listOf("img-1"),
             key = "bad-key",
-        ) to MediaProvider(
-            id = "good",
-            displayName = "GoodProv",
-            baseUrl = "https://img.example/v1",
-            api = "openai-images",
-            models = listOf("img-2"),
-            key = "good-key",
-        )
+        ) to
+            MediaProvider(
+                id = "good",
+                displayName = "GoodProv",
+                baseUrl = "https://img.example/v1",
+                api = "openai-images",
+                models = listOf("img-2"),
+                key = "good-key",
+            )
 
     @Test
     fun stickyWinnerIsTriedFirstOnTheNextCall() =
@@ -276,7 +279,7 @@ class MediaGenerateToolTest {
         var pickValue: MediaImagePick? = null,
         var overIds: Set<String> = emptySet(),
         var remaining: String? = null,
-        var store: dev.clavent.usage.UsageStore? = null,
+        var store: UsageStore? = null,
     ) : MediaImageGate {
         val recorded = mutableListOf<Triple<String, String, Long>>()
 
@@ -293,7 +296,7 @@ class MediaGenerateToolTest {
         ) {
             recorded += Triple(providerId, model, tokens)
             store?.add(
-                dev.clavent.usage.UsageStore.Entry(
+                UsageStore.Entry(
                     System.currentTimeMillis(),
                     "media_image",
                     model,
@@ -449,14 +452,14 @@ class MediaGenerateToolTest {
     fun usageIsRecordedAfterSuccessWithTheResponseTokens() =
         runBlocking {
             val dir = Files.createTempDirectory("media-gen-usage").toFile()
-            val store = dev.clavent.usage.UsageStore(File(dir, "u.json"))
+            val store = UsageStore(File(dir, "u.json"))
             val http = FakeHttp()
             http.handler = { _, _ -> 200 to """{"data":[{"b64_json":"$pngB64"}],"usage":{"total_tokens":42}}""" }
             val gate = FakeGate(pickValue = MediaImagePick("pickprov", "img-pick"), store = store)
             val result = gatedTool(listOf(pickProv), http, gate).execute(promptArgs("a lighthouse"), ctx)
             assertEquals(Effect.CHANGED, result.effect)
             assertEquals(listOf(Triple("pickprov", "img-pick", 42L)), gate.recorded)
-            val (requests, tokens) = store.dayProvider(java.time.LocalDate.now(), "pickprov")
+            val (requests, tokens) = store.dayProvider(LocalDate.now(), "pickprov")
             assertEquals(1, requests)
             assertEquals(42L, tokens)
         }

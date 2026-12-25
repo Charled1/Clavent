@@ -19,6 +19,8 @@ import dev.clavent.keepalive.BackgroundHealthRow
 import dev.clavent.keepalive.BackgroundHealthStatus
 import dev.clavent.keepalive.BackgroundRunStore
 import dev.clavent.keepalive.KeepAliveService
+import java.text.DateFormat
+import java.util.Date
 
 /** The global setting the phantom-process killer reads (see ADR-0005); set via Shizuku only. */
 private const val PHANTOM_KEY = "settings_enable_monitor_phantom_procs"
@@ -61,8 +63,8 @@ internal fun backgroundHealthCard(
     val lastRunText =
         remember(inputs.lastRunAtMs) {
             if (inputs.lastRunAtMs > 0L) {
-                java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
-                    .format(java.util.Date(inputs.lastRunAtMs))
+                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                    .format(Date(inputs.lastRunAtMs))
             } else {
                 null
             }
@@ -128,8 +130,7 @@ private fun titleRes(check: BackgroundHealthCheck): Int =
         BackgroundHealthCheck.LAST_RUN -> R.string.bg_health_last_run
     }
 
-private fun batteryStatusRes(status: BackgroundHealthStatus): Int =
-    if (status == BackgroundHealthStatus.OK) R.string.bg_health_battery_ok else R.string.bg_health_battery_action
+private fun batteryStatusRes(status: BackgroundHealthStatus): Int = if (status == BackgroundHealthStatus.OK) R.string.bg_health_battery_ok else R.string.bg_health_battery_action
 
 private fun autostartStatusRes(status: BackgroundHealthStatus): Int =
     when (status) {

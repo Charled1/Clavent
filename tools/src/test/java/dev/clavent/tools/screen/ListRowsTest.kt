@@ -8,9 +8,18 @@ import org.junit.Test
 
 /** User 2026-12-22: "there are many alarms, it could not count them". Pages of one list become one list, each row once. */
 class ListRowsTest {
-    private fun row(text: String, index: Int? = null, top: Boolean = false, bottom: Boolean = false) = ListRow(index, listOf(text), top, bottom)
+    private fun row(
+        text: String,
+        index: Int? = null,
+        top: Boolean = false,
+        bottom: Boolean = false,
+    ) = ListRow(index, listOf(text), top, bottom)
 
-    private fun page(vararg rows: ListRow, back: Boolean = false, forward: Boolean = false) = ListPage("app", rows.toList(), back, forward)
+    private fun page(
+        vararg rows: ListRow,
+        back: Boolean = false,
+        forward: Boolean = false,
+    ) = ListPage("app", rows.toList(), back, forward)
 
     @Test fun `rows seen twice while scrolling are kept once`() {
         val l = ListRows()
@@ -68,7 +77,11 @@ class ListRowsTest {
         assertEquals(listOf("a"), l.rows)
     }
 
-    private fun area(size: Int, parent: Int? = null, sideways: Boolean = false) = ListPick.Area(size, parent, sideways)
+    private fun area(
+        size: Int,
+        parent: Int? = null,
+        sideways: Boolean = false,
+    ) = ListPick.Area(size, parent, sideways)
 
     @Test fun `the list inside a pager is read, not the pager`() {
         assertEquals(1, ListPick.choose(listOf(area(1000), area(900, parent = 0))))

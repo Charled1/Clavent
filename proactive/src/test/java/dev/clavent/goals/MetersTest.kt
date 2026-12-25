@@ -72,8 +72,7 @@ class MetersTest {
         now: Double,
     ) = (days downTo 1).map { DayValue(TODAY.minusDays(it.toLong()), now - it * perDay) }
 
-    private fun nights(marks: String) =
-        marks.withIndex().filter { it.value != '-' }.associate { (i, c) -> TODAY.minusDays((marks.length - i).toLong()) to if (c == '1') 440.0 else 300.0 }
+    private fun nights(marks: String) = marks.withIndex().filter { it.value != '-' }.associate { (i, c) -> TODAY.minusDays((marks.length - i).toLong()) to if (c == '1') 440.0 else 300.0 }
 
     @Test
     fun `a saving that keeps its pace is on track, one that cannot make it is behind`() {

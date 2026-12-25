@@ -2,6 +2,8 @@ package dev.clavent.tools.workspace
 
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -81,8 +83,8 @@ private fun extractEntry(
 
 /** Copies [input] to [out], counting uncompressed bytes as they stream past [maxTotalBytes]. */
 private fun copyCounting(
-    input: java.io.InputStream,
-    out: java.io.OutputStream,
+    input: InputStream,
+    out: OutputStream,
     totalSoFar: Long,
     maxTotalBytes: Long,
 ): Long {

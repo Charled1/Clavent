@@ -1,5 +1,6 @@
 package dev.clavent.backup
 
+import dev.clavent.selfadb.SelfAdbLink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -14,7 +15,7 @@ class SelfAdbBackupExclusionTest {
     @Test fun `the self-adb root is excluded and not a default file root`() {
         assertTrue("self-adb" in BackupCatalog.EXCLUDED_FILE_ROOTS)
         assertTrue(BackupCatalog.DEFAULT_FILE_ROOTS.none { it.startsWith("self-adb") })
-        assertEquals("self-adb", dev.clavent.selfadb.SelfAdbLink.KEY_DIR_NAME)
+        assertEquals("self-adb", SelfAdbLink.KEY_DIR_NAME)
     }
 
     @Test fun `collector skips the self-adb key file while taking normal files`() {

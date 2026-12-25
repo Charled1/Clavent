@@ -13,7 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.clavent.R
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Hairline
@@ -26,6 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
  * Stitch 47 (screen assistant sheet) visual lock (ADR-0060): the look strip above both preview
@@ -35,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "w390dp-h1600dp",
 )
 class ScreenAssistantStitchScreenshotTest {
@@ -61,7 +64,7 @@ class ScreenAssistantStitchScreenshotTest {
 
     @Composable
     private fun sheetFrame() {
-        BubbleLookStrip(onAsk = {}, more = listOf(dev.clavent.R.string.card_act_summarize to {}, dev.clavent.R.string.card_act_translate to {}))
+        BubbleLookStrip(onAsk = {}, more = listOf(R.string.card_act_summarize to {}, R.string.card_act_translate to {}))
         ScreenSendPreviewCard(
             preview =
                 ScreenSendPreviewUi(
@@ -88,14 +91,14 @@ class ScreenAssistantStitchScreenshotTest {
 
     @Test
     fun screenAssistantDark() {
-        captureRoboImage(java.io.File("src/test/screenshots/stitch47-screen-dark.png")) {
+        captureRoboImage(File("src/test/screenshots/stitch47-screen-dark.png")) {
             Frame(AppSettings.Theme.DARK) { sheetFrame() }
         }
     }
 
     @Test
     fun screenAssistantLight() {
-        captureRoboImage(java.io.File("src/test/screenshots/stitch47-screen-light.png")) {
+        captureRoboImage(File("src/test/screenshots/stitch47-screen-light.png")) {
             Frame(AppSettings.Theme.LIGHT) { sheetFrame() }
         }
     }

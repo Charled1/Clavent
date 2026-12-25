@@ -1,11 +1,13 @@
 package dev.clavent.futures
 
 import dev.clavent.automation.RunResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
 data class Candidate(
@@ -40,22 +42,31 @@ sealed interface Screened {
 
 /** One automatic entry per active scan, bound to its symbol and direction. */
 class ScanEntries {
-    private val offers = java.util.concurrent.ConcurrentHashMap<String, ScanOffer>()
-    private val readings = java.util.concurrent.ConcurrentHashMap<String, MarketReading>()
-    private val active = java.util.concurrent.ConcurrentHashMap<String, Candidate>()
+    private val offers = ConcurrentHashMap<String, ScanOffer>()
+    private val readings = ConcurrentHashMap<String, MarketReading>()
+    private val active = ConcurrentHashMap<String, Candidate>()
 
-    internal fun begin(id: String, candidate: Candidate) {
+    internal fun begin(
+        id: String,
+        candidate: Candidate,
+    ) {
         active[id] = candidate
     }
 
-    internal fun observe(id: String, reading: MarketReading) {
+    internal fun observe(
+        id: String,
+        reading: MarketReading,
+    ) {
         active.computeIfPresent(id) { _, candidate ->
             if (candidate.symbol == reading.symbol) readings[id] = reading
             candidate
         }
     }
 
-    @Synchronized internal fun stage(id: String, offer: ScanOffer): Boolean {
+    @Synchronized internal fun stage(
+        id: String,
+        offer: ScanOffer,
+    ): Boolean {
         val p = offer.proposal
         if (!claim(id, p.symbol, p.side)) return false
         offers[id] = offer
@@ -72,7 +83,11 @@ class ScanEntries {
         return readings.remove(id)
     }
 
-    internal fun claim(id: String, symbol: String, side: Side): Boolean {
+    internal fun claim(
+        id: String,
+        symbol: String,
+        side: Side,
+    ): Boolean {
         val candidate = active[id] ?: return false
         return candidate.symbol == symbol && candidate.side == side && active.remove(id, candidate)
     }
@@ -107,7 +122,7 @@ class Scanner(
         val paused =
             try {
                 pause()
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 null
@@ -116,7 +131,7 @@ class Scanner(
         if (paused != null) return
         try {
             beforeTick()
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             Unit
@@ -169,19 +184,25 @@ class Scanner(
             coins += ScanCoin("", ScanOutcome.LIMIT, listOf(watch.size.toString()))
             return
         }
-        val snapshots = watch.associateWith { symbol ->
-            if (!enabled()) return
-            try {
-                market(symbol)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
+        val snapshots =
+            watch.associateWith { symbol ->
+                if (!enabled()) return
+                try {
+                    market(symbol)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
             }
-        }
-        val symbols = if (available < watch.size) watch.sortedByDescending {
-            snapshots[it]?.priorTurnover?.takeIf(Double::isFinite) ?: 0.0
-        } else watch
+        val symbols =
+            if (available < watch.size) {
+                watch.sortedByDescending {
+                    snapshots[it]?.priorTurnover?.takeIf(Double::isFinite) ?: 0.0
+                }
+            } else {
+                watch
+            }
         for ((index, symbol) in symbols.withIndex()) {
             if (!enabled() || contextId() != activeContext) return
             val left = (symbols.size - index).toString()
@@ -231,7 +252,7 @@ class Scanner(
                 try {
                     entries.begin(reservation, candidate)
                     run(prompt)
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
                     RunResult(false, error.message ?: "scan run failed", null)
@@ -326,6 +347,7 @@ object ScanSummary {
         contextId: String?,
         at: Long,
     ): String = PREFIX + (contextId?.hashCode() ?: 0) + "-" + Math.floorMod(at / 60_000L, SLOTS.toLong())
+
     private val pattern = Regex("""scanned=(\d+) candidates=(\d+)""")
 
     private const val DETAIL = " detail="

@@ -131,5 +131,4 @@ class BackupChainStitchTest {
             failoverTimeLabel(at(14, 14), Locale.ROOT),
         )
     }
-
 }

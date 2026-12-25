@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import kotlin.math.sqrt
 
 class TradeMathTest {
     private val p = Position("a", Kind.PAPER, null, "BTC", Side.LONG, 100.0, 2.0, 90.0, 120.0, 1, 1, contextId = "A", setup = "x")
@@ -20,18 +21,30 @@ class TradeMathTest {
         assertNull(Json.decodeFromString(Position.serializer(), Json.encodeToString(Position.serializer(), p)).excursion)
     }
 
-    private fun trade(i: Int, r: Double) = p.copy(id = "$i", closedAt = 10L + i, r = r, pnl = r)
+    private fun trade(
+        i: Int,
+        r: Double,
+    ) = p.copy(id = "$i", closedAt = 10L + i, r = r, pnl = r)
 
     @Test fun isolatesComparableDecisionsAndHandlesMissingSamples() {
         val win = trade(1, 2.0).observeBeforeClose()
-        val rows = listOf(win, win, trade(2, -1.0), trade(3, 0.0), trade(4, -99.0).copy(reconciliationUnknown = true),
-            trade(5, -9.0).copy(portfolio = 5), trade(6, -9.0).copy(contextId = "B"), trade(7, -9.0).copy(closedAt = 99))
+        val rows =
+            listOf(
+                win,
+                win,
+                trade(2, -1.0),
+                trade(3, 0.0),
+                trade(4, -99.0).copy(reconciliationUnknown = true),
+                trade(5, -9.0).copy(portfolio = 5),
+                trade(6, -9.0).copy(contextId = "B"),
+                trade(7, -9.0).copy(closedAt = 99),
+            )
         val report = TradeMath.forTrade(rows, win, 20)
         assertEquals(3, report.trades)
         assertEquals(0.4, report.bayesWinRate, 1e-9)
         assertEquals(2.0, report.profitFactor!!, 1e-9)
         assertEquals(1.0, report.expectedShortfall95R, 1e-9)
-        assertEquals(1.0 / kotlin.math.sqrt(3.0), report.sortino!!, 1e-9)
+        assertEquals(1.0 / sqrt(3.0), report.sortino!!, 1e-9)
         assertEquals(1, report.observed)
         assertNull(report.quarterKelly)
         assertNull(TradeMath.forTrade(listOf(win), win, 20).profitFactor)

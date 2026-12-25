@@ -1,5 +1,6 @@
 package dev.clavent.apivault
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -8,12 +9,15 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.URI
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.ResolverStyle
 
 /** Machine-readable failure kinds of the executor (ADR-0067 §5), mapped to tool error codes by the tools. */
 enum class ApiErrorKind {
@@ -193,7 +197,7 @@ object ApiRedaction {
     /**
      * A copy of [cause] (and its chain) whose messages are redacted: transport exceptions can
      * carry the full request URL, query string included, and the raw cause must never reach a
-     * log line (V-4). The exception type is reported as plain [java.io.IOException].
+     * log line (V-4). The exception type is reported as plain [IOException].
      */
     fun sanitizedCause(
         cause: Throwable?,
@@ -201,7 +205,7 @@ object ApiRedaction {
         queryParamName: String? = null,
     ): Throwable? =
         cause?.let {
-            java.io.IOException(
+            IOException(
                 redact(it.message.orEmpty(), keyValue, queryParamName),
                 sanitizedCause(it.cause, keyValue, queryParamName),
             )
@@ -341,9 +345,9 @@ class DefaultApiExecutor(
         val response =
             try {
                 transport.send(ApiRequest(url, headers, body))
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
-            } catch (e: java.io.IOException) {
+            } catch (e: IOException) {
                 val cause = ApiRedaction.sanitizedCause(e, key, (def.auth as? AuthStyle.Query)?.name)
                 return Result.failure(ApiException(ApiErrorKind.UNAVAILABLE, "the request failed", cause = cause))
             }
@@ -539,9 +543,9 @@ internal class ApiResponseHandler(private val vault: PrefsApiVault) {
 internal object ApiParamValidation {
     private val PATH_FORBIDDEN = listOf("/", "\\", "&", "=", "#", "%")
     private val DATE_SHAPE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
-    private val STRICT_DATE: java.time.format.DateTimeFormatter =
-        java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd")
-            .withResolverStyle(java.time.format.ResolverStyle.STRICT)
+    private val STRICT_DATE: DateTimeFormatter =
+        DateTimeFormatter.ofPattern("uuuu-MM-dd")
+            .withResolverStyle(ResolverStyle.STRICT)
 
     fun validateParams(
         def: ServiceDefinition,
@@ -615,7 +619,7 @@ internal object ApiParamValidation {
 
     private fun isStrictDate(value: String): Boolean =
         DATE_SHAPE.matches(value) &&
-            runCatching { java.time.LocalDate.parse(value, STRICT_DATE) }.isSuccess
+            runCatching { LocalDate.parse(value, STRICT_DATE) }.isSuccess
 
     private fun patternError(
         param: Param?,
@@ -821,7 +825,7 @@ internal class ApiCallPreparer(
         val addresses =
             try {
                 resolver.resolve(host)
-            } catch (e: java.io.IOException) {
+            } catch (e: IOException) {
                 val cause = ApiRedaction.sanitizedCause(e, null, null)
                 return ApiException(ApiErrorKind.UNAVAILABLE, "the service host could not be resolved", cause = cause)
             }

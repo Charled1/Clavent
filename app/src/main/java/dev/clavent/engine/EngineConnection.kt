@@ -13,12 +13,14 @@ import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
+import dev.clavent.chat.QuestionCenter
 import dev.clavent.diag.DiagLog
 import dev.clavent.keepalive.TokenStore
 import dev.clavent.mcp.PhoneMcpEndpoint
 import dev.clavent.mcp.PhoneMcpRecovery
 import dev.clavent.mcp.RemoteMcpStore
 import dev.clavent.mcp.RemoteMcpTokens
+import dev.clavent.policy.ApprovalAnswer
 import dev.clavent.settings.AppSettings
 import dev.clavent.settings.SecretStore
 import kotlinx.coroutines.CancellationException
@@ -41,6 +43,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.util.Collections
+import java.util.WeakHashMap
 
 // DshRoute lives in :engine (G2/A1); same package, no import needed.
 
@@ -56,12 +60,12 @@ import java.io.File
  */
 class EngineConnection(
     private val context: Context,
-    private val decide: suspend (ApprovalRequest) -> dev.clavent.policy.ApprovalAnswer,
+    private val decide: suspend (ApprovalRequest) -> ApprovalAnswer,
     /** Some chat turn is running: the idle shutdown waits. */
     private val busy: () -> Boolean,
     private val route: () -> DshRoute = { DshRoute.DEFAULT },
     /** The chat's question cards: the agent's ask_user_question is answered there. */
-    private val questions: dev.clavent.chat.QuestionCenter? = null,
+    private val questions: QuestionCenter? = null,
     /**
      * Launch values built in this (main) process when the engine starts (P0-5): the `:engine`
      * process reads no SharedPreferences itself, so it receives these over the binder instead.
@@ -95,8 +99,8 @@ class EngineConnection(
 
     /** Generations ended by [stop]: their Closed is intentional, not a crash. */
     private val stoppedClients =
-        java.util.Collections.synchronizedSet(
-            java.util.Collections.newSetFromMap(java.util.WeakHashMap<DshClient, Boolean>()),
+        Collections.synchronizedSet(
+            Collections.newSetFromMap(WeakHashMap<DshClient, Boolean>()),
         )
 
     /** P0-08: the crash-loop guard; exposed so repair and the diagnostics UI can read/reset it. */
@@ -124,8 +128,8 @@ class EngineConnection(
 
     /** Generations whose crash was already recorded: one death arrives as a channel close and a failed start. */
     private val crashRecordedClients =
-        java.util.Collections.synchronizedSet(
-            java.util.Collections.newSetFromMap(java.util.WeakHashMap<DshClient, Boolean>()),
+        Collections.synchronizedSet(
+            Collections.newSetFromMap(WeakHashMap<DshClient, Boolean>()),
         )
 
     @Volatile private var stopping: Job? = null
@@ -246,8 +250,7 @@ class EngineConnection(
         }
     }
 
-    private fun crashReason(e: Throwable): String =
-        "${e.javaClass.simpleName}: ${e.message.orEmpty().replace('\n', ' ')}".take(CRASH_REASON_MAX)
+    private fun crashReason(e: Throwable): String = "${e.javaClass.simpleName}: ${e.message.orEmpty().replace('\n', ' ')}".take(CRASH_REASON_MAX)
 
     private suspend fun start(): DshClient {
         val t0 = SystemClock.elapsedRealtime()
@@ -359,7 +362,7 @@ class EngineConnection(
 
     @Suppress("DEPRECATION")
     private fun pfd(
-        bundle: android.os.Bundle,
+        bundle: Bundle,
         key: String,
     ): ParcelFileDescriptor? = bundle.getParcelable(key)
 

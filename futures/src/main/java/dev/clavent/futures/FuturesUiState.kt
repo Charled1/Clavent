@@ -83,14 +83,18 @@ fun digestState(
 ): FuturesUiState? {
     if (contextId.isBlank()) return null
     val today = TradingDay.dayOf(now)
-    val rows = positions.filter {
-        it.contextId == contextId && (it.kind == Kind.REAL || it.portfolio == portfolio) &&
-            !it.unfilled && it.pendingUntil == null && (it.closedAt == null || TradingDay.dayOf(it.closedAt) == today)
-    }
-    if (rows.isEmpty() || rows.any {
+    val rows =
+        positions.filter {
+            it.contextId == contextId && (it.kind == Kind.REAL || it.portfolio == portfolio) &&
+                !it.unfilled && it.pendingUntil == null && (it.closedAt == null || TradingDay.dayOf(it.closedAt) == today)
+        }
+    if (rows.isEmpty() ||
+        rows.any {
             it.reconciliationUnknown || it.openedAt > now ||
                 (it.closedAt != null && (it.closedAt !in it.openedAt..now || it.pnl?.isFinite() != true))
         }
-    ) return null
+    ) {
+        return null
+    }
     return futuresUiState(emptyList(), rows, emptyList(), emptyList(), now)
 }

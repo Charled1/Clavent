@@ -41,8 +41,7 @@ class FailoverHistoryStore(
         }
     }
 
-    private fun prune(events: List<Event>): List<Event> =
-        events.filter { it.at >= now() - KEEP_MS }.takeLast(MAX_EVENTS)
+    private fun prune(events: List<Event>): List<Event> = events.filter { it.at >= now() - KEEP_MS }.takeLast(MAX_EVENTS)
 
     @Synchronized
     fun record(event: Event) {
@@ -66,8 +65,7 @@ class FailoverHistoryStore(
 
     /** The newest [limit] events, newest first; events past the keep window never show. */
     @Synchronized
-    fun recent(limit: Int): List<Event> =
-        prune(load()).sortedByDescending { it.at }.take(limit.coerceAtLeast(0))
+    fun recent(limit: Int): List<Event> = prune(load()).sortedByDescending { it.at }.take(limit.coerceAtLeast(0))
 
     companion object {
         private const val KEEP_MS = 7L * 24 * 3_600_000

@@ -4,6 +4,7 @@ import dev.clavent.decision.DecisionHub
 import dev.clavent.engine.DshClient
 import dev.clavent.engine.DshEngine
 import dev.clavent.engine.EngineUpdate
+import dev.clavent.ui.ScreenshotTestApplication
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -22,7 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * falls back to an unjudged turn (which then parks on the dead engine), so `anyBusy` always clears.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class ChatSessionJudgeFailureTest {
     private class DownEngine : DshEngine {
         val clientCalls = AtomicInteger(0)

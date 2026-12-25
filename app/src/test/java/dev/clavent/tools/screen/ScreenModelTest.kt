@@ -1,10 +1,15 @@
 package dev.clavent.tools.screen
 
+import dev.clavent.policy.Hardline
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class ScreenModelTest {
     private fun node(
@@ -27,9 +32,9 @@ class ScreenModelTest {
         val table = IdTable()
         val nodes = (0 until 50).map { node("S$it", top = it * 60) }
         val threads = 8
-        val pool = java.util.concurrent.Executors.newFixedThreadPool(threads)
-        val start = java.util.concurrent.CountDownLatch(1)
-        val results = java.util.Collections.synchronizedList(mutableListOf<List<String>>())
+        val pool = Executors.newFixedThreadPool(threads)
+        val start = CountDownLatch(1)
+        val results = Collections.synchronizedList(mutableListOf<List<String>>())
         val futures =
             (0 until threads).map {
                 pool.submit {
@@ -38,7 +43,7 @@ class ScreenModelTest {
                 }
             }
         start.countDown()
-        futures.forEach { it.get(30, java.util.concurrent.TimeUnit.SECONDS) }
+        futures.forEach { it.get(30, TimeUnit.SECONDS) }
         pool.shutdown()
         assertEquals(threads, results.size)
         val first = results.first()
@@ -128,9 +133,9 @@ class ScreenModelTest {
 
     @Test fun `bare send icon is caught by the outward check from coordinates`() {
         val send = UiNode("android.widget.ImageButton", null, null, null, "com.x:id/send_btn", 900, 2000, 1000, 2100, clickable = true)
-        assertTrue(dev.clavent.policy.Hardline.isOutward(null, "com.x:id/send_btn"))
-        assertTrue(nodesAt(listOf(send), 950, 2050).any { dev.clavent.policy.Hardline.isOutward(it.label, it.viewId) })
-        assertFalse(nodesAt(listOf(send), 5, 5).any { dev.clavent.policy.Hardline.isOutward(it.label, it.viewId) })
+        assertTrue(Hardline.isOutward(null, "com.x:id/send_btn"))
+        assertTrue(nodesAt(listOf(send), 950, 2050).any { Hardline.isOutward(it.label, it.viewId) })
+        assertFalse(nodesAt(listOf(send), 5, 5).any { Hardline.isOutward(it.label, it.viewId) })
     }
 
     @Test fun `innermost element comes first`() {

@@ -14,6 +14,7 @@ import dev.clavent.mcp.SimpleTool
 import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.untrusted
 import dev.clavent.media.ForgeOps
+import dev.clavent.tools.document.documentTools
 import dev.clavent.tools.files.FileRules
 import dev.clavent.tools.screen.OcrRender
 import dev.clavent.tools.screen.recognize
@@ -67,7 +68,7 @@ fun mediaTools(
         DiffCheckTool(rules, forge, readGranted),
         DiffApplyTool(rules, forge, writeGranted),
         VideoAssembleTool(rules, writeGranted, AndroidNarrationSynthesizer(context)),
-    ) + dev.clavent.tools.document.documentTools(rules, writeGranted)
+    ) + documentTools(rules, writeGranted)
 }
 
 private fun noStorage(context: Context): ToolResult? =
@@ -98,6 +99,7 @@ private class GalleryListTool(private val context: Context) : SimpleTool(
         val since = args.int("hours")?.let { (System.currentTimeMillis() / 1000) - it.coerceAtLeast(1) * 3600L } ?: 0L
         val album = args.str("album")
         val limit = (args.int("limit") ?: 20).coerceIn(1, 100)
+
         @Suppress("DEPRECATION")
         val cols =
             arrayOf(
@@ -145,8 +147,9 @@ private class DocumentTextTool(
         if (!f.isFile) return ToolResult("NOT_FOUND: ${args.str("path")}", Effect.FAILED)
         val ext = f.extension.lowercase()
         if (ext in setOf("jpg", "jpeg", "png", "webp", "heic", "bmp")) {
-            val bmp = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample(f.path) })
-                ?: return ToolResult("Could not decode the picture.", Effect.FAILED)
+            val bmp =
+                BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample(f.path) })
+                    ?: return ToolResult("Could not decode the picture.", Effect.FAILED)
             return ToolResult(untrusted("document", OcrRender.render(recognize(bmp))), Effect.NO_CHANGE)
         }
         if (ext != "pdf") return ToolResult("Not a PDF or a picture; use file_read for text files.", Effect.FAILED)

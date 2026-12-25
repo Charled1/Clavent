@@ -2,6 +2,8 @@ package dev.clavent.proactive
 
 import dev.clavent.automation.AgentTask
 import dev.clavent.automation.Trigger
+import dev.clavent.invest.AssetClass
+import java.math.BigDecimal
 
 /**
  * The ready-made watchers of spec §5.3: ordinary feed tasks with fixed ids, so the Settings switch can add and remove
@@ -42,6 +44,5 @@ object Watchers {
         )
 
     /** The BIST symbols the user holds shares of, sorted; [assets] = (class, symbol, quantity). */
-    fun heldStocks(assets: List<Triple<dev.clavent.invest.AssetClass, String, java.math.BigDecimal>>): List<String> =
-        assets.filter { it.first == dev.clavent.invest.AssetClass.BIST && it.third.signum() > 0 }.map { it.second }.distinct().sorted()
+    fun heldStocks(assets: List<Triple<AssetClass, String, BigDecimal>>): List<String> = assets.filter { it.first == AssetClass.BIST && it.third.signum() > 0 }.map { it.second }.distinct().sorted()
 }

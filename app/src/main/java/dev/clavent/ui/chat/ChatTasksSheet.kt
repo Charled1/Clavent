@@ -2,6 +2,7 @@ package dev.clavent.ui.chat
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +44,7 @@ import dev.clavent.automation.QueuedTaskRun
 import dev.clavent.automation.TaskRunState
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import java.util.Date
 
 /**
  * E2: "Tasks in this chat" (spec 2026-11-28-chat-tasks-design). Tasks created here and runs started from here; the
@@ -61,8 +63,9 @@ fun ChatTasksSheet(
     val runs by app.tasks.runHistory.collectAsState()
     val view = remember(session, tasks, runs) { ChatTasks.of(session, tasks, runs) }
     var result by remember { mutableStateOf<QueuedTaskRun?>(null) }
-    val time = remember(ctx) { android.text.format.DateFormat.getTimeFormat(ctx) }
-    fun at(ms: Long?) = ms?.takeIf { it > 0 }?.let { time.format(java.util.Date(it)) }
+    val time = remember(ctx) { DateFormat.getTimeFormat(ctx) }
+
+    fun at(ms: Long?) = ms?.takeIf { it > 0 }?.let { time.format(Date(it)) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(

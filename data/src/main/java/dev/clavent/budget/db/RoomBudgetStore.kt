@@ -13,7 +13,6 @@ import dev.clavent.budget.Recurring
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import java.io.File
 import java.io.IOException
 import java.time.LocalDate
 import java.time.YearMonth
@@ -32,8 +31,6 @@ class RoomBudgetStore(
 
     private val dao get() = db().dao()
     private val lock = Any()
-
-    override fun folder(): File? = null
 
     override fun exists(ym: YearMonth): Boolean = guarded { hasData(ym) }
 
@@ -67,7 +64,7 @@ class RoomBudgetStore(
         ) { rows, plan, previousPlan ->
             val entries = rows.map(::toEntry).sortedWith(compareBy({ it.date }, { it.id }))
             val shownPlan = if (entries.isEmpty() && plan.isEmpty()) previousPlan else plan
-            Month(ym, shownPlan.map(::toPlan), entries, 0)
+            Month(ym, shownPlan.map(::toPlan), entries)
         }
 
     /** Records in `[from, toExclusive)`, newest first. */
@@ -194,7 +191,7 @@ class RoomBudgetStore(
                 Entry(r.date, r.amount, r.kind, names[r.categoryId].orEmpty(), r.note, r.method, r.id, r.source)
             }
         val plan = if (hasData(ym)) dao.planFor(key(ym)) else dao.planFor(key(ym.minusMonths(1)))
-        return Month(ym, plan.map(::toPlan), entries, 0)
+        return Month(ym, plan.map(::toPlan), entries)
     }
 
     private fun writeEntries(
@@ -241,8 +238,7 @@ class RoomBudgetStore(
         updatedAt = 0,
     )
 
-    private fun toEntry(r: EntryWithCategory) =
-        Entry(r.entry.date, r.entry.amount, r.entry.kind, r.category.name, r.entry.note, r.entry.method, r.entry.id, r.entry.source)
+    private fun toEntry(r: EntryWithCategory) = Entry(r.entry.date, r.entry.amount, r.entry.kind, r.category.name, r.entry.note, r.entry.method, r.entry.id, r.entry.source)
 
     private fun toPlan(p: PlanRowEntity) = PlanRow(p.name, p.kind, p.amount)
 

@@ -22,12 +22,14 @@ import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.invest.PortfolioView
+import dev.clavent.invest.midnightTicks
 import dev.clavent.quick.QuickChatActivity
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 
@@ -36,7 +38,7 @@ import java.math.BigDecimal
 fun rememberPortfolio(app: ClaventApp): State<PortfolioView?> =
     produceState<PortfolioView?>(null, app) {
         // Also after midnight: stale flags and notes hidden "until tomorrow" depend on the date.
-        kotlinx.coroutines.flow.merge(app.invest.observe(), dev.clavent.invest.midnightTicks()).collect {
+        merge(app.invest.observe(), midnightTicks()).collect {
             value = withContext(Dispatchers.IO) { app.invest.view() }
         }
     }

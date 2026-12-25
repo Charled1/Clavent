@@ -1,6 +1,7 @@
 package dev.clavent.runtime
 
 import java.net.InetAddress
+import java.net.URI
 
 /**
  * The /mcp-ekle dialog runs whatever URL it is given inside proot; validate it first (PLAN §14 Y11, G0/S5):
@@ -46,12 +47,12 @@ object McpUrls {
         resolver: HostResolver = SYSTEM_RESOLVER,
         allowLiteralPrivate: Boolean = false,
     ): String? {
-        val u = runCatching { java.net.URI(url) }.getOrNull()
+        val u = runCatching { URI(url) }.getOrNull()
         return rejection(u, resolver, allowLiteralPrivate)
     }
 
     private fun rejection(
-        u: java.net.URI?,
+        u: URI?,
         resolver: HostResolver,
         allowLiteralPrivate: Boolean,
     ): String? {
@@ -120,8 +121,7 @@ object McpUrls {
     }
 
     /** True for hosts made only of numeric-part characters starting with a digit (or 0x…). */
-    private fun looksNumeric(host: String): Boolean =
-        host.isNotEmpty() && host[0].isDigit() && host.all { it.isDigit() || it in 'a'..'f' || it == 'x' || it == '.' }
+    private fun looksNumeric(host: String): Boolean = host.isNotEmpty() && host[0].isDigit() && host.all { it.isDigit() || it in 'a'..'f' || it == 'x' || it == '.' }
 
     private fun parseNumericPart(part: String): Long? {
         if (part.isEmpty()) return null

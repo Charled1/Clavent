@@ -6,18 +6,19 @@ import android.content.pm.PackageManager
 import android.os.Environment
 import dev.clavent.mcp.Args
 import dev.clavent.mcp.DryRunnable
-import dev.clavent.mcp.UndoLedger
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.PhoneTool
 import dev.clavent.mcp.Risk
+import dev.clavent.mcp.SchemaBuilder
 import dev.clavent.mcp.SimpleTool
 import dev.clavent.mcp.ToolResult
+import dev.clavent.mcp.UndoLedger
 import dev.clavent.mcp.Verification
 import dev.clavent.mcp.untrusted
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.io.File
@@ -50,7 +51,7 @@ private abstract class FileTool(
     name: String,
     risk: Risk,
     description: String,
-    build: dev.clavent.mcp.SchemaBuilder.() -> Unit,
+    build: SchemaBuilder.() -> Unit,
 ) : SimpleTool(name, GROUP, risk, description, build) {
     protected val rules get() = rulesLazy.value
 
@@ -69,8 +70,7 @@ private abstract class FileTool(
         name: String = "path",
     ): File? = rules.resolve(args.str(name) ?: "/")
 
-    protected fun refused(p: String?) =
-        ToolResult("REFUSED: $p is outside shared storage or inside another app's private folder (Android/data, Android/obb).", Effect.FAILED)
+    protected fun refused(p: String?) = ToolResult("REFUSED: $p is outside shared storage or inside another app's private folder (Android/data, Android/obb).", Effect.FAILED)
 
     protected fun shown(f: File) = "/sdcard/" + f.relativeTo(rules.root).invariantSeparatorsPath
 }
@@ -202,17 +202,18 @@ private class FileStats(context: Context, rules: Lazy<FileRules>) : FileTool(
     }
 }
 
-private class FileMove(context: Context, rules: Lazy<FileRules>) : FileTool(
-    context,
-    rules,
-    "file_move",
-    Risk.WRITE,
-    "Move or rename a file or folder inside shared storage. Never overwrites.\nPolicy: may ask.",
-    {
-        string("from", "Source path", required = true)
-        string("to", "Target path (a folder keeps the name)", required = true)
-    },
-),
+private class FileMove(context: Context, rules: Lazy<FileRules>) :
+    FileTool(
+        context,
+        rules,
+        "file_move",
+        Risk.WRITE,
+        "Move or rename a file or folder inside shared storage. Never overwrites.\nPolicy: may ask.",
+        {
+            string("from", "Source path", required = true)
+            string("to", "Target path (a folder keeps the name)", required = true)
+        },
+    ),
     DryRunnable {
     /** Source and target, or the refusal text. */
     private fun target(
@@ -256,18 +257,18 @@ private class FileMove(context: Context, rules: Lazy<FileRules>) : FileTool(
     }
 }
 
-private class FileDelete(context: Context, rules: Lazy<FileRules>) : FileTool(
-    context,
-    rules,
-    "file_delete",
-    Risk.SENSITIVE,
-    "Delete a file or folder from shared storage: it goes to the trash (/sdcard/.clavent-trash) and file_restore brings it " +
-        "back. The storage root and standard top folders (DCIM, Download, ...) are refused.\nPolicy: always asks.",
-    { string("path", "File or folder", required = true) },
-),
+private class FileDelete(context: Context, rules: Lazy<FileRules>) :
+    FileTool(
+        context,
+        rules,
+        "file_delete",
+        Risk.SENSITIVE,
+        "Delete a file or folder from shared storage: it goes to the trash (/sdcard/.clavent-trash) and file_restore brings it " +
+            "back. The storage root and standard top folders (DCIM, Download, ...) are refused.\nPolicy: always asks.",
+        { string("path", "File or folder", required = true) },
+    ),
     DryRunnable {
-    override fun summarize(args: kotlinx.serialization.json.JsonObject) =
-        "Delete (to trash): " + ((args["path"] as? JsonPrimitive)?.content ?: "?")
+    override fun summarize(args: JsonObject) = "Delete (to trash): " + ((args["path"] as? JsonPrimitive)?.content ?: "?")
 
     override suspend fun preview(args: JsonObject): String {
         val p = args.s("path")

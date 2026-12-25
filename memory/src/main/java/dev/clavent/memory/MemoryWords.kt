@@ -112,23 +112,29 @@ internal fun rankByTopic(
 }
 
 /** Only reorder topic matches for planning requests. No second-hop expansion to unrelated records. */
-internal fun planningContext(query: String, ranked: List<UserMemory>): List<UserMemory> {
+internal fun planningContext(
+    query: String,
+    ranked: List<UserMemory>,
+): List<UserMemory> {
     val words = contentTokens(query)
     if (words.none { it.startsWith("plan") || it.startsWith("hedef") || it in setOf("goal", "goals") }) return ranked
-    val topic = words.filter { word ->
-        word.length >= 3 && !word.startsWith("plan") && !word.startsWith("hedef") &&
-            word !in setOf("goal", "goals", "yap", "hazirla", "make", "help", "create", "yapalim", "olustur")
-    }
+    val topic =
+        words.filter { word ->
+            word.length >= 3 && !word.startsWith("plan") && !word.startsWith("hedef") &&
+                word !in setOf("goal", "goals", "yap", "hazirla", "make", "help", "create", "yapalim", "olustur")
+        }
     if (topic.isEmpty()) return ranked
-    val relevant = ranked.filter { memory ->
-        contentTokens(memory.text).any { token -> topic.any { sameWord(it, token) } }
-    }
-    fun UserMemory.mentions(vararg stems: String) =
-        contentTokens(text).any { token -> stems.any { token.startsWith(it) } }
-    val priorities = listOfNotNull(
-        relevant.firstOrNull { it.mentions("hedef", "amacim", "goal", "aiming") },
-        relevant.firstOrNull { it.mentions("karar", "vazgec", "decided", "chose") },
-        relevant.firstOrNull { it.kind == MemoryKind.PREFERENCE },
-    )
+    val relevant =
+        ranked.filter { memory ->
+            contentTokens(memory.text).any { token -> topic.any { sameWord(it, token) } }
+        }
+
+    fun UserMemory.mentions(vararg stems: String) = contentTokens(text).any { token -> stems.any { token.startsWith(it) } }
+    val priorities =
+        listOfNotNull(
+            relevant.firstOrNull { it.mentions("hedef", "amacim", "goal", "aiming") },
+            relevant.firstOrNull { it.mentions("karar", "vazgec", "decided", "chose") },
+            relevant.firstOrNull { it.kind == MemoryKind.PREFERENCE },
+        )
     return (priorities + relevant).distinctBy { it.id }
 }

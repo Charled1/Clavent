@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.automation.QueuedTaskRun
+import dev.clavent.budget.ui.MoneySection
 import dev.clavent.ui.chat.displayResultText
 import dev.clavent.ui.theme.ActionRow
 import dev.clavent.ui.theme.Cp
@@ -46,7 +47,7 @@ internal fun JobHistory(
     if (groups.isEmpty()) return
     var all by remember { mutableStateOf(false) }
     val shown = groups.values.flatMap { group -> if (all) group else group.take(RECENT_PER_JOB) }
-    dev.clavent.budget.ui.MoneySection(stringResource(R.string.jobs_recent)) {
+    MoneySection(stringResource(R.string.jobs_recent)) {
         shown.forEach { run ->
             key(run.id) { JobRow(run, retry) }
             RowDivider()

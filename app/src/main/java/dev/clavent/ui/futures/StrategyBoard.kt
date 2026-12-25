@@ -88,9 +88,10 @@ internal data class StrategyBoard(
                 ended = ended.sortedByDescending { it.strategy.endedAt },
                 month = StrategyScore.of(recent),
                 monthCurve =
-                    listOf(0.0) + (0..DAYS.toLong()).map { day ->
-                        recent.filter { !TradingDay.dayOf(it.exitAt!!).isAfter(first.plusDays(day)) }.sumOf { it.r }
-                    },
+                    listOf(0.0) +
+                        (0..DAYS.toLong()).map { day ->
+                            recent.filter { !TradingDay.dayOf(it.exitAt!!).isAfter(first.plusDays(day)) }.sumOf { it.r }
+                        },
                 monthFrom = from,
                 diary = strategies.flatMap { s -> s.steps.map { DiaryEntry(s, it) } }.sortedByDescending { it.step.at },
             )

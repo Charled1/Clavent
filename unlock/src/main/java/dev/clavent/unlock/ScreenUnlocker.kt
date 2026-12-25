@@ -1,6 +1,7 @@
 package dev.clavent.unlock
 
 import dev.clavent.policy.TaskCalls
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.CoroutineContext
@@ -59,7 +60,7 @@ class ScreenUnlocker(
             steps.clear()
             try {
                 attempt(secret)
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // The policy check is not guarded: a failure here must become "ask the user", never a crashed call.

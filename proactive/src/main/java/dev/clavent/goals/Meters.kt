@@ -116,8 +116,7 @@ class Meters(private val sources: GoalSources) {
 
     private fun gone() = Reading(Verdict.UNKNOWN, Unknown.NO_SOURCE)
 
-    private fun planned(days: List<LocalDate>?): Reading =
-        if (days == null) gone() else Reading(Verdict.UNKNOWN, Unknown.PLAN_ONLY, planned = days)
+    private fun planned(days: List<LocalDate>?): Reading = if (days == null) gone() else Reading(Verdict.UNKNOWN, Unknown.PLAN_ONLY, planned = days)
 
     private fun start(
         goal: Goal,

@@ -6,12 +6,15 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import android.media.ExifInterface
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import dev.clavent.chat.ChatItem
 import dev.clavent.ui.ChatRow
 import dev.clavent.ui.ScreenshotTestApplication
+import dev.clavent.ui.chat.DRAFT_SIDE
+import dev.clavent.ui.chat.DraftFiles
 import dev.clavent.ui.chat.keepPicture
 import dev.clavent.ui.chat.userPicture
 import dev.clavent.ui.chat.workNow
@@ -46,7 +49,7 @@ class QuickSheetScreenshotTest {
         File(folder, "foto.jpg").outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 80, it) }
         // Read beforehand: the shot does not wait for the reader in the background.
         keepPicture("foto.jpg", folder)
-        keepPicture("foto.jpg", folder, dev.clavent.ui.chat.DRAFT_SIDE)
+        keepPicture("foto.jpg", folder, DRAFT_SIDE)
     }
 
     @Test fun `a picture is read by its plain name only`() {
@@ -72,8 +75,8 @@ class QuickSheetScreenshotTest {
     @Test fun `a photo taken upright is shown upright`() {
         val photo = File(folder, "dik.jpg")
         File(folder, "foto.jpg").copyTo(photo, overwrite = true)
-        android.media.ExifInterface(photo.path).run {
-            setAttribute(android.media.ExifInterface.TAG_ORIENTATION, "6")
+        ExifInterface(photo.path).run {
+            setAttribute(ExifInterface.TAG_ORIENTATION, "6")
             saveAttributes()
         }
         val shown = userPicture("dik.jpg", folder)!!
@@ -83,7 +86,7 @@ class QuickSheetScreenshotTest {
     @Test fun attached() =
         SettingsShots.shots("chat-attached") {
             Column(Modifier.padding(Space.md)) {
-                dev.clavent.ui.chat.DraftFiles(listOf("foto.jpg", "fatura-aralik-2026.pdf")) {}
+                DraftFiles(listOf("foto.jpg", "fatura-aralik-2026.pdf")) {}
             }
         }
 

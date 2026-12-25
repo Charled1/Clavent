@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * A chat turn parked after an engine loss (P0-05, extracted from ChatSession.ChatRun): the parked
+ * A chat turn parked after an engine loss (P0-05, extracted from ChatRun): the parked
  * turn's state, its restore after the app process died mid-turn, and the Continue / Send again
  * actions. The host supplies the dsh run's park state and the turn bookkeeping the resume needs.
  */

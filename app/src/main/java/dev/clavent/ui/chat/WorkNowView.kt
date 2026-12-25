@@ -42,8 +42,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.tools.apps.InstalledApps
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
+import kotlinx.coroutines.delay
 
 private const val WIDE_TEXT = 1.3f
 private const val MINUTE = 60L
@@ -66,7 +68,7 @@ internal fun WorkNowView(
     val c = Cp.colors
     var head by remember { mutableStateOf(now.head) }
     LaunchedEffect(now.head) {
-        if (now.head == WorkHead.Thinking && head is WorkHead.Doing) kotlinx.coroutines.delay(PAUSE_MS)
+        if (now.head == WorkHead.Thinking && head is WorkHead.Doing) delay(PAUSE_MS)
         head = now.head
     }
     Column(modifier.fillMaxWidth().padding(vertical = Space.sm)) {
@@ -128,7 +130,7 @@ internal fun spoken(
     // A package name reads as the app's own label.
     val app = voice.now == R.string.say_open_of_now
     val ctx = LocalContext.current
-    val name = if (app) remember(arg) { dev.clavent.tools.apps.InstalledApps(ctx).label(arg) ?: arg } else arg
+    val name = if (app) remember(arg) { InstalledApps(ctx).label(arg) ?: arg } else arg
     return stringResource(res, name)
 }
 

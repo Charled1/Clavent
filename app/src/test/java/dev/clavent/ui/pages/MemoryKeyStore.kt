@@ -1,5 +1,6 @@
 package dev.clavent.ui.pages
 
+import android.security.keystore.KeyGenParameterSpec
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.Key
@@ -12,6 +13,7 @@ import java.security.spec.AlgorithmParameterSpec
 import java.util.Collections
 import java.util.Date
 import java.util.Enumeration
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.KeyGenerator
 import javax.crypto.KeyGeneratorSpi
 import javax.crypto.SecretKey
@@ -32,7 +34,7 @@ internal class MemoryKeyStore : Provider("AndroidKeyStore", 1.0, "in-memory test
             params: AlgorithmParameterSpec?,
             random: SecureRandom?,
         ) {
-            alias = (params as android.security.keystore.KeyGenParameterSpec).keystoreAlias
+            alias = (params as KeyGenParameterSpec).keystoreAlias
         }
 
         override fun engineInit(
@@ -108,7 +110,7 @@ internal class MemoryKeyStore : Provider("AndroidKeyStore", 1.0, "in-memory test
     companion object {
         private const val NAME = "AndroidKeyStore"
         private const val KEY_BITS = 256
-        private val keys = java.util.concurrent.ConcurrentHashMap<String, Key>()
+        private val keys = ConcurrentHashMap<String, Key>()
 
         fun install() {
             if (Security.getProvider(NAME) == null) Security.addProvider(MemoryKeyStore())

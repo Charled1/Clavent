@@ -8,34 +8,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.budget.ui.*
-import dev.clavent.ui.theme.*
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import dev.clavent.ui.settings.*
 import dev.clavent.mcp.*
+import dev.clavent.ui.settings.*
+import dev.clavent.ui.theme.*
 import dev.clavent.ui.theme.rubOut
 import dev.clavent.ui.theme.rubOutLayer
-import java.time.*
-import java.io.File
 import kotlinx.coroutines.*
+import java.io.File
+import java.time.*
 
 @Composable
 internal fun ReachPage(resumed: Int) {
     val context = LocalContext.current
     val records by produceState<Result<List<WhatDidIAction>>?>(null, resumed) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val file = File(context.filesDir, "logs/audit.log")
-                parseWhatDidIActions(auditWindowLines(if (file.exists()) file.readLines() else emptyList(), Instant.now()))
+        value =
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val file = File(context.filesDir, "logs/audit.log")
+                    parseWhatDidIActions(auditWindowLines(if (file.exists()) file.readLines() else emptyList(), Instant.now()))
+                }
             }
-        }
     }
     val now by produceState(ZonedDateTime.now(), resumed) {
         while (true) {
@@ -48,14 +47,16 @@ internal fun ReachPage(resumed: Int) {
     val entries = remember(now, resumed, results) { BulkUndo.selectable(UndoLedger.shared.snapshot()) }
     val scope = rememberCoroutineScope()
     val data = records ?: return
+
     fun dispatchUndo(picked: List<UndoEntry>) {
         if (!busy) {
             busy = true
             scope.launch {
                 try {
-                    val result = BulkUndo.undoAll(picked) { name, args ->
-                        ToolRegistry.liveHandler?.call(name, args) ?: failed(ErrorCode.UNAVAILABLE, "phone-mcp is not ready")
-                    }
+                    val result =
+                        BulkUndo.undoAll(picked) { name, args ->
+                            ToolRegistry.liveHandler?.call(name, args) ?: failed(ErrorCode.UNAVAILABLE, "phone-mcp is not ready")
+                        }
                     results = results + result.items
                 } finally {
                     busy = false
@@ -72,12 +73,15 @@ internal fun ReachPage(resumed: Int) {
 }
 
 @Composable
-private fun Reach.label() = stringResource(when (this) {
-    Reach.PHONE -> R.string.reach_phone
-    Reach.SCREEN -> R.string.reach_screen
-    Reach.OUT -> R.string.reach_out
-    Reach.MONEY -> R.string.reach_money
-})
+private fun Reach.label() =
+    stringResource(
+        when (this) {
+            Reach.PHONE -> R.string.reach_phone
+            Reach.SCREEN -> R.string.reach_screen
+            Reach.OUT -> R.string.reach_out
+            Reach.MONEY -> R.string.reach_money
+        },
+    )
 
 @Composable
 internal fun ReachContent(
@@ -90,23 +94,34 @@ internal fun ReachContent(
     var filter by remember(day.now.toLocalDate()) { mutableStateOf<Reach?>(null) }
     val c = Cp.colors
     Column(Modifier.fillMaxWidth()) {
-        if (day.actions.isEmpty()) MoneyHeadline(stringResource(R.string.reach_empty))
-        else MoneyHeadline(stringResource(R.string.reach_summary, day.actions.size, day.lane(Reach.OUT).size))
+        if (day.actions.isEmpty()) {
+            MoneyHeadline(stringResource(R.string.reach_empty))
+        } else {
+            MoneyHeadline(stringResource(R.string.reach_summary, day.actions.size, day.lane(Reach.OUT).size))
+        }
         if (day.refused > 0) MoneyText(stringResource(R.string.reach_refused, day.refused))
         Spacer(Modifier.height(Space.lg))
         Reach.entries.forEach { lane ->
             val actions = day.lane(lane)
             val label = lane.label()
-            val ink = when (lane) {
-                Reach.PHONE -> c.success
-                Reach.MONEY -> c.warn
-                else -> c.accent
-            }
-            Row(Modifier.fillMaxWidth().semantics { contentDescription = label }.clickable {
-                filter = lane.takeUnless { it == filter }
-            }.heightIn(min = Space.touch), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, Modifier.weight(.42f).padding(end = Space.sm), style = MaterialTheme.typography.bodyMedium,
-                    color = if (filter == lane) c.accentText else c.labelSecondary)
+            val ink =
+                when (lane) {
+                    Reach.PHONE -> c.success
+                    Reach.MONEY -> c.warn
+                    else -> c.accent
+                }
+            Row(
+                Modifier.fillMaxWidth().semantics { contentDescription = label }.clickable {
+                    filter = lane.takeUnless { it == filter }
+                }.heightIn(min = Space.touch),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    label,
+                    Modifier.weight(.42f).padding(end = Space.sm),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (filter == lane) c.accentText else c.labelSecondary,
+                )
                 Box(Modifier.weight(.58f).rubOutLayer(), contentAlignment = Alignment.CenterStart) {
                     Canvas(Modifier.fillMaxWidth().height(28.dp)) {
                         drawLine(c.borderStrong, Offset(0f, center.y), Offset(size.width, center.y), 1.dp.toPx())
@@ -116,15 +131,30 @@ internal fun ReachContent(
                             val top = Offset(x, center.y - 9.dp.toPx())
                             val bottom = Offset(x, center.y + 9.dp.toPx())
                             if (denied) drawLine(c.bgBase, top, bottom, 4.dp.toPx())
-                            drawLine(if (denied) c.warn else ink, top, bottom, 2.5.dp.toPx(), StrokeCap.Round,
-                                if (denied) PathEffect.dashPathEffect(floatArrayOf(1f, 5.dp.toPx())) else null)
+                            drawLine(
+                                if (denied) c.warn else ink,
+                                top,
+                                bottom,
+                                2.5.dp.toPx(),
+                                StrokeCap.Round,
+                                if (denied) PathEffect.dashPathEffect(floatArrayOf(1f, 5.dp.toPx())) else null,
+                            )
                         }
                     }
-                    if (actions.isEmpty()) Text(stringResource(R.string.reach_none),
-                        Modifier.rubOut().padding(horizontal = Space.xs), style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)
+                    if (actions.isEmpty()) {
+                        Text(
+                            stringResource(R.string.reach_none),
+                            Modifier.rubOut().padding(horizontal = Space.xs),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.labelTertiary,
+                        )
+                    }
                 }
-                Text(actions.size.toString(), Modifier.widthIn(min = 38.dp).wrapContentWidth(Alignment.End),
-                    color = if (actions.isEmpty()) c.labelTertiary else c.labelPrimary)
+                Text(
+                    actions.size.toString(),
+                    Modifier.widthIn(min = 38.dp).wrapContentWidth(Alignment.End),
+                    color = if (actions.isEmpty()) c.labelTertiary else c.labelPrimary,
+                )
             }
         }
         Row(Modifier.fillMaxWidth().padding(end = 38.dp)) {
@@ -146,14 +176,20 @@ internal fun ReachContent(
 }
 
 @Composable
-private fun ReachLine(action: WhatDidIAction, zone: ZoneId) {
+private fun ReachLine(
+    action: WhatDidIAction,
+    zone: ZoneId,
+) {
     var open by remember(action) { mutableStateOf(false) }
     val c = Cp.colors
-    val status = stringResource(when (action.status) {
-        WhatDidIStatus.ALLOWED -> R.string.what_did_i_do_allowed
-        WhatDidIStatus.REFUSED -> R.string.what_did_i_do_refused
-        WhatDidIStatus.OTHER -> R.string.what_did_i_do_info
-    })
+    val status =
+        stringResource(
+            when (action.status) {
+                WhatDidIStatus.ALLOWED -> R.string.what_did_i_do_allowed
+                WhatDidIStatus.REFUSED -> R.string.what_did_i_do_refused
+                WhatDidIStatus.OTHER -> R.string.what_did_i_do_info
+            },
+        )
     Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = Space.md)) {
         Text(formatWhatDidITime(action.at, zone), Modifier.padding(end = Space.md), color = c.labelTertiary, style = MaterialTheme.typography.bodyMedium)
         Column(Modifier.weight(1f)) {

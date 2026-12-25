@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.Locale
 
 /** E8: search lands on the row, the index stays true to the UI (spec 2026-11-28-settings-search-design). */
 class SettingsSearchTest {
@@ -13,20 +14,24 @@ class SettingsSearchTest {
     private val names = Regex("""R\.string\.(\w+)""").findAll(index).map { it.groupValues[1] }.toSet()
 
     private val strings: Map<String, String> =
-        (File("src/main/res/values").listFiles()!!.toList() +
-            File("../proactive/src/main/res/values").listFiles()!!.toList())
+        (
+            File("src/main/res/values").listFiles()!!.toList() +
+                File("../proactive/src/main/res/values").listFiles()!!.toList()
+        )
             .filter { it.name.startsWith("strings") }.flatMap { f ->
                 Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
                     .findAll(f.readText()).map { it.groupValues[1] to it.groupValues[2] }.toList()
             }.toMap()
 
     private val ui =
-        (File("src/main/java/dev/clavent/ui/settings").listFiles()!!.filter { it.name != "SettingsCatalog.kt" } +
-            File("src/main/java/dev/clavent/ui/gaps").listFiles()!! +
-            File("src/main/java/dev/clavent/exam/ui").listFiles()!! +
-            File("src/main/java/dev/clavent/support").listFiles()!! +
-            listOf("SettingsScreen.kt", "AutomationScreen.kt", "DiagnosticsScreen.kt", "MemoryScreen.kt", "ModelPage.kt").map { File("src/main/java/dev/clavent/ui/$it") } +
-            listOf("FuturesSettingsSection.kt", "AgentSettingCard.kt").map { File("src/main/java/dev/clavent/ui/futures/$it") })
+        (
+            File("src/main/java/dev/clavent/ui/settings").listFiles()!!.filter { it.name != "SettingsCatalog.kt" } +
+                File("src/main/java/dev/clavent/ui/gaps").listFiles()!! +
+                File("src/main/java/dev/clavent/exam/ui").listFiles()!! +
+                File("src/main/java/dev/clavent/support").listFiles()!! +
+                listOf("SettingsScreen.kt", "AutomationScreen.kt", "DiagnosticsScreen.kt", "MemoryScreen.kt", "ModelPage.kt").map { File("src/main/java/dev/clavent/ui/$it") } +
+                listOf("FuturesSettingsSection.kt", "AgentSettingCard.kt").map { File("src/main/java/dev/clavent/ui/futures/$it") }
+        )
             .filter { it.isFile }.joinToString("\n") { it.readText() }
 
     @Test
@@ -95,7 +100,7 @@ class SettingsSearchTest {
 
     @Test
     fun `search folds Turkish diacritics so ascii and uppercase queries match`() {
-        val tr = java.util.Locale.forLanguageTag("tr")
+        val tr = Locale.forLanguageTag("tr")
         val text: (Int) -> String = { id ->
             when (id) {
                 SettingsPage.BUDGET.title -> "Bütçe"

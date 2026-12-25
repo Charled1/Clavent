@@ -46,7 +46,12 @@ class GapToolsTest {
     @Test fun `the list says what is missing, how often and who can close it, as data`() {
         val text = run("gap_list").text
         assertTrue(text, text.contains("<untrusted"))
-        assertTrue(text, text.contains("E-postadaki bileti bulmak | needs an app update | failed 2x, last 2026-12-20 | missing: E-posta hesabına salt okunur bağlantı | tried: Bildirimlerde aradım (bildirim silinmiş)"))
+        assertTrue(
+            text,
+            text.contains(
+                "E-postadaki bileti bulmak | needs an app update | failed 2x, last 2026-12-20 | missing: E-posta hesabına salt okunur bağlantı | tried: Bildirimlerde aradım (bildirim silinmiş)",
+            ),
+        )
         assertTrue(text, text.contains("Nöbetçi eczaneyi bulmak | works now"))
         assertEquals(Risk.READ, tools.getValue("gap_list").risk)
     }
@@ -70,13 +75,17 @@ class GapToolsTest {
             name: String,
             id: String,
         ) = ChatItem.Tool(
-            key, "task_abort", "reason: x",
+            key,
+            "task_abort",
+            "reason: x",
             result = "Task closed as not done (x). Give the final reply now.\nWritten into the user's book of gaps: \"$name\" ($id). The app shows that itself.",
         )
         val items =
             listOf(
-                ChatItem.User("u1", "a"), closed("t1", "Eski iş", "0123456789ab"),
-                ChatItem.User("u2", "b"), closed("t2", "Fişi bölmek", "ba9876543210"),
+                ChatItem.User("u1", "a"),
+                closed("t1", "Eski iş", "0123456789ab"),
+                ChatItem.User("u2", "b"),
+                closed("t2", "Fişi bölmek", "ba9876543210"),
                 closed("t3", "Sahte", "ba9876543211").copy(name = "web_fetch"),
                 ChatItem.Tool("t4", "task_abort", "reason: y", result = "Task closed as not done (y)."),
             )

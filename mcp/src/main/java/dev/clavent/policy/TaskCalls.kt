@@ -178,7 +178,7 @@ class TaskCalls {
 
     /**
      * ADR-0064: what a scoped user grant (if any) would cover for this call. [PolicyEngine] computes it from the
-     * tool, the foreground package ([dev.clavent.policy.DeviceGuard]) and a verified recipient — never from
+     * tool, the foreground package ([DeviceGuard]) and a verified recipient — never from
      * model-supplied package or free-text destination fields. [target] is present only when the recipient was
      * verified against the contact book; its fingerprint binds the grant, its masked form is only for display.
      */
@@ -281,7 +281,6 @@ class TaskCalls {
         }
     }
 
-    // Public since the :policy extraction (G2/A1): TaskRunner/TaskEngine in :app open windows directly.
     // Synchronized so the flow mirror can never latch the wrong side of a racing enter/exit pair.
     @Synchronized
     fun enterTask() {

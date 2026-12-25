@@ -1,17 +1,17 @@
 package dev.clavent.budget.ui
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -47,6 +47,7 @@ import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpChip
 import dev.clavent.ui.theme.CpSegmented
 import dev.clavent.ui.theme.Space
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -105,18 +106,19 @@ fun TradeSheet(
         }
         saving = true
         scope.launch {
-            val result = try {
-                withContext(Dispatchers.IO) {
-                    repo.addTrade(cls, sym, null, side, parsed.quantity, parsed.price, parsed.fee, parsed.date, TradeSource.MANUAL, null)
+            val result =
+                try {
+                    withContext(Dispatchers.IO) {
+                        repo.addTrade(cls, sym, null, side, parsed.quantity, parsed.price, parsed.fee, parsed.date, TradeSource.MANUAL, null)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    error = R.string.invest_trade_failed
+                    return@launch
+                } finally {
+                    saving = false
                 }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                error = R.string.invest_trade_failed
-                return@launch
-            } finally {
-                saving = false
-            }
             when (result) {
                 is WriteResult.Ok -> onDone()
                 is WriteResult.Rejected ->

@@ -1,14 +1,34 @@
 package dev.clavent.settings
 
 import android.content.Context
+import android.content.SharedPreferences
+import dev.clavent.assistant.Narration
+import dev.clavent.decision.DecisionConfig
+import dev.clavent.engine.AgentLimits
+import dev.clavent.engine.BackupRoutesCodec
+import dev.clavent.engine.CapabilityPick
+import dev.clavent.engine.CapabilityPicks
+import dev.clavent.engine.CapabilityPicksCodec
+import dev.clavent.engine.DshRoute
+import dev.clavent.engine.SessionRouteCodec
+import dev.clavent.engine.cleanBackupRoutes
+import dev.clavent.engine.cleanRoleRoute
 import dev.clavent.policy.WorkMode
+import dev.clavent.proactive.ProactiveBudget
+import dev.clavent.proactive.ProactiveEngine
+import dev.clavent.proactive.RequestDay
 import dev.clavent.selfadb.PrivilegedBackendChoice
+import dev.clavent.signal.Area
+import dev.clavent.signal.MindWake
+import dev.clavent.signal.Share
+import dev.clavent.voice.ReadVoice
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.json.Json
+import java.time.LocalDate
 
 /** User preferences shown in the Settings tab. */
-// Public prefs constructor: the :settings test seam (DecisionPersistenceTest in :app).
-class AppSettings(private val prefs: android.content.SharedPreferences) {
+class AppSettings(private val prefs: SharedPreferences) {
     constructor(context: Context) : this(context.getSharedPreferences("settings", Context.MODE_PRIVATE))
 
     init {
@@ -119,34 +139,33 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
     }
 
     private val _proactiveDailyRequests =
-        MutableStateFlow(prefs.getInt("proactiveDailyRequests", dev.clavent.proactive.ProactiveBudget.DEFAULT_DAILY))
+        MutableStateFlow(prefs.getInt("proactiveDailyRequests", ProactiveBudget.DEFAULT_DAILY))
     val proactiveDailyRequests: StateFlow<Int> = _proactiveDailyRequests
 
     fun setProactiveDailyRequests(n: Int) {
-        val v = n.coerceIn(dev.clavent.proactive.ProactiveBudget.RANGE)
+        val v = n.coerceIn(ProactiveBudget.RANGE)
         _proactiveDailyRequests.value = v
         prefs.edit().putInt("proactiveDailyRequests", v).apply()
     }
 
     private fun requestDay() =
-        dev.clavent.proactive.RequestDay(
+        RequestDay(
             prefs.getString("proactiveReqDay", null),
             prefs.getInt("proactiveReqCount", 0),
         )
 
     /** Counts one Proactive model request for today; false (and nothing counted) once today's cap is reached. */
     @Synchronized
-    fun takeProactiveRequest(today: java.time.LocalDate = java.time.LocalDate.now()): Boolean {
-        val next = dev.clavent.proactive.ProactiveBudget.take(requestDay(), today, _proactiveDailyRequests.value) ?: return false
+    fun takeProactiveRequest(today: LocalDate = LocalDate.now()): Boolean {
+        val next = ProactiveBudget.take(requestDay(), today, _proactiveDailyRequests.value) ?: return false
         prefs.edit().putString("proactiveReqDay", next.day).putInt("proactiveReqCount", next.count).apply()
         return true
     }
 
-    fun proactiveRequestsToday(today: java.time.LocalDate = java.time.LocalDate.now()): Int =
-        dev.clavent.proactive.ProactiveBudget.used(requestDay(), today)
+    fun proactiveRequestsToday(today: LocalDate = LocalDate.now()): Int = ProactiveBudget.used(requestDay(), today)
 
     private val _proactiveSources =
-        MutableStateFlow(prefs.getStringSet("proactiveSources", null)?.toSet() ?: dev.clavent.proactive.ProactiveEngine.ALL_SOURCES)
+        MutableStateFlow(prefs.getStringSet("proactiveSources", null)?.toSet() ?: ProactiveEngine.ALL_SOURCES)
     val proactiveSources: StateFlow<Set<String>> = _proactiveSources
 
     fun setProactiveSource(
@@ -161,34 +180,34 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
     /** ADR-0100: which area Proaktif may read, and which of them the model may see. An area switched off earlier stays off. */
     private val _mindShares =
         MutableStateFlow(
-            dev.clavent.signal.Area.entries.associateWith { area ->
+            Area.entries.associateWith { area ->
                 prefs.getString("mindShare_${area.setting}", null)
-                    ?.let { v -> dev.clavent.signal.Share.entries.firstOrNull { it.name == v } }
+                    ?.let { v -> Share.entries.firstOrNull { it.name == v } }
                     ?: defaultMindShare(area)
             },
         )
-    val mindShares: StateFlow<Map<dev.clavent.signal.Area, dev.clavent.signal.Share>> = _mindShares
+    val mindShares: StateFlow<Map<Area, Share>> = _mindShares
 
-    private fun defaultMindShare(area: dev.clavent.signal.Area): dev.clavent.signal.Share =
+    private fun defaultMindShare(area: Area): Share =
         when {
-            area.setting in dev.clavent.proactive.ProactiveEngine.ALL_SOURCES && area.setting !in _proactiveSources.value ->
-                dev.clavent.signal.Share.OFF
-            area in MODEL_AREAS -> dev.clavent.signal.Share.MODEL
-            else -> dev.clavent.signal.Share.PHONE
+            area.setting in ProactiveEngine.ALL_SOURCES && area.setting !in _proactiveSources.value ->
+                Share.OFF
+            area in MODEL_AREAS -> Share.MODEL
+            else -> Share.PHONE
         }
 
     /** Whether health numbers may reach the model at all, the agent's own tools included. */
-    fun modelSeesHealth(): Boolean = _mindShares.value[dev.clavent.signal.Area.HEALTH] == dev.clavent.signal.Share.MODEL
+    fun modelSeesHealth(): Boolean = _mindShares.value[Area.HEALTH] == Share.MODEL
 
     fun setMindShare(
-        area: dev.clavent.signal.Area,
-        share: dev.clavent.signal.Share,
+        area: Area,
+        share: Share,
     ) {
         _mindShares.value = _mindShares.value + (area to share)
         prefs.edit().putString("mindShare_${area.setting}", share.name).apply()
         // The notification-born cards of the same area follow the same switch.
-        if (area.setting in dev.clavent.proactive.ProactiveEngine.ALL_SOURCES) {
-            setProactiveSource(area.setting, share != dev.clavent.signal.Share.OFF)
+        if (area.setting in ProactiveEngine.ALL_SOURCES) {
+            setProactiveSource(area.setting, share != Share.OFF)
         }
     }
 
@@ -200,11 +219,11 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
         prefs.edit().putBoolean("mindNight", on).apply()
     }
 
-    private val _mindDayWakes = MutableStateFlow(prefs.getInt("mindDayWakes", dev.clavent.signal.MindWake.DAY_LIMIT))
+    private val _mindDayWakes = MutableStateFlow(prefs.getInt("mindDayWakes", MindWake.DAY_LIMIT))
     val mindDayWakes: StateFlow<Int> = _mindDayWakes
 
     fun setMindDayWakes(n: Int) {
-        val v = n.coerceIn(0, dev.clavent.signal.MindWake.MAX_DAY_LIMIT)
+        val v = n.coerceIn(0, MindWake.MAX_DAY_LIMIT)
         _mindDayWakes.value = v
         prefs.edit().putInt("mindDayWakes", v).apply()
     }
@@ -223,11 +242,11 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
     val goals = GoalPrefs(prefs)
 
     private val _proactiveNotifyLimit =
-        MutableStateFlow(prefs.getInt("proactiveNotifyLimit", dev.clavent.proactive.ProactiveEngine.DEFAULT_LIMIT))
+        MutableStateFlow(prefs.getInt("proactiveNotifyLimit", ProactiveEngine.DEFAULT_LIMIT))
     val proactiveNotifyLimit: StateFlow<Int> = _proactiveNotifyLimit
 
     fun setProactiveNotifyLimit(n: Int) {
-        val v = n.coerceIn(0, dev.clavent.proactive.ProactiveEngine.MAX_LIMIT)
+        val v = n.coerceIn(0, ProactiveEngine.MAX_LIMIT)
         _proactiveNotifyLimit.value = v
         prefs.edit().putInt("proactiveNotifyLimit", v).apply()
     }
@@ -240,10 +259,9 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
         prefs.edit().putStringSet("proactiveSent", ids).apply()
     }
 
-    fun proactiveMonthSavingShown(): java.time.LocalDate? =
-        prefs.getString("proactiveMonthSavingShown", null)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+    fun proactiveMonthSavingShown(): LocalDate? = prefs.getString("proactiveMonthSavingShown", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
-    fun setProactiveMonthSavingShown(d: java.time.LocalDate) {
+    fun setProactiveMonthSavingShown(d: LocalDate) {
         prefs.edit().putString("proactiveMonthSavingShown", d.toString()).apply()
     }
 
@@ -336,16 +354,16 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
 
     // Declared before [_decision]: its initializer reads the saved value with it (4c: declared after, it was still
     // null at start, so the saved "on" always read back as the default "off" after every restart or update).
-    private val decisionJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+    private val decisionJson = Json { ignoreUnknownKeys = true }
 
     /** Decision model (ADR-0037): one JSON pref; an unreadable value falls back to the default (off). */
     private val _decision =
         MutableStateFlow(
             prefs.getString("decision", null)?.let {
-                runCatching { decisionJson.decodeFromString(dev.clavent.decision.DecisionConfig.serializer(), it) }.getOrNull()
-            } ?: dev.clavent.decision.DecisionConfig(),
+                runCatching { decisionJson.decodeFromString(DecisionConfig.serializer(), it) }.getOrNull()
+            } ?: DecisionConfig(),
         )
-    val decision: StateFlow<dev.clavent.decision.DecisionConfig> = _decision
+    val decision: StateFlow<DecisionConfig> = _decision
 
     /** Why the app turned the decision model off by itself (4c); null when the user did, or it is on. */
     private val _decisionOffReason = MutableStateFlow(prefs.getString("decisionOffReason", null))
@@ -357,13 +375,13 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
         prefs.edit().putString("decisionOffReason", reason).apply()
     }
 
-    fun setDecision(c: dev.clavent.decision.DecisionConfig) {
+    fun setDecision(c: DecisionConfig) {
         if (c.enabled && _decisionOffReason.value != null) {
             _decisionOffReason.value = null
             prefs.edit().remove("decisionOffReason").apply()
         }
         _decision.value = c
-        prefs.edit().putString("decision", decisionJson.encodeToString(dev.clavent.decision.DecisionConfig.serializer(), c)).apply()
+        prefs.edit().putString("decision", decisionJson.encodeToString(DecisionConfig.serializer(), c)).apply()
     }
 
     /** Which agent engine new chats and tasks run on. */
@@ -386,24 +404,23 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
     }
 
     /** A dsh chat's own model route (D.13); null = it follows the Settings default. */
-    fun sessionRoute(sessionId: String): dev.clavent.engine.DshRoute? =
-        dev.clavent.engine.SessionRouteCodec.decode(prefs.getString("sessionRoute.$sessionId", null))
+    fun sessionRoute(sessionId: String): DshRoute? = SessionRouteCodec.decode(prefs.getString("sessionRoute.$sessionId", null))
 
     fun rememberSessionRoute(
         sessionId: String,
-        route: dev.clavent.engine.DshRoute?,
+        route: DshRoute?,
     ) {
         if (sessionId.isBlank()) return
         val edit = prefs.edit()
         if (route == null) {
             edit.remove("sessionRoute.$sessionId")
         } else {
-            edit.putString("sessionRoute.$sessionId", dev.clavent.engine.SessionRouteCodec.encode(route))
+            edit.putString("sessionRoute.$sessionId", SessionRouteCodec.encode(route))
         }
         edit.apply()
     }
 
-    private val _dshProvider = MutableStateFlow(prefs.getString("dshProvider", dev.clavent.engine.DshRoute.DEFAULT.provider)!!)
+    private val _dshProvider = MutableStateFlow(prefs.getString("dshProvider", DshRoute.DEFAULT.provider)!!)
     val dshProvider: StateFlow<String> = _dshProvider
 
     fun setDshProvider(provider: String) {
@@ -411,7 +428,7 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
         prefs.edit().putString("dshProvider", provider).apply()
     }
 
-    private val _dshModel = MutableStateFlow(prefs.getString("dshModel", dev.clavent.engine.DshRoute.DEFAULT.model)!!)
+    private val _dshModel = MutableStateFlow(prefs.getString("dshModel", DshRoute.DEFAULT.model)!!)
     val dshModel: StateFlow<String> = _dshModel
 
     fun setDshModel(model: String) {
@@ -501,12 +518,12 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
     /** Spec 2026-12-06 (round 3): how much the full-screen voice mode says aloud; Short summary by default. */
     private val _narration =
         MutableStateFlow(
-            runCatching { dev.clavent.assistant.Narration.valueOf(prefs.getString("narration", null) ?: "SHORT") }
-                .getOrDefault(dev.clavent.assistant.Narration.SHORT),
+            runCatching { Narration.valueOf(prefs.getString("narration", null) ?: "SHORT") }
+                .getOrDefault(Narration.SHORT),
         )
-    val narration: StateFlow<dev.clavent.assistant.Narration> = _narration
+    val narration: StateFlow<Narration> = _narration
 
-    fun setNarration(level: dev.clavent.assistant.Narration) {
+    fun setNarration(level: Narration) {
         _narration.value = level
         prefs.edit().putString("narration", level.name).apply()
     }
@@ -521,10 +538,10 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
     }
 
     /** ADR-0052: which voice reads replies aloud; Android until the user picks Piper. */
-    private val _readVoice = MutableStateFlow(dev.clavent.voice.ReadVoice.parse(prefs.getString("readVoice", null)))
-    val readVoice: StateFlow<dev.clavent.voice.ReadVoice> = _readVoice
+    private val _readVoice = MutableStateFlow(ReadVoice.parse(prefs.getString("readVoice", null)))
+    val readVoice: StateFlow<ReadVoice> = _readVoice
 
-    fun setReadVoice(voice: dev.clavent.voice.ReadVoice) {
+    fun setReadVoice(voice: ReadVoice) {
         _readVoice.value = voice
         prefs.edit().putString("readVoice", voice.name).apply()
     }
@@ -640,27 +657,27 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
         prefs.edit().putBoolean("nightShift", on).apply()
     }
 
-    var nightShiftLast: java.time.LocalDate?
-        get() = prefs.getString("nightShiftLast", null)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+    var nightShiftLast: LocalDate?
+        get() = prefs.getString("nightShiftLast", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         set(v) = prefs.edit().putString("nightShiftLast", v?.toString()).apply()
 
     // Backup model chain (ROADMAP 3b-1): up to two fallback routes tried in order when the primary model fails with
     // a retryable error. One prefs value, one encoded route per line; the primary route settings above stay the
     // authority for what "primary" is, so the saved chain is cleaned against the current primary on every save.
     private val _backupRoutes =
-        MutableStateFlow(dev.clavent.engine.BackupRoutesCodec.decode(prefs.getString("dshBackupRoutes", null)))
-    val backupRoutes: StateFlow<List<dev.clavent.engine.DshRoute>> = _backupRoutes
+        MutableStateFlow(BackupRoutesCodec.decode(prefs.getString("dshBackupRoutes", null)))
+    val backupRoutes: StateFlow<List<DshRoute>> = _backupRoutes
 
-    fun setBackupRoutes(routes: List<dev.clavent.engine.DshRoute>) {
+    fun setBackupRoutes(routes: List<DshRoute>) {
         val primary =
-            dev.clavent.engine.DshRoute(
+            DshRoute(
                 _dshProvider.value,
                 _dshModel.value,
                 _dshEffort.value.ifBlank { null },
             )
-        val clean = dev.clavent.engine.cleanBackupRoutes(primary, routes)
+        val clean = cleanBackupRoutes(primary, routes)
         _backupRoutes.value = clean
-        prefs.edit().putString("dshBackupRoutes", dev.clavent.engine.BackupRoutesCodec.encode(clean)).apply()
+        prefs.edit().putString("dshBackupRoutes", BackupRoutesCodec.encode(clean)).apply()
     }
 
     // Offline on-device fallback (ADR-0071): when there is no network at all, a plain chat text may be
@@ -677,23 +694,23 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
     // fall back to the main route at every use (resolveRoleRoute in :engine); the main route stays the
     // dshProvider/dshModel settings above. One encoded route per prefs value, like a session route.
     private val _lightRoute =
-        MutableStateFlow(dev.clavent.engine.SessionRouteCodec.decode(prefs.getString("dshLightRoute", null)))
-    val lightRoute: StateFlow<dev.clavent.engine.DshRoute?> = _lightRoute
+        MutableStateFlow(SessionRouteCodec.decode(prefs.getString("dshLightRoute", null)))
+    val lightRoute: StateFlow<DshRoute?> = _lightRoute
 
-    fun setLightRoute(route: dev.clavent.engine.DshRoute?) {
-        val clean = dev.clavent.engine.cleanRoleRoute(route)
+    fun setLightRoute(route: DshRoute?) {
+        val clean = cleanRoleRoute(route)
         _lightRoute.value = clean
-        prefs.edit().putString("dshLightRoute", clean?.let(dev.clavent.engine.SessionRouteCodec::encode)).apply()
+        prefs.edit().putString("dshLightRoute", clean?.let(SessionRouteCodec::encode)).apply()
     }
 
     private val _visionRoute =
-        MutableStateFlow(dev.clavent.engine.SessionRouteCodec.decode(prefs.getString("dshVisionRoute", null)))
-    val visionRoute: StateFlow<dev.clavent.engine.DshRoute?> = _visionRoute
+        MutableStateFlow(SessionRouteCodec.decode(prefs.getString("dshVisionRoute", null)))
+    val visionRoute: StateFlow<DshRoute?> = _visionRoute
 
-    fun setVisionRoute(route: dev.clavent.engine.DshRoute?) {
-        val clean = dev.clavent.engine.cleanRoleRoute(route)
+    fun setVisionRoute(route: DshRoute?) {
+        val clean = cleanRoleRoute(route)
         _visionRoute.value = clean
-        prefs.edit().putString("dshVisionRoute", clean?.let(dev.clavent.engine.SessionRouteCodec::encode)).apply()
+        prefs.edit().putString("dshVisionRoute", clean?.let(SessionRouteCodec::encode)).apply()
     }
 
     // ---- Screen unlock (ADR-0042). Off until the user saves a PIN and switches it on; a wrong PIN turns it off. ----
@@ -806,20 +823,19 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
 
     // ---- Agent limits (Settings › Agent limits): the parametric guard budgets, one JSON pref. ----
     private val _agentLimits =
-        MutableStateFlow(dev.clavent.engine.AgentLimits.decodeStored(prefs.getString("agentLimits", null)))
-    val agentLimits: StateFlow<dev.clavent.engine.AgentLimits> = _agentLimits
+        MutableStateFlow(AgentLimits.decodeStored(prefs.getString("agentLimits", null)))
+    val agentLimits: StateFlow<AgentLimits> = _agentLimits
 
-    fun setAgentLimits(limits: dev.clavent.engine.AgentLimits) {
+    fun setAgentLimits(limits: AgentLimits) {
         val clamped = limits.clamped()
         _agentLimits.value = clamped
         prefs.edit().putString("agentLimits", clamped.encodeStored()).apply()
     }
 
     /** The persisted limits read fresh from prefs (another AppSettings instance may have written them). */
-    fun currentAgentLimits(): dev.clavent.engine.AgentLimits =
-        dev.clavent.engine.AgentLimits.decodeStored(prefs.getString("agentLimits", null))
+    fun currentAgentLimits(): AgentLimits = AgentLimits.decodeStored(prefs.getString("agentLimits", null))
 
-    fun resetAgentLimits() = setAgentLimits(dev.clavent.engine.AgentLimits())
+    fun resetAgentLimits() = setAgentLimits(AgentLimits())
 
     // ---- Agent-created jobs (B7 master switch, Automation centre): on by default. While off, agent tasks
     // never wake automatically and task_create is refused; user tasks are untouched (ruling: gates are agent-only).
@@ -837,14 +853,14 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
 
         /** The model may see these areas unless the user says otherwise; health, messages and screen time stay on the phone. */
         private val MODEL_AREAS =
-            setOf(dev.clavent.signal.Area.BUDGET, dev.clavent.signal.Area.CALENDAR, dev.clavent.signal.Area.FUTURES)
+            setOf(Area.BUDGET, Area.CALENDAR, Area.FUTURES)
 
         /** Kişilik: Kısa ve net (default), Sıcak, Ayrıntılı; the key goes to the engine as DSH_ANDROID_PERSONALITY. */
         val PERSONALITIES =
             listOf(
-                "short" to dev.clavent.settings.R.string.talk_short,
-                "warm" to dev.clavent.settings.R.string.talk_warm,
-                "detailed" to dev.clavent.settings.R.string.talk_detailed,
+                "short" to R.string.talk_short,
+                "warm" to R.string.talk_warm,
+                "detailed" to R.string.talk_detailed,
             )
 
         const val DEFAULT_MEMORY_DIR = "/sdcard/SecondBrain/Ekran Hafızası"
@@ -857,7 +873,7 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
         const val ENGINE_DSH = "dsh"
 
         /** The only user-selectable engine: embedded dsh, no Linux add-on. */
-        val ENGINES = listOf(ENGINE_DSH to dev.clavent.settings.R.string.engine_dsh)
+        val ENGINES = listOf(ENGINE_DSH to R.string.engine_dsh)
 
         /** Groups the user can switch off, in display order. */
         val GROUPS = listOf("screen", "apps", "notify", "system", "automation", "memory")
@@ -867,17 +883,17 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
     // memory-search picks. Unset means the on-phone path (Android voice, keyword recall), which is also
     // the automatic fallback when a picked provider fails.
     private val _capabilityPicks =
-        MutableStateFlow(dev.clavent.engine.CapabilityPicksCodec.decode(prefs.getString("capabilityPicks", null)))
-    val capabilityPicks: StateFlow<dev.clavent.engine.CapabilityPicks> = _capabilityPicks
+        MutableStateFlow(CapabilityPicksCodec.decode(prefs.getString("capabilityPicks", null)))
+    val capabilityPicks: StateFlow<CapabilityPicks> = _capabilityPicks
 
     fun setCapabilityPick(
         capability: dev.clavent.engine.Capability,
-        pick: dev.clavent.engine.CapabilityPick?,
+        pick: CapabilityPick?,
     ) {
         val next = _capabilityPicks.value.with(capability, pick)
         _capabilityPicks.value = next
         prefs.edit()
-            .putString("capabilityPicks", dev.clavent.engine.CapabilityPicksCodec.encode(next))
+            .putString("capabilityPicks", CapabilityPicksCodec.encode(next))
             .apply()
     }
 
@@ -916,78 +932,10 @@ class AppSettings(private val prefs: android.content.SharedPreferences) {
     }
 
     /** Whether the user picked at least one source (a gallery bucket or the PDF folder). */
-    fun archiveFilesSourcesSelected(): Boolean =
-        _archiveFilesCamera.value || _archiveFilesScreenshots.value || _archiveFilesPdfFolder.value != null
+    fun archiveFilesSourcesSelected(): Boolean = _archiveFilesCamera.value || _archiveFilesScreenshots.value || _archiveFilesPdfFolder.value != null
 
-    // ---- Written morning/evening digest: master switch, per-slot switches and their times (HH:mm). ----
-    private val digestTimeFormat = java.time.format.DateTimeFormatter.ofPattern("H:mm")
-
-    private val _writtenDigestEnabled = MutableStateFlow(prefs.getBoolean("writtenDigestEnabled", true))
-    val writtenDigestEnabled: StateFlow<Boolean> = _writtenDigestEnabled
-
-    fun setWrittenDigestEnabled(on: Boolean) {
-        _writtenDigestEnabled.value = on
-        prefs.edit().putBoolean("writtenDigestEnabled", on).apply()
-    }
-
-    private val _writtenDigestMorningOn = MutableStateFlow(prefs.getBoolean("writtenDigestMorningOn", true))
-    val writtenDigestMorningOn: StateFlow<Boolean> = _writtenDigestMorningOn
-
-    fun setWrittenDigestMorningOn(on: Boolean) {
-        _writtenDigestMorningOn.value = on
-        prefs.edit().putBoolean("writtenDigestMorningOn", on).apply()
-    }
-
-    private val _writtenDigestEveningOn = MutableStateFlow(prefs.getBoolean("writtenDigestEveningOn", true))
-    val writtenDigestEveningOn: StateFlow<Boolean> = _writtenDigestEveningOn
-
-    fun setWrittenDigestEveningOn(on: Boolean) {
-        _writtenDigestEveningOn.value = on
-        prefs.edit().putBoolean("writtenDigestEveningOn", on).apply()
-    }
-
-    private val _writtenDigestMorningTime =
-        MutableStateFlow(digestStoredTime("writtenDigestMorningTime", "08:00"))
-    val writtenDigestMorningTime: StateFlow<String> = _writtenDigestMorningTime
-
-    fun setWrittenDigestMorningTime(value: String) {
-        digestParsedTime(value)?.let { parsed ->
-            _writtenDigestMorningTime.value = parsed
-            prefs.edit().putString("writtenDigestMorningTime", parsed).apply()
-        }
-    }
-
-    private val _writtenDigestEveningTime =
-        MutableStateFlow(digestStoredTime("writtenDigestEveningTime", "21:00"))
-    val writtenDigestEveningTime: StateFlow<String> = _writtenDigestEveningTime
-
-    fun setWrittenDigestEveningTime(value: String) {
-        digestParsedTime(value)?.let { parsed ->
-            _writtenDigestEveningTime.value = parsed
-            prefs.edit().putString("writtenDigestEveningTime", parsed).apply()
-        }
-    }
-
-    /** The morning slot's time, or null when the digest (or the morning slot) is off. */
-    fun digestMorningTimeOrNull(): java.time.LocalTime? =
-        digestParsedTime(_writtenDigestMorningTime.value)?.let { java.time.LocalTime.parse(it) }
-            ?.takeIf { _writtenDigestEnabled.value && _writtenDigestMorningOn.value }
-
-    /** The evening slot's time, or null when the digest (or the evening slot) is off. */
-    fun digestEveningTimeOrNull(): java.time.LocalTime? =
-        digestParsedTime(_writtenDigestEveningTime.value)?.let { java.time.LocalTime.parse(it) }
-            ?.takeIf { _writtenDigestEnabled.value && _writtenDigestEveningOn.value }
-
-    private fun digestStoredTime(
-        key: String,
-        fallback: String,
-    ): String = digestParsedTime(prefs.getString(key, null)) ?: fallback
-
-    private fun digestParsedTime(value: String?): String? {
-        val time =
-            value?.trim()?.let { runCatching { java.time.LocalTime.parse(it, digestTimeFormat) }.getOrNull() }
-        return time?.let { "%02d:%02d".format(it.hour, it.minute) }
-    }
+    /** The written morning and evening digest: its switches and times. */
+    val digest = WrittenDigestPrefs(prefs)
 
     /** Habit-proposal memory (JSON, see HabitMemoryCodec in :proactive); the app owns the meaning. */
     fun habitMemoryJson(): String? = prefs.getString("habitMemory", null)

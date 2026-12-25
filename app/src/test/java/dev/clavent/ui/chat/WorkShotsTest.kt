@@ -14,12 +14,13 @@ import dev.clavent.R
 import dev.clavent.chat.ChatItem
 import dev.clavent.chat.Step
 import dev.clavent.chat.StepState
-import dev.clavent.policy.TaskCalls
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.GrantSpan
+import dev.clavent.policy.TaskCalls
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ApprovalSheet
 import dev.clavent.ui.ChatRow
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
@@ -36,7 +37,7 @@ import java.io.File
 /** The job under way and the approval, as they look in the chat (docs/design/leap/maketler-8-kalan.html). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h844dp-xhdpi")
+@Config(sdk = [35], application = ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h844dp-xhdpi")
 class WorkShotsTest {
     private val approvals =
         ApprovalCenter(

@@ -190,7 +190,14 @@ object TrialMath {
                 maxOf(abs(low), abs(high)) < outcome.same -> TrialVerdict.SAME
                 else -> TrialVerdict.UNSURE
             }
-        val gap = if (verdict != TrialVerdict.UNSURE) null else if (done != null && done < LEAST_DONE) TrialGap.NOT_DONE else TrialGap.TOO_CLOSE
+        val gap =
+            if (verdict != TrialVerdict.UNSURE) {
+                null
+            } else if (done != null && done < LEAST_DONE) {
+                TrialGap.NOT_DONE
+            } else {
+                TrialGap.TOO_CLOSE
+            }
         return TrialResult(verdict, before, with, diff, low, high, gap)
     }
 }

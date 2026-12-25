@@ -1,5 +1,8 @@
 package dev.clavent.health
 
+import dev.clavent.tools.screen.OcrLine
+import kotlin.math.abs
+
 /**
  * ADR-0045 slice 3: turns the text OCR read from a lab sheet into rows for the user to confirm. It only reads what is
  * written; a row with no unit or range is marked unsure (yellow on the screen). Headers and other lines are skipped.
@@ -15,12 +18,12 @@ object LabParse {
 
     /** OCR gives a table's cells as separate pieces; pieces whose centers are within [tolerance] px form one row. */
     fun joinRows(
-        pieces: List<dev.clavent.tools.screen.OcrLine>,
+        pieces: List<OcrLine>,
         tolerance: Int = 15,
     ): String {
-        val rows = mutableListOf<MutableList<dev.clavent.tools.screen.OcrLine>>()
+        val rows = mutableListOf<MutableList<OcrLine>>()
         for (p in pieces.filter { it.text.isNotBlank() }.sortedBy { it.centerY }) {
-            val row = rows.lastOrNull()?.takeIf { r -> kotlin.math.abs(r.map { it.centerY }.average() - p.centerY) <= tolerance }
+            val row = rows.lastOrNull()?.takeIf { r -> abs(r.map { it.centerY }.average() - p.centerY) <= tolerance }
             if (row == null) rows += mutableListOf(p) else row += p
         }
         return rows.joinToString("\n") { r -> r.sortedBy { it.centerX }.joinToString(" ") { it.text.trim() } }

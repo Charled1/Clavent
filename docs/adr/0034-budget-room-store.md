@@ -38,3 +38,6 @@ Obsidian'a bağımlılık da istemiyor. Spec: `docs/superpowers/specs/2026-11-25
 - Aylık plan kavramı kalktı: `plan_row` tablosu yerinde durur (geçiş güvenliği) ama hiçbir hesap onu okumaz. Günlük
   sınır, ana paradan çıkan tek havuzdan gelir (`BudgetPool`, spec `docs/superpowers/specs/2026-12-06-budget-pool-design.md`).
 - Birikim payı Room'da değil `MainMoneyPrefs` (`saving_share`) içindedir; taşıma, "Birikim" kategorili yatırım kaydıdır.
+
+**Ek (2026-12-25, 1.8):** Eski notlardan bir kerelik taşıma ve Actual temizliği işini bitirdi; kodu kaldırıldı. `BudgetStore`'un
+tek gerçek uygulaması `RoomBudgetStore`, testler bellekteki `MemoryMonths` ile çalışır.

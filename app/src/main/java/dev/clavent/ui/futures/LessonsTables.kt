@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +36,9 @@ import dev.clavent.futures.LessonText
 import dev.clavent.futures.Lessons
 import dev.clavent.futures.Position
 import dev.clavent.futures.SetupScoreRow
+import dev.clavent.futures.SetupScorecard
+import dev.clavent.futures.Summary
+import dev.clavent.futures.TradeReview
 import dev.clavent.futures.displaySummary
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpFilterChip
@@ -200,10 +204,11 @@ private fun DistilledCard(
     highlighted: Boolean,
 ) {
     val c = Cp.colors
-    val evidence = androidx.compose.runtime.remember(lesson, positions) { Lessons.evidence(lesson, positions) }
-    val followUp = androidx.compose.runtime.remember(lesson, positions) {
-        dev.clavent.futures.TradeReview.followUp(lesson, positions)
-    }
+    val evidence = remember(lesson, positions) { Lessons.evidence(lesson, positions) }
+    val followUp =
+        remember(lesson, positions) {
+            TradeReview.followUp(lesson, positions)
+        }
     CardColumn(highlighted = highlighted) {
         Text(
             lesson.displaySummary(),
@@ -221,8 +226,11 @@ private fun DistilledCard(
                 stringResource(R.string.review_same_day)
             }
         Text(
-            if (evidence.trades == 0) stringResource(R.string.review_unverified)
-            else stringResource(R.string.futures_lessons2_evidence_prefix) + " " + tradesText + " · " + spanText,
+            if (evidence.trades == 0) {
+                stringResource(R.string.review_unverified)
+            } else {
+                stringResource(R.string.futures_lessons2_evidence_prefix) + " " + tradesText + " · " + spanText
+            },
             style = MaterialTheme.typography.bodySmall,
             color = c.labelSecondary,
         )
@@ -237,7 +245,7 @@ private fun DistilledCard(
 }
 
 @Composable
-private fun LessonFollowUp(stats: dev.clavent.futures.Summary?) {
+private fun LessonFollowUp(stats: Summary?) {
     val c = Cp.colors
     if (stats == null) {
         Text(stringResource(R.string.review_none), style = MaterialTheme.typography.bodySmall, color = c.labelSecondary)
@@ -254,7 +262,7 @@ private fun LessonFollowUp(stats: dev.clavent.futures.Summary?) {
         color = c.labelPrimary,
     )
     Text(
-        stringResource(if (stats.trades < dev.clavent.futures.SetupScorecard.MIN_TRADES) R.string.review_small else R.string.review_context),
+        stringResource(if (stats.trades < SetupScorecard.MIN_TRADES) R.string.review_small else R.string.review_context),
         style = MaterialTheme.typography.bodySmall,
         color = c.labelSecondary,
     )

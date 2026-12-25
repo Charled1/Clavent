@@ -172,15 +172,16 @@ class FuturesSettingsTest {
         assertEquals("promotion", change.by)
     }
 
-    @Test fun automaticEntryNeedsConfirmationAndResetsWithAccount() = runBlocking {
-        val settings = fixture()
-        assertEquals(null, settings.autoEntryContext.value)
-        assertThrows(IllegalArgumentException::class.java) { settings.setAutoEntry("demo") }
-        settings.setAutoEntry("demo", confirmed = true)
-        assertEquals("demo", settings.autoEntryContext.value)
-        settings.setUseTestnet(false, true)
-        assertEquals(null, settings.autoEntryContext.value)
-    }
+    @Test fun automaticEntryNeedsConfirmationAndResetsWithAccount() =
+        runBlocking {
+            val settings = fixture()
+            assertEquals(null, settings.autoEntryContext.value)
+            assertThrows(IllegalArgumentException::class.java) { settings.setAutoEntry("demo") }
+            settings.setAutoEntry("demo", confirmed = true)
+            assertEquals("demo", settings.autoEntryContext.value)
+            settings.setUseTestnet(false, true)
+            assertEquals(null, settings.autoEntryContext.value)
+        }
 
     @Test fun `switching to the real endpoint needs confirmation`() =
         runBlocking {

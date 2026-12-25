@@ -210,7 +210,15 @@ private fun TableLine(
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = c.labelTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         cells.drop(2).forEachIndexed { i, cell ->
-            Text(cell, Modifier.width(scaled(if (i == 0) 32.dp else 42.dp)), style = style, color = tone, fontWeight = if (i == 2 && !head) FontWeight.SemiBold else weight, textAlign = TextAlign.End, maxLines = 1)
+            Text(
+                cell,
+                Modifier.width(scaled(if (i == 0) 32.dp else 42.dp)),
+                style = style,
+                color = tone,
+                fontWeight = if (i == 2 && !head) FontWeight.SemiBold else weight,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+            )
         }
     }
 }

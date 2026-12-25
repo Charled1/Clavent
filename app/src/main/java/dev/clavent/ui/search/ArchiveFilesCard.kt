@@ -25,15 +25,16 @@ import dev.clavent.archivefiles.archiveFileEntries
 import dev.clavent.archivefiles.archiveFileStore
 import dev.clavent.archivefiles.indexArchiveFilesNow
 import dev.clavent.budget.ui.MoneyNote
+import dev.clavent.settings.AppSettings
 import dev.clavent.ui.settings.PlainAsk
 import dev.clavent.ui.settings.PlainLine
 import dev.clavent.ui.settings.PlainSection
 import dev.clavent.ui.settings.PlainSwitch
 import dev.clavent.ui.theme.Space
-import java.net.URLDecoder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.net.URLDecoder
 
 /**
  * The personal-files opt-in (ADR-0073), on this page above the search: off by default, and while on,
@@ -52,6 +53,7 @@ internal fun ArchiveFilesCard(app: ClaventApp) {
     val screenshots by settings.archiveFilesScreenshots.collectAsState()
     val pdfFolder by settings.archiveFilesPdfFolder.collectAsState()
     var pendingBucket by remember { mutableStateOf<String?>(null) }
+
     fun indexNow() = index.indexNow()
 
     val permissionLauncher =
@@ -73,7 +75,10 @@ internal fun ArchiveFilesCard(app: ClaventApp) {
             indexNow()
         }
 
-    fun setBucket(bucket: String, on: Boolean) {
+    fun setBucket(
+        bucket: String,
+        on: Boolean,
+    ) {
         // Turning a source off needs no permission; turning one on asks for storage access first.
         val permission = Manifest.permission.READ_EXTERNAL_STORAGE
         val granted = !on || context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
@@ -139,7 +144,7 @@ private class ArchiveFilesIndex(
 }
 
 /** The Camera / Screenshots source switch by bucket id ("camera" or "screenshots"). */
-private fun dev.clavent.settings.AppSettings.setArchiveBucket(
+private fun AppSettings.setArchiveBucket(
     bucket: String,
     on: Boolean,
 ) = if (bucket == "camera") setArchiveFilesCamera(on) else setArchiveFilesScreenshots(on)

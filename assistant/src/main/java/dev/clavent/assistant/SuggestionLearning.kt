@@ -68,6 +68,5 @@ object SuggestionLearning {
         return dismissed.count { !it.isBefore(last.minusDays(WINDOW_DAYS - 1)) } >= DISMISSALS
     }
 
-    private fun load(json: String?): List<Event> =
-        if (json.isNullOrBlank()) emptyList() else runCatching { Json.decodeFromString(LIST, json) }.getOrDefault(emptyList())
+    private fun load(json: String?): List<Event> = if (json.isNullOrBlank()) emptyList() else runCatching { Json.decodeFromString(LIST, json) }.getOrDefault(emptyList())
 }

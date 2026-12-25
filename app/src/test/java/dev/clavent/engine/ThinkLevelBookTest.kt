@@ -33,7 +33,12 @@ class ThinkLevelBookTest {
     @Test fun `many models are asked in parts and each once`() {
         val asked = mutableListOf<Int>()
         val routes = (1..150).map { DshRoute("a", "m$it") }
-        runBlocking { ThinkLevelBook(prefs).learn(routes + routes) { asked += it.size; emptyMap() } }
+        runBlocking {
+            ThinkLevelBook(prefs).learn(routes + routes) {
+                asked += it.size
+                emptyMap()
+            }
+        }
         assertEquals(listOf(100, 50), asked)
     }
 

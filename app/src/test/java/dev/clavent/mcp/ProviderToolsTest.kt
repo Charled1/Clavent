@@ -5,13 +5,16 @@ import dev.clavent.engine.CapabilityPick
 import dev.clavent.engine.DshRoute
 import dev.clavent.engine.ProviderCatalog
 import dev.clavent.engine.ProviderSpec
+import dev.clavent.engine.nextBackup
 import dev.clavent.policy.Approvals
+import dev.clavent.policy.Decision
 import dev.clavent.policy.DeviceGuard
 import dev.clavent.policy.PolicyEngine
 import dev.clavent.settings.AppSettings
 import dev.clavent.settings.DshProviders
 import dev.clavent.settings.ProviderBudget
 import dev.clavent.settings.ProviderSecrets
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.usage.UsageStore
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
@@ -29,11 +32,13 @@ import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.nio.file.Files
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.concurrent.CopyOnWriteArrayList
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class ProviderToolsTest {
     private val secret = "sk-SECRET-1234567890-abcdef"
 
@@ -99,8 +104,7 @@ class ProviderToolsTest {
         }
     }
 
-    private fun openAiSpec(models: List<String> = listOf("gpt-4o")): ProviderSpec =
-        ProviderSpec("openai", "OpenAI", "https://api.openai.com/v1", ProviderSpec.API_CHAT, models, true)
+    private fun openAiSpec(models: List<String> = listOf("gpt-4o")): ProviderSpec = ProviderSpec("openai", "OpenAI", "https://api.openai.com/v1", ProviderSpec.API_CHAT, models, true)
 
     @Test
     fun provider_list_never_leaks_key_and_shows_has_key() {
@@ -210,9 +214,9 @@ class ProviderToolsTest {
                 },
             )
         val denied = runBlocking { engine.check(byName.getValue("provider_assign_role"), buildJsonObject {}) }
-        assertTrue(denied is dev.clavent.policy.Decision.NeedsUser)
+        assertTrue(denied is Decision.NeedsUser)
         val allowed = runBlocking { engine.check(byName.getValue("provider_list"), buildJsonObject {}) }
-        assertTrue(allowed is dev.clavent.policy.Decision.Allow)
+        assertTrue(allowed is Decision.Allow)
     }
 
     @Test
@@ -227,8 +231,8 @@ class ProviderToolsTest {
         assertEquals(2, reqToday)
         assertEquals(150L, tokToday)
         val yesterdayDate =
-            java.time.Instant.ofEpochMilli(yesterday)
-                .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+            Instant.ofEpochMilli(yesterday)
+                .atZone(ZoneId.systemDefault()).toLocalDate()
         val (reqY, tokY) = store.dayProvider(yesterdayDate, "p1")
         assertEquals(1, reqY)
         assertEquals(900L, tokY)
@@ -247,7 +251,7 @@ class ProviderToolsTest {
         usage.add(UsageStore.Entry(System.currentTimeMillis(), "dsh", "m1", null, 120L, "p1"))
         val (req, tok) = usage.dayProvider(LocalDate.now(), "p1")
         val usable = { r: DshRoute -> !over.over(tok, req) || r.provider != "p1" }
-        val picked = dev.clavent.engine.nextBackup(primary, listOf(primary, backup), emptySet(), usable)
+        val picked = nextBackup(primary, listOf(primary, backup), emptySet(), usable)
         assertEquals(backup, picked)
     }
 

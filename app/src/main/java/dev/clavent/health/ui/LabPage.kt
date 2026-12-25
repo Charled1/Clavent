@@ -2,7 +2,6 @@ package dev.clavent.health.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,6 +61,7 @@ import dev.clavent.ui.theme.page
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
 
 /** One range over the results it was printed next to: [from] until [to] are indexes of the line's results. */
 internal data class RangeSpan(
@@ -196,7 +196,7 @@ internal fun labScale(line: LabLine): ClosedFloatingPointRange<Double> {
     val values = line.results.mapNotNull { it.value }
     val lo = values.min()
     val hi = values.max()
-    val room = maxOf(hi - lo, kotlin.math.abs(hi) * 0.3, 1e-9)
+    val room = maxOf(hi - lo, abs(hi) * 0.3, 1e-9)
     val edges = line.results.flatMap { listOfNotNull(it.low, it.high) }.filter { it in lo - room..hi + room }
     return (edges + lo).min() - room * 0.25..(edges + hi).max() + room * 0.25
 }

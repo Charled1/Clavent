@@ -36,8 +36,7 @@ object ProviderDraft {
         return generateSequence(2) { it + 1 }.map { "$slug-$it" }.first { it !in taken }
     }
 
-    fun suggestApi(url: String): String =
-        if (runCatching { URI(url.trim()).host }.getOrNull()?.contains("anthropic") == true) ProviderSpec.API_ANTHROPIC else ProviderSpec.API_CHAT
+    fun suggestApi(url: String): String = if (runCatching { URI(url.trim()).host }.getOrNull()?.contains("anthropic") == true) ProviderSpec.API_ANTHROPIC else ProviderSpec.API_CHAT
 
     /**
      * Whether the endpoint at [url] is expected to need an API key (G1/D4): local and LAN

@@ -35,6 +35,5 @@ object ProactiveBudget {
     fun guard(
         take: () -> Boolean,
         ask: suspend (String?, JsonObject, List<Question>) -> Map<String, Answer>?,
-    ): suspend (String?, JsonObject, List<Question>) -> Map<String, Answer>? =
-        { pkg, state, questions -> if (take()) ask(pkg, state, questions) else null }
+    ): suspend (String?, JsonObject, List<Question>) -> Map<String, Answer>? = { pkg, state, questions -> if (take()) ask(pkg, state, questions) else null }
 }

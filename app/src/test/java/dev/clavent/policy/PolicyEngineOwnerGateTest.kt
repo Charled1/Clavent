@@ -7,6 +7,7 @@ import dev.clavent.mcp.Risk
 import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,7 +37,10 @@ class PolicyEngineOwnerGateTest {
                 PolicyEngine(
                     FakeGuard(locked = true),
                     FakeApprovals(),
-                    unlocker = { unlocks++; true },
+                    unlocker = {
+                        unlocks++
+                        true
+                    },
                     ownerGate = { false },
                 )
             assertTrue(engine.check(tool()) is Decision.NeedsUser)
@@ -52,7 +56,7 @@ class PolicyEngineOwnerGateTest {
     @Test fun `task calls are not gated`() =
         runBlocking {
             val engine = PolicyEngine(FakeGuard(locked = false), FakeApprovals(), ownerGate = { false })
-            val decision = kotlinx.coroutines.withContext(TaskCalls.Grant("t1", setOf("screen_tap"))) { engine.check(tool()) }
+            val decision = withContext(TaskCalls.Grant("t1", setOf("screen_tap"))) { engine.check(tool()) }
             assertEquals(Decision.Allow, decision)
         }
 }

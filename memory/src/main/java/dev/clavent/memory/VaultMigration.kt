@@ -1,5 +1,6 @@
 package dev.clavent.memory
 
+import dev.clavent.tools.notify.NotificationEntry
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -97,8 +98,7 @@ class VaultMigration(
     private fun key(e: VaultStore.Entry) = listOf(e.time, e.app, e.title, e.text.trim())
 
     /** Identity of a notification across the file and Room stores (same normalizing/truncation as Room). */
-    private fun notificationKey(e: dev.clavent.tools.notify.NotificationEntry): List<Any> =
-        listOf(e.postTime, e.packageName, oneLine(e.title, 150), oneLine(e.text, 300))
+    private fun notificationKey(e: NotificationEntry): List<Any> = listOf(e.postTime, e.packageName, oneLine(e.title, 150), oneLine(e.text, 300))
 
     private fun oneLine(
         s: String,

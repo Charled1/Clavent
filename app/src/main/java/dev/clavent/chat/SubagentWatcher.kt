@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The subagents of one chat's running turn (extracted from ChatSession.ChatRun): while a turn runs,
+ * The subagents of one chat's running turn (extracted from ChatRun): while a turn runs,
  * asks the engine every few seconds which subagents work and holds the cards/rows for the chat; a
  * user stop of one subagent goes through the same holder. The host supplies the scope, the busy
  * flag, the session/engine providers and the failure notice.

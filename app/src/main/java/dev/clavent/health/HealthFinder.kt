@@ -69,8 +69,7 @@ class SharedFoundStore(
         seal(MEMORY, rows.map { it.joinToString("\t") })
     }
 
-    private fun open(key: String): List<String> =
-        prefs.getString(key, null)?.let { runCatching { cipher.decrypt(it) }.getOrNull() }?.lines()?.filter { it.isNotBlank() }.orEmpty()
+    private fun open(key: String): List<String> = prefs.getString(key, null)?.let { runCatching { cipher.decrypt(it) }.getOrNull() }?.lines()?.filter { it.isNotBlank() }.orEmpty()
 
     private fun seal(
         key: String,

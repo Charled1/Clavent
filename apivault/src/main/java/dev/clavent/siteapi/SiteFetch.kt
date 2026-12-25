@@ -2,17 +2,17 @@ package dev.clavent.siteapi
 
 import dev.clavent.apivault.HostResolver
 import dev.clavent.apivault.SystemHostResolver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.InetAddress
-import java.nio.charset.Charset
 import java.net.URI
+import java.nio.charset.Charset
 import java.util.concurrent.ConcurrentHashMap
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 /** One HTTP answer as the transport saw it. Bodies are capped; [tooLarge] says the cap was hit. */
 data class SiteReply(
@@ -211,8 +211,9 @@ class SiteFetcher(
             val location = reply.location
             if (reply.status in REDIRECT && location != null) {
                 if (++count > MAX_HOPS) return FetchResult.Unavailable("too many redirects")
-                val next = runCatching { URI(current).resolve(location).toString() }.getOrNull()
-                    ?: return FetchResult.Refused("a redirect points nowhere usable")
+                val next =
+                    runCatching { URI(current).resolve(location).toString() }.getOrNull()
+                        ?: return FetchResult.Refused("a redirect points nowhere usable")
                 SiteBoundary.checkRequestUrl(next)?.let { return FetchResult.Refused(it) }
                 gateNow(next)?.let { return it }
                 current = next
@@ -305,9 +306,10 @@ class SiteFetcher(
         private const val HTTP_TOO_MANY = 429
         private const val HTTP_SERVER_MIN = 500
         private val REDIRECT = 300..399
-        val HEADERS = mapOf(
-            "Accept" to "application/json, text/html;q=0.8",
-            "User-Agent" to "ClaventSiteApi/1 (public data, no login)",
-        )
+        val HEADERS =
+            mapOf(
+                "Accept" to "application/json, text/html;q=0.8",
+                "User-Agent" to "ClaventSiteApi/1 (public data, no login)",
+            )
     }
 }

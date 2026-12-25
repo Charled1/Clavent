@@ -8,6 +8,7 @@ import dev.clavent.mcp.SimpleTool
 import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.Verification
 import dev.clavent.mcp.untrusted
+import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -19,7 +20,10 @@ fun notifSearchTools(
     now: () -> Long = System::currentTimeMillis,
     /** Cancels posted notifications by key; false when the listener is not bound. */
     cancel: (List<String>) -> Boolean = { keys ->
-        PhoneNotificationListener.instance?.let { l -> keys.forEach { runCatching { l.cancelNotification(it) } }; true } ?: false
+        PhoneNotificationListener.instance?.let { l ->
+            keys.forEach { runCatching { l.cancelNotification(it) } }
+            true
+        } ?: false
     },
 ): List<PhoneTool> =
     listOf(
@@ -75,7 +79,7 @@ fun notifSearchTools(
                 if (keys.isEmpty()) return ToolResult("Nothing to clear: ${key ?: pkg} is not in the shade.", Effect.NO_CHANGE)
                 if (!cancel(keys)) return ToolResult("Notification access is off; ask the user to allow it for Clavent.", Effect.NEEDS_USER)
                 // The listener's onNotificationRemoved marks them; ongoing ones stay, so say how many actually went.
-                kotlinx.coroutines.delay(300)
+                delay(300)
                 val left = keys.count(store::isPosted)
                 return ToolResult(
                     "Cleared ${keys.size - left} of ${keys.size} notification(s)" + if (left > 0) "; $left could not be cleared (ongoing)." else ".",

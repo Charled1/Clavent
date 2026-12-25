@@ -1,5 +1,7 @@
 package dev.clavent.sports
 
+import kotlin.math.abs
+
 enum class AlertKind {
     SOON,
     GOAL,
@@ -68,9 +70,10 @@ class SportsWatch(
             if (g.sport != Sport.FOOTBALL) out += periods(g, prev, fav, every)
             if (prev == null) continue
             if (g.sport == Sport.FOOTBALL && (fav != null || every || watched)) {
-                out += football(g, prev, fav).filter { alert ->
-                    !watched || (if (alert.kind == AlertKind.RED_CARD) Moment.RED else Moment.GOAL) in selected
-                }
+                out +=
+                    football(g, prev, fav).filter { alert ->
+                        !watched || (if (alert.kind == AlertKind.RED_CARD) Moment.RED else Moment.GOAL) in selected
+                    }
                 if (Moment.HALF in selected && !prev.breakAfter && g.breakAfter && g.period == 1) {
                     out += Alert("half:${g.id}", AlertKind.HALF_TIME, g.sport, fav != null, g)
                 }
@@ -90,38 +93,44 @@ class SportsWatch(
         return out
     }
 
-    private fun football(g: Game, prev: Game, fav: FavTeam?): List<Alert> = buildList {
-        for ((side, old) in listOf(g.home to prev.home, g.away to prev.away)) {
-            val score = side.score ?: continue
-            val before = old.score ?: if (prev.state == GameState.PRE) 0 else continue
-            val goals = g.events.filter { it.teamId == side.teamId && it.kind == EventKind.GOAL }
-            val kind = when {
-                fav == null -> AlertKind.GOAL
-                fav.id == side.teamId -> AlertKind.GOAL_FOR
-                else -> AlertKind.GOAL_AGAINST
-            }
-            val prefix = "goal:${g.leagueId}:${g.id}:${side.teamId}:"
-            if (score < before) pendingGoals.removeAll { it.startsWith(prefix) }
-            // A late scorer updates the same notification silently, even if another goal followed.
-            goals.take(score.coerceAtLeast(0)).forEachIndexed { index, event ->
-                val key = prefix + (index + 1)
-                if (!event.player.isNullOrBlank() && pendingGoals.remove(key)) {
-                    add(Alert(key, kind, g.sport, fav != null, g, event, teamName = fav?.name, updateOnly = true))
+    private fun football(
+        g: Game,
+        prev: Game,
+        fav: FavTeam?,
+    ): List<Alert> =
+        buildList {
+            for ((side, old) in listOf(g.home to prev.home, g.away to prev.away)) {
+                val score = side.score ?: continue
+                val before = old.score ?: if (prev.state == GameState.PRE) 0 else continue
+                val goals = g.events.filter { it.teamId == side.teamId && it.kind == EventKind.GOAL }
+                val kind =
+                    when {
+                        fav == null -> AlertKind.GOAL
+                        fav.id == side.teamId -> AlertKind.GOAL_FOR
+                        else -> AlertKind.GOAL_AGAINST
+                    }
+                val prefix = "goal:${g.leagueId}:${g.id}:${side.teamId}:"
+                if (score < before) pendingGoals.removeAll { it.startsWith(prefix) }
+                // A late scorer updates the same notification silently, even if another goal followed.
+                goals.take(score.coerceAtLeast(0)).forEachIndexed { index, event ->
+                    val key = prefix + (index + 1)
+                    if (!event.player.isNullOrBlank() && pendingGoals.remove(key)) {
+                        add(Alert(key, kind, g.sport, fav != null, g, event, teamName = fav?.name, updateOnly = true))
+                    }
                 }
+                if (score > before && prev.state != GameState.POST) {
+                    val key = prefix + score
+                    val event = goals.getOrNull(score - 1)
+                    if (event?.player.isNullOrBlank()) pendingGoals.add(key)
+                    add(Alert(key, kind, g.sport, fav != null, g, event, teamName = fav?.name))
+                }
+                if (g.state == GameState.POST) pendingGoals.removeAll { it.startsWith(prefix) }
             }
-            if (score > before && prev.state != GameState.POST) {
-                val key = prefix + score
-                val event = goals.getOrNull(score - 1)
-                if (event?.player.isNullOrBlank()) pendingGoals.add(key)
-                add(Alert(key, kind, g.sport, fav != null, g, event, teamName = fav?.name))
+            val cards = prev.events.filter { it.kind == EventKind.RED_CARD }.map { it.teamId to it.clock }.toSet()
+            g.events.filter { it.kind == EventKind.RED_CARD && g.has(it.teamId) && (it.teamId to it.clock) !in cards }.forEach { e ->
+                add(Alert("red:${g.id}:${e.teamId}:${e.clock}", AlertKind.RED_CARD, g.sport, fav != null, g, e, teamName = fav?.name))
             }
-            if (g.state == GameState.POST) pendingGoals.removeAll { it.startsWith(prefix) }
         }
-        val cards = prev.events.filter { it.kind == EventKind.RED_CARD }.map { it.teamId to it.clock }.toSet()
-        g.events.filter { it.kind == EventKind.RED_CARD && g.has(it.teamId) && (it.teamId to it.clock) !in cards }.forEach { e ->
-            add(Alert("red:${g.id}:${e.teamId}:${e.clock}", AlertKind.RED_CARD, g.sport, fav != null, g, e, teamName = fav?.name))
-        }
-    }
 
     /**
      * Basketball and volleyball: a period end (also one missed between two readings: only the latest is said). Volleyball
@@ -169,7 +178,7 @@ class SportsWatch(
                 )
         }
         val left = secondsLeft(g.clock)
-        val gap = if (g.home.score != null && g.away.score != null) kotlin.math.abs(g.home.score - g.away.score) else Int.MAX_VALUE
+        val gap = if (g.home.score != null && g.away.score != null) abs(g.home.score - g.away.score) else Int.MAX_VALUE
         if (g.period >= 4 && !g.breakAfter && left != null && left <= 120 && gap <= 5 && closeSaid.add(g.id)) {
             out += Alert("close:${g.id}", AlertKind.CLOSE_FINISH, g.sport, true, g, teamName = fav.name)
         }

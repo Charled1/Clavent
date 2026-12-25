@@ -71,8 +71,7 @@ internal fun DrawScope.label(
     drawText(box, topLeft = Offset(x, (at.y - box.size.height / 2f).coerceIn(0f, (size.height - box.size.height).coerceAtLeast(0f))))
 }
 
-internal fun linePath(points: List<Offset>): Path =
-    Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
+internal fun linePath(points: List<Offset>): Path = Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
 
 internal fun areaPath(
     upper: List<Offset>,
@@ -88,8 +87,7 @@ internal fun DrawScope.dash(
     off: Float,
 ): PathEffect = PathEffect.dashPathEffect(floatArrayOf(on.dp.toPx(), off.dp.toPx()))
 
-internal fun DrawScope.lineStroke(effect: PathEffect? = null) =
-    Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect)
+internal fun DrawScope.lineStroke(effect: PathEffect? = null) = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect)
 
 /** Everything the line from the last pay to the next one is drawn from. */
 internal class CycleLine(

@@ -140,9 +140,10 @@ object EspnParse {
         val games =
             events.mapNotNull { event ->
                 runCatching { game(event, league) }.getOrNull()?.takeIf { g ->
-                    g.id.isNotBlank() && listOf(g.home, g.away).all {
-                        it.teamId.isNotBlank() && it.name.isNotBlank() && (g.state == GameState.PRE || it.score != null)
-                    }
+                    g.id.isNotBlank() &&
+                        listOf(g.home, g.away).all {
+                            it.teamId.isNotBlank() && it.name.isNotBlank() && (g.state == GameState.PRE || it.score != null)
+                        }
                 }
             }
         // One odd game (postponed, no opponent yet) is left out; a day where most are unreadable means the source changed.
@@ -176,24 +177,32 @@ object EspnParse {
                 GameState.POST -> type["shortDetail"].str().orEmpty()
             }
         val events =
-            if (league.sport != Sport.FOOTBALL) emptyList() else comp["details"].arr().mapNotNull { d ->
-                val kind =
-                    when {
-                        d["scoringPlay"].bool() && !d["shootout"].bool() -> EventKind.GOAL
-                        d["redCard"].bool() -> EventKind.RED_CARD
-                        else -> return@mapNotNull null
-                    }
-                val who = d["athletesInvolved"].arr().firstOrNull()
-                GameEvent(kind, d["clock"]["displayValue"].str().orEmpty(), d["team"]["id"].str().orEmpty(), who?.get("shortName").str() ?: who?.get("displayName").str())
+            if (league.sport != Sport.FOOTBALL) {
+                emptyList()
+            } else {
+                comp["details"].arr().mapNotNull { d ->
+                    val kind =
+                        when {
+                            d["scoringPlay"].bool() && !d["shootout"].bool() -> EventKind.GOAL
+                            d["redCard"].bool() -> EventKind.RED_CARD
+                            else -> return@mapNotNull null
+                        }
+                    val who = d["athletesInvolved"].arr().firstOrNull()
+                    GameEvent(kind, d["clock"]["displayValue"].str().orEmpty(), d["team"]["id"].str().orEmpty(), who?.get("shortName").str() ?: who?.get("displayName").str())
+                }
             }
         val periods: List<Pair<Int, Int>> =
             run {
                 val h = home["linescores"].arr()
                 val a = away["linescores"].arr()
-                if (league.sport == Sport.FOOTBALL) emptyList() else h.zip(a).map { (x, y) ->
-                    val left = x["value"].str()?.toDoubleOrNull()?.toInt() ?: return@run emptyList()
-                    val right = y["value"].str()?.toDoubleOrNull()?.toInt() ?: return@run emptyList()
-                    left to right
+                if (league.sport == Sport.FOOTBALL) {
+                    emptyList()
+                } else {
+                    h.zip(a).map { (x, y) ->
+                        val left = x["value"].str()?.toDoubleOrNull()?.toInt() ?: return@run emptyList()
+                        val right = y["value"].str()?.toDoubleOrNull()?.toInt() ?: return@run emptyList()
+                        left to right
+                    }
                 }
             }
         val tv = comp["broadcasts"].arr().flatMap { it["names"].arr().mapNotNull { n -> n.str() } }.distinct().joinToString(", ").ifEmpty { null }
@@ -250,8 +259,9 @@ object EspnParse {
                             rank = (stats["rank"] ?: stats["playoffSeed"])?.toIntOrNull() ?: return@mapNotNull null,
                             teamId = t["id"].str().orEmpty(),
                             name = t["displayName"].str().orEmpty(),
-                            played = stats["gamesPlayed"]?.toIntOrNull() ?: record.takeIf { it.matches(Regex("[0-9]+-[0-9]+")) }
-                                ?.split('-')?.sumOf { it.toInt() } ?: return@mapNotNull null,
+                            played =
+                                stats["gamesPlayed"]?.toIntOrNull() ?: record.takeIf { it.matches(Regex("[0-9]+-[0-9]+")) }
+                                    ?.split('-')?.sumOf { it.toInt() } ?: return@mapNotNull null,
                             points = stats["points"]?.takeIf { it.isNotEmpty() && league.sport == Sport.FOOTBALL } ?: record,
                             diff = stats["pointDifferential"].orEmpty(),
                             note = e["note"]["description"].str(),

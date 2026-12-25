@@ -2,6 +2,7 @@ package dev.clavent.policy
 
 import android.content.Context
 import dev.clavent.mcp.ChatTurns
+import dev.clavent.ui.ScreenshotTestApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
@@ -13,13 +14,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * ADR-0109: the user's yes to a tool covers what it does, and only that. In here no call may open a card: a card would
  * hang the test, so every answer below is given by the rule itself.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class OwnToolApprovalTest {
     private val center: ApprovalCenter by lazy {
         val ctx: Context = RuntimeEnvironment.getApplication()
@@ -37,8 +39,7 @@ class OwnToolApprovalTest {
     private fun ask(
         tool: String,
         context: CoroutineContext,
-    ): ApprovalAnswer =
-        runBlocking { withContext(context) { center.ask(tool, "t", "d") } }.also { assertTrue("$tool opened a card", center.pending.value.isEmpty()) }
+    ): ApprovalAnswer = runBlocking { withContext(context) { center.ask(tool, "t", "d") } }.also { assertTrue("$tool opened a card", center.pending.value.isEmpty()) }
 
     private val own = TaskCalls.OwnTool("fis-bolen", setOf("budget_add", "calendar_add"))
 
@@ -63,6 +64,6 @@ class OwnToolApprovalTest {
     }
 
     @Test fun `starting an approved tool from the chat asks nothing`() {
-        assertTrue(ask("own_tool_call", kotlin.coroutines.EmptyCoroutineContext).allowed)
+        assertTrue(ask("own_tool_call", EmptyCoroutineContext).allowed)
     }
 }

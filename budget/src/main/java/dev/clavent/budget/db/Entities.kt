@@ -100,7 +100,7 @@ data class SavingGoalRow(
     val name: String,
     val icon: String,
     val target: Long,
-    val due: java.time.LocalDate?,
+    val due: LocalDate?,
     val priority: Int,
     val share: Long?,
     @ColumnInfo(name = "asset_id") val assetId: Long?,

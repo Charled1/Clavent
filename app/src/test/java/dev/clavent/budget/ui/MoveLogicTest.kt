@@ -9,8 +9,12 @@ import java.time.YearMonth
 
 class MoveLogicTest {
     private val month = YearMonth.of(2024, 2)
-    private fun entry(day: Int, kind: Kind = Kind.VARIABLE, note: String = "Cafe") =
-        Entry(month.atDay(day), 1200, kind, "Food", note, "", day.toLong())
+
+    private fun entry(
+        day: Int,
+        kind: Kind = Kind.VARIABLE,
+        note: String = "Cafe",
+    ) = Entry(month.atDay(day), 1200, kind, "Food", note, "", day.toLong())
 
     @Test fun leapMonthStartsOnThursdayAndBillsOnlyFrameTheDay() {
         val cells = moveCalendar(month, listOf(entry(1), entry(1, note = "Kredi kartı"), entry(2, Kind.FIXED), entry(3, Kind.INCOME)), setOf(month.atDay(29)))
@@ -27,8 +31,12 @@ class MoveLogicTest {
 
     @Test fun recentIsFourDaysAndSearchIncludesOlderRows() {
         val rows = listOf(entry(1), entry(6), entry(9), entry(10))
-        fun shown(day: LocalDate? = null, search: String = "", category: String? = null) =
-            visibleMoves(rows, month.atDay(9), day, false, search, category).map { it.date.dayOfMonth }
+
+        fun shown(
+            day: LocalDate? = null,
+            search: String = "",
+            category: String? = null,
+        ) = visibleMoves(rows, month.atDay(9), day, false, search, category).map { it.date.dayOfMonth }
         assertEquals(listOf(9, 6), shown())
         assertEquals(listOf(1), shown(month.atDay(1)))
         assertEquals(listOf(10, 9, 6, 1), shown(search = "caf"))

@@ -11,7 +11,6 @@ import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyLine
-import dev.clavent.proactive.R as PR
 import dev.clavent.signal.Area
 import dev.clavent.signal.MindMemory
 import dev.clavent.signal.MindWake
@@ -20,6 +19,7 @@ import dev.clavent.ui.mind.MindLook
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import dev.clavent.proactive.R as PR
 
 /** When the model may be woken: once a night, and a few times a day at most (ADR-0100). */
 @Composable
@@ -104,5 +104,4 @@ internal fun ProactiveToday(app: ClaventApp) {
     }
 }
 
-private fun wakesToday(memory: MindMemory): Int =
-    memory.wakes.count { Instant.ofEpochMilli(it.at).atZone(ZoneId.systemDefault()).toLocalDate() == LocalDate.now() }
+private fun wakesToday(memory: MindMemory): Int = memory.wakes.count { Instant.ofEpochMilli(it.at).atZone(ZoneId.systemDefault()).toLocalDate() == LocalDate.now() }

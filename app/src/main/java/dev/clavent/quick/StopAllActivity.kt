@@ -1,5 +1,7 @@
 package dev.clavent.quick
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,8 +43,8 @@ class StopAllActivity : ComponentActivity() {
     }
 
     companion object {
-        fun intent(context: android.content.Context) =
-            android.content.Intent(context, StopAllActivity::class.java)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        fun intent(context: Context) =
+            Intent(context, StopAllActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 }

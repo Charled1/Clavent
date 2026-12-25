@@ -7,8 +7,8 @@ import androidx.compose.ui.Modifier
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.futures.StrategyWorkshop
 import dev.clavent.settings.AppSettings
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
-import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.page
 import org.junit.After
 import org.junit.Before
@@ -24,7 +24,7 @@ import java.util.TimeZone
 /** The strategies pages over a made-up workshop, in both themes. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class, qualifiers = "tr-w360dp-h1750dp-xhdpi")
+@Config(sdk = [35], application = ScreenshotTestApplication::class, qualifiers = "tr-w360dp-h1750dp-xhdpi")
 class StrategiesPageTest {
     private val locale = Locale.getDefault()
     private val zone = TimeZone.getDefault()

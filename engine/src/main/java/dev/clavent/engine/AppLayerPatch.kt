@@ -4,8 +4,13 @@
 // Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
 package dev.clavent.engine
 
+import dev.clavent.mcp.PauseGate
 import dev.clavent.mcp.PhoneMcpEndpoint
+import dev.clavent.mcp.RemoteMcpServer
+import dev.clavent.mcp.mcpTokenEnvName
+import dev.clavent.policy.ApprovalCenter
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
@@ -13,6 +18,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import java.net.URI
 
 /**
  * `$DSH_HOME/android/app-layer.patch.yml`: the highest `--patch` layer. Values are JSON (valid YAML).
@@ -28,8 +34,8 @@ object AppLayerPatch {
      * hanging tool itself (R25, RunDeadline); this only keeps dsh from giving up on a call the app still runs.
      */
     const val PHONE_TOOL_CALL_TIMEOUT_MS =
-        dev.clavent.mcp.PauseGate.MAX_PAUSE_MS + dev.clavent.mcp.RunDeadline.MAX_WAIT_MS + dev.clavent.mcp.RunDeadline.MARGIN_MS +
-            dev.clavent.policy.ApprovalCenter.TIMEOUT_MS + 60_000L
+        PauseGate.MAX_PAUSE_MS + dev.clavent.mcp.RunDeadline.MAX_WAIT_MS + dev.clavent.mcp.RunDeadline.MARGIN_MS +
+            ApprovalCenter.TIMEOUT_MS + 60_000L
 
     private val json = Json { prettyPrint = false }
 
@@ -38,7 +44,7 @@ object AppLayerPatch {
      * header with a one-way hash of the session id (llm-service-lite `sessionHeader`), so no secret or raw id is sent.
      */
     internal fun sessionHeaderFor(baseUrl: String): String? {
-        val host = runCatching { java.net.URI(baseUrl.trim()).host }.getOrNull()?.lowercase() ?: return null
+        val host = runCatching { URI(baseUrl.trim()).host }.getOrNull()?.lowercase() ?: return null
         return if (host == "opencode.ai" || host.endsWith(".opencode.ai")) "x-opencode-session" else null
     }
 
@@ -47,7 +53,7 @@ object AppLayerPatch {
     fun render(
         providers: List<Provider>,
         phoneMcpUrl: String?,
-        remoteMcp: List<dev.clavent.mcp.RemoteMcpServer> = emptyList(),
+        remoteMcp: List<RemoteMcpServer> = emptyList(),
         /** Ids of servers that have a key (İş 5). */
         keyed: Set<String> = emptySet(),
         lightRoute: DshRoute? = null,
@@ -145,7 +151,7 @@ object AppLayerPatch {
 
     private fun appendRemoteRow(
         sb: StringBuilder,
-        server: dev.clavent.mcp.RemoteMcpServer,
+        server: RemoteMcpServer,
         keyed: Set<String>,
     ) {
         sb.append("- insert:\n")
@@ -160,7 +166,7 @@ object AppLayerPatch {
             sb.append("        headers:\n")
             sb
                 .append("          Authorization: !!js \"process.env.")
-                .append(dev.clavent.mcp.mcpTokenEnvName(server.id))
+                .append(mcpTokenEnvName(server.id))
                 .append("\"\n")
         }
         sb.append("        failOnStartupError: false\n")
@@ -205,7 +211,7 @@ object AppLayerPatch {
         val ids = kotlinx.serialization.json.buildJsonArray { templates.forEach { add(JsonPrimitive(it.id)) } }
         sb
             .append("    allowedAgentPresets: ")
-            .append(json.encodeToString(kotlinx.serialization.json.JsonArray.serializer(), ids))
+            .append(json.encodeToString(JsonArray.serializer(), ids))
             .append('\n')
         return sb.toString()
     }

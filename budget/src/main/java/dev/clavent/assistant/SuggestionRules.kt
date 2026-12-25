@@ -2,7 +2,9 @@ package dev.clavent.assistant
 
 import dev.clavent.tools.notify.NotificationEntry
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.time.ZoneId
+import java.time.format.TextStyle
 import java.util.Locale
 
 /** Everything the rules look at; gathered by [SuggestionEngine], plain data so the rules are testable. */
@@ -121,11 +123,11 @@ object SuggestionRules {
         if (hour in 20..22 && i.hasTodayNotes && !i.digestDoneToday) out += Suggestion.Rule("day:$date", SuggestionKind.DAY_SUMMARY, null)
         if (hour in 6..9) out += Suggestion.Rule("morning:$date", SuggestionKind.MORNING, null)
         i.budget?.let { b ->
-            val month = java.time.YearMonth.from(date)
+            val month = YearMonth.from(date)
             if (date.dayOfMonth <= 3 && b.lastMonthExists) {
                 val last = month.minusMonths(1)
                 val name =
-                    last.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, Locale.getDefault())
+                    last.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault())
                         .replaceFirstChar { it.titlecase(Locale.getDefault()) }
                 out += Suggestion.Rule("budget-review:$last", SuggestionKind.BUDGET_REVIEW, name)
             }
@@ -138,12 +140,10 @@ object SuggestionRules {
         return out.distinctBy { it.id }.sortedBy { it.kind.ordinal }
     }
 
-    private fun subject(n: NotificationEntry): String =
-        listOf(n.title, n.text).filter { it.isNotBlank() }.joinToString(" — ").take(MAX_SUBJECT)
+    private fun subject(n: NotificationEntry): String = listOf(n.title, n.text).filter { it.isNotBlank() }.joinToString(" — ").take(MAX_SUBJECT)
 
     /** Lower case without Turkish diacritics, so "Son Ödeme" matches "son odeme". */
-    // Public since the :budget extraction (G2/A1): budget/chat/proactive callers in :app fold names too.
-fun fold(s: String): String =
+    fun fold(s: String): String =
         s.lowercase(Locale.ROOT)
             .replace('ç', 'c').replace('ğ', 'g').replace('ı', 'i').replace("i̇", "i")
             .replace('ö', 'o').replace('ş', 's').replace('ü', 'u')

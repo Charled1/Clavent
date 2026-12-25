@@ -4,6 +4,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.Locale
 
 /**
@@ -190,11 +192,11 @@ class SubagentTemplateStore(
             file.parentFile!!.mkdirs()
             val tmp = File(file.parentFile, ".${file.name}.tmp")
             tmp.writeText(json.encodeToString(users) + "\n")
-            java.nio.file.Files.move(
+            Files.move(
                 tmp.toPath(),
                 file.toPath(),
-                java.nio.file.StandardCopyOption.ATOMIC_MOVE,
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
             )
             null
         } catch (ignored: Exception) {

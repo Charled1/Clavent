@@ -23,7 +23,7 @@ class RuleUndoReceiver : BroadcastReceiver() {
             try {
                 val change = app.futures.store.ruleChanges().firstOrNull { it.id == id }
                 if (change != null) {
-                    app.futuresNotifier.ruleUndone(change, app.agentRules.undo(id))
+                    app.futuresDesk.notifier.ruleUndone(change, app.agentRules.undo(id))
                 }
             } catch (error: Exception) {
                 DiagLog.error("futures-notify", "undo failed", error)

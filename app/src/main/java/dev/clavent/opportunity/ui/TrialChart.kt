@@ -151,7 +151,15 @@ internal fun TrialChart(
         clear(measurer, cost, small.copy(color = c.labelSecondary), Offset(0f, bed - half - 3.dp.toPx()), c.bgLayer2)
         // The sentence above says it too; in large letters it would sit on its own line.
         val room = right - x(t.day(today).toFloat())
-        if (going != null && t.running && measurer.measure(going, small).size.width < room * ROOM) label(measurer, going, small.copy(color = c.accentText), Offset(right - 9.dp.toPx(), (up(pace) + half + 14.dp.toPx()).coerceAtMost(surface - half)), 1f)
+        if (going != null && t.running && measurer.measure(going, small).size.width < room * ROOM) {
+            label(
+                measurer,
+                going,
+                small.copy(color = c.accentText),
+                Offset(right - 9.dp.toPx(), (up(pace) + half + 14.dp.toPx()).coerceAtMost(surface - half)),
+                1f,
+            )
+        }
         dates(measurer, look, t, now, here, small, c)
     }
 }

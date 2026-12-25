@@ -20,7 +20,13 @@ class PlannedPositionTest {
     private val rules = RuleSet(leverage = 10)
     private val plan =
         PositionPlan(
-            first = 0.3, second = 0.6, trim = 0.5, trailAtr = 1.5, weakCloses = 2, holdMinutes = 48 * 60, fundingBps8h = 1.0,
+            first = 0.3,
+            second = 0.6,
+            trim = 0.5,
+            trailAtr = 1.5,
+            weakCloses = 2,
+            holdMinutes = 48 * 60,
+            fundingBps8h = 1.0,
         )
     private val exchange = FakeExchange { now }
     private val client =
@@ -64,36 +70,36 @@ class PlannedPositionTest {
 
     private fun sales() = exchange.sent.count { it.path == "/fapi/v1/order" }
 
-    private fun planLines() =
-        store.journal(100).filter { it.text.startsWith("plan ") }.map { it.text.substringAfter("plan ").substringBefore(' ') }
+    private fun planLines() = store.journal(100).filter { it.text.startsWith("plan ") }.map { it.text.substringAfter("plan ").substringBefore(' ') }
 
     /** The phone slept through the fill, and the account was read before the waiting entry was looked at. */
-    @Test fun `an entry that filled before its window ended stays one trade and its loss counts`() = runBlocking {
-        val created = now
-        store.saveProposal(
-            Proposal(
-                "p1", Source.SCAN, exchange.symbol, Side.LONG, 100.0, 95.0, 110.0, 96.0, "s", "r", emptyList(), emptyMap(), emptyList(),
-                created, created + minute, GateResult(true, emptyList(), emptyList(), emptyList(), null),
-                ProposalStatus.PENDING, client.contextId(), pendingUntil = created + hour, waitMinutes = 60,
-            ),
-        )
-        exchange.amount = 4.0
-        exchange.history["cp-p1"] = FakeExchange.Past(4.0, 100.0, "FILLED", created + 50 * minute)
-        now = created + hour + minute
-        assertEquals("the position holds the slot", 1, sync.sync().openPositions)
-        now += 3_000
-        executor.checkPending()
-        assertEquals("one trade on the exchange is one trade here", listOf("p1"), store.positions(Kind.REAL).map { it.proposalId })
-        assertEquals(1, store.journal(100).count { it.event == JournalEvent.ENTRY })
-        assertEquals(95.0, exchange.stops.single().trigger, 0.0)
+    @Test fun `an entry that filled before its window ended stays one trade and its loss counts`() =
+        runBlocking {
+            val created = now
+            store.saveProposal(
+                Proposal(
+                    "p1", Source.SCAN, exchange.symbol, Side.LONG, 100.0, 95.0, 110.0, 96.0, "s", "r", emptyList(), emptyMap(), emptyList(),
+                    created, created + minute, GateResult(true, emptyList(), emptyList(), emptyList(), null),
+                    ProposalStatus.PENDING, client.contextId(), pendingUntil = created + hour, waitMinutes = 60,
+                ),
+            )
+            exchange.amount = 4.0
+            exchange.history["cp-p1"] = FakeExchange.Past(4.0, 100.0, "FILLED", created + 50 * minute)
+            now = created + hour + minute
+            assertEquals("the position holds the slot", 1, sync.sync().openPositions)
+            now += 3_000
+            executor.checkPending()
+            assertEquals("one trade on the exchange is one trade here", listOf("p1"), store.positions(Kind.REAL).map { it.proposalId })
+            assertEquals(1, store.journal(100).count { it.event == JournalEvent.ENTRY })
+            assertEquals(95.0, exchange.stops.single().trigger, 0.0)
 
-        now += hour
-        exchange.trigger(95.0)
-        now += minute
-        assertEquals("the loss counts toward the pause after losses", 1, sync.sync().consecutiveLosses)
-        assertNotNull(position.closedAt)
-        assertTrue(position.pnl!! < 0.0)
-    }
+            now += hour
+            exchange.trigger(95.0)
+            now += minute
+            assertEquals("the loss counts toward the pause after losses", 1, sync.sync().consecutiveLosses)
+            assertNotNull(position.closedAt)
+            assertTrue(position.pnl!! < 0.0)
+        }
 
     @Test fun strategyOnlyClosesAtItsTimeLimit() {
         open { it.copy(management = null, maxHoldMs = hour) }

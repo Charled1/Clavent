@@ -67,8 +67,7 @@ const val A11Y_OFF_HINT =
     "The Clavent accessibility service is off. Ask the user to enable it: Settings → Accessibility → Clavent."
 
 /** The unavailable-service message for [state] (the bound state never reaches a tool error). */
-fun unavailableTextFor(state: AccessibilityState): String =
-    if (state == AccessibilityState.ENABLED_NOT_BOUND) A11Y_SUSPENDED_HINT else A11Y_OFF_HINT
+fun unavailableTextFor(state: AccessibilityState): String = if (state == AccessibilityState.ENABLED_NOT_BOUND) A11Y_SUSPENDED_HINT else A11Y_OFF_HINT
 
 /** The unavailable-service message for the current device state. */
 fun a11yUnavailableText(): String {

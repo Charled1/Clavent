@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Looper
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.lang.reflect.InvocationTargetException
 import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 
@@ -238,7 +239,7 @@ class ShellUserService : IShellService.Stub() {
 
     private fun describe(t: Throwable): String {
         var e = t
-        while (e is java.lang.reflect.InvocationTargetException && e.cause != null) e = e.cause!!
+        while (e is InvocationTargetException && e.cause != null) e = e.cause!!
         return "${e.javaClass.simpleName}: ${e.message?.take(200)}"
     }
 
@@ -266,8 +267,7 @@ class ShellUserService : IShellService.Stub() {
             }.getOrNull()
         }
 
-        override fun getSystemService(name: String): Any? =
-            if (name == DISPLAY_SERVICE) displayManager ?: super.getSystemService(name) else super.getSystemService(name)
+        override fun getSystemService(name: String): Any? = if (name == DISPLAY_SERVICE) displayManager ?: super.getSystemService(name) else super.getSystemService(name)
 
         companion object {
             fun create(): ShellContext {

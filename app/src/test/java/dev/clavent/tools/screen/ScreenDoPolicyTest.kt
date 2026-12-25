@@ -18,6 +18,7 @@ import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.PolicyEngine
 import dev.clavent.policy.TaskCalls
 import dev.clavent.policy.WorkMode
+import dev.clavent.ui.ScreenshotTestApplication
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -40,7 +41,7 @@ import java.util.Collections
 
 /** ADR-0097: one card for a series, and nothing a single step could not do on its own. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = dev.clavent.ui.ScreenshotTestApplication::class)
+@Config(sdk = [35], application = ScreenshotTestApplication::class)
 class ScreenDoPolicyTest {
     private val wa = "com.whatsapp"
     private val context: Context get() = RuntimeEnvironment.getApplication()
@@ -89,7 +90,10 @@ class ScreenDoPolicyTest {
                 context, taskCalls = TaskCalls(), workMode = { mode }, chatTurns = ChatTurns(),
                 iconRes = android.R.drawable.sym_def_app_icon, channelNameRes = dev.clavent.R.string.channel_approvals,
                 allowRes = dev.clavent.R.string.approve_allow, denyRes = dev.clavent.R.string.approve_deny,
-            ).apply { setFull(false); quiet.clear() }
+            ).apply {
+                setFull(false)
+                quiet.clear()
+            }
         val tool =
             ScreenDoTool(
                 text = { res, args -> context.getString(res, *args) },

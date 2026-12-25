@@ -2,6 +2,7 @@ package dev.clavent.budget
 
 import dev.clavent.R
 import dev.clavent.ui.ComposeRenderHarness
+import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.localizedContext
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -10,7 +11,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -29,7 +29,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [35],
-    application = dev.clavent.ui.ScreenshotTestApplication::class,
+    application = ScreenshotTestApplication::class,
     qualifiers = "w390dp-h844dp",
 )
 class BudgetLimitWiringTest {
@@ -55,7 +55,6 @@ class BudgetLimitWiringTest {
             ym = YearMonth.of(2026, 12),
             plan = emptyList(),
             entries = listOf(entry(800), entry(500, kind = Kind.INCOME)),
-            unreadable = 0,
         )
 
     @Test fun `limits warn at 80 and 100 percent once, with this month's marks kept`() {

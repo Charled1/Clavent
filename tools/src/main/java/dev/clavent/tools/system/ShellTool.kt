@@ -15,7 +15,9 @@ import dev.clavent.selfadb.PrivilegedShells
 import dev.clavent.selfadb.ShellTransport
 import dev.clavent.tools.screen.LiveDock
 import dev.clavent.tools.screen.OwnTouches
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Android shell as the shell user (like `adb shell`) through the privileged-shell door (ADR-0063).
@@ -40,8 +42,7 @@ class ShellTool(private val agent: ShellDisplayTarget? = null) : PhoneTool {
     override val needsUnlock = false
     override val group = "system"
 
-    override fun summarize(args: JsonObject) =
-        "Android shell:\n" + ((args["command"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "?")
+    override fun summarize(args: JsonObject) = "Android shell:\n" + ((args["command"] as? JsonPrimitive)?.content ?: "?")
 
     override suspend fun execute(
         args: JsonObject,
@@ -77,7 +78,7 @@ class ShellTool(private val agent: ShellDisplayTarget? = null) : PhoneTool {
         try {
             val got = PrivilegedShells.exec("settings get ${put.namespace} ${put.key}", Verify.TIMEOUT_MS)
             if (got.code == 0) Verify.setting(put.value, got.output) else Verification.UNVERIFIED
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Verification.UNVERIFIED
