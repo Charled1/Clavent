@@ -7,8 +7,8 @@ package dev.clavent.policy
  *
  * The allow-list is positive (F5/D, ADR-0065): a tool may run without asking in Autonomous mode only when it is
  * named in [AUTO_OK]; an unclassified new tool asks. [CARD_REQUIRED] names the tools that always card
- * (sending, typing-to-send, tapping, the phone shell, explicit memory writes); its original eight entries are
- * exactly the former NEVER_AUTO list, so existing tools keep today's Autonomous behaviour. The engine shell
+ * (sending, the phone shell, explicit memory writes). Tapping and typing are auto since ADR-0123: a tap or an Enter
+ * that sends, pays or deletes is [TaskCalls.Outward] and keeps its card, and banking apps stay blocked. The engine shell
  * (dsh_bash and co.) is auto. Tools added after the inversion that install persistent code or automation
  * (miniapp_install/rollback, connector_save) are card-required; the rest of the new tools are auto-ok.
  * The cap turns a stored "always" into one 30-minute window so an old value cannot stay on forever.
@@ -54,9 +54,9 @@ object AutoPolicy {
             "goal_step", "goal_ask", "goal_remind",
             "exam_list", "exam_set", "mail_accounts", "mail_attachment", "mail_read", "mail_search",
             "opp_list", "opp_set", "opp_look", "opp_propose", "opp_drop", "opp_against", "opp_record", "opp_draft",
-            "quota_status", "radio_set", "saved_search", "screen_capture", "screen_drag", "screen_find_text",
+            "quota_status", "radio_set", "saved_search", "screen_capture", "screen_do", "screen_drag", "screen_find_text",
             "screen_handoff", "screen_key", "screen_memory_search_semantic", "screen_ocr", "screen_pinch",
-            "screen_read", "screen_scroll", "screen_swipe", "screen_wait", "skill_list", "skill_propose", "sms_read",
+            "screen_read", "screen_scroll", "screen_swipe", "screen_tap", "screen_type", "screen_wait", "skill_list", "skill_propose", "sms_read",
             "sports_live", "sports_match", "sports_search", "sports_set", "sports_settings",
             "sports_standings", "sports_what_if", "sports_team", "sports_today", "sports_watch", "sports_source_list",
             "sports_source_set", "sports_source_remove", "task_cancel_run",
@@ -77,9 +77,6 @@ object AutoPolicy {
             "miniapp_rollback",
             "notif_reply",
             "health_watch",
-            "screen_do",
-            "screen_tap",
-            "screen_type",
             "memory_save",
             "memory_delete",
             "dsh_memory_save",

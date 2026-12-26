@@ -70,7 +70,7 @@ class AutoPolicyTest {
     @Test fun `autonomous safe auto still refuses phone-facing tools`() {
         val autoActive = WorkModePolicy.autoActive(WorkMode.AUTONOMOUS)
         assertTrue("autonomous mode must enable safe auto approval", autoActive)
-        for (tool in listOf("notif_reply", "android_shell", "screen_tap", "screen_type")) {
+        for (tool in listOf("notif_reply", "android_shell")) {
             assertFalse(
                 "autonomous safe auto approved $tool",
                 AutoPolicy.approves(tool, autoActive = autoActive, fullActive = false),
@@ -105,24 +105,31 @@ class AutoPolicyTest {
         assertTrue(AutoPolicy.approves("screen_type", autoActive = true, fullActive = true, outward = true))
     }
 
+    /** The user, 2026-12-26: "otonom modda screen_do sürekli soruyor". Sending keeps its card. */
+    @Test fun `autonomous taps and types without a card, but not to send`() {
+        listOf("screen_do", "screen_tap", "screen_type").forEach {
+            assertTrue(it, AutoPolicy.approves(it, autoActive = true, fullActive = false))
+            assertFalse(it, AutoPolicy.approves(it, autoActive = true, fullActive = false, outward = true))
+            assertFalse(it, AutoPolicy.approves(it, autoActive = false, fullActive = false))
+        }
+    }
+
     @Test fun autoModeUnchangedWhenFullOff() {
         assertTrue(AutoPolicy.approves("approve", autoActive = true, fullActive = false))
         assertFalse(AutoPolicy.approves("approve", autoActive = false, fullActive = false))
     }
 
     /**
-     * ADR-0065 pins the exact contents, not just the disjoint union: the former NEVER_AUTO eight keep
-     * carding in Autonomous mode, and the persistent-code/sending tools added afterwards
+     * ADR-0065 pins the exact contents, not just the disjoint union: these keep carding in Autonomous mode
+     * (tapping and typing left the list with ADR-0123), and the persistent-code/sending tools added afterwards
      * (miniapp_install, miniapp_rollback, connector_save) are card-required too. Moving any of them
      * to AUTO_OK would silently loosen Autonomous mode, so this test names them.
      */
-    @Test fun `the former never-auto eight and the persistent-code tools stay card-required`() {
+    @Test fun `the shell, replies, memory writes and the persistent-code tools stay card-required`() {
         val formerNeverAuto =
             setOf(
                 "android_shell",
                 "notif_reply",
-                "screen_tap",
-                "screen_type",
                 "memory_save",
                 "memory_delete",
                 "dsh_memory_save",

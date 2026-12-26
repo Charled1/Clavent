@@ -497,7 +497,7 @@ private fun Face(
     face.mood = ui.mood
     face.lookAt(if (far > 0f) look!!.x / far else 0f, if (far > 0f) look!!.y / far else 0f)
     Box(
-        modifier.zIndex(2f).size(FACE).graphicsLayer {
+        modifier.zIndex(2f).tourSpot(AppTour.Stop.TODAY).size(FACE).graphicsLayer {
             clock.now
             translationY = if (clock.still) 0f else sin(clock.now / 1500.0).toFloat() * 2.5f * density
         }.clip(CircleShape).clickable(onClickLabel = open, role = Role.Button, onClick = onClick),

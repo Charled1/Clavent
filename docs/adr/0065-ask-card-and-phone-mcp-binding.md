@@ -2,6 +2,8 @@
 
 **Durum:** Kabul · **Tarih:** 2026-12-12
 
+> ADR-0123 değiştirdi: `screen_do`, `screen_tap` ve `screen_type` artık `AUTO_OK` listesindedir.
+
 ## Bağlam
 
 2.0 güvenlik incelemesi (raporlar `03-guvenlik-ve-gizlilik.md` F2/F5/F6, `01-mimari-ve-bakim.md` §D)

@@ -75,6 +75,8 @@ internal fun DrawScope.drawCompanion(
     thinking: Float = 0f,
     look: Offset = Offset.Zero,
     flap: Float = 0f,
+    /** How far the eyes are open: 0 asleep, 1 awake. */
+    eyes: Float = 1f,
 ) {
     val t = cycle * (2 * PI).toFloat()
     val speaking = state == VoiceOrbState.SPEAKING
@@ -96,7 +98,7 @@ internal fun DrawScope.drawCompanion(
                 drawRoundRect(glass, Offset(-21.5f, -14f), Size(43f, 29f), CornerRadius(14f))
                 drawRoundRect(pearl.copy(alpha = 0.34f), Offset(-21.5f, -14f), Size(43f, 29f), CornerRadius(14f), style = Stroke(0.6f))
                 val gaze = look + Offset(3f * thinking * cos(t * 3f), -1f - 2f * thinking)
-                val blink = if (cycle in 0.70f..0.727f) 0.8f else 4.3f + energy * 1.4f
+                val blink = if (cycle in 0.70f..0.727f) 0.8f else (4.3f + energy * 1.4f) * eyes.coerceAtLeast(0.16f)
                 repeat(2) { i ->
                     val x = if (i == 0) -7.5f else 7.5f
                     drawRoundRect(mint, gaze + Offset(x - 2f, -blink), Size(4f, blink * 2f), CornerRadius(2f))

@@ -1,21 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tour_step">%1$d / %2$d · %3$s</string>
+    <string name="tour_step">Tur, %1$d / %2$d</string>
     <string name="tour_write_title">Ne istediğini yaz</string>
-    <string name="tour_write_body">“Ayşe\'ye geliyorum yaz”, “bu ayki harcamam ne” gibi. Telefonda bir şey yapacaksa Clavent önce sana sorar.</string>
-    <string name="tour_drawer_title">Çekmece ve alanlar</string>
-    <string name="tour_drawer_body">Sol üstteki ☰ alanlarını (Bütçe, Vadeli, Sağlık…), projeleri ve geçmiş sohbetleri açar.</string>
-    <string name="tour_approval_title">Önce sana sorar</string>
-    <string name="tour_approval_body">Mesaj, dokunma, para gibi işlerde böyle bir sayfa çıkar. Para ve kilitte parmak izin gerekir. Banka uygulamalarına hiç dokunmaz.</string>
-    <string name="tour_stop_title">Duraklat ve durdur</string>
-    <string name="tour_stop_body">Ayarların sonundaki “Her şeyi duraklat” görevleri ve tetikleri bekletir. Çalışıyor bildirimindeki “Hepsini durdur” her şeyi birden durdurur.</string>
-    <string name="tour_skip">Turu atla</string>
-    <string name="tour_next">Sonraki</string>
-    <string name="tour_done">Başla</string>
-    <string name="tour_sample_title">✉ Mesaj gönderilecek (örnek)</string>
-    <string name="tour_sample_body">Ayşe\'ye “geliyorum” gönderilecek.</string>
-    <string name="tour_sample_deny">Reddet</string>
+    <string name="tour_write_body">Arkadaşına yazar gibi: “bu ayki harcamam ne”, “yarın 9\'da hatırlat”.</string>
+    <string name="tour_talk_title">Ya da konuş</string>
+    <string name="tour_talk_body">Mikrofona dokun ve söyle. Yazmaya başlayınca bu düğme gönder olur.</string>
+    <string name="tour_add_title">Fotoğraf ve dosya ekle</string>
+    <string name="tour_add_body">Artıya dokun, neler ekleyebileceğine bak. Kapatınca devam ederiz.</string>
+    <string name="tour_today_title">Bugünün burada</string>
+    <string name="tour_today_body">Yüzüme dokun, günün özeti açılsın. Çevremdeki uygulamalara dokununca da ne isteyebileceğini yazarım.</string>
+    <string name="tour_approval_title">Önce sana sorarım</string>
+    <string name="tour_approval_body">Mesaj göndermeden, ödeme yapmadan, bir şey silmeden önce böyle sorarım. Bu bir deneme, kimseye gitmez. İkisinden birine dokun.</string>
+    <string name="tour_stop_title">İstediğin an durdur</string>
+    <string name="tour_stop_body">Bir iş yaparken üstte Durdur çıkar. Dokununca hemen bırakırım.</string>
+    <string name="tour_drawer_title">Her şey bu menüde</string>
+    <string name="tour_drawer_body">Bütçen, hedeflerin, sağlığın ve eski sohbetlerin burada. Dokun, aç bak.</string>
+    <string name="tour_settings_title">Ayarlar da burada</string>
+    <string name="tour_settings_body">Görünümü, ne zaman soracağımı ve izinleri buradan değiştirirsin. Tur bitti, hoş geldin!</string>
+    <string name="tour_skip">Turu bitir</string>
+    <string name="tour_next">Devam</string>
+    <string name="tour_done">Bitti</string>
+    <string name="tour_sample_title">Ayşe\'ye göndereyim mi?</string>
+    <string name="tour_sample_body">Geliyorum</string>
+    <string name="tour_sample_deny">Vazgeç</string>
     <string name="tour_sample_send">Gönder</string>
+    <string name="tour_sample_job">Hava durumuna bakıyorum…</string>
+    <string name="tour_invite">Evimi göstereyim mi?</string>
+    <string name="tour_invite_no">Şimdi değil</string>
     <string name="about_tour">Uygulama turunu yeniden göster</string>
     <string name="about_setup">İlk kurulum adımları</string>
 </resources>

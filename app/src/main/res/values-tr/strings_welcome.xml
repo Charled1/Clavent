@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_hello">Merhaba, ben Clavent.</string>
+    <string name="welcome_hello_body">Sorularını yanıtlarım, istersen telefonunda iş de yaparım.</string>
+    <string name="welcome_meet">Tanışalım</string>
+    <string name="welcome_know">Kurulumu biliyorum</string>
+    <string name="welcome_next">Devam</string>
+    <string name="welcome_way_title">Nasıl başlayalım?</string>
+    <string name="welcome_way_body">Sonradan değiştirebilirsin.</string>
+    <string name="welcome_talk_title">Önce konuşalım</string>
+    <string name="welcome_talk_body">Soru sor, bütçe ve hedef tut, hatırlatma kur. Yaklaşık 3 dakika.</string>
+    <string name="welcome_phone_title">Telefonumu da kullan</string>
+    <string name="welcome_phone_body">Uygulama açsın, mesaj yazsın. Birkaç izin daha gerekir, adım adım gösteririm.</string>
+    <string name="welcome_service_title">Düşünmem için bir yapay zekâ servisi gerek</string>
+    <string name="welcome_service_body">Google\'ınki ücretsiz başlar. Google hesabın yeter.</string>
+    <string name="welcome_service_1">Açılan sayfada Google hesabınla gir.</string>
+    <string name="welcome_service_2">Bu düğmeye dokun:</string>
+    <string name="welcome_service_3">Çıkan uzun yazıyı kopyala, buraya dön. O yazı senin anahtarın, kimseyle paylaşma.</string>
+    <string name="welcome_service_note">Ücretsiz kullanımda Google, yazdıklarını ürünlerini geliştirmek için kullanabilir. Google bu sayfa için 18 yaşını doldurmuş olmanı ister.</string>
+    <string name="welcome_service_open">Google sayfasını aç</string>
+    <string name="welcome_service_have">Anahtarım hazır</string>
+    <string name="welcome_service_other">Başka bir servisim var</string>
+    <string name="welcome_key_title">Kopyaladın mı?</string>
+    <string name="welcome_key_body">Yapıştır\'a dokun, gerisini ben denerim.</string>
+    <string name="welcome_key_field">Anahtarın</string>
+    <string name="welcome_key_paste">Yapıştır</string>
+    <string name="welcome_key_try">Dene</string>
+    <string name="welcome_key_reopen">Google sayfasını yeniden aç</string>
+    <string name="welcome_key_trying">Deniyorum, bir dakikayı bulabilir…</string>
+    <string name="welcome_key_not_one">Kopyaladığın şey anahtara benzemiyor. Google sayfasında uzun yazının yanındaki kopyala simgesine dokun, sonra yeniden dene.</string>
+    <string name="welcome_key_done">Bağlandım, çalışıyor.</string>
+    <string name="welcome_key_done_body">Artık düşünebiliyorum. İlk sözüm:</string>
+    <string name="welcome_name">Sana ne diye hitap edeyim?</string>
+    <string name="welcome_words_ask">Kullanıcıyla ilk kez tanışıyorsun. Türkçe, sıcak ve kısa tek bir cümleyle selam ver; adını sorma, soru sorma, liste yapma.</string>
+    <string name="welcome_words_late">Bağlantı tamam ama ilk cevap gelmedi. Devam et, sohbette yeniden deneriz.</string>
+    <string name="welcome_snag_key">Google bu anahtarı tanımadı. Eksik kopyalanmış olabilir; sayfadan yeniden kopyalayıp dene.</string>
+    <string name="welcome_snag_net">İnternete ulaşamadım. Bağlantını kontrol edip yeniden dene.</string>
+    <string name="welcome_snag_limit">Anahtar doğru ama ücretsiz kullanım hakkı şimdilik dolmuş. Biraz sonra yeniden dene.</string>
+    <string name="welcome_snag_model">Anahtar doğru ama bana uygun bir model cevap vermedi. Biraz sonra yeniden dene ya da başka bir servis ekle.</string>
+    <string name="welcome_snag_service">Google\'ın servisi şu an cevap vermiyor. Biraz sonra yeniden dene.</string>
+    <string name="welcome_first_title">İlk işini ver</string>
+    <string name="welcome_first_body">Birine dokun, hemen yapayım.</string>
+    <string name="welcome_job_remind">Yarın 9\'da su içmemi hatırlat</string>
+    <string name="welcome_job_goal">Bu hafta için bana küçük bir hedef öner</string>
+    <string name="welcome_job_what">Bana neler yapabildiğini anlat</string>
+    <string name="welcome_first_home">Önce evini göster</string>
+    <!-- The words on Google's own page, which stay English there. -->
+    <string name="welcome_picture_page">API keys</string>
+    <string name="welcome_picture_button">Create API key</string>
+</resources>

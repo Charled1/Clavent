@@ -69,10 +69,10 @@ internal fun ComposerField(
     lead: @Composable () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clip(FIELD).panelFill().panelLine(FIELD).padding(horizontal = Space.xs),
+        Modifier.fillMaxWidth().tourSpot(AppTour.Stop.WRITE).clip(FIELD).panelFill().panelLine(FIELD).padding(horizontal = Space.xs),
         verticalAlignment = Alignment.Bottom,
     ) {
-        Box(Modifier.padding(vertical = Space.xs)) { lead() }
+        Box(Modifier.padding(vertical = Space.xs).tourSpot(AppTour.Stop.ADD)) { lead() }
         TextField(
             value = text,
             onValueChange = onText,
@@ -139,7 +139,7 @@ private fun MainButton(
             go()
         }
     Box(
-        Modifier.size(Space.touch).clip(CircleShape).background(if (enabled) Cp.colors.brand else Cp.colors.bgModule).combinedClickable(
+        Modifier.tourSpot(AppTour.Stop.TALK).size(Space.touch).clip(CircleShape).background(if (enabled) Cp.colors.brand else Cp.colors.bgModule).combinedClickable(
             enabled = enabled,
             role = Role.Button,
             onClickLabel = label,
