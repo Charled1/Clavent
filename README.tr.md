@@ -1,10 +1,10 @@
 # Clavent
 
-![28 saniyede Clavent: ana ekran, adım adım yapılan bir iş, mesaj ve para için onay kartları; hedefler, bütçe, sağlık ve spor alanları](docs/media/clavent-tr.gif)
+![35 saniyede Clavent: telefonun içindeki ajan bir işi adım adım yapar, gelen mesajdan emir almaz, göndermeden önce sorar; bütçe, sağlık, spor ve vadeli alanları tek ajanın içindedir](docs/media/clavent-tr.gif)
 
-*Gerçek uygulama ekranları, örnek veriler; telefon kaydı değildir.*
+*Uygulamanın kendi ekranlarından ve sözlerinden çizildi; örnek veriler ve başlangıç ayarı, telefon kaydı değildir. Gelen mesaj ve vadeli kural denetimi temsilidir.*
 
-![Dört ekran: Clavent'in ortada olduğu ana ekran, mesaj gitmeden önce çıkan kart, maaşa kadar harcanabilecek para ve vadelide en kötü günün bedeli](docs/media/screens-tr.png)
+![Dört ekran: ortada Clavent ve çevresinde alanları, mesaj gitmeden önce çıkan kart, maaşa kadar günde harcanabilecek para ve kurallardan geçip onay bekleyen vadeli emir](docs/media/screens-tr.png)
 
 Clavent, tek kullanıcı için kişisel, cihaz üzerinde çalışan bir Android ajanıdır. Bir uygulama mağazasından yayımlanmaz; uygulamaya yan yüklenir. Ajan motorunu telefonun kendisinde çalıştırır: sohbet ve görevler gömülü bir motor sürecinde koşar, telefon yetenekleri ise aynı uygulamadaki politika motorunun koruduğu yerel bir MCP sunucusu (`phone-mcp`) üzerinden motora açılır.
 
