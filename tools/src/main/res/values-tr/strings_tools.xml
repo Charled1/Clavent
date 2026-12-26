@@ -50,4 +50,6 @@
     <string name="miniapp_network_title">Ağ erişimine izin verilsin mi?</string>
     <string name="miniapp_network_detail">Bu mini uygulama şu adreslere veri gönderebilir:\n%1$s</string>
     <string name="miniapp_network_detail_reads">Bu mini uygulama telefondan veri okuyabilir ve okuduğunu şu adreslere gönderebilir:\n%1$s</string>
+    <string name="web_ask_title">"%1$s" tıklansın mı?</string>
+    <string name="web_ask_detail">%1$s sayfasında "%2$s" tıklanacak.</string>
 </resources>

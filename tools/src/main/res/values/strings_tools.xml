@@ -50,4 +50,6 @@
     <string name="miniapp_network_title">Allow network access?</string>
     <string name="miniapp_network_detail">This mini app may send data to:\n%1$s</string>
     <string name="miniapp_network_detail_reads">This mini app can read data from this phone and may send what it reads to:\n%1$s</string>
+    <string name="web_ask_title">Click "%1$s"?</string>
+    <string name="web_ask_detail">"%2$s" will be clicked on %1$s.</string>
 </resources>

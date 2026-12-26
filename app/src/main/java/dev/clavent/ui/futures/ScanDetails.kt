@@ -67,6 +67,8 @@ internal fun scanCoinText(
     val named = if (coin.outcome == ScanOutcome.PAPER || coin.outcome == ScanOutcome.BLOCKED) coin.copy(args = coin.args.map { ruleLabel(context, it) }) else coin
     val args = scanOutcomeArgs(named).map { localizeNumber(it, locale) }
     val res = scanOutcomeRes(coin.outcome)
-    val sentence = if (args.isEmpty()) context.getString(res) else context.getString(res, *args.toTypedArray())
+    val whole = if (args.isEmpty()) context.getString(res) else context.getString(res, *args.toTypedArray())
+    // Nothing to list: no empty brackets either.
+    val sentence = whole.removeSuffix(" ()")
     return if (coin.symbol.isEmpty()) sentence else coin.symbol.removeSuffix("USDT") + " · " + sentence
 }

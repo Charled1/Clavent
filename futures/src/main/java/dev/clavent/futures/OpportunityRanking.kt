@@ -19,7 +19,12 @@ data class OpportunityScore(
     val costR: Double? = null,
     val scoreR: Double? = null,
     val place: Int? = null,
-)
+) {
+    companion object {
+        /** Finished trades of the same kind that real money asks for. */
+        const val ENOUGH = SetupScorecard.MIN_TRADES
+    }
+}
 
 internal data class ScanOffer(val proposal: Proposal, val regime: MarketRegime, val automatic: Boolean)
 

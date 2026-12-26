@@ -22,12 +22,17 @@ import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.Verify
 import dev.clavent.mcp.schema
 import dev.clavent.mcp.untrusted
+import dev.clavent.policy.Hardline
+import dev.clavent.tools.R
 import dev.clavent.tools.screen.AgentScreen
+import dev.clavent.tools.screen.OutwardApproval
 import dev.clavent.tools.screen.PhoneAccessibilityService
 import dev.clavent.tools.screen.ScreenSession
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 // InstalledApps lives in :tools (tools/apps/InstalledApps.kt, G2/A1); same package, no import needed.
@@ -214,12 +219,27 @@ fun appTools(
             true,
             "Click the one visible link or button whose text exactly matches `text` (case-insensitive). Fails when " +
                 "nothing or several elements match, or the element is disabled. The refreshed page text comes back " +
-                "with the result; read it before continuing.\nPolicy: always asks on the phone; needs unlock.",
+                "with the result; read it before continuing. A control that sends, posts, pays or deletes asks the user first." +
+                "\nPolicy: may ask; needs unlock.",
             {
                 string("text", "Visible text of the element to click", required = true)
                 integer("tab_id", "tab_id returned by browser_open (default: the last opened page)")
             },
         ) {
+            override suspend fun execute(
+                args: JsonObject,
+                ctx: ToolContext,
+            ): ToolResult {
+                val text = (args["text"] as? JsonPrimitive)?.contentOrNull.orEmpty().trim()
+                val site = BrowserStore.snapshot?.url.orEmpty().substringAfter("://").substringBefore('/')
+                val asks = Hardline.isOutward(text, null)
+                val title = context.getString(R.string.web_ask_title, text.take(ASKED_CHARS))
+                if (asks && !OutwardApproval.ask(ctx, title, context.getString(R.string.web_ask_detail, site, text.take(ASKED_CHARS)))) {
+                    return ToolResult("The user declined this click.", Effect.NEEDS_USER)
+                }
+                return super.execute(args, ctx)
+            }
+
             override suspend fun run(args: Args): ToolResult {
                 val text = args.reqStr("text").trim()
                 if (text.isBlank()) throw ToolArgumentException("text is required")
@@ -252,7 +272,9 @@ fun appTools(
             Risk.WRITE,
             true,
             "Open a URL in the built-in browser (desktop mode; the user's logins persist there). Prefer this over app_open " +
-                "with a web link when the site needs the user's sign-in or a full desktop page. With background mode on, the page " +
+                "with a web link when a full desktop page is needed. Google refuses sign-in here: for a page behind the user's " +
+                "Google or other account use app_open with uri and package com.android.chrome, then the screen tools: that is their " +
+                "own Chrome. If it shows a sign-in page, screen_handoff it; never type a password or a code. With background mode on, the page " +
                 "opens on the background screen; read the loaded DOM with browser_read, or use screen_read/screen_ocr." +
                 "\nPolicy: may ask; needs unlock.",
             { string("uri", "Full https URL") },
@@ -302,6 +324,9 @@ fun appTools(
 
 /** browser_read waits this long for the opened tab to appear and finish loading (A1, R5). */
 private const val READ_WAIT_MS = 15_000L
+
+/** A control's text on the approval card. */
+private const val ASKED_CHARS = 80
 
 /** browser_click/browser_fill wait this long for the page to answer (U1b). */
 private const val COMMAND_WAIT_MS = 15_000L

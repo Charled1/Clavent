@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.clavent.BuildConfig
@@ -80,6 +81,17 @@ internal fun UpdateModePick(
     }
 }
 
+/** The part of a release's notes in [language], as plain lines; a release carries them in English and Turkish, each under its own heading. */
+internal fun notesIn(
+    notes: String,
+    language: String,
+): String {
+    val parts = notes.split(Regex("(?m)^## ")).map { it.trim() }.filter { it.isNotEmpty() }
+    val heading = if (language == "tr") "Türkçe" else "English"
+    val chosen = parts.firstOrNull { it.startsWith(heading) }?.removePrefix(heading) ?: notes
+    return chosen.trim().replace(Regex("(?m)^- "), "• ")
+}
+
 /** Where the update stands, in one line, and the one thing that can be done about it now. */
 @Composable
 internal fun UpdateView(
@@ -96,11 +108,12 @@ internal fun UpdateView(
             UpdateUiState.Idle ->
                 PlainLine(check, stringResource(R.string.about_update_idle_summary), stringResource(R.string.abt_check), onClick = onCheck)
             UpdateUiState.Checking -> PlainLine(check, stringResource(R.string.about_update_checking))
-            UpdateUiState.UpToDate -> PlainLine(check, stringResource(R.string.about_update_up_to_date))
+            UpdateUiState.UpToDate ->
+                PlainLine(check, stringResource(R.string.about_update_up_to_date), stringResource(R.string.abt_check), onClick = onCheck)
             is UpdateUiState.Available ->
                 UpdateTold(
                     stringResource(R.string.about_update_available, state.candidate.tag),
-                    state.candidate.notes,
+                    notesIn(state.candidate.notes, LocalConfiguration.current.locales[0].language),
                     stringResource(R.string.about_update_install),
                 ) { onDownload(state.candidate) }
             is UpdateUiState.Downloading -> UpdateDownloading(state)

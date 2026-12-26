@@ -125,8 +125,18 @@ class AppPagesInteractionTest {
 
     @Test fun theUpdateOffersOneStepAtATime() {
         update(UpdateUiState.Idle, R.string.abt_check, "check")
+        update(UpdateUiState.UpToDate, R.string.abt_check, "check")
         update(UpdateUiState.Available(candidate), R.string.about_update_install, "v9.9.9")
         update(UpdateUiState.Failed(UpdateFailure.NETWORK), R.string.abt_again, "check")
+    }
+
+    @Test fun theNotesOfANewVersionAreShownInTheReadersLanguage() {
+        val both = "## English\n\n- A new page\n\n## Türkçe\n\n- Yeni bir sayfa\n- İkinci satır\n"
+        assertEquals("• Yeni bir sayfa\n• İkinci satır", notesIn(both, "tr"))
+        assertEquals("• A new page", notesIn(both, "en"))
+        assertEquals("• A new page", notesIn(both, "de"))
+        assertEquals("Tek dilde not", notesIn("Tek dilde not", "tr"))
+        assertEquals("", notesIn("", "tr"))
     }
 
     @Test fun aClosedChannelOffersNothing() =

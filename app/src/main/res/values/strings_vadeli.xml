@@ -62,7 +62,14 @@
     <string name="vd_ev_expired">it ran out of time</string>
     <string name="vd_ev_failed">the order could not be placed</string>
     <string name="vd_ev_skipped">you skipped it</string>
-    <string name="vd_ev_not">The %1$s trade was not opened</string>
+    <string name="vd_ev_evidence">I have %1$d finished trades of this kind; real money needs %2$d</string>
+    <string name="vd_ev_trend">the trend was unclear or against it</string>
+    <string name="vd_ev_depth">there were too few buyers and sellers for a fair price</string>
+    <string name="vd_ev_edge">past results leave no gain after costs</string>
+    <string name="vd_ev_lower">I had a better one in the same look</string>
+    <string name="vd_ev_changed">the conditions changed before I could open it</string>
+    <string name="vd_ev_unranked">I did not pick it in that look</string>
+    <string name="vd_ev_not">I opened no real %1$s trade</string>
     <string name="vd_exit_kept">ended by the order that keeps the gain</string>
     <string name="vd_exit_stop">ended by the stop order</string>
     <string name="vd_exit_target">it reached the target</string>
