@@ -15,4 +15,5 @@
     <string name="plus_project_in">Proje: %1$s</string>
     <string name="plus_project_leave">Bu sohbeti projeden çıkar</string>
     <string name="plus_project_joined">Sohbet %1$s projesine eklendi</string>
+    <string name="history_all_in_projects">Bütün sohbetlerin projelerinde duruyor</string>
 </resources>

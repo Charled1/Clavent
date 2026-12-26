@@ -308,11 +308,12 @@ class ChatHistory(
             .sortedByDescending { it.pinned }
             .map { e -> meta.getProperty("task.${e.id}")?.let { e.copy(task = it) } ?: e }
 
+    private fun withProject(e: Entry): Entry = project(e.id)?.let { e.copy(project = it) } ?: e
+
     private fun listingPair(all: List<Entry>): Pair<List<Entry>, List<Entry>> {
         persistLegacyIndexIfDirty()
-        val visible =
-            all.filterNot(::isArchived).take(LIST_LIMIT).map { e -> project(e.id)?.let { e.copy(project = it) } ?: e }
-        return visible to all.filter(::isArchived)
+        val (idle, visible) = all.partition(::isArchived)
+        return visible.take(LIST_LIMIT).map(::withProject) to idle.map(::withProject)
     }
 
     /** A meta mutation (rename, pin, archive) just landed: save it and republish from the indexes. */

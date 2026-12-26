@@ -154,6 +154,9 @@ import dev.clavent.unlock.ScreenUnlocker
 import dev.clavent.unlock.UnlockOutcome
 import dev.clavent.unlock.isAgentCall
 import dev.clavent.unlock.startScreenUnlock
+import dev.clavent.update.createUpdateController
+import dev.clavent.update.createUpdateWatch
+import dev.clavent.update.watchUpdates
 import dev.clavent.usage.UsageStore
 import dev.clavent.voice.PiperVoice
 import dev.clavent.voice.VoiceController
@@ -723,6 +726,7 @@ open class ClaventApp : Application() {
         )
         scope.launch { chat.replies.collect { if (resumed <= 0 && !liveTalk) replyNotifier.post(it) } }
         startWorkingNotice()
+        scope.launch(Dispatchers.IO) { watchUpdates(updateWatch) }
         unlocker = startScreenUnlock(this)
         if (BuildConfig.DEBUG) runDebugProbe(this)
         // A display is shared by all chat sessions and scheduled work. Switching tabs cannot end its lease.
@@ -797,6 +801,10 @@ open class ClaventApp : Application() {
         ownerGate.mayAutoUnlock() &&
             isAgentCall(currentCoroutineContext()) &&
             unlocker.unlock() == UnlockOutcome.UNLOCKED
+
+    /** One for the whole app: what the watch found or downloaded is what About shows. */
+    internal val updates by lazy { createUpdateController(this, approvals) }
+    internal val updateWatch by lazy { createUpdateWatch(this, updates) }
 
     private fun screenInUse(): Boolean =
         screenWorkActive.value || chat.runs.value.any { it.busy.value } || tasks.running.value != null ||

@@ -39,6 +39,9 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.11.0|2026-12-26|new|I notice new versions by myself: in Settings › About choose “Tell me”, “Download and tell me” or “Do nothing”. You always start the install</item>
+        <item>1.11.0|2026-12-26|new|If you like Clavent you can give it a star on GitHub. I ask at most twice; it is always there in About</item>
+        <item>1.11.0|2026-12-26|fixed|Chats of a project now stand under that project in the side menu and no longer mix with the others</item>
         <item>1.10.2|2026-12-26|fixed|Ordinary numbers (a time, an amount, a date) are no longer hidden as if they were verification codes; real codes stay hidden</item>
         <item>1.10.1|2026-12-26|fixed|Commands I run no longer cut the chat with boxes: they sit in the one line of the finished job and open with a tap</item>
         <item>1.10.1|2026-12-26|fixed|On a tablet the pages and the chat stand in the middle at a width that reads well</item>
@@ -257,7 +260,7 @@
     <string name="privacy_on_device_title">What stays on the phone</string>
     <string name="privacy_on_device_body">Your memories, screen notes, the audit log and the usage counters sit in the app\'s own storage. Your keys are encrypted with the Android Keystore. A backup leaves the phone only if you save it as a file.</string>
     <string name="privacy_leaves_title">What leaves the phone</string>
-    <string name="privacy_leaves_body">Your messages and the memories that fit them go to the model you picked. The screens, notifications, messages and files I read for a job go there too, as part of the conversation. When you ask the bubble about a screen and the preview is on, its text does not leave until you tap Send.</string>
+    <string name="privacy_leaves_body">Your messages and the memories that fit them go to the model you picked. The screens, notifications, messages and files I read for a job go there too, as part of the conversation. When you ask the bubble about a screen and the preview is on, its text does not leave until you tap Send. Looking for a new version asks GitHub for the latest one only; it sends nothing about you and can be turned off in About.</string>
     <string name="privacy_never_title">What I never log</string>
     <string name="privacy_never_body">I never write API keys, passwords, one-time codes or notification content to the app log. The audit log can hold the command text of what I did; it does not leave the phone and is not part of a backup.</string>
     <string name="privacy_row_screen_preview">Screen preview before sending</string>

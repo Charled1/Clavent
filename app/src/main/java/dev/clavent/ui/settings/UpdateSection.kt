@@ -8,16 +8,18 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import dev.clavent.BuildConfig
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyGo
+import dev.clavent.settings.AppSettings.UpdateMode
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.update.InstallPreparation
@@ -25,11 +27,10 @@ import dev.clavent.update.ReleaseCandidate
 import dev.clavent.update.UpdateFailure
 import dev.clavent.update.UpdateInstaller
 import dev.clavent.update.UpdateUiState
-import dev.clavent.update.createUpdateController
 import kotlinx.coroutines.launch
 
 /**
- * Settings → About: the manual update check (ADR-0077). While the channel constant is empty the line only
+ * Settings → About: the update check (ADR-0077) and what the app does about new versions by itself (ADR-0126). While the channel constant is empty the line only
  * says so and nothing touches the network; once a newer release exists the user downloads it here, the
  * controller verifies it, PolicyEngine confirms the install, and only then the system installer opens.
  */
@@ -37,8 +38,10 @@ import kotlinx.coroutines.launch
 internal fun UpdateCheckSection(app: ClaventApp) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val controller = remember(context, app) { createUpdateController(context, app.approvals) }
+    val controller = app.updates
     val state by controller.state.collectAsState()
+    val mode by app.settings.updateMode.collectAsState()
+    LaunchedEffect(Unit) { app.updateWatch.resume(BuildConfig.VERSION_NAME) }
     UpdateView(
         state = state,
         onCheck = { scope.launch { controller.checkForUpdate() } },
@@ -56,6 +59,25 @@ internal fun UpdateCheckSection(app: ClaventApp) {
         },
         onAllow = { context.startActivity(UpdateInstaller.unknownAppsIntent(context)) },
     )
+    if (state != UpdateUiState.ChannelClosed) UpdateModePick(mode, app.settings::setUpdateMode)
+}
+
+/** What happens by itself when a new version is out; the install itself is always the user's. */
+@Composable
+internal fun UpdateModePick(
+    mode: UpdateMode,
+    onPick: (UpdateMode) -> Unit,
+) {
+    val words = listOf(R.string.update_mode_off, R.string.update_mode_tell, R.string.update_mode_download)
+    val detail =
+        when (mode) {
+            UpdateMode.OFF -> R.string.update_mode_off_detail
+            UpdateMode.TELL -> R.string.update_mode_tell_detail
+            UpdateMode.DOWNLOAD -> R.string.update_mode_download_detail
+        }
+    PlainPick(stringResource(R.string.update_mode_title), words.map { stringResource(it) }, mode.ordinal, stringResource(detail)) {
+        onPick(UpdateMode.entries[it])
+    }
 }
 
 /** Where the update stands, in one line, and the one thing that can be done about it now. */

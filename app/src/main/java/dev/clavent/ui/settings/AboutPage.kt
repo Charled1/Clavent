@@ -7,6 +7,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -17,12 +18,13 @@ import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
 import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.budget.ui.MoneyText
+import dev.clavent.support.openStar
 import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.searchAnchor
 
 /**
- * Settings → About: which build this is, the manual update check (ADR-0077: while the release-channel constant is empty
+ * Settings → About: which build this is, the update check (ADR-0077: while the release-channel constant is empty
  * it says so and stays offline), the pages about the app itself, and the tour and setup flows again.
  */
 @Composable
@@ -31,6 +33,7 @@ fun AboutPage(
     onNavigate: (Destination) -> Unit,
     openPage: (SettingsPage) -> Unit,
 ) {
+    val context = LocalContext.current
     AboutView(
         versionName = BuildConfig.VERSION_NAME,
         versionCode = BuildConfig.VERSION_CODE,
@@ -41,6 +44,7 @@ fun AboutPage(
             onNavigate(Destination.CHAT)
         },
         onSetup = { onNavigate(Destination.SETUP) },
+        onStar = { openStar(context, app.settings) },
         openPage = openPage,
     )
 }
@@ -52,6 +56,7 @@ internal fun AboutView(
     update: @Composable () -> Unit,
     onTour: () -> Unit,
     onSetup: () -> Unit,
+    onStar: () -> Unit,
     openPage: (SettingsPage) -> Unit,
 ) {
     Column {
@@ -68,7 +73,9 @@ internal fun AboutView(
             val tour = stringResource(R.string.about_tour)
             val setup = stringResource(R.string.about_setup)
             MoneyGo(tour, Modifier.searchAnchor(tour), onClick = onTour)
+            val star = stringResource(R.string.about_star)
             MoneyGo(setup, Modifier.searchAnchor(setup), onClick = onSetup)
+            MoneyGo(star, Modifier.searchAnchor(star), onClick = onStar)
         }
         val parts = stringResource(R.string.about_oss)
         MoneyNote(parts, Modifier.padding(top = Space.md).searchAnchor(parts))

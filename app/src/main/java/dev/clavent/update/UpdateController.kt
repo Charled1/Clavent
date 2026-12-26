@@ -116,7 +116,7 @@ data class UpdateDependencies(
 
 /**
  * The manual update flow (ADR-0077): check → offer → download → verify → PolicyEngine confirm → installer.
- * There is no background polling and nothing here runs itself; every step starts from a tap in About.
+ * Looking and downloading may also be started by [UpdateWatch] (ADR-0126); installing only by a tap in About.
  * A rejected download is deleted before the state flips to [UpdateUiState.Failed].
  */
 class UpdateController(
@@ -145,11 +145,30 @@ class UpdateController(
         }
         _state.value =
             when (val decision = parseLatestRelease(json, installed.versionName)) {
-                ReleaseDecision.UpToDate -> UpdateUiState.UpToDate
+                ReleaseDecision.UpToDate -> {
+                    keepOnly(null)
+                    UpdateUiState.UpToDate
+                }
                 is ReleaseDecision.Available -> UpdateUiState.Available(decision.candidate)
                 is ReleaseDecision.Invalid -> UpdateUiState.Failed(decision.reason.toFailure())
             }
     }
+
+    /** Forgets how a look nobody asked for ended. */
+    fun rest() {
+        if (channel.enabled) _state.value = UpdateUiState.Idle
+    }
+
+    /** Back to the offer after a download that broke off. */
+    fun offer(candidate: ReleaseCandidate) {
+        _state.value = UpdateUiState.Available(candidate)
+    }
+
+    /** A file of this name is already here; whether it is whole is checked before it is used. */
+    fun holds(candidate: ReleaseCandidate): Boolean = target(candidate).isFile
+
+    /** The version is part of the name: every release calls its file the same or not, an old one must not pass for the new. */
+    private fun target(candidate: ReleaseCandidate): File = File(updateDir, "${candidate.tag}-${candidate.apk.name}".replace(UNSAFE, "_"))
 
     suspend fun downloadAndVerify(candidate: ReleaseCandidate) {
         _state.value =
@@ -178,7 +197,9 @@ class UpdateController(
         expectedSha: String,
     ): UpdateUiState {
         updateDir.mkdirs()
-        val dest = File(updateDir, candidate.apk.name)
+        val dest = target(candidate)
+        keepOnly(dest)
+        if (dest.isFile && runCatching { sha256Hex(dest) }.getOrNull() == expectedSha) return verifyDownloaded(candidate, dest, expectedSha)
         val result =
             deps.fetcher.downloadTo(candidate.apk.downloadUrl, dest, MAX_APK_BYTES) { percent ->
                 _state.value = UpdateUiState.Downloading(candidate, percent)
@@ -191,6 +212,11 @@ class UpdateController(
         } else {
             verifyDownloaded(candidate, dest, expectedSha)
         }
+    }
+
+    /** Downloads are over 100 MB; the ones that are no longer needed go. */
+    private fun keepOnly(file: File?) {
+        updateDir.listFiles().orEmpty().filter { it != file }.forEach { it.delete() }
     }
 
     private fun verifyDownloaded(
@@ -254,6 +280,10 @@ class UpdateController(
                 InstallPreparation.OpenUnknownAppsSettings
             }
         }
+    }
+
+    private companion object {
+        val UNSAFE = Regex("[^A-Za-z0-9._-]")
     }
 
     private fun InvalidRelease.toFailure(): UpdateFailure =

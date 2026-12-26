@@ -56,9 +56,14 @@ import dev.clavent.ui.theme.hairline
 import dev.clavent.ui.theme.searchAnchor
 
 /** Opens the coffee page in the browser; paying happens there, the app never sees it. */
-internal fun openCoffee(context: Context) {
+internal fun openCoffee(context: Context) = openPage(context, Coffee.URL)
+
+internal fun openPage(
+    context: Context,
+    url: String,
+) {
     try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Coffee.URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(context, R.string.coffee_no_browser, Toast.LENGTH_LONG).show()
     }

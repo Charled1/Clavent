@@ -115,7 +115,7 @@ class UpdateControllerTest {
             controller.downloadAndVerify(candidate)
         }
         assertEquals(UpdateUiState.Failed(UpdateFailure.SHA256_MISMATCH), controller.state.value)
-        assertFalse(File(tmp.root, "update/app.apk").exists())
+        assertFalse(File(tmp.root, "update").listFiles().orEmpty().any())
     }
 
     @Test fun `wrong package deletes the file and fails`() {
@@ -127,7 +127,7 @@ class UpdateControllerTest {
             controller.downloadAndVerify(candidate)
         }
         assertEquals(UpdateUiState.Failed(UpdateFailure.WRONG_PACKAGE), controller.state.value)
-        assertFalse(File(tmp.root, "update/app.apk").exists())
+        assertFalse(File(tmp.root, "update").listFiles().orEmpty().any())
     }
 
     private fun readyController(

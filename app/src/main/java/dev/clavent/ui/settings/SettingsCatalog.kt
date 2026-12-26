@@ -256,6 +256,7 @@ val SETTINGS_ITEMS: Map<SettingsPage, List<Int>> =
         SettingsPage.ABOUT to
             listOf(
                 R.string.about_oss, R.string.about_tour, R.string.about_setup, R.string.release_notes_title,
+                R.string.update_mode_title, R.string.about_star,
                 R.string.licences_title, R.string.privacy_title, R.string.feedback_title, R.string.coffee_title,
             ),
         SettingsPage.RELEASE_NOTES to

@@ -9,6 +9,7 @@ import dev.clavent.engine.CapabilityPicks
 import dev.clavent.settings.AppSettings
 import dev.clavent.support.CoffeeCard
 import dev.clavent.support.CoffeeView
+import dev.clavent.support.StarCard
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.update.ReleaseAsset
 import dev.clavent.update.ReleaseCandidate
@@ -39,7 +40,10 @@ class AppPagesScreenshotTest {
         SettingsShots.shots("settings-about") {
             val asset = ReleaseAsset("app.apk", "https://example.com/app.apk", 1)
             val candidate = ReleaseCandidate("v9.1.0", "9.1.0", "Ana sayfa yenilendi, balon hızlandı.", asset, asset)
-            AboutView("9.0.0-abc1234", 90, { UpdateView(UpdateUiState.Available(candidate), {}, {}, {}, {}) }, {}, {}) {}
+            AboutView("9.0.0-abc1234", 90, {
+                UpdateView(UpdateUiState.Available(candidate), {}, {}, {}, {})
+                UpdateModePick(AppSettings.UpdateMode.DOWNLOAD) {}
+            }, {}, {}, {}) {}
         }
 
     @Test fun coffee() = SettingsShots.shots("settings-coffee") { CoffeeView(given = false, {}, {}) }
@@ -47,6 +51,8 @@ class AppPagesScreenshotTest {
     @Test fun coffeeGiven() = SettingsShots.shots("settings-coffee-given") { CoffeeView(given = true, {}, {}) }
 
     @Test fun coffeeCard() = SettingsShots.shots("chat-coffee-card") { CoffeeCard({}, {}, {}) }
+
+    @Test fun starCard() = SettingsShots.shots("chat-star-card") { StarCard({}) {} }
 
     @Test fun export() =
         SettingsShots.shots("settings-export") {

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="star_said">İş tamam. Clavent’i beğendiysen GitHub’da bir yıldız verir misin?</string>
+    <string name="star_body">Yıldız, uygulamayı başkalarının bulmasını sağlar. GitHub hesabı ister, ücretsizdir.</string>
+    <string name="star_give">Yıldız ver</string>
+    <string name="star_no">Şimdi değil</string>
+    <string name="about_star">GitHub’da yıldız ver</string>
+</resources>
