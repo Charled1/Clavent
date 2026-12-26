@@ -101,6 +101,20 @@ class WorkNowTest {
         assertTrue(StepVoice.of("screen_type", "<untrusted>x</untrusted>").arg == null)
     }
 
+    @Test fun `a command is told as what it is for`() {
+        fun did(line: String) = StepVoice.of("bash", "command: $line").did
+        assertEquals(R.string.say_files_did, did("ls -la /sdcard/Download/ | head -20"))
+        assertEquals(R.string.say_cmd_media_did, did("cd /sdcard && ls; ffmpeg -i a.mp4 -vf scale=720 b.mp4"))
+        assertEquals(R.string.say_cmd_program_did, did("timeout 60 python3 /tmp/x.py"))
+        assertEquals(R.string.say_cmd_install_did, did("pip install pillow && python3 x.py"))
+        assertEquals(R.string.say_cmd_delete_did, did("cp a b && /system/bin/rm -rf tmp && ls"))
+        assertEquals("example.com", StepVoice.command("curl -s https://www.example.com/a?key=1").arg)
+        assertEquals(R.string.say_api_did, did("curl -s \$URL"))
+        assertEquals("a word in a text is no program", R.string.say_shell_did, did("echo 'rm -rf; ls'"))
+        assertEquals(R.string.say_shell_did, did("some-unknown-thing"))
+        assertEquals(R.string.say_shell_did, StepVoice.of("bash", "<untrusted>rm x</untrusted>").did)
+    }
+
     @Test fun rawPlanDataDoesNotReachTheCard() {
         val todos =
             """[{"content":"{\"action\":\"read\"}","status":"in_progress"},

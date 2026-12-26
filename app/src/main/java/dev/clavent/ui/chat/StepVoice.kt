@@ -20,8 +20,12 @@ internal object StepVoice {
     ): Voice {
         val name = tool.substringAfterLast("__").lowercase()
         val arg = StepText.arg(summary)?.takeIf { it.any(Char::isLetter) }
+        if (name.endsWith("shell") || name == "bash" || name.startsWith("bash_")) return command(summary)
         return screen(name, arg) ?: web(name, summary) ?: phone(name) ?: areas(name) ?: files(name) ?: Voice(R.string.say_other_now, R.string.say_other_did)
     }
+
+    /** Only the kind of a command is told; what it says itself stays behind the details. */
+    fun command(line: String): Voice = CommandVoice.of(if ("<untrusted" in line) "" else line.trim().removePrefix("command:"))
 
     private fun screen(
         name: String,
@@ -60,7 +64,6 @@ internal object StepVoice {
             name.startsWith("mail_") -> Voice(R.string.say_mail_now, R.string.say_mail_did)
             name == "sms_read" || name.startsWith("call_log") -> Voice(R.string.say_calls_now, R.string.say_calls_did)
             name.startsWith("contact_") -> Voice(R.string.say_contact_now, R.string.say_contact_did)
-            name.endsWith("shell") || name == "bash" || name.startsWith("bash_") -> Voice(R.string.say_shell_now, R.string.say_shell_did)
             name.startsWith("app_") -> Voice(R.string.say_apps_now, R.string.say_apps_did)
             name.startsWith("clipboard_") -> Voice(R.string.say_clip_now, R.string.say_clip_did)
             name in setOf("volume_set", "brightness_set", "dnd_set", "radio_set", "media_control") -> Voice(R.string.say_device_now, R.string.say_device_did)

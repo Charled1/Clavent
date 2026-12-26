@@ -72,6 +72,32 @@ class QuickSheetScreenshotTest {
             }
         }
 
+    @Test fun commands() =
+        SettingsShots.shots("quick-sheet-commands") {
+            fun ran(
+                key: String,
+                line: String,
+                result: String? = "ok",
+            ) = ChatItem.Tool(key, "bash", "command: $line", result)
+            val items =
+                listOf(
+                    ChatItem.User("u", "Bu videoyu dikey yap"),
+                    ran("1", "ls -la /sdcard/Download"),
+                    ran("2", "ffprobe a.mp4"),
+                    ran("3", "pip install pillow"),
+                    ran("4", "python3 kes.py"),
+                    ran("5", "ffmpeg -i a.mp4 b.mp4", null),
+                )
+            val work = rememberSmallWork(items, waiting = false)
+            Column {
+                QuickHead(quickMood(true, work.head), "26:07", false, none.copy(onStop = {}))
+                Column(Modifier.padding(horizontal = Space.md)) {
+                    quickRows(items, "", 8).forEach { ChatRow(it) }
+                    SmallNow(work)
+                }
+            }
+        }
+
     @Test fun `a photo taken upright is shown upright`() {
         val photo = File(folder, "dik.jpg")
         File(folder, "foto.jpg").copyTo(photo, overwrite = true)
