@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.setup.ShizukuCheck
+import dev.clavent.setup.hasWirelessDebugging
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Space
@@ -134,7 +135,7 @@ internal fun SetupCheckLine(
             )
             if (!ok && check == ShizukuCheck.WIRELESS_DEBUG) {
                 Text(
-                    stringResource(R.string.setup_check_wifi_hint),
+                    stringResource(if (hasWirelessDebugging()) R.string.setup_check_wifi_hint else R.string.setup_check_wifi_none),
                     style = MaterialTheme.typography.labelSmall,
                     color = c.labelTertiary,
                 )

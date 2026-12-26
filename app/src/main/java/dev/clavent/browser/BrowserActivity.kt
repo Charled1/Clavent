@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -253,7 +254,7 @@ class BrowserActivity : Activity() {
             }
         if (automated) policy.noteAllowed(PageSignal(url))
         view.loadUrl(url)
-        DiagLog.log(TAG, "opened ${safeLogUrl(url)} (display ${display?.displayId ?: 0}, automated=$automated)")
+        DiagLog.log(TAG, "opened ${safeLogUrl(url)} (display ${displayNow()}, automated=$automated)")
     }
 
     /**
@@ -317,7 +318,7 @@ class BrowserActivity : Activity() {
             publishPage(snapshot)
             if (takeover) {
                 showTakeover(safe)
-                if (automated && display?.displayId != Display.DEFAULT_DISPLAY) {
+                if (automated && displayNow() != Display.DEFAULT_DISPLAY) {
                     scope.launch { (application as? ClaventApp)?.agentScreen?.bringToFront() }
                 }
             } else if (BrowserStore.snapshot?.pausedByUser == true) {
@@ -481,7 +482,7 @@ class BrowserActivity : Activity() {
     private val idleCheck: Runnable =
         object : Runnable {
             override fun run() {
-                val backgrounded = display?.displayId != Display.DEFAULT_DISPLAY || !activityResumed
+                val backgrounded = displayNow() != Display.DEFAULT_DISPLAY || !activityResumed
                 val otherTurn = TurnResources.shared.retainedBy(BrowserStore.RESOURCE_NAME).isNotEmpty()
                 if (
                     BrowserIdlePolicy.shouldFinish(
@@ -570,3 +571,12 @@ class BrowserActivity : Activity() {
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
     }
 }
+
+/** The display the page is on; Android 10 knows it only through the window manager. */
+private fun Activity.displayNow(): Int =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        display?.displayId ?: Display.DEFAULT_DISPLAY
+    } else {
+        @Suppress("DEPRECATION")
+        windowManager.defaultDisplay.displayId
+    }

@@ -65,7 +65,7 @@ internal fun SetupPageView(
         }
         when (view.primary) {
             SetupAction.START_CHAT -> CpButton(stringResource(R.string.setup_start_chat), onPrimary, Modifier.padding(top = Space.lg))
-            SetupAction.FINISH -> MoneyGo(stringResource(R.string.setup_say_enough), Modifier.padding(top = Space.md), Cp.colors.labelSecondary, onPrimary)
+            SetupAction.FINISH -> CpButton(stringResource(R.string.setup_say_enough), onPrimary, Modifier.padding(top = Space.lg))
             SetupAction.CONTINUE -> MoneyGo(stringResource(R.string.setup_say_skip), Modifier.padding(top = Space.md), Cp.colors.labelSecondary, onPrimary)
         }
         MoneyNote(stringResource(R.string.setup_say_note), Modifier.padding(vertical = Space.md))

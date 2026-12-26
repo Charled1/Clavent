@@ -72,7 +72,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Lint and detekt
-        run: ./gradlew ktlintCheck detekt --continue --console=plain
+        run: ./gradlew ktlintCheck detekt :app:lintDebug --continue --console=plain
 
   # The one check main asks for.
   build:

@@ -1,5 +1,6 @@
 package dev.clavent.setup
 
+import android.os.Build
 import dev.clavent.shizuku.ShizukuState
 
 /**
@@ -49,6 +50,12 @@ fun shizukuChecklist(
         ShizukuCheck.STARTED to ready,
     )
 }
+
+/** Wireless debugging came with Android 11, and Huawei leaves it out of its menu: there a cable starts Shizuku. */
+fun hasWirelessDebugging(
+    maker: String = Build.MANUFACTURER.orEmpty(),
+    sdk: Int = Build.VERSION.SDK_INT,
+): Boolean = sdk >= Build.VERSION_CODES.R && !maker.equals("huawei", ignoreCase = true)
 
 /** Shizuku as the wizard sees it: [ShizukuState] plus "not installed at all". */
 enum class ShizukuSetup { NOT_INSTALLED, NOT_RUNNING, NO_PERMISSION, UNSUPPORTED, READY }

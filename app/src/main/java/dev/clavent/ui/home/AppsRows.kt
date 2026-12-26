@@ -75,7 +75,8 @@ internal fun MiniAppTile(
     Column(
         modifier.clip(Radius.xl)
             .combinedClickable(role = Role.Button, onLongClickLabel = stringResource(R.string.apps_about), onLongClick = onAbout, onClick = onOpen)
-            .padding(vertical = Space.sm),
+            // The rounded corner would cut the first and last letters of a full line.
+            .padding(horizontal = Space.sm, vertical = Space.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.xs),
     ) {

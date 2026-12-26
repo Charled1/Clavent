@@ -16,6 +16,7 @@ import dev.clavent.R
 import dev.clavent.setup.SetupLinks
 import dev.clavent.setup.SetupStep
 import dev.clavent.setup.ShizukuSetup
+import dev.clavent.setup.hasWirelessDebugging
 import dev.clavent.shizuku.ShizukuShell
 import dev.clavent.ui.settings.AutostartButton
 import dev.clavent.ui.settings.BatteryRow
@@ -111,7 +112,7 @@ private fun ShizukuStartActions(
 ) {
     val colors = Cp.colors
     Text(
-        stringResource(R.string.setup_shizuku_start_steps),
+        stringResource(if (hasWirelessDebugging()) R.string.setup_shizuku_start_steps else R.string.setup_shizuku_cable_steps),
         style = MaterialTheme.typography.bodySmall,
         color = colors.labelSecondary,
     )

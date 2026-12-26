@@ -34,7 +34,7 @@ class SetupStringsTest {
             listOf(
                 "setup_title", "setup_header",
                 "setup_step_model", "setup_step_shizuku", "setup_step_background",
-                "setup_desc_model", "setup_desc_shizuku", "setup_check_installed", "setup_check_dev", "setup_check_wifi", "setup_check_wifi_hint", "setup_check_started", "setup_desc_background",
+                "setup_desc_model", "setup_desc_shizuku", "setup_check_installed", "setup_check_dev", "setup_check_wifi", "setup_check_wifi_hint", "setup_check_wifi_none", "setup_shizuku_cable_steps", "setup_check_started", "setup_desc_background",
                 "setup_skipped", "setup_ready", "setup_start_chat",
                 "setup_add_model", "setup_shizuku_not_installed", "setup_shizuku_download", "setup_shizuku_play",
                 "setup_shizuku_start_steps", "setup_shizuku_open", "setup_reopen", "setup_reopen_desc",

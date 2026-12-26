@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -782,7 +783,8 @@ private fun KeyAlertBanner(alert: KeyAlert) {
     ) {
         Text(alert.noticeText(context), style = MaterialTheme.typography.bodySmall, color = Cp.colors.onWarnSoft)
         alert.ip?.let { ip ->
-            TextButton(onClick = { copyIp(context, ip) }) {
+            // Its word starts where the sentence above it starts.
+            TextButton(onClick = { copyIp(context, ip) }, contentPadding = PaddingValues(0.dp)) {
                 Text(stringResource(R.string.futures_key_alert_copy), color = Cp.colors.onWarnSoft)
             }
         }

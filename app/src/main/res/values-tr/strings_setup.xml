@@ -27,6 +27,8 @@
     <string name="setup_check_dev">Geliştirici seçenekleri açık</string>
     <string name="setup_check_wifi">Kablosuz hata ayıklama açık</string>
     <string name="setup_check_wifi_hint">Ayarlar › Ek ayarlar › Geliştirici seçenekleri › Kablosuz hata ayıklama. HyperOS\'ta \"USB hata ayıklama (Güvenlik ayarları)\" da açık olmalı.</string>
+    <string name="setup_check_wifi_none">Bu cihazda kablosuz hata ayıklama yok. Shizuku onun yerine bilgisayardan başlatılır.</string>
+    <string name="setup_shizuku_cable_steps">1. USB hata ayıklamayı aç, cihazı adb kurulu bir bilgisayara bağla.\n2. Shizuku\'da \"Bilgisayara bağlanarak başlat\" altındaki komutu gör ve bilgisayarda çalıştır.\n3. Buraya dön; Clavent yeniden kontrol eder. Cihaz her yeniden başladığında bu gerekir.</string>
     <string name="setup_check_started">Shizuku başladı ve Clavent\'e izin verdi</string>
     <string name="setup_selfadb_title">Shizuku yokken Clavent\'in kendi bağlantısı</string>
     <string name="setup_selfadb_desc">Yalnız Shizuku çalışmıyorsa kullanılan yedek yol. Clavent bu telefonun kablosuz hata ayıklamasıyla eşleşir (Android 12+) ve aynı onaylardan, aynı değişmez sınırlardan geçer. Root değildir.</string>

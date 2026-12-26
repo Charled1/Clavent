@@ -203,7 +203,7 @@ class WakeLedger(
     ) {
         val data = loaded()
         data.queueFullTotal++
-        pruneWakeData(data, LocalDate.ofInstant(Instant.ofEpochMilli(atMillis), zone))
+        pruneWakeData(data, Instant.ofEpochMilli(atMillis).atZone(zone).toLocalDate())
         if (taskId != null) {
             wakeBucket(data, taskId, atMillis, zone).queueFull++
         }
@@ -217,7 +217,7 @@ class WakeLedger(
         change: (WakeDayCounters) -> Unit,
     ) {
         val data = loaded()
-        pruneWakeData(data, LocalDate.ofInstant(Instant.ofEpochMilli(atMillis), zone))
+        pruneWakeData(data, Instant.ofEpochMilli(atMillis).atZone(zone).toLocalDate())
         change(wakeBucket(data, taskId, atMillis, zone))
         store.save(data)
     }
@@ -237,7 +237,7 @@ internal fun wakeBucket(
     atMillis: Long,
     zone: ZoneId,
 ): WakeDayCounters {
-    val day = LocalDate.ofInstant(Instant.ofEpochMilli(atMillis), zone).toString()
+    val day = Instant.ofEpochMilli(atMillis).atZone(zone).toLocalDate().toString()
     return data.days.getOrPut(taskId) { mutableMapOf() }.getOrPut(day) { WakeDayCounters() }
 }
 
