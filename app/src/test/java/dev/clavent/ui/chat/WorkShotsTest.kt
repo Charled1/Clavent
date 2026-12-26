@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.R
 import dev.clavent.chat.ChatItem
+import dev.clavent.chat.JobInfo
 import dev.clavent.chat.Step
 import dev.clavent.chat.StepState
 import dev.clavent.policy.ApprovalCenter
@@ -124,6 +125,26 @@ class WorkShotsTest {
     @Test fun workWithPlanLight() = shot("work-plan-light", AppSettings.Theme.LIGHT) { Job(plan) }
 
     @Test fun workWithoutPlan() = shot("work-plain-dark") { Job(emptyList(), screen = false) }
+
+    private val command = JobInfo("j", "bash", "ls -la /sdcard/Download/; command -v ffprobe ffmpeg python3", 0, "completed", 2_000, "exit code: 0")
+
+    /** Commands of a finished job are told inside it; one that still runs is a line with its own stop. */
+    @Composable
+    private fun Commands() {
+        val done = tools.dropLast(1).flatMapIndexed { i, t -> listOf(t, ChatItem.Job("j$i", command.copy(id = "j$i"))) }
+        JobStepsCard(tools.dropLast(1), running = false, approvals, showApproval = false, transcript = done)
+        JobLine(command.copy(id = "r", status = JobInfo.RUNNING, finishedAt = null), now = 14_000, stop = {}, output = {})
+        JobLine(command.copy(id = "f", status = "failed", detail = "exit code: 1"), now = 14_000, output = {})
+        JobLine(command, now = 14_000, output = {})
+    }
+
+    @Test fun commandsDark() = shot("work-commands-dark") { Commands() }
+
+    @Test fun commandsLight() = shot("work-commands-light", AppSettings.Theme.LIGHT) { Commands() }
+
+    @Test
+    @Config(fontScale = 1.5f)
+    fun commandsLargeText() = shot("work-commands-large") { Commands() }
 
     @Test fun workDone() = shot("work-done-dark") { Job(emptyList(), running = false) }
 

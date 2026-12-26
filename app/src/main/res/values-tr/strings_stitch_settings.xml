@@ -39,6 +39,10 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.10.1|2026-12-26|fixed|Çalıştırdığım komutlar sohbeti artık kutularla bölmüyor: biten işin tek satırında duruyor, ayrıntısı dokununca açılıyor</item>
+        <item>1.10.1|2026-12-26|fixed|Tablette sayfalar ve sohbet ortada, okunur bir genişlikte duruyor</item>
+        <item>1.10.1|2026-12-26|fixed|Cam görünümünde ekran turunun gösterdiği düğme artık karanlıkta kalmıyor</item>
+        <item>1.10.1|2026-12-26|fixed|Ayarlar’daki Otonom açıklaması güncel: yalnız gönderme, ödeme ve silmede sorar</item>
         <item>1.10.0|2026-12-26|new|Yeni karşılama: Clavent uyanır, kendini tanıtır ve kurulumu tek tek sorularla yürütür</item>
         <item>1.10.0|2026-12-26|new|Yapay zekâ servisi olmayan da başlayabilir: Google’ın ücretsiz anahtarını almayı resimle gösterir, anahtarı gerçekten dener</item>
         <item>1.10.0|2026-12-26|new|Ekran turu artık gerçek ekranın üstünde bir ışık: düğmelere kendin dokunursun, onayı zararsız bir örnekte denersin</item>
@@ -275,11 +279,11 @@
     <!-- Ayarlar (maketler-8): cümle ve altı kapı -->
     <string name="home_say_ask">Bir şeyi değiştirmeden önce %1$s.</string>
     <string name="home_word_ask">sana soruyorum</string>
-    <string name="home_say_weighty">Çoğu işi %1$s yapıyorum; göndermeden, silmeden ve ekrana dokunmadan önce soruyorum.</string>
+    <string name="home_say_weighty">Çoğu işi %1$s yapıyorum; göndermeden, ödemeden ve silmeden önce soruyorum.</string>
     <string name="home_say_full">Ödemeler dışında %1$s iş yapıyorum.</string>
     <string name="home_word_unasked">sormadan</string>
     <string name="home_mode_ask">Her değişiklikten önce sor</string>
-    <string name="home_mode_weighty">Gönderme, silme ve ekrana dokunmada sor</string>
+    <string name="home_mode_weighty">Gönderme, ödeme ve silmede sor</string>
     <string name="home_mode_full">Yalnız ödemelerde sor</string>
     <string name="home_say_minutes">%1$s daha mesaj ve ekran onayı istemiyorum.</string>
     <plurals name="home_word_minutes">

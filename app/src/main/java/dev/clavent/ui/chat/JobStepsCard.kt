@@ -72,6 +72,7 @@ fun JobStepsCard(
     val pending by approvals.pending.collectAsState()
     val waiting = showApproval && pending.isNotEmpty()
     var details by remember(tools.first().key) { mutableStateOf(false) }
+    val jobs = remember(transcript) { transcript.filterIsInstance<ChatItem.Job>().map { it.info } }
     if (running || waiting) {
         val clock = jobClock(running = true)
         Column(Modifier.fillMaxWidth()) {
@@ -88,6 +89,8 @@ fun JobStepsCard(
     } else {
         FinishedJob(tools, transcript, details) { details = !details }
     }
+    // A command outlives the step that started it: while it runs it has a line and a stop of its own.
+    jobs.filter { it.running }.forEach { LiveJobLine(it) }
 }
 
 @Composable
@@ -99,7 +102,7 @@ private fun FinishedJob(
 ) {
     val c = Cp.colors
     var open by remember(tools.first().key) { mutableStateOf(false) }
-    val end = workEnd(tools)
+    val end = workEnd(tools, transcript.filterIsInstance<ChatItem.Job>().map { it.info })
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.heightIn(min = Space.touch).testTag("task-steps-done"),

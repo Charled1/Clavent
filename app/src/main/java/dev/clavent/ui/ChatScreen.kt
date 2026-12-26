@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -119,6 +120,7 @@ import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.ThinkingDots
 import dev.clavent.ui.theme.page
 import dev.clavent.ui.theme.pageGround
+import dev.clavent.ui.theme.readable
 import kotlinx.coroutines.launch
 
 internal val LocalApprovalEdit = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
@@ -350,7 +352,7 @@ fun ChatScreen(
                     val replySources = remember(derivations) { derivations.replySources }
                     val healthCards = remember(derivations) { dev.clavent.health.ui.healthCards(items) }
                     LazyColumn(
-                        Modifier.fillMaxSize(),
+                        if (showWelcome) Modifier.fillMaxSize() else Modifier.fillMaxHeight().readable(),
                         state = list,
                         contentPadding =
                             PaddingValues(
@@ -534,59 +536,61 @@ fun ChatScreen(
                     if (livePip && !miniShown) LivePip(app, onClose = { livePip = false })
                 }
             }
-            ChatTray(
-                app,
-                asking = pendingApprovals.isNotEmpty(),
-                editing = editTarget != null,
-                onChange = change,
-                onStopEditing = { editingId = null },
-                onPopOut = { livePip = true }.takeIf { !livePip && !miniShown },
-                onNavigate = onNavigate,
-                onOpenSettings = onOpenSettings,
-            )
-            val tourDone by app.settings.tourDone.collectAsState()
-            val quiet = !busy && items.isNotEmpty()
-            if (quiet && !tourDone && !showWelcome) {
-                TourInvite(onShow = { app.chat.newChat() }, onNo = { app.settings.setTourDone(true) })
-            }
-            WeeklyCoffee(app, emptyChat = items.isEmpty() && !drafting, tourDone = tourDone)
-            if (screenState.showComposer) {
-                ChatComposer(
+            Column(Modifier.readable()) {
+                ChatTray(
                     app,
-                    enabled = true,
-                    busy = busy,
-                    inject = editText,
-                    onInjected = { editText = null },
-                    appendInject = appendText,
-                    onAppended = { appendText = null },
-                    tools = {
-                        MainComposerTools(
-                            app,
-                            openSecurity = { onOpenSettings(SettingsPage.SECURITY) },
-                        )
-                    },
-                    onDraftChange = {
-                        drafting = it
-                        if (it) touched = true
-                    },
-                    onDraftText = { draftText = it },
-                    branchFrom = editTarget,
-                    onSent = { editingId = null },
-                    onAction = { action ->
-                        when (action) {
-                            ACTION_NEW -> app.chat.newChat()
-                            ACTION_HISTORY -> scope.launch { drawer.open() }
-                            ACTION_MCP, ACTION_MCP_ADD, ACTION_SKILL -> onOpenSettings(SettingsPage.MCP_SKILLS)
-                        }
-                    },
+                    asking = pendingApprovals.isNotEmpty(),
+                    editing = editTarget != null,
+                    onChange = change,
+                    onStopEditing = { editingId = null },
+                    onPopOut = { livePip = true }.takeIf { !livePip && !miniShown },
+                    onNavigate = onNavigate,
+                    onOpenSettings = onOpenSettings,
                 )
-            } else {
-                Text(
-                    stringResource(R.string.chat_archive_readonly),
-                    Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Cp.colors.labelSecondary,
-                )
+                val tourDone by app.settings.tourDone.collectAsState()
+                val quiet = !busy && items.isNotEmpty()
+                if (quiet && !tourDone && !showWelcome) {
+                    TourInvite(onShow = { app.chat.newChat() }, onNo = { app.settings.setTourDone(true) })
+                }
+                WeeklyCoffee(app, emptyChat = items.isEmpty() && !drafting, tourDone = tourDone)
+                if (screenState.showComposer) {
+                    ChatComposer(
+                        app,
+                        enabled = true,
+                        busy = busy,
+                        inject = editText,
+                        onInjected = { editText = null },
+                        appendInject = appendText,
+                        onAppended = { appendText = null },
+                        tools = {
+                            MainComposerTools(
+                                app,
+                                openSecurity = { onOpenSettings(SettingsPage.SECURITY) },
+                            )
+                        },
+                        onDraftChange = {
+                            drafting = it
+                            if (it) touched = true
+                        },
+                        onDraftText = { draftText = it },
+                        branchFrom = editTarget,
+                        onSent = { editingId = null },
+                        onAction = { action ->
+                            when (action) {
+                                ACTION_NEW -> app.chat.newChat()
+                                ACTION_HISTORY -> scope.launch { drawer.open() }
+                                ACTION_MCP, ACTION_MCP_ADD, ACTION_SKILL -> onOpenSettings(SettingsPage.MCP_SKILLS)
+                            }
+                        },
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.chat_archive_readonly),
+                        Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Cp.colors.labelSecondary,
+                    )
+                }
             }
         }
     }
@@ -686,6 +690,9 @@ internal fun Context.findActivity(): Activity? {
 /** The list key of the scheduled job at work. */
 private const val LIVE_JOB = "live-job"
 
+/** What belongs to the steps of a job: the calls, the thoughts between them and the commands they started. */
+private fun ChatItem.isWork() = this is ChatItem.Tool || this is ChatItem.Reasoning || this is ChatItem.Job
+
 /** One expandable card per stretch of work. User text, answers and notices always keep their own rows. */
 fun groupTools(items: List<ChatItem>): List<List<ChatItem>> =
     buildList {
@@ -693,7 +700,7 @@ fun groupTools(items: List<ChatItem>): List<List<ChatItem>> =
         while (start < items.size) {
             var end = start
             var hasTool = false
-            while (end < items.size && (items[end] is ChatItem.Tool || items[end] is ChatItem.Reasoning)) {
+            while (end < items.size && items[end].isWork()) {
                 if (items[end] is ChatItem.Tool) hasTool = true
                 end++
             }
