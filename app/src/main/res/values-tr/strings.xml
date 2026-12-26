@@ -493,6 +493,7 @@ Ne yapmalıyım?</string>
     <string name="task_summary_checked">✓ Görev bitti, sonuç kontrol edildi · %1$d/%2$d · %3$s</string>
     <string name="task_summary_check">Sonuç doğrulanamadı · %1$d/%2$d · %3$s</string>
     <string name="task_notification_unconfirmed">Bildirimin gösterildiği doğrulanamadı. Görevi tekrarlamadan önce geçmişini kontrol et.</string>
+    <string name="task_result_not_run">Bir adımı çalıştıramadım; o adımda hiçbir şey değişmedi. Nedeni adımların ayrıntısında yazıyor.</string>
     <string name="task_result_check">Bir işlemin sonucu doğrulanamadı. Tekrarlamadan önce sonucu kontrol et.</string>
     <string name="task_summary_partial">Görev yarım kaldı · %1$d/%2$d · %3$s</string>
     <string name="task_summary_stopped">Görev durduruldu · %1$d/%2$d · %3$s</string>

@@ -41,6 +41,7 @@
     <string-array name="release_notes_lines">
         <item>1.12.0|2026-12-26|new|Ben çalışırken yanımda bir nokta bulutu var; düşünürken küre, ararken halka, okurken sayfa, yazarken satır, telefona dokunurken telefon oluyor</item>
         <item>1.12.0|2026-12-26|new|Bulut sarı halkaya dönerse senden cevap bekliyorum demektir</item>
+        <item>1.12.0|2026-12-26|fixed|“Webde ara” deyince artık “dışarıya mesaj” uyarısı çıkmıyor; hiç çalışmamış bir adım için “sonucu kontrol et” demiyorum</item>
         <item>1.11.1|2026-12-26|fixed|Küçük sohbet aynı cümleyi alt alta yazmıyor: son üç adımı ve şu an yaptığımı gösteriyor</item>
         <item>1.11.1|2026-12-26|fixed|“Bir komut çalıştırdım” yerine komutun ne yaptığını söylüyorum: dosyalara baktım, videoyu işledim, dosya sildim</item>
         <item>1.11.0|2026-12-26|new|Yeni sürümü kendim fark ediyorum: Ayarlar › Hakkında’da “Haber ver”, “İndir ve haber ver” ya da “Hiçbir şey yapma” seçilir. Kurulumu her zaman sen başlatırsın</item>
