@@ -39,6 +39,7 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.10.2|2026-12-26|fixed|Ordinary numbers (a time, an amount, a date) are no longer hidden as if they were verification codes; real codes stay hidden</item>
         <item>1.10.1|2026-12-26|fixed|Commands I run no longer cut the chat with boxes: they sit in the one line of the finished job and open with a tap</item>
         <item>1.10.1|2026-12-26|fixed|On a tablet the pages and the chat stand in the middle at a width that reads well</item>
         <item>1.10.1|2026-12-26|fixed|In the Glass look the button the tour points at no longer stays dark</item>

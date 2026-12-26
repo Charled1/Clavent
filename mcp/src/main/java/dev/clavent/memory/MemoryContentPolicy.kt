@@ -7,6 +7,9 @@ import java.util.regex.Pattern
  * matching value rejects the whole memory instead of saving a partially redacted fact that could change its meaning.
  */
 object MemoryContentPolicy {
+    private const val CODE_REACH = 200
+    private const val UNIT_ROOM = 12
+
     enum class SecretKind { PASSWORD, VERIFICATION_CODE, CARD_NUMBER, API_TOKEN }
 
     data class Match(val kind: SecretKind, val range: IntRange)
@@ -27,6 +30,13 @@ object MemoryContentPolicy {
         )
     private val OTP_CONTEXT = unicodeRegex("""\b(?:otp|2fa|mfa)\b""")
     private val DIGIT_CODE = Regex("""(?<!\d)\d{4,10}(?!\d)""")
+
+    /** What stands right behind a measured number or an amount; a code has none of it. */
+    private val UNIT_AFTER =
+        unicodeRegex("""^\s?(?:ms|sn|saniye|seconds?|dk|dakika|minutes?|kb|mb|gb|km|px|dp|kcal|kg|gr|ml|tl|try|usdt?|eur|₺|\$|€|%)(?![\p{L}\d])""")
+    private val JOINED_BEFORE = Regex("""\d[./,]""")
+    private val JOINED_AFTER = Regex("""^[./,]\d""")
+    private val AMOUNT_BEFORE = Regex("""[₺$€]\s?$""")
     private val CODE_LABEL = unicodeRegex("""\b(?:code|kod)\s*[:=#]?\s*(\d{4,10})(?!\d)""")
     private val CARD_CANDIDATE = Regex("""(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)""")
     private val CARD_CONTEXT = unicodeRegex("""\b(?:card|kart|credit|debit|kredi|banka)\b""")
@@ -66,7 +76,9 @@ object MemoryContentPolicy {
 
         val verification = VERIFICATION_CONTEXT.findAll(text).toList() + OTP_CONTEXT.findAll(text).toList()
         if (verification.isNotEmpty()) {
-            DIGIT_CODE.findAll(text).forEach { match -> add(SecretKind.VERIFICATION_CODE, match.range) }
+            DIGIT_CODE.findAll(text).map { it.range }
+                .filter { at -> verification.any { near(it.range, at) } && !isMeasured(text, at) }
+                .forEach { add(SecretKind.VERIFICATION_CODE, it) }
         }
         CODE_LABEL.findAll(text).forEach { match -> add(SecretKind.VERIFICATION_CODE, match.groups[1]!!.range) }
 
@@ -110,6 +122,23 @@ object MemoryContentPolicy {
             }
             append(text, cursor, text.length)
         }
+    }
+
+    /** A code stands near the words that call it one; the same words a page away say nothing about a number. */
+    private fun near(
+        word: IntRange,
+        number: IntRange,
+    ): Boolean = number.first - word.last <= CODE_REACH && word.first - number.last <= CODE_REACH
+
+    /** Part of a date or a decimal, or a number with a unit or a currency. A dash proves nothing: "G-123456" is a code. */
+    private fun isMeasured(
+        text: String,
+        at: IntRange,
+    ): Boolean {
+        val before = text.substring((at.first - 2).coerceAtLeast(0), at.first)
+        val after = text.substring(at.last + 1, minOf(text.length, at.last + 1 + UNIT_ROOM))
+        val inNumber = JOINED_BEFORE.matches(before) || JOINED_AFTER.containsMatchIn(after)
+        return inNumber || AMOUNT_BEFORE.containsMatchIn(before) || UNIT_AFTER.containsMatchIn(after)
     }
 
     private fun luhn(digits: String): Boolean {

@@ -39,6 +39,7 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.10.2|2026-12-26|fixed|Sıradan sayılar (süre, tutar, tarih) artık doğrulama kodu sanılıp gizlenmiyor; gerçek kodlar gizli kalıyor</item>
         <item>1.10.1|2026-12-26|fixed|Çalıştırdığım komutlar sohbeti artık kutularla bölmüyor: biten işin tek satırında duruyor, ayrıntısı dokununca açılıyor</item>
         <item>1.10.1|2026-12-26|fixed|Tablette sayfalar ve sohbet ortada, okunur bir genişlikte duruyor</item>
         <item>1.10.1|2026-12-26|fixed|Cam görünümünde ekran turunun gösterdiği düğme artık karanlıkta kalmıyor</item>

@@ -64,6 +64,27 @@ class MemoryContentPolicyTest {
         )
     }
 
+    /** 2026-12-26: one "doğrulama" in a long answer hid every number of it, "minimum aralık: 6000ms" included. */
+    @Test fun `a number that is not a code stays readable`() {
+        listOf(
+            "Ayarlar doğrulandı, doğrulama bitti. Günlük istek limiti: 100, minimum aralık: 6000ms",
+            "Güvenlik için bekleme 1500 ms, dosya 2048 KB, tutar 12500 TL ya da ₺4500",
+            "Security update 26.12.2026, balance 1.2500, 2026/12/26",
+            "Verify the source first. " + "Then read the page and write down what it says. ".repeat(6) + "The film came out in 1994.",
+        ).forEach { assertEquals(it, MemoryContentPolicy.redact(it)) }
+    }
+
+    @Test fun `a code stays hidden however it is written`() {
+        listOf(
+            "Doğrulama kodunuz 482913. Kimseyle paylaşmayın.",
+            "482913 is your verification code",
+            "G-482913 is your Google verification code",
+            "Güvenlik\nTek kullanımlık şifreniz aşağıdadır, 3 dakika geçerlidir.\n\n482913\n\nBu kodu kimseyle paylaşmayın",
+            "OTP:482913 tutar 12500 TL",
+            "Kod: 482913",
+        ).forEach { assertFalse("leaked in: $it", MemoryContentPolicy.redact(it).contains("482913")) }
+    }
+
     @Test fun redactionMasksAllRawSecretValues() {
         val multiword = MemoryContentPolicy.redact("password: correct horse battery staple\nI prefer tea")
         assertFalse(multiword.contains("correct horse battery staple"))
