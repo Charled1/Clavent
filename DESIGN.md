@@ -58,6 +58,7 @@ Tek ölçek vardır: `Space` 2, 4, 8, 12, 16, 24, 32. İkinci bir ölçek karı�
 - Sürekli hareket yalnızca süren bir iş için vardır ve iş bitince durur.
 - Ajanın hali tek bir çizimle anlatılır: `WorkCloud`. Yeni bir bekleme işareti eklenmez.
 - Hareketli çizim yalnızca çizim aşamasında değer okur, ekranı yeniden kurmaz.
+- Her kare bütün pencereyi yeniden çizer. Yavaş hareket saniyede 15 kareyi geçmez, yalnızca bir değişim anında hızlanır; yeni hareket cihazda işlemci payıyla ölçülür.
 - Telefonda animasyonlar kapalıysa hareketin son hali durağan gösterilir.
 
 ## 7. Sözler

@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
@@ -24,7 +25,8 @@ import kotlinx.coroutines.delay
 
 /**
  * What the agent does, as dots that take a form: a ball while it thinks, rings while it searches, a phone while it touches
- * one. It moves only while there is work, about thirty times a second, and stands still when the phone's animations are off.
+ * one. It moves only while there is work and stands still when the phone's animations are off.
+ * Every frame redraws the window, so it is quick only while it changes its form; its own motion is slow and needs few frames.
  * The sentence beside it says the same, so a screen reader hears nothing from the picture.
  */
 @Composable
@@ -44,11 +46,11 @@ internal fun WorkCloud(
                 if (first < 0) first = it
                 clock = it - first
             }
-            delay(REST_MS)
+            delay(if (dots.changing(clock)) QUICK_MS else SLOW_MS)
         }
     }
     val color = if (shape == WorkShape.WAIT) c.warn else c.accent
-    Canvas(modifier.size(size)) { with(dots) { draw(shape, clock, color) } }
+    Canvas(modifier.size(size).graphicsLayer()) { with(dots) { draw(shape, clock, color) } }
 }
 
 /** The dots between two forms, and the room they are drawn from; made once and used for every frame. */
@@ -64,6 +66,8 @@ private class CloudDots(private var now: WorkShape) {
             strokeCap = Paint.Cap.ROUND
             style = Paint.Style.STROKE
         }
+
+    fun changing(clock: Long) = clock - changed < MORPH_MS
 
     fun DrawScope.draw(
         shape: WorkShape,
@@ -105,7 +109,8 @@ private class CloudDots(private var now: WorkShape) {
 private const val PARTS = 3
 private const val LIGHTS = 4
 private const val MORPH_MS = 600L
-private const val REST_MS = 24L
+private const val QUICK_MS = 24L
+private const val SLOW_MS = 60L
 private const val SECOND = 1000f
 
 /** A moment at which every form is easy to know, for the picture that stands still. */
