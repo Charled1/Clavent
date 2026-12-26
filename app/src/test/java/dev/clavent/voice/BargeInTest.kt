@@ -64,10 +64,4 @@ class BargeInTest {
         val stop = c.substringAfter("fun stopSpeaking()").substringBefore("fun setForeground")
         assertTrue("stopBargeIn()" in stop)
     }
-
-    @Test fun `voice mode hands barge-in to the controller only when the setting is on, and clears it on close`() {
-        val s = src("assistant/VoiceModeScreen.kt")
-        assertTrue("voice.onBargeIn = if (bargeIn && started)" in s)
-        assertTrue("voice.onBargeIn = null" in s)
-    }
 }

@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -276,6 +277,15 @@ class SpokenTalkTest {
             does { voice.hears("başka bir şey sor") }
             assertEquals(2, desk.sent.size)
             assertEquals("the cut reply is not read again", 1, voice.said.size)
+        }
+
+    @Test fun `it can be talked over only while the setting is on`() =
+        talk(before = { desk.bargeIn.value = false }) {
+            assertNull(voice.onBargeIn)
+            does { desk.bargeIn.value = true }
+            assertNotNull(voice.onBargeIn)
+            does { desk.bargeIn.value = false }
+            assertNull(voice.onBargeIn)
         }
 
     @Test fun `a cough does not cost the answer`() =
