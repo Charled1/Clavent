@@ -323,10 +323,24 @@ class BrowserActivity : Activity() {
                 }
             } else if (BrowserStore.snapshot?.pausedByUser == true) {
                 showPaused()
+            } else if (SignInPages.has(safe)) {
+                showSignIn(safe)
             } else {
                 status?.visibility = View.GONE
                 action?.visibility = View.GONE
             }
+        }
+    }
+
+    /** Google refuses sign-in inside an app's own browser, so the way on is said at once instead of after the refusal. */
+    private fun showSignIn(url: String) {
+        status?.text = getString(R.string.browser_sign_in)
+        status?.visibility = View.VISIBLE
+        action?.text = getString(R.string.browser_sign_in_chrome)
+        action?.visibility = View.VISIBLE
+        action?.setOnClickListener {
+            val view = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { startActivity(Intent(view).setPackage("com.android.chrome")) }.onFailure { runCatching { startActivity(view) } }
         }
     }
 

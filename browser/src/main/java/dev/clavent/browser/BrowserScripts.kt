@@ -209,7 +209,10 @@ object BrowserScripts {
             "{return ((s||'').trim().toLowerCase())===L;});});" +
             "if(m.length>1&&exact.length===1)m=exact;" +
             "if(m.length!==1)return 'fill:'+m.length;" +
-            "var f=m[0];f.focus();f.value=V;" +
+            "var f=m[0];f.focus();" +
+            // Set through the browser's own setter: pages built with React ignore a plain assignment.
+            "var P=f.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;" +
+            "Object.getOwnPropertyDescriptor(P,'value').set.call(f,V);" +
             "f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));" +
             "return 'fill:ok';})()"
     }

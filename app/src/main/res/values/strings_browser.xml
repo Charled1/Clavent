@@ -8,4 +8,6 @@
     <string name="browser_load_failed">The page could not be loaded.</string>
     <string name="browser_paused">You are browsing — the agent is paused on this page.</string>
     <string name="browser_resume">Let the agent continue</string>
+    <string name="browser_sign_in">Google does not allow signing in here. Sign in in Chrome; I can work with your account there.</string>
+    <string name="browser_sign_in_chrome">Sign in in Chrome</string>
 </resources>

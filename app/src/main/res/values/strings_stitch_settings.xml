@@ -39,6 +39,10 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.12.1|2026-12-26|new|Google does not allow sign-in in my own browser. I now say so at once and open the page in your Chrome with one tap; once you are signed in there, I can work in Chrome with your account</item>
+        <item>1.12.1|2026-12-26|fixed|For real futures trades I did not open, I no longer say you skipped them; I say the actual reason</item>
+        <item>1.12.1|2026-12-26|fixed|You can look for a new version again after I said I am up to date; notes are shown in your language only</item>
+        <item>1.12.1|2026-12-26|security|In my own browser too, I ask before pressing a button that sends, pays or deletes</item>
         <item>1.12.0|2026-12-26|new|A cloud of dots stands beside me while I work: a ball while I think, rings while I search, a page while I read, lines while I write, a phone while I touch one</item>
         <item>1.12.0|2026-12-26|new|When the cloud turns into a yellow ring, I am waiting for your answer</item>
         <item>1.12.0|2026-12-26|fixed|Asking me to search the web no longer shows the “message out” warning; a step that never ran no longer asks you to check its result</item>

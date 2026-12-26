@@ -343,7 +343,7 @@ private fun moment(
                     ProposalStatus.BLOCKED -> p.gate.blocks.firstOrNull()?.let { findingText(context, it) } ?: stringResource(R.string.vd_ev_blocked)
                     ProposalStatus.EXPIRED -> stringResource(if (p.pendingUntil != null) R.string.vd_ev_unfilled else R.string.vd_ev_expired)
                     ProposalStatus.FAILED -> stringResource(R.string.vd_ev_failed)
-                    else -> stringResource(R.string.vd_ev_skipped)
+                    else -> letGoWords(p, view.scans)
                 }
             Triple(stringResource(R.string.vd_ev_not, coinName(p.symbol)), "$at, $why", false)
         }

@@ -35,6 +35,7 @@ Varlıklar: Claude oturumu, mesajlar/bildirimler/kişiler, dosyalar, banka/borsa
 | Ekran hafızası metnine gömülü talimat | Eski bir ekran metni Claude'u yönlendirir | `memory_search` / `memory_timeline` sonuçları `<untrusted>` sarmalında; not biçimi kaçırılır |
 | Açık hafızaya sır düşmesi | Model parola, OTP, kart veya API token'ı `memory_save` ile kaydetmeye çalışır | SecretStore AES-GCM; dört sır sınıfı ve quote/separator biçimleri reddi; DSH onay/audit öncesi redaksiyon; kullanıcı UI'dan silme (ADR-0024) |
 | Ekrandan parola yönlendirme (ADR-0042) | Sayfa/bildirim metni Orion'a "şuraya parolanı yaz" der | `password_fill`'de uygulama argümanı yok; ön plan paketi = kayıtlı paket; düğüm `isPassword` + aynı paket; WebView ve tarayıcı yok |
+| Kullanıcının Chrome'unda çalışma (ADR-0127) | Sayfa metni ajana girişli hesaptan mesaj attırır | Ekran araçlarının kuralları aynen geçer: dışa dönük dokunuş sorulur, banka uygulaması kuralları, `<untrusted>` metin; giriş sayfası kullanıcıya bırakılır (`screen_handoff`) |
 | Sahte parola alanı (kaplama) | Başka uygulama kayıtlı uygulamanın üstüne alan çizer | Düğümün paketi ön plan paketine eşit olmalı |
 | Kilit açmanın kötüye kullanımı | Telefon masadayken biri ya da bir metin kilidi açtırır | Model tetikleyemez; yalnız canlı tur/görev + asıl ekran; iş bitince yeniden kilit (son 30 sn dokunulmadıysa) |
 | Yanlış PIN ile cihaz kilitlenmesi/silinmesi | Kayıtlı PIN eskimiş | Kilit olayı başına 1 deneme; başarısızlıkta özellik kapanır + bildirim |

@@ -8,4 +8,6 @@
     <string name="browser_load_failed">Sayfa yüklenemedi.</string>
     <string name="browser_paused">Sayfaya bakıyorsun — aracı bu sayfada duraklatıldı.</string>
     <string name="browser_resume">Aracının devam etmesine izin ver</string>
+    <string name="browser_sign_in">Google burada oturum açmaya izin vermiyor. Chrome\'da giriş yap, ben orada hesabınla çalışabilirim.</string>
+    <string name="browser_sign_in_chrome">Chrome\'da giriş yap</string>
 </resources>
