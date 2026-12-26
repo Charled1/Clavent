@@ -42,6 +42,11 @@ class AutomaticEntryTest {
                                     "{}"
                                 }
                                 "/v1/order" in url -> """{"orderId":12,"status":"NEW","executedQty":"0","avgPrice":"0"}"""
+                                // What the judges are shown.
+                                "/klines" in url -> """[[${now - 3_600_000},"10.3","10.5","10.2","10.36","10",${now - 1},"100",5,"5","50","0"]]"""
+                                "/premiumIndex" in url -> """{"symbol":"LINKUSDT","markPrice":"10.36","time":$now}"""
+                                "/ticker/24hr" in url -> """{"priceChangePercent":"1.0"}"""
+                                "/fundingRate" in url || "/fundingInfo" in url || "/openInterest" in url -> "[]"
                                 else -> error(url.substringBefore('?'))
                             }
                         return HttpResponse(200, reply)
@@ -86,19 +91,18 @@ class AutomaticEntryTest {
             val f = Futures(store, client, AccountSync(client, store) { now }, executor, { rules }, { 20 }, { error("no card") }, { now })
             f.autoEntryEnabled = { it == context }
             val offers =
-                listOf("OTHERUSDT", "LINKUSDT").mapIndexed { index, symbol ->
+                listOf("OTHERUSDT", "LINKUSDT").map { symbol ->
                     val p = proposal.copy(id = "rank-$symbol", symbol = symbol, status = ProposalStatus.SKIPPED, waitMinutes = 73)
                     store.saveProposal(p)
-                    repeat(10) { i ->
-                        store.savePosition(
-                            Position(
-                                "$symbol-$i", Kind.PAPER, null, symbol, Side.SHORT, 10.36, 1.0, 10.50, 9.95, now - 2000, now,
-                                closedAt = now - 1000, pnl = 1.0, r = 0.5 + index, contextId = context, setup = "trend",
-                            ),
-                        )
-                    }
                     ScanOffer(p, MarketRegime.DOWN, true)
                 }
+            var yes = 2
+            var asked = 0
+            f.askJudge = { """{"vote":"${if (asked++ % 4 < yes) "yes" else "no"}","reason":"x"}""" }
+            assertEquals(RankReason.VOTED_DOWN, f.rankScan(offers) { true }.getValue("LINKUSDT").reason)
+            assertEquals(1, submissions)
+            offers.forEach { store.saveProposal(it.proposal) }
+            yes = 3
             val ranks = f.rankScan(offers) { true }
             assertEquals(RankReason.SELECTED, ranks.getValue("LINKUSDT").reason)
             assertEquals(ProposalStatus.PENDING, store.proposal("rank-LINKUSDT")!!.status)
