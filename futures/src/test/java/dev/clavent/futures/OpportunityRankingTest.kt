@@ -41,9 +41,14 @@ class OpportunityRankingTest {
             quote: BookQuote? = book,
             idea: ScanOffer = offer(),
         ) = OpportunityRanking.score(idea, history, 0, quote, now).reason
-        assertEquals(RankReason.SAMPLE, reason(rows().take(9) + rows(context = "other")))
-        assertEquals(RankReason.SAMPLE, reason(rows().map { it.copy(portfolio = 1) }))
-        assertEquals(RankReason.SAMPLE, reason(rows().map { it.copy(proposalId = "duplicate") }))
+        // Losses that do not count as evidence of this idea leave it to the plan and the judges.
+        val bad = rows(r = -0.5)
+        assertEquals(RankReason.LOWER, reason(emptyList()))
+        assertEquals(RankReason.LOWER, reason(bad.take(9) + rows(context = "other", r = -0.5)))
+        assertEquals(RankReason.LOWER, reason(bad.map { it.copy(portfolio = 1) }))
+        assertEquals(RankReason.LOWER, reason(bad.map { it.copy(proposalId = "duplicate") }))
+        val thin = offer().let { it.copy(proposal = it.proposal.copy(tp = 102.0, gate = gate.copy(sizing = gate.sizing!!.copy(reward = 1.9, netRr = 0.9)))) }
+        assertEquals(RankReason.EDGE, reason(emptyList(), idea = thin))
         assertEquals(RankReason.DEPTH, reason(rows(), book.copy(snapshotAt = now - 60001)))
         assertEquals(RankReason.DEPTH, reason(rows(), book.copy(sell = book.sell.copy(filledShare = 0.4))))
         assertEquals(RankReason.REGIME, reason(rows(), idea = offer().copy(regime = MarketRegime.DOWN)))
@@ -75,9 +80,11 @@ class OpportunityRankingTest {
                             body: String?,
                         ): HttpResponse {
                             assertEquals("GET", method)
-                            assertTrue("/depth" in url)
                             assertEquals(2, calls.size)
-                            return HttpResponse(200, """{"T":$now,"bids":[["99.99","100"]],"asks":[["100.01","100"]]}""")
+                            if ("/depth" in url) return HttpResponse(200, """{"T":$now,"bids":[["99.99","100"]],"asks":[["100.01","100"]]}""")
+                            if ("/klines" in url) return HttpResponse(200, """[[${now - 3_600_000},"100","101","99","100","10",${now - 1},"1000",5,"5","500","0"]]""")
+                            if ("/premiumIndex" in url) return HttpResponse(200, """{"symbol":"BBBUSDT","markPrice":"100","time":$now}""")
+                            return HttpResponse(200, if ("/ticker" in url) """{"priceChangePercent":"1.0"}""" else "[]")
                         }
                     },
                     { "https://testnet.binancefuture.com" },
@@ -90,6 +97,7 @@ class OpportunityRankingTest {
             val executor = OrderExecutor(client, store, rules, { error("manual mode") }, { error("manual mode") }, {}, {}) { now }
             val cards = mutableListOf<String>()
             val f = Futures(store, client, sync, executor, rules, { 10 }, { cards += it.symbol }, { now })
+            f.askJudge = { """{"vote":"yes","reason":"ok"}""" }
             (rows("AAAUSDT", id, 0.4) + rows("BBBUSDT", id, 1.8)).forEach(store::savePosition)
             val scanner =
                 Scanner(

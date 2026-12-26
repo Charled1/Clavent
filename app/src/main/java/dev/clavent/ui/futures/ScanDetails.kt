@@ -47,6 +47,7 @@ internal fun rankText(
             RankReason.EDGE -> R.string.rank_edge
             RankReason.EXPIRED -> R.string.rank_expired
             RankReason.INACTIVE -> R.string.rank_inactive
+            RankReason.VOTED_DOWN -> R.string.rank_voted_down
         }
     val sample = rank.evidence?.let { context.getString(tradeKindLabel(it)) }.orEmpty()
     val label = context.getString(reason)

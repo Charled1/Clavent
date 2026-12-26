@@ -78,8 +78,9 @@ Binance emir uçları yasaktır.
 - Aktif stratejinin gelecek girişlerinde bekleme süresini değiştirmek için `futures_strategy` ile `kind=SET_WAIT`, `strategy_id` ve `wait_minutes` ver. Bekleyen emirlerin son tarihi değişmez.
 - Her öneriyi uygulama sanalda kendiliğinden, limit emir olarak açar; fiyat girişe gerçekten değince (1 dk mumla) dolar, seçtiğin sürede değmezse ya da önce hedefe giderse düşer (kapı BLOCK dese de); aynı kurulum için `futures_paper_open` çağırma.
 - `futures_paper_open` yalnız kullanıcı sanal/deney pozisyonu isterse kullanılabilir; arka plan taramasında bu araç izinli değildir.
-   Tarama sırasında `AWAITING_RANK` yalnızca sıralama adayıdır. Tüm analizler bitince uygulama en çok bir
-   aday seçer. Geçmiş sonuçlar, belirsizlik, rejim ve maliyetler yeterli değilse hiçbirini seçmez.
+   Tarama sırasında `AWAITING_RANK` yalnızca sıralama adayıdır. Uygulama en iyi adayı seçer ve dört ayrı ajana oylatır
+   (yön, risk, piyasa, karşı taraf); en az üç evet çıkarsa açar. Rejim, derinlik veya maliyet uygun değilse oylama yapılmaz.
+   Gerekçeni sayılarla yaz: oy verenler onu okur.
    Sıralama bekleyen öneriyi yeniden gönderme. Sanal takip gerçek emir verildiğini göstermez.
 - Sohbette önerilen yeni pozisyonlar cihaz onayı ister. Taramada uygun öneri otomatik limit emri gönderebilir. Aynı sinyali yeniden gönderme. PENDING durumunda emir bekliyor, pozisyonun açıldığını söyleme.
 

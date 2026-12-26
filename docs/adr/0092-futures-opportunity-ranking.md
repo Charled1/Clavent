@@ -1,5 +1,7 @@
 # ADR-0092 · Tarama adaylarını sıralama
 
+> 10 benzer kapanış şartını [ADR-0128](0128-dort-ajan-oyu.md) değiştirdi (2026-12-26).
+
 Tarayıcı izleme listesini ön elemeden geçirir. Günlük analiz hakkı kısıtlıysa son kapanmış
 saatin yaklaşık USDT hacmi yüksek coinler önce incelenir. Kota aşılmaz. Tarama kimliği, hesap,
 coin ve yön doğrulanır. Her analiz tek aday verebilir. Başarısız veya yarıda kalan analiz

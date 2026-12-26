@@ -82,6 +82,7 @@ internal fun WhyPage(
         if (belief == null) {
             MoneyHeadline(stringResource(R.string.vd_why_little))
             MoneyText(pluralStringResource(R.plurals.vd_why_little_text, alike.size, alike.size))
+            VotesOn(p.votes)
         } else {
             MoneyHeadline(
                 if (belief.seen > 0) {
@@ -92,6 +93,7 @@ internal fun WhyPage(
             )
             val lost = rs.count { it < 0 }
             MoneyText(stringResource(R.string.vd_why_chance, cash.chance(belief.gains)) + " " + pluralStringResource(R.plurals.vd_why_lost, rs.size, rs.size, lost))
+            VotesOn(p.votes)
             Past(alike, counted, unit, cash)
             Curve(belief, unit, cash)
             CostChips(alike, counted) { counted = it }

@@ -4,16 +4,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.clavent.R
+import dev.clavent.futures.Council
 import dev.clavent.futures.FeedItem
 import dev.clavent.futures.OpportunityScore
 import dev.clavent.futures.Proposal
 import dev.clavent.futures.RankReason
+import dev.clavent.futures.Seat
 import dev.clavent.futures.Source
 
 /** Why an idea never became a real trade. */
-internal enum class LetGo { RULE, USER, EVIDENCE, TREND, DEPTH, EDGE, LOWER, CHANGED, UNRANKED }
+internal enum class LetGo { RULE, USER, EVIDENCE, TREND, DEPTH, EDGE, LOWER, VOTES, CHANGED, UNRANKED }
 
-internal class WhyLetGo(val reason: LetGo, val samples: Int = 0)
+internal class WhyLetGo(val reason: LetGo, val samples: Int = 0, val yes: Int = 0)
 
 /** A look over every coin takes minutes; an idea older than this belongs to another one. */
 private const val ONE_SCAN_MS = 60 * 60_000L
@@ -40,9 +42,10 @@ internal fun whyLetGo(
             RankReason.DEPTH -> LetGo.DEPTH
             RankReason.EDGE -> LetGo.EDGE
             RankReason.LOWER -> LetGo.LOWER
+            RankReason.VOTED_DOWN -> LetGo.VOTES
             RankReason.EXPIRED, RankReason.INACTIVE -> LetGo.CHANGED
         }
-    return WhyLetGo(reason, rank.samples)
+    return WhyLetGo(reason, rank.samples, rank.yes ?: 0)
 }
 
 @Composable
@@ -59,6 +62,7 @@ internal fun letGoWords(
         LetGo.DEPTH -> stringResource(R.string.vd_ev_depth)
         LetGo.EDGE -> stringResource(R.string.vd_ev_edge)
         LetGo.LOWER -> stringResource(R.string.vd_ev_lower)
+        LetGo.VOTES -> stringResource(R.string.vd_ev_votes, Seat.entries.size, why.yes, Council.NEED)
         LetGo.CHANGED -> stringResource(R.string.vd_ev_changed)
         LetGo.UNRANKED -> stringResource(R.string.vd_ev_unranked)
     }

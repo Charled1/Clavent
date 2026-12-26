@@ -31,6 +31,12 @@ class Futures(
     /** Opt-in for fresh scan and strategy proposals on this account only. */
     var autoEntryEnabled: (String) -> Boolean = { false }
 
+    /** ADR-0128: one judge's answer to a prompt, without any tool; null when none came. Unwired, nobody says yes. */
+    var askJudge: suspend (String) -> String? = { null }
+
+    /** The language the judges give their reasons in. */
+    var language: () -> String = { "en" }
+
     /** The scan interval in minutes, one of the settings the agent manages; the app wires the live value. */
     var scanIntervalMin: () -> Int = { SCAN_INTERVAL_DEFAULT }
 

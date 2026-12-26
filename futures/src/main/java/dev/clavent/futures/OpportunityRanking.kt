@@ -1,12 +1,27 @@
 package dev.clavent.futures
 
 import dev.clavent.futures.Stats.distinctDecisions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.math.abs
 import kotlin.math.sqrt
 
 @Serializable
-enum class RankReason { SELECTED, LOWER, SAMPLE, DEPTH, REGIME, EDGE, EXPIRED, INACTIVE }
+/** SAMPLE is no longer given; looks written before ADR-0128 still carry it. */
+enum class RankReason {
+    SELECTED,
+    LOWER,
+    SAMPLE,
+    DEPTH,
+    REGIME,
+    EDGE,
+    EXPIRED,
+    INACTIVE,
+    VOTED_DOWN,
+}
 
 @Serializable
 data class OpportunityScore(
@@ -19,9 +34,11 @@ data class OpportunityScore(
     val costR: Double? = null,
     val scoreR: Double? = null,
     val place: Int? = null,
+    /** Judges who said yes; null when they were not asked. */
+    val yes: Int? = null,
 ) {
     companion object {
-        /** Finished trades of the same kind that real money asks for. */
+        /** Finished trades of the same kind from which the past itself is the estimate. */
         const val ENOUGH = SetupScorecard.MIN_TRADES
     }
 }
@@ -60,7 +77,6 @@ internal object OpportunityRanking {
         val kind = if (real.size >= SetupScorecard.MIN_TRADES) Kind.REAL else Kind.PAPER
         val sample = known.filter { it.kind == kind }.take(100)
         val base = empty.copy(samples = sample.size, evidence = kind)
-        if (sample.size < SetupScorecard.MIN_TRADES) return base.copy(reason = RankReason.SAMPLE)
         val counter = (regime == MarketRegime.UP && p.side == Side.SHORT) || (regime == MarketRegime.DOWN && p.side == Side.LONG)
         if (counter || regime == MarketRegime.UNKNOWN) return base.copy(reason = RankReason.REGIME)
         if (quote == null || quote.symbol != p.symbol || now - quote.snapshotAt !in 0..60_000L ||
@@ -77,6 +93,18 @@ internal object OpportunityRanking {
         val reward = size.reward / unit
         val totalCost = fee + friction
         if (!totalCost.isFinite() || totalCost < 0) return base.copy(reason = RankReason.DEPTH)
+        val penalty =
+            when (regime) {
+                MarketRegime.SHOCK -> 0.25
+                MarketRegime.RANGE -> 0.10
+                else -> 0.0
+            }
+        if (sample.size < SetupScorecard.MIN_TRADES) {
+            // Too few results to say anything: an even chance ranks the plan by what it leaves after costs, and the judges decide.
+            val even = (reward - (1 + fee)) / 2 - friction
+            val score = even - penalty
+            return base.copy(reason = if (score > 0) RankReason.LOWER else RankReason.EDGE, estimatedNetR = even, costR = totalCost, scoreR = score)
+        }
         // Historical R already includes fees. Bound upside at this plan's reward and charge only additional stress.
         val returns = sample.map { minOf(it.r!!, reward) }
         val mean = returns.average()
@@ -84,12 +112,6 @@ internal object OpportunityRanking {
         val win = (returns.count { it > 0 } + 1.0) / (returns.size + 2)
         val planned = win * reward - (1 - win) * (1 + fee) - friction
         val net = minOf(mean - friction, planned)
-        val penalty =
-            when (regime) {
-                MarketRegime.SHOCK -> 0.25
-                MarketRegime.RANGE -> 0.10
-                else -> 0.0
-            }
         val score = net - se - penalty
         if (!score.isFinite()) return base.copy(reason = RankReason.EDGE)
         return base.copy(
@@ -136,32 +158,91 @@ internal suspend fun Futures.rankScan(
         }
     val history = store.positions()
     val portfolio = paperResetAt()
-    return client.withSnapshot { scoped, context ->
-        if (offers.any { it.proposal.contextId != context || store.proposal(it.proposal.id) != it.proposal }) {
-            return@withSnapshot offers.associate { it.proposal.symbol to OpportunityScore(RankReason.INACTIVE) }
-        }
-        val now = clock()
-        val scores =
-            offers.associate { offer ->
-                val p = offer.proposal
-                val usable = stillScanning() && p.contextId == context && store.proposal(p.id) == p
-                p.symbol to
-                    if (usable) {
-                        OpportunityRanking.score(offer, history, portfolio, books[p.symbol], now)
-                    } else {
-                        OpportunityScore(RankReason.INACTIVE)
-                    }
+    val ranked =
+        client.withSnapshot { _, context ->
+            if (offers.any { it.proposal.contextId != context || store.proposal(it.proposal.id) != it.proposal }) {
+                return@withSnapshot offers.associate { it.proposal.symbol to OpportunityScore(RankReason.INACTIVE) }
             }
-        val ranked = OpportunityRanking.rank(scores)
-        val winner = offers.singleOrNull { ranked[it.proposal.symbol]?.reason == RankReason.SELECTED } ?: return@withSnapshot ranked
-        val p = winner.proposal
-        if (!stillScanning() || store.proposal(p.id) != p || clock() >= p.expiresAt) return@withSnapshot scores
-        val open = p.copy(status = ProposalStatus.OPEN)
+            val now = clock()
+            OpportunityRanking.rank(
+                offers.associate { offer ->
+                    val p = offer.proposal
+                    p.symbol to
+                        if (stillScanning()) {
+                            OpportunityRanking.score(offer, history, portfolio, books[p.symbol], now)
+                        } else {
+                            OpportunityScore(RankReason.INACTIVE)
+                        }
+                },
+            )
+        }
+    val winner = offers.singleOrNull { ranked[it.proposal.symbol]?.reason == RankReason.SELECTED } ?: return ranked
+    return ranked + (winner.proposal.symbol to decide(winner, ranked.getValue(winner.proposal.symbol), history, stillScanning))
+}
+
+/** The judges look at the winner (ADR-0128); only with enough yes votes and an unchanged account does it become a proposal. */
+private suspend fun Futures.decide(
+    winner: ScanOffer,
+    score: OpportunityScore,
+    history: List<Position>,
+    stillScanning: () -> Boolean,
+): OpportunityScore {
+    val p = winner.proposal
+    val votes = vote(p, history.filter { it.contextId == p.contextId }) { stillScanning() && clock() < p.expiresAt }
+    // The answers took minutes: the account, the scan and the idea are looked at again before anything is opened.
+    return client.withSnapshot { scoped, context ->
+        val same = p.contextId == context && store.proposal(p.id) == p
+        val told = score.copy(yes = votes.count { it.yes == true })
+        if (!same) return@withSnapshot told.copy(reason = RankReason.INACTIVE)
+        val voted = p.copy(votes = votes)
+        val reason =
+            when {
+                !stillScanning() -> RankReason.INACTIVE
+                clock() >= p.expiresAt -> RankReason.EXPIRED
+                !Council.passed(votes) -> RankReason.VOTED_DOWN
+                else -> RankReason.SELECTED
+            }
+        if (reason != RankReason.SELECTED) {
+            store.saveProposal(voted)
+            return@withSnapshot told.copy(reason = reason)
+        }
+        val open = voted.copy(status = ProposalStatus.OPEN)
         store.saveProposal(open)
         if (winner.automatic && autoEntryEnabled(context)) {
             executor.executeScan(open, scoped) { stillScanning() && autoEntryEnabled(it) }
         }
         if (store.proposal(p.id)?.status == ProposalStatus.OPEN) onProposal(open)
-        ranked
+        told
     }
 }
+
+/** Every judge gets the same numbers and none of the others' answers. */
+private suspend fun Futures.vote(
+    p: Proposal,
+    history: List<Position>,
+    going: () -> Boolean,
+): List<Ballot> {
+    val market =
+        try {
+            withContext(Dispatchers.IO) { listOf("H1", "H4").map { marketText(p.symbol, it) } }
+        } catch (_: BinanceError) {
+            return Seat.entries.map { Ballot(it, null) }
+        }
+    val records = Council.records(store.proposals(Int.MAX_VALUE).filter { it.contextId == p.contextId }, history).associateBy { it.seat }
+    return Seat.entries.map { seat ->
+        if (!going()) return@map Ballot(seat, null)
+        Council.read(seat, askJudge(Council.prompt(seat, p, market, history, language(), records[seat])))
+    }
+}
+
+private suspend fun Futures.marketText(
+    symbol: String,
+    tf: String,
+): String =
+    MarketDataTool(this).read(
+        buildJsonObject {
+            put("symbol", symbol)
+            put("tf", tf)
+            put("intelligence", tf == "H1")
+        },
+    ).text

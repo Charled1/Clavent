@@ -391,7 +391,7 @@
     <string name="vd_ask_account_note">Gerçeğe geçerken telefon kilidini sorarım. İşlem açma izni kapanır, istersen yeniden açarsın.</string>
     <string name="vd_ask_auto">Fırsat bulunca ne yapayım?</string>
     <string name="vd_auto_self">Kendim açayım</string>
-    <string name="vd_auto_self_text">Kurallarımı geçen fırsatlar için emir gönderirim. Bu izni verirken telefon kilidini sorarım.</string>
+    <string name="vd_auto_self_text">Kurallarımı geçen ve dört ajanımdan en az üçünün evet dediği fırsat için emir gönderirim. Bu izni verirken telefon kilidini sorarım.</string>
     <string name="vd_auto_ask">Önce sana sorayım</string>
     <string name="vd_auto_ask_text">Fikir getiririm, sen onaylarsın. Açık işlemleri yine kendim yönetirim.</string>
     <string name="vd_ask_day">Bir günde en çok ne kaybedeyim?</string>
@@ -405,4 +405,19 @@
         <item quantity="one">%d değişiklik cevabını bekliyor</item>
         <item quantity="other">%d değişiklik cevabını bekliyor</item>
     </plurals>
+    <string name="vd_ev_votes">oylamadan geçmedi: %1$d ajandan %2$d evet, en az %3$d gerekiyor</string>
+    <string name="vd_votes">%1$d ajandan %2$d evet</string>
+    <string name="vd_votes_passed">En az %1$d evet gerekiyordu, geçti.</string>
+    <string name="vd_votes_failed">En az %1$d evet gerekiyordu, geçmedi.</string>
+    <string name="vd_vote_yes">evet</string>
+    <string name="vd_vote_no">hayır</string>
+    <string name="vd_vote_none">cevap gelmedi, evet sayılmadı</string>
+    <string name="vd_seat_trend">Yön</string>
+    <string name="vd_seat_risk">Risk</string>
+    <string name="vd_seat_market">Piyasa</string>
+    <string name="vd_seat_against">Karşı taraf</string>
+    <string name="vd_seats">Oy veren dört ajan</string>
+    <string name="vd_seats_text">Oyladıkları işlemler bitince hangisinin haklı çıktığını sayıyorum. Ortadaki çizgi yazı tura kadar.</string>
+    <string name="vd_seat_right">%1$d oyda %2$d doğru</string>
+    <string name="rank_voted_down">Oylamadan geçmedi</string>
 </resources>

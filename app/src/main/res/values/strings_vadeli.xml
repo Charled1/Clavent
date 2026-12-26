@@ -391,7 +391,7 @@
     <string name="vd_ask_account_note">I ask for the phone lock before going to the real account. My permission to open trades ends, you can give it again.</string>
     <string name="vd_ask_auto">What shall I do when I find a chance?</string>
     <string name="vd_auto_self">I open it myself</string>
-    <string name="vd_auto_self_text">I send an order for every chance that passes my rules. I ask for the phone lock when you allow this.</string>
+    <string name="vd_auto_self_text">I send an order for a chance that passes my rules and gets a yes from at least three of my four judges. I ask for the phone lock when you allow this.</string>
     <string name="vd_auto_ask">I ask you first</string>
     <string name="vd_auto_ask_text">I bring ideas, you approve them. I still manage the open trades myself.</string>
     <string name="vd_ask_day">What may I lose in one day?</string>
@@ -405,4 +405,19 @@
         <item quantity="one">%d change waits for your answer</item>
         <item quantity="other">%d changes wait for your answer</item>
     </plurals>
+    <string name="vd_ev_votes">voted down: of %1$d judges %2$d said yes, at least %3$d are needed</string>
+    <string name="vd_votes">Of %1$d judges, %2$d said yes</string>
+    <string name="vd_votes_passed">At least %1$d were needed, so it passed.</string>
+    <string name="vd_votes_failed">At least %1$d were needed, so it did not pass.</string>
+    <string name="vd_vote_yes">yes</string>
+    <string name="vd_vote_no">no</string>
+    <string name="vd_vote_none">no answer, not counted as a yes</string>
+    <string name="vd_seat_trend">Direction</string>
+    <string name="vd_seat_risk">Risk</string>
+    <string name="vd_seat_market">Market</string>
+    <string name="vd_seat_against">The other side</string>
+    <string name="vd_seats">The four judges</string>
+    <string name="vd_seats_text">Once the trades they voted on end, I count who was right. The line in the middle is a coin toss.</string>
+    <string name="vd_seat_right">%1$d votes, %2$d right</string>
+    <string name="rank_voted_down">Voted down</string>
 </resources>
