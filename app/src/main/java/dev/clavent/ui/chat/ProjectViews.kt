@@ -33,8 +33,8 @@ import dev.clavent.ui.theme.SayDialog
 import dev.clavent.ui.theme.Space
 
 /**
- * Tasarım 5 · çekmece A: the Projeler block between the area tiles and the chats. A tap shows only that project's
- * chats (tap again for all); a long press offers removal. The picked project also offers a new chat inside it.
+ * Tasarım 5 · çekmece A: the Projeler block between the area tiles and the chats. A tap opens a project and its
+ * [chats] stand right under it, with a way to a new one; they are nowhere else in the drawer. A long press offers removal.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -46,6 +46,7 @@ internal fun ProjectSection(
     onNew: () -> Unit,
     onRemove: (ProjectStore.Project) -> Unit,
     onChatHere: (String) -> Unit,
+    chats: @Composable (String) -> Unit,
 ) {
     Column {
         Text(
@@ -74,6 +75,7 @@ internal fun ProjectSection(
                 )
                 val n = counts[p.slug] ?: 0
                 Text(pluralStringResource(R.plurals.projects_chats, n, n), style = MaterialTheme.typography.labelMedium, color = Cp.colors.labelTertiary)
+                Icon(if (on) CpIcons.ChevronDown else CpIcons.ChevronRight, null, Modifier.size(16.dp), tint = Cp.colors.labelTertiary)
             }
             if (on) {
                 Text(
@@ -84,6 +86,7 @@ internal fun ProjectSection(
                     style = MaterialTheme.typography.bodyMedium,
                     color = Cp.colors.accentText,
                 )
+                chats(p.slug)
             }
         }
         Row(

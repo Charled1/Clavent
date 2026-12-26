@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="star_said">Done. If you like Clavent, would you give it a star on GitHub?</string>
+    <string name="star_body">Stars help other people find the app. It needs a GitHub account and is free.</string>
+    <string name="star_give">Give a star</string>
+    <string name="star_no">Not now</string>
+    <string name="about_star">Give a star on GitHub</string>
+</resources>

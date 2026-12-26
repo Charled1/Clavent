@@ -7,6 +7,7 @@ import dev.clavent.backup.BackupContentState
 import dev.clavent.settings.AppSettings
 import dev.clavent.support.CoffeeCard
 import dev.clavent.support.CoffeeView
+import dev.clavent.support.StarCard
 import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.update.ReleaseAsset
@@ -63,12 +64,13 @@ class AppPagesInteractionTest {
             val opened = mutableListOf<Any>()
             val activity =
                 harness.render {
-                    AboutView("9.9.9-abc", 7, {}, { opened += "tour" }, { opened += "setup" }) { opened += it }
+                    AboutView("9.9.9-abc", 7, {}, { opened += "tour" }, { opened += "setup" }, { opened += "star" }) { opened += it }
                 }
             harness.assertTextShown(activity, activity.getString(R.string.abt_said, "9.9.9"))
             listOf(
                 R.string.about_tour,
                 R.string.about_setup,
+                R.string.about_star,
                 R.string.release_notes_title,
                 R.string.privacy_title,
                 R.string.feedback_title,
@@ -79,6 +81,7 @@ class AppPagesInteractionTest {
                 listOf<Any>(
                     "tour",
                     "setup",
+                    "star",
                     SettingsPage.RELEASE_NOTES,
                     SettingsPage.PRIVACY,
                     SettingsPage.FEEDBACK,
@@ -87,6 +90,23 @@ class AppPagesInteractionTest {
                 ),
                 opened,
             )
+        }
+
+    @Test fun theStarCardHasTwoWaysOut() =
+        with { harness ->
+            val done = mutableListOf<String>()
+            val activity = harness.render { StarCard({ done += "open" }) { done += "no" } }
+            listOf(R.string.star_give, R.string.star_no).forEach { harness.click(activity, activity.getString(it)) }
+            assertEquals(listOf("open", "no"), done)
+        }
+
+    @Test fun whatHappensWithANewVersionIsPicked() =
+        with { harness ->
+            val picked = mutableListOf<AppSettings.UpdateMode>()
+            val activity = harness.render { UpdateModePick(AppSettings.UpdateMode.TELL) { picked += it } }
+            harness.click(activity, activity.getString(R.string.update_mode_title))
+            harness.click(activity, activity.getString(R.string.update_mode_download))
+            assertEquals(listOf(AppSettings.UpdateMode.DOWNLOAD), picked)
         }
 
     private val candidate =

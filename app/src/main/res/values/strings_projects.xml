@@ -15,4 +15,5 @@
     <string name="plus_project_in">Project: %1$s</string>
     <string name="plus_project_leave">Take this chat out of the project</string>
     <string name="plus_project_joined">Chat added to %1$s</string>
+    <string name="history_all_in_projects">All your chats are in their projects</string>
 </resources>

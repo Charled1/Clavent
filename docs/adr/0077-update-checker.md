@@ -117,4 +117,4 @@ ayrı bir iştir; bu ADR yalnızca GitHub kanalını tanımlar.
 - Eksi: İmza anahtarı değişirse uygulama-içi güncelleme kendiliğinden çalışmaz; USB yolu gerekir
   (anahtar yedeği OneDrive'da tutulan mevcut süreç bu riski azaltır).
 - Risk: GitHub API hız sınırı (kimliksiz saatte 60 istek) yalnız manuel denetimle sorun değildir; arka-plan
-  yoklaması eklenirse ADR revizyonu ve hız-sınır disiplini gerekir.
+  yoklaması eklenirse ADR revizyonu ve hız-sınır disiplini gerekir. (Eklendi: ADR-0126.)

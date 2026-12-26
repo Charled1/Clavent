@@ -39,6 +39,9 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.11.0|2026-12-26|new|Yeni sürümü kendim fark ediyorum: Ayarlar › Hakkında’da “Haber ver”, “İndir ve haber ver” ya da “Hiçbir şey yapma” seçilir. Kurulumu her zaman sen başlatırsın</item>
+        <item>1.11.0|2026-12-26|new|Clavent’i beğendiysen GitHub’da yıldız verebilirsin. Bunu en fazla iki kez sorarım; yeri hep Hakkında’da</item>
+        <item>1.11.0|2026-12-26|fixed|Bir projenin sohbetleri sol menüde o projenin altında duruyor, ötekilere karışmıyor</item>
         <item>1.10.2|2026-12-26|fixed|Sıradan sayılar (süre, tutar, tarih) artık doğrulama kodu sanılıp gizlenmiyor; gerçek kodlar gizli kalıyor</item>
         <item>1.10.1|2026-12-26|fixed|Çalıştırdığım komutlar sohbeti artık kutularla bölmüyor: biten işin tek satırında duruyor, ayrıntısı dokununca açılıyor</item>
         <item>1.10.1|2026-12-26|fixed|Tablette sayfalar ve sohbet ortada, okunur bir genişlikte duruyor</item>
@@ -257,7 +260,7 @@
     <string name="privacy_on_device_title">Telefonda kalanlar</string>
     <string name="privacy_on_device_body">Hafıza kayıtların, ekran notların, denetim kaydı ve kullanım sayaçları uygulamanın kendi deposunda durur. Anahtarların Android Keystore ile şifrelenir. Yedek telefondan ancak sen bir dosya olarak kaydedersen çıkar.</string>
     <string name="privacy_leaves_title">Telefondan çıkanlar</string>
-    <string name="privacy_leaves_body">Mesajların ve onlara uyan hafıza kayıtları seçtiğin modele gider. Bir iş için okuduğum ekran, bildirim, mesaj ve dosyalar da konuşmanın parçası olarak oraya gider. Balona bir ekranı sorduğunda, önizleme açıksa metin sen Gönder\'e dokunmadan çıkmaz.</string>
+    <string name="privacy_leaves_body">Mesajların ve onlara uyan hafıza kayıtları seçtiğin modele gider. Bir iş için okuduğum ekran, bildirim, mesaj ve dosyalar da konuşmanın parçası olarak oraya gider. Balona bir ekranı sorduğunda, önizleme açıksa metin sen Gönder\'e dokunmadan çıkmaz. Yeni sürüm denetimi GitHub\'a yalnız son sürümü sorar; sana ait bir bilgi göndermez, Hakkında\'dan kapanır.</string>
     <string name="privacy_never_title">Günlüğe yazmadıklarım</string>
     <string name="privacy_never_body">API anahtarlarını, parolaları, tek kullanımlık kodları ve bildirim içeriğini uygulama günlüğüne yazmam. Denetim kaydında yaptığım işin komut metni bulunabilir; o kayıt telefondan çıkmaz, yedeğe de girmez.</string>
     <string name="privacy_row_screen_preview">Göndermeden önce ekran önizlemesi</string>

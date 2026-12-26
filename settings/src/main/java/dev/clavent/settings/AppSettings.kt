@@ -640,6 +640,39 @@ class AppSettings(private val prefs: SharedPreferences) {
         prefs.edit().putLong("coffeeNextAt", at).apply()
     }
 
+    /** How often the chat asked for a GitHub star, the jobs that went well until then and its next turn (ADR-0125). */
+    data class StarAsked(val asked: Int = 0, val jobs: Int = 0, val nextAt: Long = 0L)
+
+    private val _star = MutableStateFlow(StarAsked(prefs.getInt("starAsked", 0), prefs.getInt("starJobs", 0), prefs.getLong("starNextAt", 0L)))
+    val star: StateFlow<StarAsked> = _star
+
+    fun setStar(star: StarAsked) {
+        _star.value = star
+        prefs.edit().putInt("starAsked", star.asked).putInt("starJobs", star.jobs).putLong("starNextAt", star.nextAt).apply()
+    }
+
+    /** What the app does about its own new versions (ADR-0126); installing always waits for the user. */
+    enum class UpdateMode { OFF, TELL, DOWNLOAD }
+
+    private val _updateMode =
+        MutableStateFlow(runCatching { UpdateMode.valueOf(prefs.getString("updateMode", UpdateMode.TELL.name)!!) }.getOrDefault(UpdateMode.TELL))
+    val updateMode: StateFlow<UpdateMode> = _updateMode
+
+    fun setUpdateMode(mode: UpdateMode) {
+        _updateMode.value = mode
+        prefs.edit().putString("updateMode", mode.name).apply()
+    }
+
+    /** When GitHub may be asked again. */
+    var updateNextAt: Long
+        get() = prefs.getLong("updateNextAt", 0L)
+        set(at) = prefs.edit().putLong("updateNextAt", at).apply()
+
+    /** The version last told about, and whether it was already downloaded then: each is told once. */
+    var updateTold: String
+        get() = prefs.getString("updateTold", null).orEmpty()
+        set(told) = prefs.edit().putString("updateTold", told).apply()
+
     /** Tasarım 5 · uygulama turu: shown once on an empty chat; Hakkında turns it back on. */
     private val _tourDone = MutableStateFlow(prefs.getBoolean("tourDone", false))
     val tourDone: StateFlow<Boolean> = _tourDone

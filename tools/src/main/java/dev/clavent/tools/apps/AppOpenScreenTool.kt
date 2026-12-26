@@ -39,6 +39,7 @@ object OpenScreens {
             "skills" to "SETTINGS",
             "gaps" to "SETTINGS",
             "own-tools" to "SETTINGS",
+            "about" to "SETTINGS",
             "exam" to "SETTINGS",
             "mail" to "SETTINGS",
         )

@@ -64,3 +64,29 @@ fun drawerRows(
         }
     }
 }
+
+/** Every chat in one place of the drawer: under its project, or among the others. */
+data class DrawerShelves(
+    /** By slug, newest first; a project keeps its idle chats too. */
+    val inProjects: Map<String, List<ChatHistory.Entry>>,
+    val loose: List<ChatHistory.Entry>,
+    val looseArchived: List<ChatHistory.Entry>,
+    private val archivedIds: Set<String>,
+) {
+    fun isArchived(e: ChatHistory.Entry): Boolean = e.id in archivedIds
+}
+
+/** [projects]: the slugs there are, null while they are still being read. A chat of a project that is gone is loose. */
+fun shelve(
+    entries: List<ChatHistory.Entry>,
+    archived: List<ChatHistory.Entry>,
+    projects: Set<String>?,
+): DrawerShelves {
+    fun held(e: ChatHistory.Entry) = e.project != null && (projects == null || e.project in projects)
+    return DrawerShelves(
+        inProjects = (entries + archived).filter(::held).groupBy { it.project.orEmpty() },
+        loose = entries.filterNot(::held),
+        looseArchived = archived.filterNot(::held),
+        archivedIds = archived.map { it.id }.toSet(),
+    )
+}

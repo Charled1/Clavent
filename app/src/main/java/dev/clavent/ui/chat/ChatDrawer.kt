@@ -51,10 +51,12 @@ import dev.clavent.R
 import dev.clavent.assistant.VoiceModeActivity
 import dev.clavent.browser.BrowserActivity
 import dev.clavent.chat.ChatHistory
+import dev.clavent.chat.ChatRun
 import dev.clavent.chat.DrawerRow
 import dev.clavent.chat.ProjectStore
 import dev.clavent.chat.drawerRows
 import dev.clavent.chat.matchesQuery
+import dev.clavent.chat.shelve
 import dev.clavent.diag.DiagLog
 import dev.clavent.ui.ago
 import dev.clavent.ui.home.AreaHue
@@ -93,12 +95,11 @@ fun ChatDrawerContent(
 ) {
     val scope = rememberCoroutineScope()
     val listingState by app.chat.history.listingState.collectAsState()
-    val archived = listingState?.second ?: emptyList()
     var showArchive by remember { mutableStateOf(false) }
-    // Tasarım 5 · çekmece A: projects under the area tiles; a tap shows that project's chats.
-    var projects by remember { mutableStateOf<List<ProjectStore.Project>>(emptyList()) }
-    var projectCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
-    var projectFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    // Null until they are read: a chat of a project must not flash up among the others.
+    var projectList by remember { mutableStateOf<List<ProjectStore.Project>?>(null) }
+    val projects = projectList.orEmpty()
+    var openProject by rememberSaveable { mutableStateOf<String?>(null) }
     var newProject by remember { mutableStateOf(false) }
     var removeProject by remember { mutableStateOf<ProjectStore.Project?>(null) }
 
@@ -106,16 +107,26 @@ fun ChatDrawerContent(
     val main = app.chat.mainSession
     val entries = listingState?.first.orEmpty().filter { it.id != main }
     val loaded = listingState != null
+    val shelves =
+        remember(listingState, projectList, main) {
+            shelve(entries, listingState?.second.orEmpty(), projectList?.map { it.slug }?.toSet())
+        }
+    val archived = shelves.looseArchived
 
     fun refresh() =
         scope.launch {
             timedListingStage("listing") { app.chat.history.listing() }
             timedListingStage("projects") {
-                projects = app.projects.list()
+                projectList = app.projects.list()
             }
-            timedListingStage("counts") { projectCounts = app.chat.history.projectCounts() }
         }
-    LaunchedEffect(open) { if (open) refresh() }
+    LaunchedEffect(open) {
+        if (open) {
+            // The chat in front is found where it belongs.
+            app.chat.currentProject()?.let { openProject = it }
+            refresh()
+        }
+    }
     val current = app.chat.currentSession()
     val runs by app.chat.runs.collectAsState()
     val currentRun by app.chat.current.collectAsState()
@@ -222,83 +233,13 @@ fun ChatDrawerContent(
                     Text(stringResource(R.string.auto_corrupt_dismiss))
                 }
             }
-
-            if (projects.isNotEmpty()) {
-                ProjectSection(
-                    projects,
-                    projectCounts,
-                    projectFilter,
-                    onPick = { slug -> projectFilter = if (projectFilter == slug) null else slug },
-                    onNew = { newProject = true },
-                    onRemove = { removeProject = it },
-                    onChatHere = { slug ->
-                        app.chat.newChat()
-                        app.chat.setProject(slug)
-                        onClose()
-                    },
-                )
-            }
-            ChatsHead {
-                app.chat.newChat()
-                onClose()
-            }
-        }
-
-        if (background.isNotEmpty() && !searching) {
-            Text(
-                stringResource(R.string.history_running),
-                Modifier.padding(start = Space.sm, top = Space.sm),
-                style = MaterialTheme.typography.labelMedium,
-                color = Cp.colors.labelTertiary,
-            )
-            background.forEach { r ->
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = Space.touch).clip(Radius.md).clickable {
-                        app.chat.focus(r)
-                        onClose()
-                    }.padding(horizontal = Space.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                ) {
-                    StateDot(Cp.colors.info)
-                    Text(
-                        r.title.ifBlank {
-                            stringResource(R.string.chat_new)
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
         }
 
         val systemLabel = stringResource(R.string.history_system_chat)
         val shown =
-            remember(entries, query, systemLabel, projectFilter) {
-                val inProject = projectFilter?.let { f -> entries.filter { it.project == f } } ?: entries
-                if (query.isBlank()) {
-                    inProject
-                } else {
-                    inProject.filter { matchesQuery(it, query, systemLabel) }
-                }
+            remember(entries, shelves, query, systemLabel) {
+                if (query.isBlank()) shelves.loose else entries.filter { matchesQuery(it, query, systemLabel) }
             }
-        if (loaded && entries.isEmpty()) {
-            Text(
-                stringResource(R.string.history_empty),
-                Modifier.padding(Space.sm),
-                style = MaterialTheme.typography.bodySmall,
-                color = Cp.colors.labelTertiary,
-            )
-        } else if (shown.isEmpty()) {
-            Text(
-                stringResource(R.string.history_no_match),
-                Modifier.padding(Space.sm),
-                style = MaterialTheme.typography.bodySmall,
-                color = Cp.colors.labelTertiary,
-            )
-        }
-
         // Runs of one automation task fold into one row (user 2026-11-29); a search shows every match flat.
         val tasks by app.tasks.tasks.collectAsState()
         // Futures scans and learning runs carry no task id: they fold under the title they are saved with.
@@ -314,7 +255,127 @@ fun ChatDrawerContent(
         var renaming by remember { mutableStateOf<ChatHistory.Entry?>(null) }
         var deleting by remember { mutableStateOf<ChatHistory.Entry?>(null) }
         val headed = remember(rows, now) { dayHeads(rows, now, zone) }
+        val openChat = { e: ChatHistory.Entry ->
+            scope.launch {
+                if (shelves.isArchived(e)) withContext(Dispatchers.IO) { app.chat.history.unarchive(e.id) }
+                app.chat.open(e.id)
+                onClose()
+            }
+            Unit
+        }
+        val chatRow: @Composable (ChatHistory.Entry, Boolean, Boolean) -> Unit = { e, indent, withProject ->
+            Box(Modifier.padding(start = if (indent) Space.lg else 0.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                        .clip(Radius.md)
+                        .background(if (e.id == current) Cp.colors.bgModule else Color.Transparent)
+                        .combinedClickable(
+                            onClick = {
+                                openChat(e)
+                            },
+                            onLongClick = { menuFor = e.id },
+                            onLongClickLabel = stringResource(R.string.history_actions),
+                        )
+                        .padding(start = Space.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                ) {
+                    if (e.id in busyIds) StateDot(Cp.colors.info)
+                    if (e.pinned) Icon(CpIcons.Pin, null, Modifier.size(14.dp), tint = Cp.colors.accent)
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (e.system) stringResource(R.string.history_system_chat) else e.title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (e.system) Cp.colors.labelSecondary else Cp.colors.labelPrimary,
+                        )
+                        val home = if (withProject) projects.firstOrNull { it.slug == e.project } else null
+                        if (home != null) Text(home.name, style = MaterialTheme.typography.labelSmall, color = Cp.colors.labelTertiary)
+                    }
+                    Text(
+                        ago(e.modified, now, zone).label(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Cp.colors.labelTertiary,
+                    )
+                    CpIconButton(
+                        CpIcons.MoreVertical,
+                        stringResource(R.string.history_actions),
+                        { menuFor = e.id },
+                        tint = Cp.colors.labelTertiary,
+                    )
+                }
+                DropdownMenu(expanded = menuFor == e.id, onDismissRequest = { menuFor = null }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.history_rename)) }, onClick = {
+                        menuFor = null
+                        renaming = e
+                    })
+                    DropdownMenuItem(
+                        text = { Text(stringResource(if (e.pinned) R.string.history_unpin else R.string.history_pin)) },
+                        onClick = {
+                            menuFor = null
+                            scope.launch {
+                                withContext(Dispatchers.IO) { app.chat.history.setPinned(e.id, !e.pinned) }
+                                refresh()
+                            }
+                        },
+                    )
+                    DropdownMenuItem(text = { Text(stringResource(R.string.history_delete), color = Cp.colors.error) }, onClick = {
+                        menuFor = null
+                        deleting = e
+                    })
+                }
+            }
+        }
         LazyColumn(Modifier.weight(1f)) {
+            if (!searching) {
+                // There from the start, even empty: put in later it would stand above the edge, scrolled out of sight.
+                item(key = "projects", contentType = "projects") {
+                    if (projects.isNotEmpty()) {
+                        ProjectSection(
+                            projects,
+                            shelves.inProjects.mapValues { it.value.size },
+                            openProject,
+                            onPick = { slug -> openProject = if (openProject == slug) null else slug },
+                            onNew = { newProject = true },
+                            onRemove = { removeProject = it },
+                            onChatHere = { slug ->
+                                app.chat.newChat()
+                                app.chat.setProject(slug)
+                                onClose()
+                            },
+                        ) { slug -> shelves.inProjects[slug].orEmpty().forEach { chatRow(it, true, false) } }
+                    }
+                }
+                item(key = "head", contentType = "head") {
+                    Column {
+                        ChatsHead {
+                            app.chat.newChat()
+                            onClose()
+                        }
+                        RunningChats(background) { r ->
+                            app.chat.focus(r)
+                            onClose()
+                        }
+                    }
+                }
+            }
+            if (loaded && shown.isEmpty()) {
+                item(key = "none", contentType = "none") {
+                    val none =
+                        when {
+                            entries.isEmpty() -> R.string.history_empty
+                            query.isBlank() -> R.string.history_all_in_projects
+                            else -> R.string.history_no_match
+                        }
+                    Text(
+                        stringResource(none),
+                        Modifier.padding(Space.sm),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Cp.colors.labelTertiary,
+                    )
+                }
+            }
             items(
                 rows,
                 key = { r -> if (r is DrawerRow.Group) "group:${r.key}" else (r as DrawerRow.Chat).entry.id },
@@ -350,68 +411,7 @@ fun ChatDrawerContent(
                             Text(ago(row.modified, now, zone).label(), style = MaterialTheme.typography.labelSmall, color = Cp.colors.labelTertiary)
                         }
                     } else {
-                        row as DrawerRow.Chat
-                        val e = row.entry
-                        Box(Modifier.padding(start = if (row.inGroup) Space.lg else 0.dp)) {
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                                    .clip(Radius.md)
-                                    .background(if (e.id == current) Cp.colors.bgModule else Color.Transparent)
-                                    .combinedClickable(
-                                        onClick = {
-                                            app.chat.open(e.id)
-                                            onClose()
-                                        },
-                                        onLongClick = { menuFor = e.id },
-                                        onLongClickLabel = stringResource(R.string.history_actions),
-                                    )
-                                    .padding(start = Space.sm),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                            ) {
-                                if (e.id in busyIds) StateDot(Cp.colors.info)
-                                if (e.pinned) Icon(CpIcons.Pin, null, Modifier.size(14.dp), tint = Cp.colors.accent)
-                                Text(
-                                    if (e.system) stringResource(R.string.history_system_chat) else e.title,
-                                    Modifier.weight(1f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (e.system) Cp.colors.labelSecondary else Cp.colors.labelPrimary,
-                                )
-                                Text(
-                                    ago(e.modified, now, zone).label(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Cp.colors.labelTertiary,
-                                )
-                                CpIconButton(
-                                    CpIcons.MoreVertical,
-                                    stringResource(R.string.history_actions),
-                                    { menuFor = e.id },
-                                    tint = Cp.colors.labelTertiary,
-                                )
-                            }
-                            DropdownMenu(expanded = menuFor == e.id, onDismissRequest = { menuFor = null }) {
-                                DropdownMenuItem(text = { Text(stringResource(R.string.history_rename)) }, onClick = {
-                                    menuFor = null
-                                    renaming = e
-                                })
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(if (e.pinned) R.string.history_unpin else R.string.history_pin)) },
-                                    onClick = {
-                                        menuFor = null
-                                        scope.launch {
-                                            withContext(Dispatchers.IO) { app.chat.history.setPinned(e.id, !e.pinned) }
-                                            refresh()
-                                        }
-                                    },
-                                )
-                                DropdownMenuItem(text = { Text(stringResource(R.string.history_delete), color = Cp.colors.error) }, onClick = {
-                                    menuFor = null
-                                    deleting = e
-                                })
-                            }
-                        }
+                        chatRow((row as DrawerRow.Chat).entry, row.inGroup, query.isNotBlank())
                     }
                 }
             }
@@ -432,13 +432,7 @@ fun ChatDrawerContent(
                                 Text(
                                     if (a.system) stringResource(R.string.history_system_chat) else a.title,
                                     Modifier.fillMaxWidth().heightIn(min = Space.touch).clip(Radius.md)
-                                        .clickable {
-                                            scope.launch {
-                                                withContext(Dispatchers.IO) { app.chat.history.unarchive(a.id) }
-                                                app.chat.open(a.id)
-                                                onClose()
-                                            }
-                                        }
+                                        .clickable { openChat(a) }
                                         .padding(start = Space.lg, top = Space.sm, bottom = Space.sm),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -510,7 +504,7 @@ fun ChatDrawerContent(
             confirmButton = {
                 TextButton(onClick = {
                     removeProject = null
-                    if (projectFilter == p.slug) projectFilter = null
+                    if (openProject == p.slug) openProject = null
                     if (app.chat.currentProject() == p.slug) app.chat.setProject(null)
                     scope.launch {
                         withContext(Dispatchers.IO) {
@@ -523,6 +517,38 @@ fun ChatDrawerContent(
             },
             dismissButton = { TextButton(onClick = { removeProject = null }) { Text(stringResource(R.string.dialog_cancel)) } },
         )
+    }
+}
+
+/** Chats that are working while another one is in front. */
+@Composable
+private fun RunningChats(
+    runs: List<ChatRun>,
+    onOpen: (ChatRun) -> Unit,
+) {
+    if (runs.isEmpty()) return
+    Text(
+        stringResource(R.string.history_running),
+        Modifier.padding(start = Space.sm, top = Space.sm),
+        style = MaterialTheme.typography.labelMedium,
+        color = Cp.colors.labelTertiary,
+    )
+    runs.forEach { r ->
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Space.touch).clip(Radius.md).clickable { onOpen(r) }.padding(horizontal = Space.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        ) {
+            StateDot(Cp.colors.info)
+            Text(
+                r.title.ifBlank {
+                    stringResource(R.string.chat_new)
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }
 

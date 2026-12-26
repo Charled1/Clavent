@@ -26,4 +26,15 @@
     <string name="about_update_failed_signing">The signature does not match ours, so I did not install it.</string>
     <string name="about_update_failed_unreadable">I couldn\'t read the file I downloaded.</string>
     <string name="about_update_failed_policy">You did not approve the installation.</string>
+    <string name="channel_updates">App updates</string>
+    <string name="update_news_title">Clavent %1$s is out</string>
+    <string name="update_news_ready">Downloaded and verified. Tap to install.</string>
+    <string name="update_news_found">Tap to see what is new and install it.</string>
+    <string name="update_mode_title">When a new version is out</string>
+    <string name="update_mode_off">Do nothing</string>
+    <string name="update_mode_tell">Tell me</string>
+    <string name="update_mode_download">Download and tell me</string>
+    <string name="update_mode_off_detail">Looks only when you check</string>
+    <string name="update_mode_tell_detail">Looks twice a day, tells you once</string>
+    <string name="update_mode_download_detail">Downloads on an unmetered network and verifies it; you start the install</string>
 </resources>

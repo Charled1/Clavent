@@ -26,4 +26,15 @@
     <string name="about_update_failed_signing">İmza bizimkiyle uyuşmuyor, kurmadım.</string>
     <string name="about_update_failed_unreadable">İndirdiğim dosyayı okuyamadım.</string>
     <string name="about_update_failed_policy">Kurulumu onaylamadın.</string>
+    <string name="channel_updates">Uygulama güncellemeleri</string>
+    <string name="update_news_title">Clavent %1$s çıktı</string>
+    <string name="update_news_ready">İndirdim ve doğruladım. Kurmak için dokun.</string>
+    <string name="update_news_found">Ne geldiğine bakıp kurmak için dokun.</string>
+    <string name="update_mode_title">Yeni sürüm çıkınca</string>
+    <string name="update_mode_off">Hiçbir şey yapma</string>
+    <string name="update_mode_tell">Haber ver</string>
+    <string name="update_mode_download">İndir ve haber ver</string>
+    <string name="update_mode_off_detail">Yalnız sen denetlersen bakılır</string>
+    <string name="update_mode_tell_detail">Günde iki kez bakar, bir kez bildirir</string>
+    <string name="update_mode_download_detail">Sınırsız ağda indirip doğrular; kurulumu sen başlatırsın</string>
 </resources>

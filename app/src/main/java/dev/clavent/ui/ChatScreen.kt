@@ -75,6 +75,7 @@ import dev.clavent.chat.runningJobs
 import dev.clavent.goals.ui.ChatPlans
 import dev.clavent.goals.ui.draftsOf
 import dev.clavent.memory.DailyDigest
+import dev.clavent.support.StarAsk
 import dev.clavent.support.WeeklyCoffee
 import dev.clavent.ui.chat.AppTour
 import dev.clavent.ui.chat.CalmLine
@@ -552,6 +553,7 @@ fun ChatScreen(
                 if (quiet && !tourDone && !showWelcome) {
                     TourInvite(onShow = { app.chat.newChat() }, onNo = { app.settings.setTourDone(true) })
                 }
+                if (!showWelcome) StarAsk(app, items, busy, tourDone)
                 WeeklyCoffee(app, emptyChat = items.isEmpty() && !drafting, tourDone = tourDone)
                 if (screenState.showComposer) {
                     ChatComposer(
