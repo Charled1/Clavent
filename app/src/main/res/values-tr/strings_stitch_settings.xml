@@ -39,6 +39,8 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.11.1|2026-12-26|fixed|Küçük sohbet aynı cümleyi alt alta yazmıyor: son üç adımı ve şu an yaptığımı gösteriyor</item>
+        <item>1.11.1|2026-12-26|fixed|“Bir komut çalıştırdım” yerine komutun ne yaptığını söylüyorum: dosyalara baktım, videoyu işledim, dosya sildim</item>
         <item>1.11.0|2026-12-26|new|Yeni sürümü kendim fark ediyorum: Ayarlar › Hakkında’da “Haber ver”, “İndir ve haber ver” ya da “Hiçbir şey yapma” seçilir. Kurulumu her zaman sen başlatırsın</item>
         <item>1.11.0|2026-12-26|new|Clavent’i beğendiysen GitHub’da yıldız verebilirsin. Bunu en fazla iki kez sorarım; yeri hep Hakkında’da</item>
         <item>1.11.0|2026-12-26|fixed|Bir projenin sohbetleri sol menüde o projenin altında duruyor, ötekilere karışmıyor</item>

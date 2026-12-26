@@ -43,7 +43,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import dev.clavent.R
 import dev.clavent.bubble.ScreenSheetHandle
 import dev.clavent.chat.ChatItem
+import dev.clavent.ui.chat.StepVoice
+import dev.clavent.ui.chat.Voice
 import dev.clavent.ui.chat.WorkHead
+import dev.clavent.ui.chat.isCommand
 import dev.clavent.ui.chat.spoken
 import dev.clavent.ui.chat.visibleChatItems
 import dev.clavent.ui.theme.Cp
@@ -62,7 +65,7 @@ internal fun quickRows(
     stopped: String,
     most: Int,
 ): List<ChatItem> {
-    val talk = visibleChatItems(items).filterNot { it is ChatItem.Tool || it is ChatItem.Reasoning || (it is ChatItem.Assistant && it.interim) }
+    val talk = visibleChatItems(items).filterNot { it is ChatItem.Tool || it is ChatItem.Reasoning || it is ChatItem.Job || (it is ChatItem.Assistant && it.interim) }
 
     fun ChatItem?.stopNote() = this is ChatItem.Notice && text == stopped
 
@@ -75,6 +78,11 @@ internal fun quickRows(
         }
     }.takeLast(most)
 }
+
+/** A command that still runs behind the step that started it: then the work is that, not thinking. */
+internal fun runningCommand(items: List<ChatItem>): Voice? =
+    items.drop(items.indexOfLast { it is ChatItem.User && !it.queued } + 1).filterIsInstance<ChatItem.Job>().map { it.info }
+        .lastOrNull { it.running && it.isCommand() }?.let { StepVoice.command(it.label) }
 
 /** The steps of the turn under way: everything after the last message the engine took. */
 internal fun turnTools(items: List<ChatItem>): List<ChatItem.Tool> =

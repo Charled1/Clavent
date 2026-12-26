@@ -46,6 +46,16 @@
     <string name="say_contact_did">Looked in your contacts</string>
     <string name="say_shell_now">Running a command</string>
     <string name="say_shell_did">Ran a command</string>
+    <string name="say_cmd_delete_now">Deleting a file</string>
+    <string name="say_cmd_delete_did">Deleted a file</string>
+    <string name="say_cmd_media_now">Working on the video or sound</string>
+    <string name="say_cmd_media_did">Worked on the video or sound</string>
+    <string name="say_cmd_install_now">Installing a tool I need</string>
+    <string name="say_cmd_install_did">Installed a tool I need</string>
+    <string name="say_cmd_program_now">Running a small program</string>
+    <string name="say_cmd_program_did">Ran a small program</string>
+    <string name="say_cmd_wait_now">Waiting for it to finish</string>
+    <string name="say_cmd_wait_did">Waited for it to finish</string>
     <string name="say_apps_now">Looking at your apps</string>
     <string name="say_apps_did">Looked at your apps</string>
     <string name="say_clip_now">Working with the copied text</string>

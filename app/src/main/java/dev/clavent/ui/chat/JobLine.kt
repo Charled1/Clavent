@@ -85,13 +85,13 @@ internal fun JobLine(
     }
 }
 
-/** "Bir komut çalıştırdım · 0:02" */
+/** "Dosyalara baktım · 0:02" */
 @Composable
 private fun jobSaid(
     info: JobInfo,
     now: Long,
 ): String {
-    val voice = StepVoice.of("bash", "")
+    val voice = StepVoice.command(info.label)
     val what = if (info.isCommand()) stringResource(if (info.running) voice.now else voice.did) else info.label
     val told =
         when (info.status) {

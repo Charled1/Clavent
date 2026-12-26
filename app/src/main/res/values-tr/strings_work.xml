@@ -46,6 +46,16 @@
     <string name="say_contact_did">Rehberine baktım</string>
     <string name="say_shell_now">Bir komut çalıştırıyorum</string>
     <string name="say_shell_did">Bir komut çalıştırdım</string>
+    <string name="say_cmd_delete_now">Dosya siliyorum</string>
+    <string name="say_cmd_delete_did">Dosya sildim</string>
+    <string name="say_cmd_media_now">Videoyu ya da sesi işliyorum</string>
+    <string name="say_cmd_media_did">Videoyu ya da sesi işledim</string>
+    <string name="say_cmd_install_now">Gereken aracı kuruyorum</string>
+    <string name="say_cmd_install_did">Gereken aracı kurdum</string>
+    <string name="say_cmd_program_now">Küçük bir program çalıştırıyorum</string>
+    <string name="say_cmd_program_did">Küçük bir program çalıştırdım</string>
+    <string name="say_cmd_wait_now">Bitmesini bekliyorum</string>
+    <string name="say_cmd_wait_did">Bitmesini bekledim</string>
     <string name="say_apps_now">Uygulamalarına bakıyorum</string>
     <string name="say_apps_did">Uygulamalarına baktım</string>
     <string name="say_clip_now">Kopyalanan metinle çalışıyorum</string>

@@ -1,6 +1,8 @@
 package dev.clavent.quick
 
+import dev.clavent.R
 import dev.clavent.chat.ChatItem
+import dev.clavent.chat.JobInfo
 import dev.clavent.ui.chat.WorkHead
 import dev.clavent.ui.chat.displayText
 import dev.clavent.ui.chat.messageFiles
@@ -28,6 +30,17 @@ class QuickSheetTest {
             listOf("u", "a"),
             rows(user, ChatItem.Reasoning("r", "x"), tool("t", "ok"), ChatItem.Assistant("i", "Bakıyorum", interim = true), reply),
         )
+
+    private fun job(
+        key: String,
+        status: String,
+    ) = ChatItem.Job(key, JobInfo(key, "bash", "ffmpeg -i a b", 0, status, null, null))
+
+    @Test fun `commands do not pile up as rows, the one still running is what happens now`() {
+        assertEquals(listOf("u"), rows(user, tool("t", "ok"), job("1", "completed"), job("2", "failed"), job("3", JobInfo.RUNNING)))
+        assertEquals(R.string.say_cmd_media_now, runningCommand(listOf(user, job("1", "completed"), job("3", JobInfo.RUNNING)))?.now)
+        assertEquals(null, runningCommand(listOf(user, job("3", JobInfo.RUNNING), user.copy(key = "u2"))))
+    }
 
     @Test fun `a stopped job says so once`() {
         assertEquals(listOf("u", "n"), rows(user, summary(0), stopNote))

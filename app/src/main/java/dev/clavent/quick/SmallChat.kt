@@ -30,6 +30,8 @@ import dev.clavent.R
 import dev.clavent.chat.ChatItem
 import dev.clavent.ui.ChatRow
 import dev.clavent.ui.chat.WorkHead
+import dev.clavent.ui.chat.WorkLine
+import dev.clavent.ui.chat.WorkLines
 import dev.clavent.ui.chat.workNow
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Radius
@@ -71,6 +73,8 @@ internal fun SmallChat(
 internal class SmallWork(
     val head: WorkHead,
     val started: Boolean,
+    /** The last few things done, the same one in a row said once. */
+    val lines: List<WorkLine> = emptyList(),
 )
 
 @Composable
@@ -80,7 +84,9 @@ internal fun rememberSmallWork(
 ): SmallWork =
     remember(items, waiting) {
         val steps = turnTools(items)
-        SmallWork(workNow(steps, emptyList(), waiting).head, steps.isNotEmpty())
+        val now = workNow(steps, emptyList(), waiting)
+        val head = if (now.head == WorkHead.Thinking) runningCommand(items)?.let { WorkHead.Doing(it) } ?: now.head else now.head
+        SmallWork(head, steps.isNotEmpty(), now.lines.takeLast(MOST_STEPS))
     }
 
 /** What was said, the newest at the bottom, and one sentence for what happens now. */
@@ -91,7 +97,7 @@ internal fun ColumnScope.SmallTalk(
     expanded: Boolean,
     work: SmallWork,
 ) {
-    // Only the conversation here: tool steps would push the reply out of this small sheet.
+    // Only the conversation here: every step and command would push the reply out of this small sheet.
     val stopped = stringResource(R.string.chat_stopped)
     val visible = remember(items, expanded) { quickRows(items, stopped, if (expanded) MOST_LARGE else MOST_SMALL) }
     val list = rememberLazyListState()
@@ -109,13 +115,23 @@ internal fun ColumnScope.SmallTalk(
         items(visible, key = { it.key }) { ChatRow(it) }
         // The reply being written says enough by itself.
         if (busy && visible.lastOrNull() !is ChatItem.Assistant) {
-            item(key = "now") { QuickNow(quickSentence(work.head, work.started)) }
+            item(key = "now") { SmallNow(work) }
         }
+    }
+}
+
+/** The last steps in quiet lines and, under them, what happens now. */
+@Composable
+internal fun SmallNow(work: SmallWork) {
+    Column(Modifier.fillMaxWidth().padding(top = Space.sm)) {
+        WorkLines(0, work.lines)
+        QuickNow(quickSentence(work.head, work.started))
     }
 }
 
 /** On the lock screen only the question just asked and its answer are shown; the talk before it is the owner's. */
 internal fun lockedRows(items: List<ChatItem>): List<ChatItem> = items.drop(items.indexOfLast { it is ChatItem.User }.coerceAtLeast(0))
 
+private const val MOST_STEPS = 3
 private const val MOST_SMALL = 8
 private const val MOST_LARGE = 60
