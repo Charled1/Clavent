@@ -249,7 +249,7 @@ private val PLAN_FIELDS =
     )
 private val PLAN_WHOLE = setOf("weak_closes", "hold_minutes")
 
-private class MarketDataTool(f: Futures) : FuturesTool(f) {
+internal class MarketDataTool(f: Futures) : FuturesTool(f) {
     override val name = "market_data"
     override val description =
         """
@@ -271,6 +271,9 @@ private class MarketDataTool(f: Futures) : FuturesTool(f) {
             putJsonObject("intelligence") { put("type", "boolean") }
             str("analysis_id")
         }
+
+    /** The same reading for the judges (ADR-0128), who have no tools. */
+    suspend fun read(args: JsonObject): ToolResult = run(args)
 
     override suspend fun run(args: JsonObject): ToolResult {
         val symbol = args.text("symbol", true)!!.trim().uppercase(Locale.ROOT)

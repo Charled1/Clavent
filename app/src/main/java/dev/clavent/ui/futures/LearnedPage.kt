@@ -38,6 +38,7 @@ import dev.clavent.budget.ui.MoneySection
 import dev.clavent.budget.ui.MoneyText
 import dev.clavent.budget.ui.label
 import dev.clavent.futures.ChangeStory
+import dev.clavent.futures.Council
 import dev.clavent.futures.Evidence
 import dev.clavent.futures.FuturesSetting
 import dev.clavent.futures.LearnedRule
@@ -47,6 +48,7 @@ import dev.clavent.futures.Position
 import dev.clavent.futures.Proposal
 import dev.clavent.futures.RuleChange
 import dev.clavent.futures.RuleMode
+import dev.clavent.futures.SeatRecord
 import dev.clavent.futures.Spread
 import dev.clavent.futures.Stats
 import dev.clavent.futures.Trial
@@ -75,6 +77,7 @@ internal class LearnedView(
     val trials: List<Trial>,
     val rules: List<LearnedRule>,
     val lessons: List<UsedLesson>,
+    val seats: List<SeatRecord> = emptyList(),
 ) {
     companion object {
         private const val MONTH = 30L * 24 * 3_600_000
@@ -105,6 +108,7 @@ internal class LearnedView(
                 lessons =
                     lessons.map { l -> UsedLesson(l, used[l.id].orEmpty().mapNotNull { results[it] }.sortedBy { it.closedAt }.mapNotNull { it.r }) }
                         .sortedWith(compareByDescending<UsedLesson> { it.results.size }.thenByDescending { it.lesson.createdAt }),
+                seats = Council.records(proposals, own),
             )
         }
     }
@@ -143,6 +147,7 @@ internal fun LearnedPage(
         MoneyNote(stringResource(R.string.vd_sure_note))
     }
     Trying(view.trials, cash)
+    SeatRecords(view.seats)
     Bans(view.rules, act)
     Remembered(view.lessons, act)
     MoneyGo(stringResource(R.string.vd_tables_go), Modifier.padding(top = Space.lg)) { act.tables() }

@@ -41,14 +41,17 @@ class OpportunityRankingTest {
             quote: BookQuote? = book,
             idea: ScanOffer = offer(),
         ) = OpportunityRanking.score(idea, history, 0, quote, now).reason
-        assertEquals(RankReason.SAMPLE, reason(rows().take(9) + rows(context = "other")))
-        assertEquals(RankReason.SAMPLE, reason(rows().map { it.copy(portfolio = 1) }))
-        assertEquals(RankReason.SAMPLE, reason(rows().map { it.copy(proposalId = "duplicate") }))
+        // Past results, few or many, good or bad, refuse nothing: the plan is ranked and the judges decide.
+        val bad = rows(r = -0.5)
+        for (past in listOf(emptyList(), bad.take(9), bad, rows() + bad.map { it.copy(kind = Kind.REAL, id = "r" + it.id) })) {
+            assertEquals(OpportunityRanking.score(offer(), rows(), 0, book, now).scoreR, OpportunityRanking.score(offer(), past, 0, book, now).scoreR)
+            assertEquals(RankReason.LOWER, reason(past))
+        }
+        val thin = offer().let { it.copy(proposal = it.proposal.copy(tp = 102.0, gate = gate.copy(sizing = gate.sizing!!.copy(reward = 1.9, netRr = 0.9)))) }
+        assertEquals(RankReason.EDGE, reason(emptyList(), idea = thin))
         assertEquals(RankReason.DEPTH, reason(rows(), book.copy(snapshotAt = now - 60001)))
         assertEquals(RankReason.DEPTH, reason(rows(), book.copy(sell = book.sell.copy(filledShare = 0.4))))
         assertEquals(RankReason.REGIME, reason(rows(), idea = offer().copy(regime = MarketRegime.DOWN)))
-        assertEquals(RankReason.EDGE, reason(rows(r = -0.5)))
-        assertEquals(RankReason.EDGE, reason(rows() + rows(r = -0.5).map { it.copy(kind = Kind.REAL, id = "r" + it.id) }))
         assertEquals(RankReason.EXPIRED, reason(rows(), idea = offer().copy(proposal = offer().proposal.copy(expiresAt = now))))
         assertEquals(RankReason.LOWER, reason(rows()))
     }
@@ -75,9 +78,11 @@ class OpportunityRankingTest {
                             body: String?,
                         ): HttpResponse {
                             assertEquals("GET", method)
-                            assertTrue("/depth" in url)
                             assertEquals(2, calls.size)
-                            return HttpResponse(200, """{"T":$now,"bids":[["99.99","100"]],"asks":[["100.01","100"]]}""")
+                            if ("/depth" in url) return HttpResponse(200, """{"T":$now,"bids":[["99.99","100"]],"asks":[["100.01","100"]]}""")
+                            if ("/klines" in url) return HttpResponse(200, """[[${now - 3_600_000},"100","101","99","100","10",${now - 1},"1000",5,"5","500","0"]]""")
+                            if ("/premiumIndex" in url) return HttpResponse(200, """{"symbol":"BBBUSDT","markPrice":"100","time":$now}""")
+                            return HttpResponse(200, if ("/ticker" in url) """{"priceChangePercent":"1.0"}""" else "[]")
                         }
                     },
                     { "https://testnet.binancefuture.com" },
@@ -90,7 +95,8 @@ class OpportunityRankingTest {
             val executor = OrderExecutor(client, store, rules, { error("manual mode") }, { error("manual mode") }, {}, {}) { now }
             val cards = mutableListOf<String>()
             val f = Futures(store, client, sync, executor, rules, { 10 }, { cards += it.symbol }, { now })
-            (rows("AAAUSDT", id, 0.4) + rows("BBBUSDT", id, 1.8)).forEach(store::savePosition)
+            f.askJudge = { """{"vote":"yes","reason":"ok"}""" }
+            rows("BBBUSDT", id, -0.5).forEach(store::savePosition)
             val scanner =
                 Scanner(
                     market = { MarketSnapshot(it, 100.0, 100.0, 100.0, 1.0, null, null, Trend.UP, 0.0, 0.01) },
@@ -100,7 +106,8 @@ class OpportunityRankingTest {
                         val key = Regex("analysis_id=([^ .]+)").find(prompt)!!.groupValues[1]
                         val symbol = if ("AAAUSDT" in prompt) "AAAUSDT" else "BBBUSDT"
                         calls += symbol
-                        val idea = offer(symbol, id)
+                        val better = gate.copy(sizing = gate.sizing!!.copy(reward = 9.0))
+                        val idea = offer(symbol, id).let { if (symbol == "BBBUSDT") it.copy(proposal = it.proposal.copy(gate = better)) else it }
                         store.saveProposal(idea.proposal)
                         assertTrue(f.scanEntries.stage(key, idea))
                         assertFalse(f.scanEntries.stage(key, idea))

@@ -304,10 +304,15 @@ private fun Done(
         remember(view.positions, view.proposals, view.now) {
             Cockpit.timeline(emptyList(), view.proposals, view.positions.filter { !it.unfilled }).filter { view.isToday(it.at) }
         }
-    val shown = events.mapNotNull { moment(it, view, cash) }
+    val shown = events.mapNotNull { e -> moment(e, view, cash)?.let { e to it } }
     MoneySection(stringResource(R.string.vd_done)) {
         if (shown.isEmpty()) MoneyText(stringResource(if (view.scanning) R.string.vd_done_none else R.string.vd_done_off))
-        shown.take(MOMENTS).forEach { (title, detail, loss) -> VadeliMoment(title, detail, loss) }
+        shown.take(MOMENTS).forEach { (event, words) ->
+            // An idea that was voted on opens with the four reasons.
+            val voted = (event as? Cockpit.Event.Suggested)?.proposal?.takeIf { it.votes.isNotEmpty() }
+            val tap = voted?.let { p -> Modifier.clickable(role = Role.Button) { act.open(VadeliRoute.WHY + p.id) } } ?: Modifier
+            VadeliMoment(words.first, words.second, words.third, tap)
+        }
         MoneyGo(stringResource(R.string.vd_done_all), Modifier) { act.open(VadeliRoute.JOURNAL) }
     }
 }

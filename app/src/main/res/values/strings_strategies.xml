@@ -5,7 +5,7 @@
     <string name="rank_sample">Need 10 comparable outcomes</string>
     <string name="rank_depth">Missing or insufficient depth</string>
     <string name="rank_regime">Unknown or opposing trend</string>
-    <string name="rank_edge">Insufficient net return after uncertainty</string>
+    <string name="rank_edge">Too little gain left after costs</string>
     <string name="rank_expired">Proposal expired</string>
     <string name="rank_inactive">No longer eligible</string>
     <string name="rank_numbers">Rank %1$s · Score %2$s\nEstimated net %3$s · Uncertainty %4$s · Cost %5$s</string>

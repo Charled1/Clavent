@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.budget.ui.MoneyPage
 import dev.clavent.futures.AccountState
+import dev.clavent.futures.Ballot
 import dev.clavent.futures.Candle
 import dev.clavent.futures.Cond
 import dev.clavent.futures.DailyReport
@@ -44,6 +45,7 @@ import dev.clavent.futures.RuleMode
 import dev.clavent.futures.RuleSet
 import dev.clavent.futures.ScanCoin
 import dev.clavent.futures.ScanOutcome
+import dev.clavent.futures.Seat
 import dev.clavent.futures.Side
 import dev.clavent.futures.SignalPair
 import dev.clavent.futures.Sizing
@@ -144,14 +146,32 @@ class VadeliPagesTest {
             "Üç gündür aynı yerden dönen fiyat bu sabah yukarı geçti ve geri gelince tutundu.",
             listOf("l1"),
         )
+
+    private fun votes(vararg yes: Boolean?) =
+        Seat.entries.zip(yes.toList()) { seat, y ->
+            Ballot(
+                seat,
+                y,
+                when (seat) {
+                    Seat.TREND -> "Dört saatlik ortalama yukarı bakıyor, fiyat onun %0,8 üstünde."
+                    Seat.RISK -> "Stop son dipten %2,3 aşağıda; masraftan sonra kazanç riskin 1,9 katı."
+                    Seat.MARKET -> "Bitcoin bugün %1,2 artıda, fonlama düşük."
+                    Seat.AGAINST -> "Hacim son 20 saatte azalıyor, kırılım geri dönebilir."
+                }.takeIf { y != null }.orEmpty(),
+            )
+        }
+
     private val proposals =
         listOf(
-            asked,
+            asked.copy(votes = votes(true, true, true, false)),
+            proposal("down", "DOGEUSDT", Side.LONG, ProposalStatus.SKIPPED, now - 60 * 60_000).copy(votes = votes(true, null, false, false)),
             proposal("p-eth", "ETHUSDT", Side.LONG, ProposalStatus.APPROVED, now - 7 * HOUR, "Düşüşten sonra alıcılar aynı yerde geri geldi.", invalidation = 3_340.0),
             proposal("p-sol", "SOLUSDT", Side.LONG, ProposalStatus.APPROVED, now - 15 * HOUR, "Yükseliş dinlendi, yeniden yukarı döndü.", invalidation = 209.0),
             proposal("wait", "DOTUSDT", Side.LONG, ProposalStatus.PENDING, now - 20 * 60_000, pendingUntil = now + 40 * 60_000),
         ) + closed.filterIndexed { i, _ -> i % 11 == 1 }.map { proposal(it.proposalId!!, it.symbol, it.side, ProposalStatus.EXPIRED, it.openedAt, pendingUntil = it.openedAt) } +
-            closed.filterIndexed { i, _ -> i % 4 == 0 }.map { proposal(it.proposalId!!, it.symbol, it.side, ProposalStatus.APPROVED, it.openedAt, lessons = listOf("l1")) }
+            closed.filterIndexed { i, _ -> i % 4 == 0 }.mapIndexed { i, t ->
+                proposal(t.proposalId!!, t.symbol, t.side, ProposalStatus.APPROVED, t.openedAt, lessons = listOf("l1")).copy(votes = votes(true, i % 3 != 0, i % 4 != 0, i % 2 == 0))
+            }
 
     private val account =
         AccountState(
@@ -282,10 +302,11 @@ class VadeliPagesTest {
         listOf(
             Triple("today", 1900) { Tab { TodayPage(look(), act) } },
             Triple("trade", 1700) { TradePage(look(), "eth", candles, act) {} },
-            Triple("why", 2300) { WhyPage(look(), "ask", act, false) {} },
+            Triple("why", 2700) { WhyPage(look(), "ask", act, false) {} },
+            Triple("why_down", 1500) { WhyPage(look(), "down", act, false) {} },
             Triple("lab", 1900) { Tab { LabPage(board, pairs, false, {}) {} } },
             Triple("together", 2200) { TogetherPage(look(), moves, {}, Dispatchers.Unconfined) },
-            Triple("learned", 2300) { Tab { LearnedPage(learned(), learnedActions) } },
+            Triple("learned", 2700) { Tab { LearnedPage(learned(), learnedActions) } },
             Triple("report", 1500) { Tab { ReportPage(reports, listOf(eth, sol, xrp, doneToday), now, {}) {} } },
             Triple("own", 700) { MoneyPage("Vadeli ayarı", {}) { OwnHome(own, ownActions) } },
             Triple("own_limits", 700) { MoneyPage("Öteki sınırlar", {}) { OwnLimits(own, ownActions) {} } },

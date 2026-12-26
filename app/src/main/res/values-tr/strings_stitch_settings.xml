@@ -39,6 +39,9 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.13.0|2026-12-26|new|Vadeli’de gerçek işlemi artık dört ajanım oyluyor: yön, risk, piyasa ve karşı taraf. En az üç evet çıkarsa açıyorum; 10 benzer işlem şartı kalktı</item>
+        <item>1.13.0|2026-12-26|new|Her oyun gerekçesini Vadeli’de fikre dokununca görürsün; Öğrendiğim sayfası hangi ajanın ne kadar haklı çıktığını sayıyor</item>
+        <item>1.13.0|2026-12-26|fixed|Bir fikir, öteki coinlere bakmam bitene kadar bekleyip süresini doldurmuyor</item>
         <item>1.12.1|2026-12-26|new|Google benim tarayıcımda girişe izin vermiyor. Bunu artık hemen söylüyorum ve sayfayı tek dokunuşla Chrome’da açıyorum; sen orada giriş yapınca Chrome’da hesabınla çalışabilirim</item>
         <item>1.12.1|2026-12-26|fixed|Vadeli’de açmadığım gerçek işlemler için “sen geçtin” demiyorum, gerçek sebebini yazıyorum</item>
         <item>1.12.1|2026-12-26|fixed|Güncel olduğumu söyledikten sonra da yeni sürüme yeniden bakabilirsin; notlar yalnız senin dilinde</item>
