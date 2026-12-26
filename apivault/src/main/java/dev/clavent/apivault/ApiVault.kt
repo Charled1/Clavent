@@ -2,7 +2,6 @@ package dev.clavent.apivault
 
 import dev.clavent.settings.ProviderSecrets
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 
 /** ADR-0067 §1: the persisted last-outcome marker for a service. */
@@ -318,7 +317,7 @@ internal class ApiUsageCounters(
     }
 
     private fun ensureDay(id: String): String {
-        val today = LocalDate.ofInstant(Instant.ofEpochMilli(clock()), zoneId).toString()
+        val today = Instant.ofEpochMilli(clock()).atZone(zoneId).toLocalDate().toString()
         if (usageStore.get(DAY_PREFIX + id) != today) {
             usageStore.put(DAY_PREFIX + id, today)
             usageStore.put(COUNT_PREFIX + id, "0")

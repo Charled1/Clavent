@@ -36,4 +36,14 @@ class AccessibilityStateTest {
         assertFalse(suspended.contains("Ask the user to enable"))
         assertEquals(A11Y_OFF_HINT, unavailableTextFor(AccessibilityState.OFF))
     }
+
+    /** Android 11 and 12: the event names only its window (a tablet crashed on the missing call, 2026-12-26). */
+    @Test
+    fun `a window tells its display, and one that is gone counts as the user's screen`() {
+        val windows = mapOf(0 to listOf(11, 12), 7 to listOf(31))
+        assertEquals(0, displayOfWindow(12, windows))
+        assertEquals(7, displayOfWindow(31, windows))
+        assertEquals(0, displayOfWindow(99, windows))
+        assertEquals(0, displayOfWindow(31, emptyMap()))
+    }
 }

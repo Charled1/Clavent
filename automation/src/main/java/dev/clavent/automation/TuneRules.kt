@@ -26,7 +26,7 @@ data class TuneChange(
 object TuneRules {
     private const val MINUTES_PER_DAY = 1440
     private const val NEVER = "never"
-    private val DAY_START: LocalDateTime = LocalDateTime.of(LocalDate.EPOCH, LocalTime.MIDNIGHT)
+    private val DAY_START: LocalDateTime = LocalDateTime.of(LocalDate.ofEpochDay(0), LocalTime.MIDNIGHT)
 
     /** Every loosening change from [old] to [new]; empty when the update only tightens (or changes nothing). */
     fun wideningChanges(

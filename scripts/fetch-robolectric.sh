@@ -10,7 +10,9 @@ for v in "$@"; do
     for ext in pom jar; do
         [ -s "$dir/$name.$ext" ] && continue
         for part in "$ext.sha512" "$ext"; do
-            curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 -o "$dir/$name.$part.part" "$url.$part"
+            # A connection that goes quiet is a failed one: without the limits it held the job for an hour (2026-12-26).
+            curl -fsSL --connect-timeout 20 --speed-limit 10000 --speed-time 30 --retry 6 --retry-all-errors --retry-delay 5 \
+                -o "$dir/$name.$part.part" "$url.$part"
         done
         echo "$(cut -c1-128 "$dir/$name.$ext.sha512.part")  $dir/$name.$ext.part" | sha512sum -c --quiet
         mv "$dir/$name.$ext.sha512.part" "$dir/$name.$ext.sha512"

@@ -167,6 +167,10 @@ android {
     lint {
         // ExpiredTargetSdkVersion is intentional, see targetSdk above.
         disable += "ExpiredTargetSdkVersion"
+        // A call the phone's Android does not have stops the app there: nothing merges or ships with one (all modules).
+        checkOnly += "NewApi"
+        fatal += "NewApi"
+        checkDependencies = true
     }
 }
 

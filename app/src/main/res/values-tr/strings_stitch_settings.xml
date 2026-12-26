@@ -39,6 +39,10 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.9.2|2026-12-26|fixed|Android 11 ve 12’de ekran okuma izni verilince uygulama artık kapanmıyor</item>
+        <item>1.9.2|2026-12-26|fixed|Android 10–13’te ajan görevleri uygulamayı kapatabiliyordu, düzeltildi</item>
+        <item>1.9.2|2026-12-26|fixed|Kablosuz hata ayıklaması olmayan cihazlarda (Huawei gibi) kurulum doğru yolu, bilgisayardan başlatmayı gösteriyor</item>
+        <item>1.9.2|2026-12-26|fixed|Mini uygulamaların açıklamasında ilk harf artık kesilmiyor</item>
         <item>1.9.1|2026-12-26|new|Menü her alanda ne olduğunu söylüyor: bugün kalan paran, açık işlemlerin, suyun ya da adımın, sıradaki maç, hedefin</item>
         <item>1.9.1|2026-12-26|new|Sayfa artık saatin arkasına kadar uzanıyor; üstteki siyah şerit gitti</item>
         <item>1.9.1|2026-12-26|fixed|Cam görünümde Bütçe ve Sağlık’ın yazma alanı artık koyu bir blok değil</item>

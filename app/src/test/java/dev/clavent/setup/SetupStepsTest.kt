@@ -128,4 +128,12 @@ class SetupStepsTest {
         val noPerm = shizukuChecklist(installed = true, devOptions = true, wirelessDebug = true, setup = ShizukuSetup.NO_PERMISSION)
         assertEquals(listOf(true, true, true, false), noPerm.map { it.second })
     }
+
+    /** A Huawei tablet asked for a switch its menu does not have (2026-12-26). */
+    @Test
+    fun `without wireless debugging the wizard sends you to the cable`() {
+        assertTrue(hasWirelessDebugging("Xiaomi", 36))
+        assertFalse(hasWirelessDebugging("HUAWEI", 31))
+        assertFalse(hasWirelessDebugging("Google", 29))
+    }
 }

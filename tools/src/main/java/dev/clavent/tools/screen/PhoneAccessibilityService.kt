@@ -20,6 +20,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.annotation.RequiresApi
 import dev.clavent.diag.DiagLog
 import dev.clavent.unlock.PinPadPlan
 import kotlinx.coroutines.CoroutineScope
@@ -126,19 +127,35 @@ class PhoneAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        noteMovement(event)
+        val on = displayOf(event)
+        noteMovement(event, on)
         // Only the user's own screen defines "the app you are in" (the bubble's context).
-        val onMain = Build.VERSION.SDK_INT < 30 || event.displayId == Display.DEFAULT_DISPLAY
+        val onMain = on == Display.DEFAULT_DISPLAY
         if (onMain && event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let { if (it != "com.android.systemui") foregroundPackage = it }
         }
         // Screen memory (ADR-0013): only arms a timer; a no-op while the feature is off.
-        if (onMain) onUserScreenEvent() else LiveTouches.change(event.displayId)
+        if (onMain) onUserScreenEvent() else LiveTouches.change(on)
         // Re-lock after Clavent's unlock (ADR-0042): a tap, scroll or typing on the user's screen counts as them using it.
         if (onMain && event.eventType in USER_INPUT_EVENTS) onUserInput()
     }
 
-    private fun noteMovement(event: AccessibilityEvent) {
+    /** Before Android 13 an event does not say which display it came from; with a second one open its window tells. */
+    private fun displayOf(event: AccessibilityEvent): Int =
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> event.displayId
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.R -> Display.DEFAULT_DISPLAY
+            getSystemService(DisplayManager::class.java).displays.size < 2 -> Display.DEFAULT_DISPLAY
+            else -> {
+                val all = windowsOnAllDisplays
+                displayOfWindow(event.windowId, (0 until all.size()).associate { i -> all.keyAt(i) to all.valueAt(i).map { it.id } })
+            }
+        }
+
+    private fun noteMovement(
+        event: AccessibilityEvent,
+        display: Int,
+    ) {
         val type = event.eventType
         val seen =
             ScreenQuiet.Event(
@@ -147,7 +164,7 @@ class PhoneAccessibilityService : AccessibilityService() {
                 news = type == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED || type == AccessibilityEvent.TYPE_ANNOUNCEMENT,
             )
         if (!ScreenQuiet.counts(seen, packageName, foregroundPackage == packageName)) return
-        lastEventAt[if (Build.VERSION.SDK_INT < 30) Display.DEFAULT_DISPLAY else event.displayId] = SystemClock.elapsedRealtime()
+        lastEventAt[display] = SystemClock.elapsedRealtime()
     }
 
     override fun onInterrupt() = Unit
@@ -518,6 +535,7 @@ class PhoneAccessibilityService : AccessibilityService() {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.R)
     private suspend fun takeShot(): Shot {
         return suspendCancellableCoroutine { cont ->
             takeScreenshot(
@@ -599,3 +617,9 @@ class PhoneAccessibilityService : AccessibilityService() {
         @Volatile var onUserInput: () -> Unit = {}
     }
 }
+
+/** The display that holds the window; the user's own screen when the window is already gone. */
+internal fun displayOfWindow(
+    windowId: Int,
+    windowsByDisplay: Map<Int, List<Int>>,
+): Int = windowsByDisplay.entries.firstOrNull { windowId in it.value }?.key ?: Display.DEFAULT_DISPLAY

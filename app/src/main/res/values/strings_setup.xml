@@ -27,6 +27,8 @@
     <string name="setup_check_dev">Developer options on</string>
     <string name="setup_check_wifi">Wireless debugging on</string>
     <string name="setup_check_wifi_hint">Settings › Additional settings › Developer options › Wireless debugging. On HyperOS, \"USB debugging (Security settings)\" must be on too.</string>
+    <string name="setup_check_wifi_none">This device has no wireless debugging. Shizuku is started from a computer instead.</string>
+    <string name="setup_shizuku_cable_steps">1. Turn on USB debugging and connect the device to a computer that has adb.\n2. In Shizuku, open the command under “Start by connecting to a computer” and run it on the computer.\n3. Come back here; Clavent checks again. This is needed again after every restart of the device.</string>
     <string name="setup_check_started">Shizuku started and allowed Clavent</string>
     <string name="setup_selfadb_title">Clavent\'s own connection without Shizuku</string>
     <string name="setup_selfadb_desc">Fallback only, when Shizuku is not running. Clavent pairs with this phone\'s wireless debugging (Android 12+) and keeps the same approvals and fixed limits. It is not root.</string>
