@@ -39,6 +39,12 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.9.1|2026-12-26|new|The menu says what is new in every area: what is left of today’s money, your open positions, water or steps, the next game, your goal</item>
+        <item>1.9.1|2026-12-26|new|The page now reaches up behind the clock; the black strip at the top is gone</item>
+        <item>1.9.1|2026-12-26|fixed|In the glass look the writing bar of Budget and Health is no longer a dark block</item>
+        <item>1.9.1|2026-12-26|fixed|In the small hours the time line no longer crosses out the names on the Today page</item>
+        <item>1.9.1|2026-12-26|fixed|When the app restarts, the market scan waits for its turn instead of starting over</item>
+        <item>1.9.1|2026-12-26|fixed|Memory no longer calls you “the user”</item>
         <item>1.9.0|2026-12-26|new|A new side menu: your areas stand in their own colours on the orbit round Clavent, what you use less is one line, and your chats are always in sight</item>
         <item>1.9.0|2026-12-26|new|Search and settings are at the bottom of the menu, where your thumb is</item>
         <item>1.9.0|2026-12-26|new|Memory tells about you first; addresses, files and commands noted for work stand on their own</item>

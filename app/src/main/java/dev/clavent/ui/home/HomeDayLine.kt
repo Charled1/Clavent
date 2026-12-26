@@ -74,8 +74,11 @@ internal fun DayLine(
             listOf(lane, below + lane).forEach { y ->
                 drawLine(c.borderStrong, Offset(pad, y), Offset(size.width - pad, y), 1.2.dp.toPx())
             }
-            word(measurer.measure(you, small), pad, 0f)
-            word(measurer.measure(me, small), pad, below)
+            // Early in the day the present hour stands where the words are: they step to its other side.
+            listOf(you to 0f, me to below).forEach { (who, top) ->
+                val said = measurer.measure(who, small)
+                word(said, laneNameAt(x(now), pad, said.size.width.toFloat(), 8.dp.toPx()), top)
+            }
 
             val names = mine.map { measurer.measure(it.title, name, TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = (size.width / 2).toInt())) }
             val spots = laneLabels(mine.mapIndexed { i, m -> x(m.from) to names[i].size.width.toFloat() }, size.width, 10.dp.toPx())

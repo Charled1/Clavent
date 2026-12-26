@@ -45,6 +45,7 @@ import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.pageGround
 import java.time.LocalDate
 
 /** The record a hurried line stands for; its category is empty when nothing says where it belongs. */
@@ -86,7 +87,7 @@ internal fun QuickEntry(
         text = ""
     }
     Column(
-        Modifier.fillMaxWidth().background(c.bgBase).padding(horizontal = Space.page, vertical = Space.sm).navigationBarsPadding(),
+        Modifier.fillMaxWidth().background(pageGround).padding(horizontal = Space.page, vertical = Space.sm).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         if (entry != null) {

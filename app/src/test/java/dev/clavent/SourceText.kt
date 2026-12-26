@@ -16,7 +16,7 @@ private val AREAS =
                 "quick/ReplyNotifier.kt",
                 "proactive/ProactiveWire.kt",
             ),
-        "ChatScreen.kt" to listOf("ChatComposer.kt", "ChatRow.kt", "ChatApprovals.kt"),
+        "ChatScreen.kt" to listOf("ChatBarActions.kt", "ChatMessage.kt", "ChatTray.kt", "ChatComposer.kt", "ComposerParts.kt", "ChatRow.kt", "ChatApprovals.kt"),
         "ChatSession.kt" to listOf("ChatRun.kt", "ChatRunEvents.kt"),
         "Bubble.kt" to listOf("BubbleScreenTurn.kt", "BubbleSide.kt"),
         "TaskRunner.kt" to listOf("TaskWakes.kt"),

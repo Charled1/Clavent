@@ -67,6 +67,7 @@ import dev.clavent.ui.settings.applyBackKey
 import dev.clavent.ui.setup.SetupScreen
 import dev.clavent.ui.startupRecoveryScreen
 import dev.clavent.ui.theme.ClaventTheme
+import dev.clavent.ui.theme.ClearBars
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
@@ -120,6 +121,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val theme by app.settings.theme.collectAsState()
             ClaventTheme(theme) {
+                ClearBars()
                 val failure = app.startupFailure.collectAsState().value
                 if (failure != null) {
                     startupRecoveryScreen(failure)

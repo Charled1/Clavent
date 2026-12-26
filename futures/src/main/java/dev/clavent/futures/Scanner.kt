@@ -139,7 +139,8 @@ class Scanner(
         val now = clock()
         activeContext = contextId()
         val intervalMs = intervalMin().coerceAtLeast(1) * 60_000L
-        val previous = lastRunAt
+        val previous = lastRunAt ?: lastPass(now)
+        lastRunAt = previous
         if (previous != null && now - previous < intervalMs) return
         lastRunAt = now
         val counts = IntArray(2)
@@ -169,6 +170,12 @@ class Scanner(
             )
         }
     }
+
+    /** When this account was last scanned, from the journal: a restarted app keeps the rhythm. */
+    private fun lastPass(now: Long): Long? =
+        store.journal(LAST_PASS_LOOKBACK)
+            .firstOrNull { it.at <= now && it.contextId == activeContext && ScanSummary.parse(it) != null }
+            ?.at
 
     /** One pass over the watchlist; [counts] gets symbols loaded (0) and prefilter candidates (1). */
     private suspend fun scan(
@@ -332,6 +339,7 @@ class Scanner(
     private companion object {
         const val MAX_EMA_DISTANCE_PCT = 3.0
         const val PROPOSAL_LOOKBACK = 50
+        const val LAST_PASS_LOOKBACK = 500
     }
 
     fun analysesToday(): Int = store.paperAnalysesToday(activeContext, clock())

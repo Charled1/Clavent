@@ -149,6 +149,14 @@ internal fun axisStart(
     now: Float,
 ): Int = minOf(AXIS_START, (marks + now).min().toInt())
 
+/** Where a lane's name begins: at the edge, or right of the present hour when its line would strike the name through. */
+internal fun laneNameAt(
+    now: Float,
+    edge: Float,
+    width: Float,
+    gap: Float,
+): Float = if (now < edge + width + gap) now + gap else edge
+
 /**
  * Where each name goes under its mark ([wanted]: x and width, left to right). A name that would leave the line is
  * moved back in; one that would touch the name before it is left out. The spoken description still has all of them.

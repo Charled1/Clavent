@@ -5,25 +5,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** The spoken chat keeps the old voice behaviour and draws with the parts every chat shares (design 15). */
+/** The spoken chat talks through SpokenTalk and draws with the parts every chat shares (design 15). */
 class VoiceModeSourceTest {
     private val screen = File("src/main/java/dev/clavent/assistant/VoiceModeScreen.kt").readText()
     private val chat = File("src/main/java/dev/clavent/assistant/SpokenChat.kt").readText()
 
     @Test
-    fun `the screen keeps the old voice behaviour wired`() {
-        listOf(
-            "VoiceNarration.prefix(take.text)",
-            "app.chat.stop()",
-            "voice.finishListening()",
-            "if (voice.state.value != VoiceState.LISTENING) stopListening = false",
-            "bargeInNow(byVoice = true)",
-            "VoiceFlow.heard(text)",
-            "voice.onSpeechCut = null",
-            "onClose()",
-            "liveFrame(app, LIVE_WIDTH)",
-            "voiceShowScreen",
-        ).forEach { assertTrue("screen misses $it", screen.contains(it)) }
+    fun `the screen leaves the talking to the loop and shows the work`() {
+        listOf("talk.run(autoListen)", "talk.end()", "liveFrame(app, LIVE_WIDTH)", "voiceShowScreen").forEach {
+            assertTrue("screen misses $it", screen.contains(it))
+        }
+        assertFalse("the loop has its own class and test (SpokenTalkTest)", screen.contains("startListening"))
     }
 
     @Test
@@ -31,7 +23,7 @@ class VoiceModeSourceTest {
         listOf("ChatHead(", "SmallTalk(", "ThreadVoice(").forEach { assertTrue("chat misses $it", chat.contains(it)) }
         assertTrue(screen.contains("{ PendingApprovals(app.approvals) }"))
         assertFalse("a yes by tap goes through the shared card only", screen.contains("verified = true"))
-        assertTrue("a locked phone shows no earlier talk", screen.contains("if (locked()) lockedRows(items) else items"))
+        assertTrue("a locked phone shows no earlier talk", screen.contains("if (desk.locked()) lockedRows(items) else items"))
     }
 
     @Test

@@ -17,19 +17,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -55,7 +50,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -70,47 +64,33 @@ import dev.clavent.automation.Trigger
 import dev.clavent.chat.ChatItem
 import dev.clavent.chat.ChatRenderDerivations
 import dev.clavent.chat.ChatRenderMemo
-import dev.clavent.chat.NoticeAction
+import dev.clavent.chat.StreamEvent
 import dev.clavent.chat.autoScrollTarget
-import dev.clavent.chat.branchActions
 import dev.clavent.chat.chatContentType
 import dev.clavent.chat.chatScreenState
 import dev.clavent.chat.followAfterScrollEvent
 import dev.clavent.chat.runningJobs
 import dev.clavent.goals.ui.ChatPlans
 import dev.clavent.goals.ui.draftsOf
-import dev.clavent.health.ui.HealthChatCard
-import dev.clavent.mcp.PauseGate
 import dev.clavent.memory.DailyDigest
 import dev.clavent.support.WeeklyCoffee
 import dev.clavent.ui.chat.AppTour
 import dev.clavent.ui.chat.CalmLine
 import dev.clavent.ui.chat.ChatDrawerContent
-import dev.clavent.ui.chat.ChatLayout
-import dev.clavent.ui.chat.ChatTasksSheet
 import dev.clavent.ui.chat.EmptyChat
 import dev.clavent.ui.chat.HomeActions
 import dev.clavent.ui.chat.HomeState
 import dev.clavent.ui.chat.JobStepsCard
-import dev.clavent.ui.chat.JobsStrip
 import dev.clavent.ui.chat.LiveMini
 import dev.clavent.ui.chat.LivePip
-import dev.clavent.ui.chat.LiveRunBar
 import dev.clavent.ui.chat.LiveTask
 import dev.clavent.ui.chat.MainComposerTools
-import dev.clavent.ui.chat.PendingQuestions
-import dev.clavent.ui.chat.PlanStrip
-import dev.clavent.ui.chat.ReplyMemory
-import dev.clavent.ui.chat.SubagentCardsBar
-import dev.clavent.ui.chat.TaskRunningStopPill
 import dev.clavent.ui.chat.ThreadInserts
 import dev.clavent.ui.chat.TourCard
-import dev.clavent.ui.chat.WorkTray
 import dev.clavent.ui.chat.agentStop
 import dev.clavent.ui.chat.attentionCards
 import dev.clavent.ui.chat.calmEligible
 import dev.clavent.ui.chat.chatStop
-import dev.clavent.ui.chat.imeVisible
 import dev.clavent.ui.chat.inPlainWords
 import dev.clavent.ui.chat.liveScreenShown
 import dev.clavent.ui.chat.liveWindowShown
@@ -122,6 +102,7 @@ import dev.clavent.ui.chat.todayRow
 import dev.clavent.ui.chat.visibleChatItems
 import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.settings.SettingsPage
+import dev.clavent.ui.theme.ClearBars
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpIconButton
@@ -133,9 +114,7 @@ import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.ThinkingDots
 import dev.clavent.ui.theme.page
 import dev.clavent.ui.theme.pageGround
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 internal val LocalApprovalEdit = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
 internal const val BUBBLE_SHARE = 0.82f
@@ -156,12 +135,10 @@ fun ChatScreen(
     val recalled = rememberReplyMemories(app, items)
     val busy by app.chat.busy.collectAsState()
     val retrying by app.chat.retrying.collectAsState()
-    val taskFallbackName = stringResource(R.string.msg_task_name)
     val list = rememberLazyListState()
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var showTrace by remember { mutableStateOf(false) }
-    var showChatTasks by remember { mutableStateOf(false) }
     val derivations = remember { ChatRenderMemo() }.get(items) { chatDerivations(it) }
     val groups = derivations.groups
     // The job under way says in its own words what it is doing; the dots are for a turn that has no step yet.
@@ -327,63 +304,15 @@ fun ChatScreen(
                     }
                 },
                 actions = {
-                    // The stop takes the pill's place while something runs: a narrow phone has no room for both.
-                    if (stop != null) TaskRunningStopPill(stop) else ChatModePill(app)
-                    if (!showWelcome) {
-                        CpIconButton(CpIcons.Plus, stringResource(R.string.chat_new), { app.chat.newChat() }, tint = Cp.colors.labelPrimary)
-                    }
-                    // E2: only a chat with a session can have handed anything off.
-                    val chatSession = currentRun.sessionId
-                    var barMenu by remember { mutableStateOf(false) }
-                    Box {
-                        CpIconButton(
-                            CpIcons.MoreVertical,
-                            stringResource(R.string.chat_more),
-                            { barMenu = true },
-                            tint = Cp.colors.labelPrimary,
-                        )
-                        DropdownMenu(expanded = barMenu, onDismissRequest = { barMenu = false }) {
-                            if (!showWelcome) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.history_title)) },
-                                    onClick = {
-                                        barMenu = false
-                                        scope.launch { drawer.open() }
-                                    },
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.jobs_background)) },
-                                onClick = {
-                                    barMenu = false
-                                    onNavigate(Destination.AUTOMATION)
-                                },
-                            )
-                            if (chatSession != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.chat_tasks_open)) },
-                                    onClick = {
-                                        barMenu = false
-                                        showChatTasks = true
-                                    },
-                                )
-                            }
-                            DropdownMenuItem(text = { Text(stringResource(R.string.nav_traces)) }, onClick = {
-                                barMenu = false
-                                showTrace = true
-                            })
-                        }
-                    }
-                    if (chatSession != null) {
-                        if (showChatTasks) {
-                            ChatTasksSheet(
-                                app,
-                                chatSession,
-                                onOpenAutomation = { onNavigate(Destination.AUTOMATION) },
-                                onDismiss = { showChatTasks = false },
-                            )
-                        }
-                    }
+                    ChatBarActions(
+                        app,
+                        stop,
+                        home = showWelcome,
+                        session = currentRun.sessionId,
+                        onChats = { scope.launch { drawer.open() } },
+                        onJobs = { onNavigate(Destination.AUTOMATION) },
+                        onTrace = { showTrace = true },
+                    )
                 },
             )
             // B + D (user 2026-11-29): the live background screen is a bar above the composer or a mini window over the chat.
@@ -485,130 +414,26 @@ fun ChatScreen(
                             }
                             if (group.size == 1 && group[0] !is ChatItem.Tool) {
                                 val row = group[0]
-                                ChatRow(
-                                    group[0],
-                                    app = app,
-                                    onEdit = { editText = it },
-                                    onUnqueue = { key -> app.chat.unqueue(key) { back -> editText = back } },
-                                    branch =
-                                        (group[0] as? ChatItem.User)?.let { u ->
-                                            branchActions(
-                                                u,
-                                                app.chat.isLastUser(u),
-                                                busy,
-                                                app.chat.current.value.isDsh,
-                                            )
-                                        },
-                                    onBranchEdit = { id, text ->
+                                ChatMessage(
+                                    app,
+                                    scope,
+                                    row,
+                                    busy = busy,
+                                    last = row.key == lastAssistantKey,
+                                    sources = replySources[row.key].orEmpty(),
+                                    health = healthCards[row.key].orEmpty(),
+                                    memories = recalled[row.key],
+                                    onFill = { editText = it },
+                                    onBranch = { id, text ->
                                         editingId = id
                                         editingSession = openSession
                                         editText = text
                                     },
-                                    onBranchRetry = { id, text ->
-                                        // The original pictures go again (restored from their saved names), not only the text.
-                                        val names = (group[0] as? ChatItem.User)?.attachments.orEmpty()
-                                        scope.launch {
-                                            val images =
-                                                withContext(Dispatchers.IO) {
-                                                    runCatching {
-                                                        app.attachments.restore(
-                                                            names,
-                                                        ).mapNotNull { it.image }
-                                                    }.getOrDefault(emptyList())
-                                                }
-                                            app.chat.branch(id, text, images)
-                                        }
-                                    },
-                                    onSaveChecklist = { text ->
-                                        app.checklistDraft.offer(text)
-                                        onNavigate(Destination.CHECKLISTS)
-                                    },
-                                    settled = !(busy && row.key == lastAssistantKey),
-                                    sources = replySources[row.key].orEmpty(),
-                                    onOpenTrace = { showTrace = true },
-                                    onSendText = if (!busy && row.key == lastAssistantKey) ({ t: String -> app.chat.send(t) }) else null,
-                                    onSaveTask = { text ->
-                                        app.automationDraft.offer(
-                                            AgentTask.fromMessage(
-                                                text,
-                                                taskFallbackName,
-                                                app.chat.currentSession(),
-                                            ),
-                                        )
-                                        onNavigate(Destination.AUTOMATION)
-                                    },
-                                    // The finished last reply can be asked again; a reply still being written cannot.
-                                    onRetry =
-                                        if (!busy && group[0].key == lastAssistantKey) {
-                                            (
-                                                {
-                                                    retryLastMessage(app, items)
-                                                    Unit
-                                                }
-                                            )
-                                        } else {
-                                            null
-                                        },
+                                    onAgain = { retryLastMessage(app, items) },
+                                    onTrace = { showTrace = true },
+                                    onNavigate = onNavigate,
+                                    onOpenSettings = onOpenSettings,
                                 )
-                                if (!(busy && row.key == lastAssistantKey)) {
-                                    healthCards[row.key]?.forEach { card ->
-                                        HealthChatCard(app, card) { metric ->
-                                            app.healthDesk.metricOpen.value = metric
-                                            onNavigate(Destination.HEALTH)
-                                        }
-                                    }
-                                }
-                                recalled[row.key]?.let { memories ->
-                                    ReplyMemory(memories) { id ->
-                                        app.memoryItemOpen.offer(id)
-                                        onNavigate(Destination.MEMORY)
-                                    }
-                                }
-                                // UX bulguları 1/5: the action button under a notice (retry, fix the key, ask again).
-                                if (row is ChatItem.Notice) {
-                                    row.action?.let { action ->
-                                        val label =
-                                            stringResource(
-                                                when (action) {
-                                                    NoticeAction.RETRY_LAST -> R.string.msg_retry
-                                                    NoticeAction.OPEN_MODELS -> R.string.settings_model_services
-                                                    NoticeAction.CHANGE_MODEL -> R.string.chat_change_model
-                                                    NoticeAction.REQUEST_AGAIN -> R.string.approval_expired_again
-                                                    NoticeAction.OPEN_SKILL_DRAFT -> R.string.skill_draft_open
-                                                    NoticeAction.OPEN_GAP -> R.string.gap_notice_open
-                                                    NoticeAction.OPEN_TOOL -> R.string.own_notice_open
-                                                },
-                                            )
-                                        val ctx = LocalContext.current
-                                        TextButton(
-                                            onClick = {
-                                                when (action) {
-                                                    NoticeAction.RETRY_LAST ->
-                                                        retryLastMessage(app, items)
-                                                    NoticeAction.OPEN_MODELS, NoticeAction.CHANGE_MODEL ->
-                                                        onOpenSettings(SettingsPage.MODELS)
-                                                    NoticeAction.REQUEST_AGAIN ->
-                                                        app.chat.send(
-                                                            ctx.getString(
-                                                                R.string.approval_expired_retry_prompt,
-                                                                row.actionArg.orEmpty(),
-                                                            ),
-                                                        )
-                                                    NoticeAction.OPEN_SKILL_DRAFT ->
-                                                        openSkillDraft(app, row.actionArg.orEmpty(), onOpenSettings)
-                                                    NoticeAction.OPEN_GAP -> {
-                                                        app.gapOpen.offer(row.actionArg.orEmpty())
-                                                        onOpenSettings(SettingsPage.GAPS)
-                                                    }
-                                                    NoticeAction.OPEN_TOOL -> {
-                                                        app.ownTools.open.offer(row.actionArg.orEmpty())
-                                                        onOpenSettings(SettingsPage.OWN_TOOLS)
-                                                    }
-                                                }
-                                            },
-                                        ) { Text(label) }
-                                    }
-                                }
                                 if (row is ChatItem.User && row.key == lastUserKey) DecisionChip(app, row.text)
                             } else {
                                 CompositionLocalProvider(LocalApprovalEdit provides change) {
@@ -641,23 +466,7 @@ fun ChatScreen(
                             }
                         }
                         if (thinking) {
-                            item(key = "thinking", contentType = "thinking") {
-                                Column {
-                                    // UX bulgusu 1: the engine's provider retries are visible instead of silence.
-                                    retrying?.let { r ->
-                                        Text(
-                                            stringResource(R.string.chat_retrying, r.attempt, r.maxAttempts),
-                                            Modifier.padding(top = Space.md),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = Cp.colors.labelSecondary,
-                                        )
-                                    }
-                                    if (!inJob) {
-                                        val label = stringResource(R.string.chat_thinking)
-                                        ThinkingDots(Modifier.padding(vertical = Space.md).semantics { contentDescription = label })
-                                    }
-                                }
-                            }
+                            item(key = "thinking", contentType = "thinking") { ThinkingRow(retrying, dots = !inJob) }
                         }
                     }
                     val jump: (Int, Int) -> Unit = { row, offset ->
@@ -719,54 +528,16 @@ fun ChatScreen(
                     if (livePip && !miniShown) LivePip(app, onClose = { livePip = false })
                 }
             }
-            // 2026-12-06: every card above the composer shares one capped, scrolling tray, so the conversation keeps room.
-            val trayMax =
-                ChatLayout.trayMaxDp(
-                    LocalConfiguration.current.screenHeightDp,
-                    imeVisible(),
-                    asking = pendingApprovals.isNotEmpty(),
-                )
-            Column(
-                Modifier.fillMaxWidth().heightIn(max = trayMax.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                CompositionLocalProvider(LocalApprovalEdit provides change) {
-                    PendingApprovals(app.approvals) {
-                        onOpenSettings(SettingsPage.APP_ACCESS)
-                    }
-                }
-                PendingQuestions(app.questions)
-                PlanStrip(app.chat)
-                WorkTray(app, onOpenAutomation = { onNavigate(Destination.AUTOMATION) })
-                JobsStrip(app)
-                val paused by PauseGate.shared.paused.collectAsState()
-                if (paused) {
-                    Text(
-                        stringResource(R.string.chat_paused_strip),
-                        Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Cp.colors.accentText,
-                    )
-                }
-                if (editTarget != null) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = Space.md),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            stringResource(R.string.chat_editing),
-                            Modifier.weight(1f),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Cp.colors.labelSecondary,
-                        )
-                        TextButton(onClick = { editingId = null }) {
-                            Text(stringResource(R.string.chat_editing_cancel))
-                        }
-                    }
-                }
-                if (!livePip && !miniShown) LiveRunBar(app, onPopOut = { livePip = true })
-                SubagentCardsBar(app)
-            }
+            ChatTray(
+                app,
+                asking = pendingApprovals.isNotEmpty(),
+                editing = editTarget != null,
+                onChange = change,
+                onStopEditing = { editingId = null },
+                onPopOut = { livePip = true }.takeIf { !livePip && !miniShown },
+                onNavigate = onNavigate,
+                onOpenSettings = onOpenSettings,
+            )
             // Tasarım 5 · uygulama turu: four tips on an empty chat, once (Hakkında reopens it).
             val tourDone by app.settings.tourDone.collectAsState()
             if (AppTour.show(tourDone, items.isEmpty())) {
@@ -823,31 +594,67 @@ fun ChatScreen(
             onDismissRequest = { showTrace = false },
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
+            ClearBars()
             TraceScreen(app, onClose = { showTrace = false })
         }
     }
     checklistDraft?.let { draft ->
-        AlertDialog(
-            onDismissRequest = { checklistDraft = null },
-            title = { Text(stringResource(R.string.checklist_draft_title)) },
-            text = { Text(stringResource(R.string.checklist_draft_desc)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    editText = draft
-                    checklistDraft = null
-                }) { Text(stringResource(R.string.checklist_replace)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    appendText = draft
-                    checklistDraft = null
-                }) { Text(stringResource(R.string.checklist_append)) }
-            },
+        ChecklistDraftDialog(
+            onDismiss = { checklistDraft = null },
+            onReplace = { editText = draft },
+            onAppend = { appendText = draft },
         )
     }
 }
 
-/** UX bulgusu 5: how often the approval card's countdown redraws, and the divisor to show its seconds. */
+/** The model has no step yet: the dots, and the engine's retries said aloud instead of silence (UX bulgusu 1). */
+@Composable
+private fun ThinkingRow(
+    retrying: StreamEvent.Retrying?,
+    dots: Boolean,
+) {
+    Column {
+        // UX bulgusu 1: the engine's provider retries are visible instead of silence.
+        retrying?.let { r ->
+            Text(
+                stringResource(R.string.chat_retrying, r.attempt, r.maxAttempts),
+                Modifier.padding(top = Space.md),
+                style = MaterialTheme.typography.bodySmall,
+                color = Cp.colors.labelSecondary,
+            )
+        }
+        if (dots) {
+            val label = stringResource(R.string.chat_thinking)
+            ThinkingDots(Modifier.padding(vertical = Space.md).semantics { contentDescription = label })
+        }
+    }
+}
+
+/** A list item sent here while something is already written: put it in its place, or after it. */
+@Composable
+private fun ChecklistDraftDialog(
+    onDismiss: () -> Unit,
+    onReplace: () -> Unit,
+    onAppend: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.checklist_draft_title)) },
+        text = { Text(stringResource(R.string.checklist_draft_desc)) },
+        confirmButton = {
+            TextButton(onClick = {
+                onReplace()
+                onDismiss()
+            }) { Text(stringResource(R.string.checklist_replace)) }
+        },
+        dismissButton = {
+            TextButton(onClick = {
+                onAppend()
+                onDismiss()
+            }) { Text(stringResource(R.string.checklist_append)) }
+        },
+    )
+}
 
 const val ACTION_NEW = "yeni"
 const val ACTION_HISTORY = "gecmis"

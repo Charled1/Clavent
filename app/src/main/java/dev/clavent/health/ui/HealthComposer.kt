@@ -41,6 +41,7 @@ import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
+import dev.clavent.ui.theme.pageGround
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -114,7 +115,7 @@ fun HealthComposer(
         }
     }
 
-    Column(Modifier.fillMaxWidth().background(Cp.colors.bgBase).imePadding().padding(horizontal = Space.page, vertical = Space.sm)) {
+    Column(Modifier.fillMaxWidth().background(pageGround).imePadding().padding(horizontal = Space.page, vertical = Space.sm)) {
         result?.let { (msg, ok) -> Text(msg, Modifier.padding(bottom = Space.xs), style = MaterialTheme.typography.bodySmall, color = if (ok) Cp.colors.success else Cp.colors.error) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             OutlinedTextField(

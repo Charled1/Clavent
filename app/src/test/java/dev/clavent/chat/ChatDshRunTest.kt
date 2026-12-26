@@ -138,14 +138,15 @@ class ChatDshRunTest {
     }
 
     @Test fun modelOutputDisarmsTheNoReplyTimer() {
-        val r = ChatDshRun(engine, scope, null, sink, newSessionId = { "rec-basic" }, noReplyMs = 300)
+        // Real time: long enough that a busy computer still delivers the reply before the timer.
+        val r = ChatDshRun(engine, scope, null, sink, newSessionId = { "rec-basic" }, noReplyMs = 2_000)
         r.send("[case:basic] Say hi.", emptyList())
         waitFor("prompt") { engine.gens.firstOrNull()?.prompts()?.isNotEmpty() == true }
         val gen = engine.gens.single()
         val lines = fixture("turn-basic")
         lines.take(10).forEach(gen::send) // through assistant/message
         waitFor("text") { events.any { it is StreamEvent.Text } }
-        Thread.sleep(600)
+        Thread.sleep(2_500)
         assertTrue("no timeout once the model answered", events.none { it is StreamEvent.Done })
         lines.drop(10).forEach(gen::send)
         waitFor("done") { events.any { it is StreamEvent.Done } }

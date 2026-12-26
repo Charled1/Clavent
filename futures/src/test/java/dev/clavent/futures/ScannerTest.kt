@@ -132,6 +132,36 @@ class ScannerTest {
             assertEquals(0, runs)
         }
 
+    @Test fun `an app restart does not begin a pass before its time`() =
+        runBlocking {
+            val store = InMemoryFuturesStore()
+            var time = now
+            var runs = 0
+
+            fun started() =
+                Scanner(
+                    market = { snapshot() },
+                    enabled = { true },
+                    watchlist = { listOf("BTCUSDT") },
+                    intervalMin = { 60 },
+                    limit = { 24 },
+                    store = store,
+                    run =
+                        {
+                            runs += 1
+                            RunResult(true, "", null)
+                        },
+                    clock = { time },
+                )
+            started().tick()
+            time += 20 * 60_000L
+            started().tick()
+            assertEquals("the last pass is remembered", 1, runs)
+            time += 40 * 60_000L
+            started().tick()
+            assertEquals(2, runs)
+        }
+
     @Test fun `long candidate requires non negative btc`() {
         val scanner =
             Scanner(

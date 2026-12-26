@@ -97,6 +97,11 @@ class HomeDayTest {
         assertEquals("the user looks at three in the morning", 3, axisStart(emptyList(), 3.9f))
     }
 
+    @Test fun `the present hour never strikes a lane's name through`() {
+        assertEquals("early: right of the line", 28f, laneNameAt(now = 20f, edge = 4f, width = 30f, gap = 8f))
+        assertEquals("later: at the edge", 4f, laneNameAt(now = 60f, edge = 4f, width = 30f, gap = 8f))
+    }
+
     @Test fun `names that would run into each other are left out, the earlier one stays`() {
         val spots = laneLabels(listOf(10f to 60f, 50f to 60f, 200f to 80f), width = 260f, gap = 8f)
         assertEquals(listOf(10f, null, 180f), spots)
