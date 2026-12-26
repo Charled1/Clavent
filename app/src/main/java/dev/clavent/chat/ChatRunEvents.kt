@@ -196,7 +196,8 @@ internal fun ChatRun.finishTurn(e: StreamEvent.Done) {
         ?.copy(needsCheck = uncertain || e.isError, checked = evidence.selfCheck != null, unconfirmed = unconfirmed)
         ?.let(::add)
     if (uncertain && summary == null && !stopped && !e.isError) {
-        add(ChatItem.Notice(key(), doubt, isError = true))
+        val refused = onlyRefused(itemList.value)
+        add(ChatItem.Notice(key(), if (refused) context.getString(R.string.task_result_not_run) else doubt, isError = !refused))
     }
     endRoute(!e.isError && !stopped && !uncertain)
     val errorText = e.failure?.let(context::getString) ?: e.text

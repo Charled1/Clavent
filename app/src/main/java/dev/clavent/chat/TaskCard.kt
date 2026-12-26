@@ -40,3 +40,11 @@ internal fun turnEvidence(items: List<ChatItem>): ToolEvidence {
     }
     return evidence
 }
+
+/** The engine's own words for a call it refused before it began (patch 93): such a call changed nothing. */
+private val NOT_RUN = Regex("""^(Error: )?The call to "[^"]+" was not run: """)
+
+/** The only doubt of this turn is a call that never ran, so there is no result to go and look at. */
+internal fun onlyRefused(items: List<ChatItem>): Boolean =
+    turnEvidence(items).needsCheck &&
+        !turnEvidence(items.filterNot { it is ChatItem.Tool && it.isError && NOT_RUN.containsMatchIn(it.result.orEmpty()) }).needsCheck

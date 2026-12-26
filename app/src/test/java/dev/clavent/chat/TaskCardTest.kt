@@ -46,6 +46,16 @@ class TaskCardTest {
         assertEquals(true, needsCheck(failed.copy(result = "effect: UNKNOWN"), recovered))
     }
 
+    @Test fun aCallThatNeverRanLeavesNoResultToCheck() {
+        val look = ChatItem.Tool("1", "web_fetch", "", "Nil 6650 km")
+        val refused = ChatItem.Tool("2", "bash", "", "Error: The call to \"bash\" was not run: only this call was refused by a fixed safety rule", isError = true)
+        val broken = ChatItem.Tool("3", "write", "", "disk full", isError = true)
+        assertEquals(true, onlyRefused(listOf(look, refused)))
+        assertEquals(false, onlyRefused(listOf(look)))
+        assertEquals("a real failure keeps its warning", false, onlyRefused(listOf(refused, broken)))
+        assertEquals("words of a tool that ran prove nothing", false, onlyRefused(listOf(refused.copy(result = "exit 1: " + refused.result))))
+    }
+
     @Test fun theAgentsOwnCheckClosesTheQuestionAndShowsItsDoubts() {
         val doubt = ChatItem.Tool("1", "radio_set", "", "on\n\neffect: CHANGED, verification: UNVERIFIED")
         val lost = ChatItem.Tool("2", "screen_tap", "")

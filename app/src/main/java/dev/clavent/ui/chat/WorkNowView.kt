@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -72,16 +73,21 @@ internal fun WorkNowView(
         head = now.head
     }
     Column(modifier.fillMaxWidth().padding(vertical = Space.sm)) {
-        Text(
-            headline(head),
-            Modifier.testTag("task-steps-title").semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-            color = c.labelPrimary,
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis,
-        )
-        workingFor(seconds, now.left, job)?.let {
-            Text(it, Modifier.padding(top = Space.xs).testTag("task-steps-count"), style = MaterialTheme.typography.bodyMedium, color = c.labelSecondary)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+            WorkCloud(workShape(head), size = 48.dp)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    headline(head),
+                    Modifier.testTag("task-steps-title").semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                    color = c.labelPrimary,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                workingFor(seconds, now.left, job)?.let {
+                    Text(it, Modifier.padding(top = Space.xs).testTag("task-steps-count"), style = MaterialTheme.typography.bodyMedium, color = c.labelSecondary)
+                }
+            }
         }
         val wide = LocalConfiguration.current.fontScale >= WIDE_TEXT
         Row(Modifier.padding(top = Space.lg), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {

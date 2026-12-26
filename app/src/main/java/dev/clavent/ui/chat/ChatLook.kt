@@ -84,7 +84,12 @@ object NextSteps {
 /** Typing hint: a message that leaves the phone (call, text, mail) will ask before it goes. */
 object ComposePreview {
     private val outward =
-        Regex("""(?i)\b(ara|arayıp|arasana|gönder|gönderir|mesaj|mail|e-posta|eposta|sms|call|send|email|message)\b""")
+        Regex("""(?i)\b(gönder|gönderir|mesaj|mail|e-posta|eposta|sms|call|send|email|message)\b""")
+
+    /** "Ara" calls somebody, unless the sentence says where to look: "webde hava durumunu ara". */
+    private val calling = Regex("""(?i)\b(ara|arayıp|arasana)\b""")
+    private val searched =
+        Regex("""(?i)\b(web|internet|google|youtube|vikipedi|wikipedia|site|harita|mağaza|dosya|klasör|galeri|fotoğraf|belge|not|sohbet|takvim)(\p{L}*[dt][ae]|\p{L}*[ıiuü]n[ıiuü]?)?\b""")
 
     /** Said to the agent itself just as often ("kısa yaz", "sonucu söyle"): these need someone it goes to. */
     private val saying = Regex("""(?i)\b(yaz|yazsana|söyle|de|text|tell(?! me\b))\b""")
@@ -101,6 +106,8 @@ object ComposePreview {
         if (t.isEmpty() || question.containsMatchIn(t)) return false
         val plain = t.replace("'", " ").replace("’", " ")
         // Sentence by sentence: the person in one has nothing to do with the verb of another.
-        return outward.containsMatchIn(plain) || t.split(sentence).any { someone.containsMatchIn(it) && saying.containsMatchIn(it.replace("'", " ").replace("’", " ")) }
+        val sentences = t.split(sentence)
+        if (outward.containsMatchIn(plain) || sentences.any { calling.containsMatchIn(it) && !searched.containsMatchIn(it) }) return true
+        return sentences.any { someone.containsMatchIn(it) && saying.containsMatchIn(it.replace("'", " ").replace("’", " ")) }
     }
 }

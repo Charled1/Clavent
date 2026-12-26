@@ -493,6 +493,7 @@ What should I do?</string>
     <string name="task_summary_checked">✓ Task done, result checked · %1$d/%2$d · %3$s</string>
     <string name="task_summary_check">Result needs checking · %1$d/%2$d · %3$s</string>
     <string name="task_notification_unconfirmed">Notification delivery could not be confirmed. Check the task history before running it again.</string>
+    <string name="task_result_not_run">I could not run one step; nothing changed there. The reason is in the details of the steps.</string>
     <string name="task_result_check">An action could not be confirmed. Check its result before repeating it.</string>
     <string name="task_summary_partial">Task left unfinished · %1$d/%2$d · %3$s</string>
     <string name="task_summary_stopped">Task stopped · %1$d/%2$d · %3$s</string>
