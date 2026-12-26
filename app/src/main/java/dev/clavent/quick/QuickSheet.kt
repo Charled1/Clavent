@@ -194,8 +194,11 @@ private fun MoreMenu(entries: List<Pair<Int, () -> Unit>>) {
 
 /** The last line of the talk while it works: one sentence for what happens now, on a line of its own. */
 @Composable
-internal fun QuickNow(sentence: String) {
-    AnimatedContent(sentence, Modifier.fillMaxWidth().padding(vertical = Space.sm), label = "quick-now", transitionSpec = {
+internal fun QuickNow(
+    sentence: String,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedContent(sentence, modifier.fillMaxWidth().padding(vertical = Space.sm), label = "quick-now", transitionSpec = {
         fadeIn(Motion.fade(Motion.FAST)) togetherWith fadeOut(Motion.fade(Motion.FAST))
     }) {
         Text(it, style = MaterialTheme.typography.titleMedium, color = Cp.colors.accentText, maxLines = 3, overflow = TextOverflow.Ellipsis)

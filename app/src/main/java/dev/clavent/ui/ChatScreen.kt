@@ -54,8 +54,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -93,6 +91,8 @@ import dev.clavent.ui.chat.TourActs
 import dev.clavent.ui.chat.TourInvite
 import dev.clavent.ui.chat.TourLight
 import dev.clavent.ui.chat.TourSpots
+import dev.clavent.ui.chat.WorkCloud
+import dev.clavent.ui.chat.WorkShape
 import dev.clavent.ui.chat.agentStop
 import dev.clavent.ui.chat.attentionCards
 import dev.clavent.ui.chat.calmEligible
@@ -118,7 +118,6 @@ import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Hairline
 import dev.clavent.ui.theme.Motion
 import dev.clavent.ui.theme.Space
-import dev.clavent.ui.theme.ThinkingDots
 import dev.clavent.ui.theme.page
 import dev.clavent.ui.theme.pageGround
 import dev.clavent.ui.theme.readable
@@ -615,7 +614,7 @@ fun ChatScreen(
     }
 }
 
-/** The model has no step yet: the dots, and the engine's retries said aloud instead of silence (UX bulgusu 1). */
+/** The model has no step yet: the dots of its thinking, and the engine's retries said aloud instead of silence (UX bulgusu 1). */
 @Composable
 private fun ThinkingRow(
     retrying: StreamEvent.Retrying?,
@@ -632,8 +631,10 @@ private fun ThinkingRow(
             )
         }
         if (dots) {
-            val label = stringResource(R.string.chat_thinking)
-            ThinkingDots(Modifier.padding(vertical = Space.md).semantics { contentDescription = label })
+            Row(Modifier.padding(vertical = Space.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                WorkCloud(WorkShape.THINK)
+                Text(stringResource(R.string.chat_thinking), style = MaterialTheme.typography.bodyMedium, color = Cp.colors.labelSecondary)
+            }
         }
     }
 }

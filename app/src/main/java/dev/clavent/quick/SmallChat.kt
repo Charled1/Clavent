@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,10 +30,12 @@ import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.chat.ChatItem
 import dev.clavent.ui.ChatRow
+import dev.clavent.ui.chat.WorkCloud
 import dev.clavent.ui.chat.WorkHead
 import dev.clavent.ui.chat.WorkLine
 import dev.clavent.ui.chat.WorkLines
 import dev.clavent.ui.chat.workNow
+import dev.clavent.ui.chat.workShape
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
@@ -125,7 +128,14 @@ internal fun ColumnScope.SmallTalk(
 internal fun SmallNow(work: SmallWork) {
     Column(Modifier.fillMaxWidth().padding(top = Space.sm)) {
         WorkLines(0, work.lines)
-        QuickNow(quickSentence(work.head, work.started))
+        Row(
+            Modifier.padding(top = if (work.lines.isEmpty()) 0.dp else Space.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            WorkCloud(workShape(work.head))
+            QuickNow(quickSentence(work.head, work.started), Modifier.weight(1f))
+        }
     }
 }
 

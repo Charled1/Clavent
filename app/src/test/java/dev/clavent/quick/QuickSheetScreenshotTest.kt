@@ -7,14 +7,21 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
 import android.media.ExifInterface
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import dev.clavent.chat.ChatItem
 import dev.clavent.ui.ChatRow
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.chat.DRAFT_SIDE
 import dev.clavent.ui.chat.DraftFiles
+import dev.clavent.ui.chat.WorkCloud
+import dev.clavent.ui.chat.WorkShape
 import dev.clavent.ui.chat.keepPicture
 import dev.clavent.ui.chat.userPicture
 import dev.clavent.ui.chat.workNow
@@ -94,6 +101,19 @@ class QuickSheetScreenshotTest {
                 Column(Modifier.padding(horizontal = Space.md)) {
                     quickRows(items, "", 8).forEach { ChatRow(it) }
                     SmallNow(work)
+                }
+            }
+        }
+
+    @Test fun forms() =
+        SettingsShots.shots("work-forms") {
+            Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                WorkShape.entries.forEach {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.xl), verticalAlignment = Alignment.CenterVertically) {
+                        WorkCloud(it)
+                        WorkCloud(it, size = 96.dp)
+                        Text(it.name)
+                    }
                 }
             }
         }
