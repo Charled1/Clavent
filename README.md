@@ -1,12 +1,12 @@
 # Clavent
 
-![Clavent in 28 seconds: the home screen, a task done step by step, the approval cards for messages and money, and the goals, budget, health and sports areas](docs/media/clavent-en.gif)
+![Clavent in 35 seconds: an agent inside the phone does a job step by step, takes no orders from an incoming message, asks before it sends, and holds the budget, health, sports and futures areas in one place](docs/media/clavent-en.gif)
 
-*Real app screens with sample data, not a phone recording.*
+*Drawn from the app's own screens and wording, with sample data and default settings; not a phone recording. The incoming message and the futures rule check are illustrations.*
 
-![Four screens: the home screen with Clavent in the middle, the card shown before a message is sent, the money that may be spent until payday, and what the worst day in futures would cost](docs/media/screens-en.png)
+![Four screens: Clavent in the middle with its areas around it, the card shown before a message is sent, the money that may be spent a day until payday, and a futures order that passes the rules and then waits for approval](docs/media/screens-en.png)
 
-*The app speaks English and Turkish; these pictures are from the Turkish one.*
+*The app speaks English and Turkish.*
 
 Clavent is a personal, on-device Android agent for a single user. It is sideloaded, not published to an app store, and it runs its agent engine on the phone itself: chat and tasks run in an embedded engine process, and phone capabilities are exposed to that engine through a local MCP server (`phone-mcp`) guarded by an in-app policy engine.
 
