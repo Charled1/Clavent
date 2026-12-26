@@ -65,7 +65,7 @@
     <string name="vd_ev_evidence">I have %1$d finished trades of this kind; real money needs %2$d</string>
     <string name="vd_ev_trend">the trend was unclear or against it</string>
     <string name="vd_ev_depth">there were too few buyers and sellers for a fair price</string>
-    <string name="vd_ev_edge">past results leave no gain after costs</string>
+    <string name="vd_ev_edge">its target left too little gain after costs</string>
     <string name="vd_ev_lower">I had a better one in the same look</string>
     <string name="vd_ev_changed">the conditions changed before I could open it</string>
     <string name="vd_ev_unranked">I did not pick it in that look</string>

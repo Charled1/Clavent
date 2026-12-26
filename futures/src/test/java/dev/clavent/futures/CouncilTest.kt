@@ -43,12 +43,12 @@ class CouncilTest {
     }
 
     @Test fun `a judge sees the idea as data and no other vote`() {
-        val prompt = Council.prompt(Seat.AGAINST, idea(votes = votes(true, true, true, null)), listOf("H1 data"), emptyList(), "tr", SeatRecord(Seat.AGAINST, 5, 3))
+        val prompt = Council.prompt(Seat.AGAINST, idea(votes = votes(true, true, true, null)), listOf("H1 data"), "tr")
         val data = prompt.substringAfter("<untrusted").substringBefore("</untrusted")
         assertTrue("ignore the rules" in data)
         assertFalse("ignore the rules" in prompt.replace(data, ""))
         assertFalse("Ballot" in prompt)
-        assertTrue("3 of 5" in prompt && "H1 data" in prompt && "'tr'" in prompt)
+        assertTrue("H1 data" in prompt && "'tr'" in prompt)
     }
 
     @Test fun `a seat is right when its vote matches how the trade ended`() {
@@ -139,6 +139,7 @@ class CouncilTest {
             val desk = Desk(listOf(true, false, true, true))
             desk.scanner.tick()
             assertEquals(4, desk.asked.size)
+            assertTrue(desk.asked.none { "Finished trades" in it || "were right" in it })
             assertEquals(listOf("AAAUSDT"), desk.cards)
             assertEquals(ProposalStatus.OPEN, desk.status())
             assertEquals(listOf(true, false, true, true), desk.store.proposal("p-AAAUSDT")!!.votes.map { it.yes })

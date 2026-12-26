@@ -7,8 +7,9 @@ sayı dolmadı, otomatik giriş açık olduğu hâlde hiç gerçek işlem açıl
 
 **Karar (kullanıcı, 2026-12-26):** dört ajan oy verir, en az üç evet çıkarsa işlem normal riskle açılır.
 
-- Tarama en iyi adayı seçer. Rejim, derinlik ve masraf elemeleri kalır. 10'dan az sonuçta aday, yarı yarıya kazanma
-  varsayımıyla masraftan sonra ne bıraktığına göre sıralanır; 10 ve üstünde geçmişin tahmini kullanılır ve eksiyse aday elenir.
+- Tarama en iyi adayı seçer. Rejim, derinlik ve masraf elemeleri kalır. Aday, yarı yarıya kazanma
+  varsayımıyla masraftan sonra ne bıraktığına göre sıralanır. Geçmiş sonuçlar kaç tane olursa olsun burada kimseyi elemez,
+  ajanlara da verilmez: yalnız fikri ve piyasa verisini görür, kendi rollerinden oy verirler (kullanıcı, 2026-12-26). Emir kapısının eski R8c kuralı değişmedi.
 - Yön, Risk, Piyasa ve Karşı taraf sırayla sorulur. Aynı sayıları görürler, birbirlerinin oyunu görmezler, hiçbir araçları yoktur.
 - Yalnız açık bir `yes` evettir. Boş, bozuk veya geç cevap evet sayılmaz.
 - Oylama bitince hesap, tarama anahtarı, önerinin süresi ve kaydı yeniden denetlenir. Emir kapısı (stop, günlük zarar, düşüş ve

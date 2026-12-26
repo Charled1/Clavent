@@ -7,7 +7,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.math.abs
-import kotlin.math.sqrt
 
 @Serializable
 /** SAMPLE is no longer given; looks written before ADR-0128 still carry it. */
@@ -38,7 +37,7 @@ data class OpportunityScore(
     val yes: Int? = null,
 ) {
     companion object {
-        /** Finished trades of the same kind from which the past itself is the estimate. */
+        /** Finished trades of the same kind that real money asked for before ADR-0128; older looks still say it. */
         const val ENOUGH = SetupScorecard.MIN_TRADES
     }
 }
@@ -46,7 +45,7 @@ data class OpportunityScore(
 internal data class ScanOffer(val proposal: Proposal, val regime: MarketRegime, val automatic: Boolean)
 
 internal object OpportunityRanking {
-    /** A conservative comparison of completed decisions. Paper never replaces the same real decision. */
+    /** What the plan leaves after costs. The past of the same idea is counted for show and refuses nothing (ADR-0128). */
     fun score(
         offer: ScanOffer,
         history: List<Position>,
@@ -99,28 +98,10 @@ internal object OpportunityRanking {
                 MarketRegime.RANGE -> 0.10
                 else -> 0.0
             }
-        if (sample.size < SetupScorecard.MIN_TRADES) {
-            // Too few results to say anything: an even chance ranks the plan by what it leaves after costs, and the judges decide.
-            val even = (reward - (1 + fee)) / 2 - friction
-            val score = even - penalty
-            return base.copy(reason = if (score > 0) RankReason.LOWER else RankReason.EDGE, estimatedNetR = even, costR = totalCost, scoreR = score)
-        }
-        // Historical R already includes fees. Bound upside at this plan's reward and charge only additional stress.
-        val returns = sample.map { minOf(it.r!!, reward) }
-        val mean = returns.average()
-        val se = sqrt(returns.sumOf { (it - mean) * (it - mean) } / (returns.size - 1) / returns.size)
-        val win = (returns.count { it > 0 } + 1.0) / (returns.size + 2)
-        val planned = win * reward - (1 - win) * (1 + fee) - friction
-        val net = minOf(mean - friction, planned)
-        val score = net - se - penalty
-        if (!score.isFinite()) return base.copy(reason = RankReason.EDGE)
-        return base.copy(
-            reason = if (score > 0) RankReason.LOWER else RankReason.EDGE,
-            estimatedNetR = net,
-            uncertaintyR = se,
-            costR = totalCost,
-            scoreR = score,
-        )
+        // Past results only inform the judges: an even chance ranks the plan by what it leaves after costs.
+        val even = (reward - (1 + fee)) / 2 - friction
+        val score = even - penalty
+        return base.copy(reason = if (score > 0) RankReason.LOWER else RankReason.EDGE, estimatedNetR = even, costR = totalCost, scoreR = score)
     }
 
     fun rank(scores: Map<String, OpportunityScore>): Map<String, OpportunityScore> {
@@ -177,18 +158,17 @@ internal suspend fun Futures.rankScan(
             )
         }
     val winner = offers.singleOrNull { ranked[it.proposal.symbol]?.reason == RankReason.SELECTED } ?: return ranked
-    return ranked + (winner.proposal.symbol to decide(winner, ranked.getValue(winner.proposal.symbol), history, stillScanning))
+    return ranked + (winner.proposal.symbol to decide(winner, ranked.getValue(winner.proposal.symbol), stillScanning))
 }
 
 /** The judges look at the winner (ADR-0128); only with enough yes votes and an unchanged account does it become a proposal. */
 private suspend fun Futures.decide(
     winner: ScanOffer,
     score: OpportunityScore,
-    history: List<Position>,
     stillScanning: () -> Boolean,
 ): OpportunityScore {
     val p = winner.proposal
-    val votes = vote(p, history.filter { it.contextId == p.contextId }) { stillScanning() && clock() < p.expiresAt }
+    val votes = vote(p) { stillScanning() && clock() < p.expiresAt }
     // The answers took minutes: the account, the scan and the idea are looked at again before anything is opened.
     return client.withSnapshot { scoped, context ->
         val same = p.contextId == context && store.proposal(p.id) == p
@@ -219,7 +199,6 @@ private suspend fun Futures.decide(
 /** Every judge gets the same numbers and none of the others' answers. */
 private suspend fun Futures.vote(
     p: Proposal,
-    history: List<Position>,
     going: () -> Boolean,
 ): List<Ballot> {
     val market =
@@ -228,10 +207,9 @@ private suspend fun Futures.vote(
         } catch (_: BinanceError) {
             return Seat.entries.map { Ballot(it, null) }
         }
-    val records = Council.records(store.proposals(Int.MAX_VALUE).filter { it.contextId == p.contextId }, history).associateBy { it.seat }
     return Seat.entries.map { seat ->
         if (!going()) return@map Ballot(seat, null)
-        Council.read(seat, askJudge(Council.prompt(seat, p, market, history, language(), records[seat])))
+        Council.read(seat, askJudge(Council.prompt(seat, p, market, language())))
     }
 }
 

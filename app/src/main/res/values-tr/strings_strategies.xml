@@ -5,7 +5,7 @@
     <string name="rank_sample">10 benzer sonuç gerekli</string>
     <string name="rank_depth">Derinlik verisi eksik veya yetersiz</string>
     <string name="rank_regime">Trend belirsiz veya ters yönde</string>
-    <string name="rank_edge">Belirsizlik sonrası net getiri yetersiz</string>
+    <string name="rank_edge">Masraftan sonra kalan kazanç yetersiz</string>
     <string name="rank_expired">Önerinin süresi doldu</string>
     <string name="rank_inactive">Uygunluk koşulları değişti</string>
     <string name="rank_numbers">Sıra %1$s · Puan %2$s\nTahmini net %3$s · Belirsizlik %4$s · Maliyet %5$s</string>

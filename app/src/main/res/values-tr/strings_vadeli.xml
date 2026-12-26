@@ -65,7 +65,7 @@
     <string name="vd_ev_evidence">bu türden biten %1$d işlemim var, gerçek para için %2$d gerekiyor</string>
     <string name="vd_ev_trend">yön belirsizdi ya da tersti</string>
     <string name="vd_ev_depth">iyi fiyattan girmeye yetecek alıcı satıcı yoktu</string>
-    <string name="vd_ev_edge">geçmiş sonuçlar masraftan sonra kazanç bırakmıyor</string>
+    <string name="vd_ev_edge">hedefi masraftan sonra yeterli kazanç bırakmıyordu</string>
     <string name="vd_ev_lower">aynı taramada daha iyisi vardı</string>
     <string name="vd_ev_changed">ben açamadan koşullar değişti</string>
     <string name="vd_ev_unranked">o taramada seçmedim</string>
