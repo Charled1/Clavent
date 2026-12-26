@@ -251,7 +251,7 @@
     <string name="work_mode_label">Work mode</string>
     <string name="work_mode_ask">Ask</string>
     <string name="work_mode_autonomous">Autonomous</string>
-    <string name="work_mode_autonomous_desc">Safe reads and writes run automatically. Sending, paying, deleting, sensitive tools and screen taps still ask.</string>
+    <string name="work_mode_autonomous_desc">Taps and types in apps by itself. Sending, paying, deleting and shell commands still ask; it does not touch banks.</string>
     <string name="chat_no_reply">The model did not answer for 3 minutes, so the turn was stopped. Send again, or check Settings › Model.</string>
     <string name="chat_no_network">No network connection — your message is kept. Reconnect, then send again.</string>
     <!-- E1: composer "+" sheet -->

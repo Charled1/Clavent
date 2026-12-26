@@ -2,6 +2,8 @@
 
 **Durum:** Kabul · **Tarih:** 2026-11-25
 
+> ADR-0123 değiştirdi: Otonom modda ekranda dokunma ve yazma artık kart çıkarmaz; gönderme, ödeme ve silme çıkarır.
+
 ## Bağlam
 
 Mika-parite kapsamında kullanıcının sohbet izinlerini tek bir görünür denetimle seçmesi gerekiyor. Mika'nın literal

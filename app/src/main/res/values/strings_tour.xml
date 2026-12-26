@@ -1,21 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tour_step">%1$d / %2$d · %3$s</string>
+    <string name="tour_step">Tour, %1$d of %2$d</string>
     <string name="tour_write_title">Write what you want</string>
-    <string name="tour_write_body">Like “text Ayşe I\'m on my way” or “what did I spend this month”. If it has to do something on the phone, Clavent asks you first.</string>
-    <string name="tour_drawer_title">Drawer and areas</string>
-    <string name="tour_drawer_body">☰ at the top left opens your areas (Budget, Futures, Health…), projects and past chats.</string>
-    <string name="tour_approval_title">It asks you first</string>
-    <string name="tour_approval_body">For messages, taps and money a sheet like this comes up. Money and lock need your fingerprint. Bank apps are never touched.</string>
-    <string name="tour_stop_title">Pause and stop</string>
-    <string name="tour_stop_body">“Pause everything” at the end of Settings holds tasks and triggers. The working notification has “Stop all” for everything at once.</string>
-    <string name="tour_skip">Skip the tour</string>
-    <string name="tour_next">Next</string>
-    <string name="tour_done">Start</string>
-    <string name="tour_sample_title">✉ A message will be sent (sample)</string>
-    <string name="tour_sample_body">“I\'m on my way” will be sent to Ayşe.</string>
-    <string name="tour_sample_deny">Deny</string>
+    <string name="tour_write_body">As you would to a friend: “what did I spend this month”, “remind me at 9 tomorrow”.</string>
+    <string name="tour_talk_title">Or say it</string>
+    <string name="tour_talk_body">Tap the microphone and speak. Once you write something, this button sends it.</string>
+    <string name="tour_add_title">Add a photo or a file</string>
+    <string name="tour_add_body">Tap the plus and see what you can add. We go on when you close it.</string>
+    <string name="tour_today_title">Your day is here</string>
+    <string name="tour_today_body">Tap my face to open your day. Tap an app around me and I write down what you could ask for.</string>
+    <string name="tour_approval_title">I ask you first</string>
+    <string name="tour_approval_body">Before I send a message, pay or delete something I ask like this. This is only a try, it goes to nobody. Tap either one.</string>
+    <string name="tour_stop_title">Stop me whenever you like</string>
+    <string name="tour_stop_body">While I work, Stop stands at the top. Tap it and I let go at once.</string>
+    <string name="tour_drawer_title">Everything is in this menu</string>
+    <string name="tour_drawer_body">Your budget, goals, health and earlier chats are here. Tap it and look.</string>
+    <string name="tour_settings_title">So are the settings</string>
+    <string name="tour_settings_body">Change the look, when I ask, and the permissions here. That was the tour, welcome!</string>
+    <string name="tour_skip">End the tour</string>
+    <string name="tour_next">Continue</string>
+    <string name="tour_done">Done</string>
+    <string name="tour_sample_title">Shall I send this to Ayşe?</string>
+    <string name="tour_sample_body">On my way</string>
+    <string name="tour_sample_deny">No</string>
     <string name="tour_sample_send">Send</string>
+    <string name="tour_sample_job">Looking at the weather…</string>
+    <string name="tour_invite">Shall I show you my home?</string>
+    <string name="tour_invite_no">Not now</string>
     <string name="about_tour">Show the app tour again</string>
     <string name="about_setup">First setup steps</string>
 </resources>

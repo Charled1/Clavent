@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
@@ -73,8 +74,10 @@ import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Motion
+import dev.clavent.ui.theme.WindowNight
 import dev.clavent.ui.theme.page
 import dev.clavent.ui.theme.pageGround
+import dev.clavent.ui.welcome.WelcomeScreen
 import java.io.File
 import java.time.LocalDate
 import dev.clavent.proactive.R as PR
@@ -116,7 +119,9 @@ class MainActivity : ComponentActivity() {
         // Draw edge to edge and handle insets in Compose: with targetSdk 28 adjustResize alone does not always keep the
         // composer above the keyboard.
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val showSplash = splashToday(coldStart = savedInstanceState == null)
+        // Somebody new is greeted (ADR-0124); the waking face takes the place of the day's short opening.
+        val greets = showWizard && !app.dshProviders.hasKey(app.settings.dshProvider.value)
+        val showSplash = !greets && splashToday(coldStart = savedInstanceState == null)
 
         setContent {
             val theme by app.settings.theme.collectAsState()
@@ -144,8 +149,10 @@ class MainActivity : ComponentActivity() {
                         shown = parent ?: Destination.CHAT
                         fromSettings = false
                     }
+                    var welcomes by rememberSaveable { mutableStateOf(greets) }
                     val exitSetup = {
                         app.settings.setSetupWizardDone(true)
+                        welcomes = false
                         shown = Destination.CHAT
                     }
                     val settingsNav =
@@ -174,7 +181,7 @@ class MainActivity : ComponentActivity() {
                     val states = rememberSaveableStateHolder()
                     // Surface, not a bare Box: it sets the default text colour that Scaffold used to provide.
                     androidx.compose.material3.Surface(
-                        Modifier.fillMaxSize().page()
+                        Modifier.fillMaxSize().page().drawBehind { if (WindowNight.shade.alpha > 0f) drawRect(WindowNight.shade) }
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
                             .navigationBarsPadding().imePadding(),
                         color = pageGround,
@@ -199,7 +206,15 @@ class MainActivity : ComponentActivity() {
                                                 settingsNav.open(it, from = Destination.CHAT)
                                                 shown = Destination.SETTINGS
                                             })
-                                        Destination.SETUP -> SetupScreen(app, onExit = exitSetup)
+                                        Destination.SETUP ->
+                                            if (welcomes) {
+                                                WelcomeScreen(app) { job ->
+                                                    exitSetup()
+                                                    if (job != null) app.chat.send(job)
+                                                }
+                                            } else {
+                                                SetupScreen(app, onExit = exitSetup)
+                                            }
                                         Destination.APPS ->
                                             AppsScreen(
                                                 onBack = leave,

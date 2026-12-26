@@ -51,7 +51,7 @@ class ApprovalWhyTest {
                 ApprovalWhy.Ask(tool = "mcp__phone__screen_tap", kind = ApprovalKind.SCREEN),
             )
         assertEquals(plain, prefixed)
-        assertEquals(ApprovalWhy.Outcome.CARD, row(prefixed, ApprovalWhy.Mode.AUTONOMOUS).outcome)
+        assertEquals(ApprovalWhy.Outcome.SILENT, row(prefixed, ApprovalWhy.Mode.AUTONOMOUS).outcome)
         assertEquals(ApprovalWhy.Outcome.SILENT, row(prefixed, ApprovalWhy.Mode.FULL).outcome)
         assertEquals(ApprovalWhy.Outcome.QUIET, row(prefixed, ApprovalWhy.Mode.QUIET_WINDOW).outcome)
         // Screen taps carry no effect line of their own; only the mode line explains the card.

@@ -455,7 +455,15 @@ fun ChatDrawerContent(
         // At the bottom, where the thumb is: what was found stands above it.
         Row(Modifier.fillMaxWidth().padding(top = Space.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             CpSearchField(query, { query = it }, stringResource(R.string.history_search), Modifier.weight(1f).onFocusChanged { inSearch = it.hasFocus })
-            if (!searching) CpIconButton(CpIcons.Sliders, stringResource(R.string.tab_settings), { onNavigate(Destination.SETTINGS) }, tint = Cp.colors.labelPrimary)
+            if (!searching) {
+                CpIconButton(
+                    CpIcons.Sliders,
+                    stringResource(R.string.tab_settings),
+                    { onNavigate(Destination.SETTINGS) },
+                    Modifier.tourSpot(AppTour.Stop.SETTINGS),
+                    tint = Cp.colors.labelPrimary,
+                )
+            }
         }
 
         renaming?.let { e ->

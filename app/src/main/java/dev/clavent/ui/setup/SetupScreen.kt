@@ -79,29 +79,7 @@ fun SetupScreen(
     var modelProviderName by rememberSaveable { mutableStateOf<String?>(null) }
     val listScroll = rememberScrollState()
     if (showModels) {
-        val nav = remember { SettingsNav().apply { open(SettingsPage.MODELS) } }
-        BackHandler {
-            if (nav.deep) nav.back() else showModels = false
-        }
-        Column(Modifier.fillMaxSize()) {
-            if (nav.providerId == null) {
-                CpTopBar(
-                    stringResource(nav.part?.title ?: R.string.setup_step_model),
-                    leading = {
-                        CpIconButton(
-                            CpIcons.ArrowBack,
-                            stringResource(R.string.setup_title),
-                            onClick = { if (nav.deep) nav.back() else showModels = false },
-                        )
-                    },
-                )
-            }
-            CompositionLocalProvider(LocalSettingsNav provides nav) {
-                PageScaffold(scrollable = nav.providerId == null) {
-                    DshModelServices(app, resumed, inSetup = true)
-                }
-            }
-        }
+        SetupModels(app, resumed) { showModels = false }
         return
     }
 
@@ -215,6 +193,31 @@ fun SetupScreen(
                     ) { a11yConsent = it }
                     if (inputs.shizuku != ShizukuSetup.READY || selfAdbState == SelfAdbState.PAIRED) SetupSelfAdbSection()
                 }
+            }
+        }
+    }
+}
+
+/** The model page as the setup shows it; the back arrow leaves it from its first page. */
+@Composable
+internal fun SetupModels(
+    app: ClaventApp,
+    resumed: Int,
+    onBack: () -> Unit,
+) {
+    val nav = remember { SettingsNav().apply { open(SettingsPage.MODELS) } }
+    val back: () -> Unit = { if (nav.deep) nav.back() else onBack() }
+    BackHandler(onBack = back)
+    Column(Modifier.fillMaxSize()) {
+        if (nav.providerId == null) {
+            CpTopBar(
+                stringResource(nav.part?.title ?: R.string.setup_step_model),
+                leading = { CpIconButton(CpIcons.ArrowBack, stringResource(R.string.setup_title), onClick = back) },
+            )
+        }
+        CompositionLocalProvider(LocalSettingsNav provides nav) {
+            PageScaffold(scrollable = nav.providerId == null) {
+                DshModelServices(app, resumed, inSetup = true)
             }
         }
     }

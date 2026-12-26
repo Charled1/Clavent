@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The main window before its first frame: the same night the first start wakes up in. -->
+    <style name="Theme.Clavent.Main" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/launch_ground</item>
+    </style>
+</resources>

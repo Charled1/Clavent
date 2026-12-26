@@ -251,7 +251,7 @@
     <string name="work_mode_label">Çalışma modu</string>
     <string name="work_mode_ask">Sor</string>
     <string name="work_mode_autonomous">Otonom</string>
-    <string name="work_mode_autonomous_desc">Güvenli okuma ve yazma otomatik çalışır. Gönderme, ödeme, silme, hassas araçlar ve ekran dokunmaları yine de sorar.</string>
+    <string name="work_mode_autonomous_desc">Uygulamalarda kendi dokunur ve yazar. Gönderme, ödeme, silme ve kabuk komutları yine sorar; bankalara dokunmaz.</string>
     <string name="chat_no_reply">Model 3 dakika boyunca cevap vermedi, tur durduruldu. Yeniden gönder ya da Ayarlar › Model sayfasına bak.</string>
     <string name="chat_no_network">Ağ bağlantısı yok — mesajın korundu. Bağlantıyı açıp yeniden gönder.</string>
     <!-- E1: composer "+" sheet -->

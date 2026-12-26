@@ -34,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -86,7 +87,10 @@ import dev.clavent.ui.chat.LivePip
 import dev.clavent.ui.chat.LiveTask
 import dev.clavent.ui.chat.MainComposerTools
 import dev.clavent.ui.chat.ThreadInserts
-import dev.clavent.ui.chat.TourCard
+import dev.clavent.ui.chat.TourActs
+import dev.clavent.ui.chat.TourInvite
+import dev.clavent.ui.chat.TourLight
+import dev.clavent.ui.chat.TourSpots
 import dev.clavent.ui.chat.agentStop
 import dev.clavent.ui.chat.attentionCards
 import dev.clavent.ui.chat.calmEligible
@@ -99,6 +103,7 @@ import dev.clavent.ui.chat.rememberReplyMemories
 import dev.clavent.ui.chat.rememberThreadDay
 import dev.clavent.ui.chat.threadPlacement
 import dev.clavent.ui.chat.todayRow
+import dev.clavent.ui.chat.tourSpot
 import dev.clavent.ui.chat.visibleChatItems
 import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.settings.SettingsPage
@@ -297,6 +302,7 @@ fun ChatScreen(
                             CpIcons.Menu,
                             stringResource(R.string.chat_menu),
                             { scope.launch { drawer.open() } },
+                            Modifier.tourSpot(AppTour.Stop.MENU),
                             tint = Cp.colors.labelPrimary,
                         )
                     } else {
@@ -538,15 +544,10 @@ fun ChatScreen(
                 onNavigate = onNavigate,
                 onOpenSettings = onOpenSettings,
             )
-            // Tasarım 5 · uygulama turu: four tips on an empty chat, once (Hakkında reopens it).
             val tourDone by app.settings.tourDone.collectAsState()
-            if (AppTour.show(tourDone, items.isEmpty())) {
-                var tourStep by rememberSaveable { mutableStateOf(0) }
-                TourCard(
-                    tourStep,
-                    onNext = { AppTour.next(tourStep)?.let { tourStep = it } ?: app.settings.setTourDone(true) },
-                    onSkip = { app.settings.setTourDone(true) },
-                )
+            val quiet = !busy && items.isNotEmpty()
+            if (quiet && !tourDone && !showWelcome) {
+                TourInvite(onShow = { app.chat.newChat() }, onNo = { app.settings.setTourDone(true) })
             }
             WeeklyCoffee(app, emptyChat = items.isEmpty() && !drafting, tourDone = tourDone)
             if (screenState.showComposer) {
@@ -589,6 +590,7 @@ fun ChatScreen(
             }
         }
     }
+    HomeTour(app, home = showWelcome, menuOpen = drawer.isOpen, onDay = { day = it }) { scope.launch { if (it) drawer.open() else drawer.close() } }
     if (showTrace) {
         Dialog(
             onDismissRequest = { showTrace = false },
@@ -717,3 +719,50 @@ private fun scrollTarget(
     groupCount: Int,
     thinking: Boolean,
 ): Int = autoScrollTarget(groupCount, thinking)
+
+/** The tour over the real home (ADR-0124); it also names the menu's settings, so it lies over the open menu too. */
+@Composable
+private fun HomeTour(
+    app: ClaventApp,
+    home: Boolean,
+    menuOpen: Boolean,
+    onDay: (Boolean) -> Unit,
+    onMenu: (Boolean) -> Unit,
+) {
+    val done by app.settings.tourDone.collectAsState()
+    val shown = AppTour.show(done, home)
+    var at by rememberSaveable { mutableStateOf(0) }
+    val step = AppTour.withMenu(at, menuOpen)
+    val stop = AppTour.stop(step)
+    val end = {
+        at = 0
+        onDay(false)
+        onMenu(false)
+        app.settings.setTourDone(true)
+    }
+    val go = {
+        when {
+            stop == AppTour.Stop.MENU -> onMenu(true)
+            AppTour.next(step) == null -> end()
+            else -> at = step + 1
+        }
+    }
+    // The day page may stay open behind the sample question; the next stops are on the home itself.
+    LaunchedEffect(shown, stop) { if (shown && stop != AppTour.Stop.APPROVAL) onDay(false) }
+    DisposableEffect(shown) {
+        TourSpots.on = shown
+        onDispose {
+            TourSpots.on = false
+            TourSpots.at.clear()
+        }
+    }
+    if (!shown) return
+    TourSpots.onTap = { tapped ->
+        when {
+            tapped != stop || !stop.real -> Unit
+            stop == AppTour.Stop.SETTINGS -> app.settings.setTourDone(true)
+            stop != AppTour.Stop.MENU -> at = step + 1
+        }
+    }
+    TourLight(step, TourSpots.at[stop], TourActs(go, end))
+}
