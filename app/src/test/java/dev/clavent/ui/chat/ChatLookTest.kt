@@ -1,6 +1,7 @@
 package dev.clavent.ui.chat
 
 import dev.clavent.chat.ChatItem
+import dev.clavent.chat.JobInfo
 import dev.clavent.chat.StreamParser
 import dev.clavent.memory.MemoryRecall
 import dev.clavent.ui.groupTools
@@ -28,6 +29,23 @@ class ChatLookTest {
         assertEquals(listOf(4, 1, 1), groups.map { it.size })
         assertEquals(messages, groups.flatten())
         assertTrue(groupTools(listOf(work[0], work[2])).all { it.size == 1 })
+    }
+
+    /** 2026-12-26: every command cut the steps in two and stood between them in a box of its own. */
+    @Test fun `a command stays inside the steps it belongs to`() {
+        val ended = JobInfo("j", "bash", "ls -la; command -v ffprobe", 0, "completed", 0, "exit code: 0")
+        val work =
+            listOf(
+                ChatItem.Tool("a", "dsh_bash", "ls", result = "ok"),
+                ChatItem.Job("b", ended),
+                ChatItem.Tool("c", "file_list", "Download", result = "ok"),
+                ChatItem.Job("d", ended.copy(id = "k", status = JobInfo.RUNNING, finishedAt = null)),
+            )
+        assertEquals(listOf(4, 1), groupTools(work + ChatItem.Assistant("e", "Bitti")).map { it.size })
+        assertEquals("a job alone is a line of its own", 1, groupTools(listOf(work[1])).single().size)
+        val tools = work.filterIsInstance<ChatItem.Tool>()
+        assertEquals(WorkEnd.FINE, workEnd(tools, listOf(ended)))
+        assertEquals("a command that broke after its step still shows", WorkEnd.SOME_FAILED, workEnd(tools, listOf(ended.copy(status = "failed"))))
     }
 
     @Test fun introductionAloneDoesNotHideWhatWasSaved() {

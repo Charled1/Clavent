@@ -57,9 +57,8 @@ import dev.clavent.chat.Source
 import dev.clavent.chat.displayPrompt
 import dev.clavent.memory.decodeSuggestionArg
 import dev.clavent.ui.chat.InterimRow
-import dev.clavent.ui.chat.JobCard
 import dev.clavent.ui.chat.LearnedNoticeRow
-import dev.clavent.ui.chat.LiveJobCard
+import dev.clavent.ui.chat.LiveJobLine
 import dev.clavent.ui.chat.NextSteps
 import dev.clavent.ui.chat.PendingSend
 import dev.clavent.ui.chat.PlainNoticeRow
@@ -422,15 +421,7 @@ fun ChatRow(
         }
         is ChatItem.Reasoning -> ReasoningRow(item.key, item.text)
         is ChatItem.TaskSummary -> TaskSummaryRow(item)
-        is ChatItem.Job ->
-            if (app != null) {
-                LiveJobCard(
-                    app.chat,
-                    item.info,
-                )
-            } else {
-                JobCard(item.info)
-            }
+        is ChatItem.Job -> LiveJobLine(item.info)
         is ChatItem.Notice ->
             // Learning suggestions carry their candidate in actionArg; other notices are plain text.
             if (decodeSuggestionArg(item.actionArg) != null && app != null) {

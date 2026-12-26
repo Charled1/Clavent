@@ -1,10 +1,8 @@
 package dev.clavent.ui.chat
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -23,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -125,45 +122,6 @@ fun jobDuration(
     return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
 }
 
-/** E13: one background job: what runs, its state and how long; [actions] adds the job's buttons (Task 3). */
-@Composable
-fun JobCard(
-    info: JobInfo,
-    now: Long = System.currentTimeMillis(),
-    actions: @Composable () -> Unit = {},
-) {
-    val failed = info.status == "failed"
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = Space.xs).clip(Radius.md).background(Cp.colors.codeBlock).padding(Space.md),
-    ) {
-        Text(
-            info.label.ifBlank { info.kind },
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val elapsed = remember(info, now) { jobDuration(info.startedAt, info.finishedAt ?: now) }
-            Text(
-                stringResource(R.string.job_status_line, stringResource(jobStatusRes(info.status)), elapsed),
-                style = MaterialTheme.typography.labelSmall,
-                color = if (failed) Cp.colors.error else Cp.colors.labelSecondary,
-                modifier = Modifier.weight(1f),
-            )
-            actions()
-        }
-        info.detail?.takeIf { it.isNotBlank() }?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.labelSmall,
-                color = Cp.colors.labelTertiary,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
 /** E13: a second-by-second clock for running jobs' elapsed time; a still value otherwise. */
 @Composable
 fun jobClock(running: Boolean): Long {
@@ -177,22 +135,6 @@ fun jobClock(running: Boolean): Long {
         }
     }
     return now
-}
-
-/** E13: a job card with its buttons: Stop while it runs, and its output. */
-@Composable
-fun LiveJobCard(
-    chat: ChatSession,
-    info: JobInfo,
-) {
-    var showOutput by remember(info.id) { mutableStateOf(false) }
-    JobCard(info, now = jobClock(info.running)) {
-        if (info.status == JobInfo.RUNNING) {
-            TextButton(onClick = { chat.killJob(info.id) }) { Text(stringResource(R.string.job_stop)) }
-        }
-        TextButton(onClick = { showOutput = true }) { Text(stringResource(R.string.job_output)) }
-    }
-    if (showOutput) JobOutputDialog(chat, info) { showOutput = false }
 }
 
 /** E13: the last part of what the job printed (read from the engine when opened). */

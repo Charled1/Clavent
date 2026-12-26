@@ -1,6 +1,7 @@
 package dev.clavent.ui.chat
 
 import dev.clavent.chat.ChatItem
+import dev.clavent.chat.JobInfo
 import dev.clavent.chat.Receipt
 import dev.clavent.chat.Step
 import dev.clavent.chat.StepState
@@ -100,13 +101,16 @@ internal fun workLines(tools: List<ChatItem.Tool>): List<WorkLine> =
 /** How a finished job reads on its one line. */
 internal enum class WorkEnd { FINE, SOME_FAILED, ALL_FAILED, UNSURE }
 
-internal fun workEnd(tools: List<ChatItem.Tool>): WorkEnd {
+internal fun workEnd(
+    tools: List<ChatItem.Tool>,
+    jobs: List<JobInfo> = emptyList(),
+): WorkEnd {
     val receipts = tools.map { it.receipt() }
     val failed = receipts.count { it == Receipt.FAILED }
     return when {
         failed > 0 && failed == tools.size -> WorkEnd.ALL_FAILED
         Receipt.UNKNOWN in receipts -> WorkEnd.UNSURE
-        failed > 0 -> WorkEnd.SOME_FAILED
+        failed > 0 || jobs.any { it.status == "failed" } -> WorkEnd.SOME_FAILED
         else -> WorkEnd.FINE
     }
 }

@@ -39,6 +39,10 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.10.1|2026-12-26|fixed|Commands I run no longer cut the chat with boxes: they sit in the one line of the finished job and open with a tap</item>
+        <item>1.10.1|2026-12-26|fixed|On a tablet the pages and the chat stand in the middle at a width that reads well</item>
+        <item>1.10.1|2026-12-26|fixed|In the Glass look the button the tour points at no longer stays dark</item>
+        <item>1.10.1|2026-12-26|fixed|The Autonomous explanation in Settings is up to date: it asks only before sending, paying and deleting</item>
         <item>1.10.0|2026-12-26|new|A new welcome: Clavent wakes up, introduces itself and leads the setup one question at a time</item>
         <item>1.10.0|2026-12-26|new|You can start without an AI service: it shows with a picture how to get Google’s free key, and really tries the key</item>
         <item>1.10.0|2026-12-26|new|The tour is now a light over the real screen: you tap the buttons yourself and try the approval on a harmless sample</item>
@@ -275,11 +279,11 @@
     <!-- Settings (maketler-8): the sentence and the six doors -->
     <string name="home_say_ask">Before I change anything %1$s.</string>
     <string name="home_word_ask">I ask you</string>
-    <string name="home_say_weighty">I do most things %1$s; I ask before I send, delete or tap on the screen.</string>
+    <string name="home_say_weighty">I do most things %1$s; I ask before I send, pay or delete.</string>
     <string name="home_say_full">Apart from payments I work %1$s.</string>
     <string name="home_word_unasked">without asking</string>
     <string name="home_mode_ask">Ask before every change</string>
-    <string name="home_mode_weighty">Ask before sending, deleting and tapping</string>
+    <string name="home_mode_weighty">Ask before sending, paying and deleting</string>
     <string name="home_mode_full">Ask only for payments</string>
     <string name="home_say_minutes">For %1$s more I do not ask about messages and the screen.</string>
     <plurals name="home_word_minutes">
