@@ -71,6 +71,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -78,6 +79,7 @@ import java.time.ZonedDateTime
 import java.util.Date
 
 private const val REFRESH_MS = 60_000L
+private const val CONTEXT_WAIT_MS = 800L
 
 /** Today's appointments and the written summary: read first, they are the page's opening sentence. */
 private data class HomeToday(
@@ -119,7 +121,8 @@ private suspend fun readAreas(app: ClaventApp): AreaReads {
     val positions =
         runCatching {
             if (app.futuresSettings.hasCredentials()) {
-                val account = app.futures.client.contextId()
+                // A running scan holds the account; the other areas do not wait for it.
+                val account = withTimeout(CONTEXT_WAIT_MS) { app.futures.client.contextId() }
                 app.futures.store.positions().filter { it.contextId == account }
             } else {
                 null
@@ -355,6 +358,33 @@ internal fun openArea(
     key: String,
     navigate: (Destination) -> Unit,
 ) = AREAS.getValue(key).to?.let(navigate) ?: openCalendar(context)
+
+/** What the areas have to say today, for the menu: the day page's own words. An area with nothing recorded is left out. */
+@Composable
+internal fun rememberAreaLines(
+    app: ClaventApp,
+    open: Boolean,
+): Map<String, String> {
+    val context = LocalContext.current
+    val hidden by app.mainMoneyPrefs.hideAmounts.collectAsState()
+    val doc by app.goals.goals.store.state.collectAsState()
+    val readings by app.goals.readings.collectAsState()
+    val reads by produceState(AreaReads(), open) {
+        if (open) {
+            value = withContext(Dispatchers.IO) { readAreas(app) }
+            app.goals.refresh()
+        }
+    }
+    val now = ZonedDateTime.now()
+    val facts = HomeFacts(context.resources, hidden, now.zone) { t -> DateFormat.getTimeFormat(context).format(Date.from(t.atDate(now.toLocalDate()).atZone(now.zone).toInstant())) }
+    return listOf(
+        "budget" to facts.budget(reads.day),
+        "futures" to facts.futures(reads.positions),
+        "health" to facts.health(reads),
+        "sports" to facts.sports(reads),
+        "goals" to facts.goals(doc.goals, readings, now.toLocalDate()),
+    ).mapNotNull { (key, line) -> line?.let { key to it } }.toMap()
+}
 
 /** The chosen areas that stand around the face: the same first ones the day page shows. */
 @Composable

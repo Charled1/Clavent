@@ -39,12 +39,16 @@ private val spaces = Regex("""\s+""")
 private const val ENDS = ".!?…:"
 private const val CLOSERS = "\"'”’)»"
 
-/** A record as one sentence of the page: a capital at its head and a stop at its end, the words untouched. */
+/** "Kullanıcı …", "The user …": the page is about you, so it says only the rest; a user name or interface keeps its word. */
+private val SUBJECT =
+    Regex("""^(?:kullanıcı(?:nın)?\s+(?!ad[ıi]|aray|hesa|giri|dostu|sayı)|(?:the\s+)?user(?:'s\s+|\s+(?!name|interface|id\b|account|agent)))(?=\S)""", RegexOption.IGNORE_CASE)
+
+/** A record as one sentence of the page: a capital at its head and a stop at its end, the other words untouched. */
 internal fun asSentence(
     text: String,
     locale: Locale,
 ): String {
-    val clean = text.trim().replace(spaces, " ").replaceFirstChar { it.titlecase(locale) }
+    val clean = text.trim().replace(spaces, " ").replace(SUBJECT, "").replaceFirstChar { it.titlecase(locale) }
     return if (clean.trimEnd { it in CLOSERS }.lastOrNull()?.let { it in ENDS } != false) clean else "$clean."
 }
 

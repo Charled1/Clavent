@@ -28,8 +28,10 @@ class ChatTopCompactTest {
     @Test
     fun `the live screen is a bar above the composer, not a box under the top bar`() {
         assertFalse(chat.contains("LiveBackgroundCard(app)"))
-        val bar = chat.indexOf("LiveRunBar(")
-        assertTrue(bar > 0 && bar < chat.indexOf("ChatComposer(\n"))
+        val screen = File("src/main/java/dev/clavent/ui/ChatScreen.kt").readText()
+        val tray = screen.indexOf("ChatTray(")
+        assertTrue(tray > 0 && tray < screen.indexOf("ChatComposer(\n"))
+        assertTrue(File("src/main/java/dev/clavent/ui/ChatTray.kt").readText().contains("LiveRunBar("))
         assertFalse(card.contains("height(180.dp)"))
     }
 

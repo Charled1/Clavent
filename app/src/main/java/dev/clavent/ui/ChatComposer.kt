@@ -1,7 +1,6 @@
 package dev.clavent.ui
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -11,19 +10,14 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,13 +48,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import dev.clavent.ClaventApp
 import dev.clavent.R
-import dev.clavent.capture.CameraShot
 import dev.clavent.chat.Attachment
 import dev.clavent.chat.Attachments
 import dev.clavent.chat.ChatItem
@@ -89,7 +81,6 @@ import dev.clavent.voice.VoiceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Tasarım 5 · ses: the filling ring before a spoken message goes; tap = hold to edit. */
 @Composable
@@ -134,7 +125,6 @@ private fun voiceErrorText(error: VoiceError): Int =
         VoiceError.UNKNOWN -> R.string.voice_unknown
     }
 
-/** Hero for a new chat (Dsh shows a large mark, a headline and starter suggestions). */
 @Composable
 fun effortLabel(value: String): String = thinkWord(value)?.let { stringResource(it.short) } ?: value
 
@@ -197,13 +187,14 @@ fun ChatComposer(
         androidx.compose.runtime.snapshotFlow { attached.map { it.name } }.collect { attachedNames = it }
     }
 
+    suspend fun attachNow(uri: Uri) {
+        runCatching { withContext(Dispatchers.IO) { app.attachments.import(uri) } }
+            .onSuccess { attached += it }
+            .onFailure { Toast.makeText(ctx, ctx.getString(R.string.chat_attach_failed, it.message), Toast.LENGTH_LONG).show() }
+    }
+
     fun attach(uri: Uri?) {
-        uri ?: return
-        scope.launch {
-            runCatching { withContext(Dispatchers.IO) { app.attachments.import(uri) } }
-                .onSuccess { attached += it }
-                .onFailure { Toast.makeText(ctx, ctx.getString(R.string.chat_attach_failed, it.message), Toast.LENGTH_LONG).show() }
-        }
+        if (uri != null) scope.launch { attachNow(uri) }
     }
 
     fun send(
@@ -277,42 +268,13 @@ fun ChatComposer(
 
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { attach(it) }
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { attach(it) }
-    // E1: the system camera writes into cache/camera through the private FileProvider; the copy in uploads is what stays.
-    var shotPath by rememberSaveable { mutableStateOf<String?>(null) }
-    val takePicture =
-        rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-            val shot = shotPath?.let { File(it) }
-            shotPath = null
-            if (shot == null) return@rememberLauncherForActivityResult
-            if (!ok || shot.length() == 0L) {
-                shot.delete()
-                return@rememberLauncherForActivityResult
-            }
-            val uri =
-                androidx.core.content.FileProvider.getUriForFile(
-                    ctx,
-                    CameraShot.authority(ctx.packageName),
-                    shot,
-                )
+    val launchCamera =
+        rememberCamera { uri, delete ->
             scope.launch {
-                runCatching { withContext(Dispatchers.IO) { app.attachments.import(uri) } }
-                    .onSuccess { attached += it }
-                    .onFailure { Toast.makeText(ctx, ctx.getString(R.string.chat_attach_failed, it.message), Toast.LENGTH_LONG).show() }
-                withContext(Dispatchers.IO) { shot.delete() }
+                attachNow(uri)
+                withContext(Dispatchers.IO) { delete() }
             }
         }
-    val launchCamera = {
-        val shot = CameraShot.newFile(ctx.cacheDir)
-        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, CameraShot.authority(ctx.packageName), shot)
-        shotPath = shot.path
-        try {
-            takePicture.launch(uri)
-        } catch (e: ActivityNotFoundException) {
-            shotPath = null
-            shot.delete()
-            Toast.makeText(ctx, ctx.getString(R.string.plus_camera_missing), Toast.LENGTH_LONG).show()
-        }
-    }
     val activity = remember(ctx) { ctx.findActivity() }
     val voiceState by app.voice.state.collectAsState()
 
@@ -439,34 +401,14 @@ fun ChatComposer(
     }
 
     if (showVoiceRationale) {
-        AlertDialog(
-            onDismissRequest = { showVoiceRationale = false },
-            title = { Text(stringResource(R.string.chat_voice)) },
-            text = { Text(stringResource(R.string.voice_rationale)) },
-            confirmButton = {
-                TextButton({
-                    showVoiceRationale = false
-                    voicePermission.launch(Manifest.permission.RECORD_AUDIO)
-                }) { Text(stringResource(R.string.voice_continue)) }
-            },
-            dismissButton = { TextButton({ showVoiceRationale = false }) { Text(stringResource(R.string.dialog_cancel)) } },
-        )
+        MicrophoneDialog(R.string.voice_rationale, R.string.voice_continue, { showVoiceRationale = false }) {
+            voicePermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
     }
     if (showVoiceSettings) {
-        AlertDialog(
-            onDismissRequest = { showVoiceSettings = false },
-            title = { Text(stringResource(R.string.chat_voice)) },
-            text = { Text(stringResource(R.string.voice_permission)) },
-            confirmButton = {
-                TextButton({
-                    showVoiceSettings = false
-                    activity?.startActivity(
-                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null)),
-                    )
-                }) { Text(stringResource(R.string.voice_settings)) }
-            },
-            dismissButton = { TextButton({ showVoiceSettings = false }) { Text(stringResource(R.string.dialog_cancel)) } },
-        )
+        MicrophoneDialog(R.string.voice_permission, R.string.voice_settings, { showVoiceSettings = false }) {
+            activity?.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null)))
+        }
     }
     DisposableEffect(app.voice) {
         onDispose {
@@ -484,30 +426,7 @@ fun ChatComposer(
         if (attached.isNotEmpty()) {
             DraftFiles(attached.map { it.name }) { i -> attached.getOrNull(i)?.let(attached::remove) }
         }
-        val commands by app.chat.commands.collectAsState()
-        val query = text.takeIf { it.startsWith("/") && ' ' !in it && '\n' !in it }?.drop(1)
-        if (query != null) {
-            val appActions = if (onAction != null) APP_ACTIONS.filter { it.first.startsWith(query, ignoreCase = true) } else emptyList()
-            val passThrough = commands.filter { it.contains(query, ignoreCase = true) }.take(30)
-            Column(
-                Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState())
-                    .background(MaterialTheme.colorScheme.surfaceVariant, Radius.sm).padding(Space.xs),
-            ) {
-                appActions.forEach { (action, label) ->
-                    Text(
-                        "/$action — ${stringResource(label)}",
-                        Modifier.fillMaxWidth().clickable {
-                            text = ""
-                            onAction?.invoke(action)
-                        }.padding(Space.sm),
-                    )
-                }
-                passThrough.forEach { c ->
-                    Text("/$c", Modifier.fillMaxWidth().clickable { text = "/$c " }.padding(Space.sm), fontFamily = FontFamily.Monospace)
-                }
-                if (appActions.isEmpty() && passThrough.isEmpty()) Text(stringResource(R.string.slash_none), Modifier.padding(Space.sm))
-            }
-        }
+        SlashPalette(app, text, onText = { text = it }, onAction)
         TypingPreview(app, text)
         Column(Modifier.fillMaxWidth()) composer@{
             if (pendingSince != null) {

@@ -55,6 +55,16 @@ class AboutYouTest {
         assertEquals("", asSentence("  ", tr))
     }
 
+    @Test fun `it speaks of you without calling you the user`() {
+        assertEquals("İstanbul'da oturuyor.", asSentence("Kullanıcı istanbul'da oturuyor", tr))
+        assertEquals("Kızının doğum günü 3 Mayıs.", asSentence("Kullanıcının kızının doğum günü 3 Mayıs", tr))
+        assertEquals("Prefers tea.", asSentence("The user prefers tea", Locale.ENGLISH))
+        assertEquals("Name is Deniz.", asSentence("User's name is Deniz", Locale.ENGLISH))
+        listOf("Kullanıcı adı deniz42.", "Kullanıcı arayüzü koyu.", "Kullanıcıya siz de.", "Username is deniz42.", "User interface is dark.", "Kullanıcı.").forEach {
+            assertEquals(it, asSentence(it, tr))
+        }
+    }
+
     @Test fun `a wish is known by its words`() {
         assertEquals(MemoryKind.PREFERENCE, kindOf("Cevapları kısa seviyorum", tr))
         assertEquals(MemoryKind.PREFERENCE, kindOf("Bana Deniz de", tr))

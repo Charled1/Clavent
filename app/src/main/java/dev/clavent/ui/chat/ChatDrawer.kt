@@ -31,7 +31,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,6 +58,7 @@ import dev.clavent.chat.matchesQuery
 import dev.clavent.diag.DiagLog
 import dev.clavent.ui.ago
 import dev.clavent.ui.home.AreaHue
+import dev.clavent.ui.home.rememberAreaLines
 import dev.clavent.ui.label
 import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.theme.Cp
@@ -134,9 +134,8 @@ fun ChatDrawerContent(
             val proactiveCards by app.proactiveFeed.cards.collectAsState()
             val unseen = remember(proactiveCards) { proactiveCards.count { !it.seen } }
             val runningTask by app.tasks.running.collectAsState()
-            val facts by produceState(DayFacts(), open) {
-                if (open) value = withContext(Dispatchers.IO) { DayFacts.read(app) }
-            }
+            val lines = rememberAreaLines(app, open)
+            val tasks by app.tasks.tasks.collectAsState()
             val goalsMenu by app.settings.goals.menu.collectAsState()
             val browserCtx = LocalContext.current
             val places =
@@ -145,16 +144,16 @@ fun ChatDrawerContent(
                         CpIcons.Candles,
                         stringResource(R.string.nav_futures),
                         AreaHue.GREEN,
-                        facts.openPositions.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.day_positions, it, it) },
+                        lines["futures"],
                     ) {
                         onNavigate(Destination.FUTURES)
                     },
-                    DrawerPlace(CpIcons.Heart, stringResource(R.string.settings_health), AreaHue.PINK, facts.pressure) { onNavigate(Destination.HEALTH) },
+                    DrawerPlace(CpIcons.Heart, stringResource(R.string.settings_health), AreaHue.PINK, lines["health"]) { onNavigate(Destination.HEALTH) },
                     DrawerPlace(
                         CpIcons.Wallet,
                         stringResource(R.string.nav_budget),
                         AreaHue.VIOLET,
-                        listOfNotNull(facts.mainMoney?.let { stringResource(R.string.mm_widget, it) }, facts.budgetLeft).joinToString(" · ").ifEmpty { null },
+                        lines["budget"],
                     ) { onNavigate(Destination.BUDGET) },
                     DrawerPlace(
                         CpIcons.Clock,
@@ -163,12 +162,12 @@ fun ChatDrawerContent(
                         if (runningTask != null) {
                             stringResource(R.string.tile_running)
                         } else {
-                            facts.tasks.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.day_task_count, it, it) }
+                            tasks.count { it.enabled }.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.day_task_count, it, it) }
                         },
                     ) { onNavigate(Destination.AUTOMATION) },
-                    DrawerPlace(CpIcons.Ball, stringResource(R.string.sports_title), AreaHue.AMBER) { onNavigate(Destination.SPORTS) },
+                    DrawerPlace(CpIcons.Ball, stringResource(R.string.sports_title), AreaHue.AMBER, lines["sports"]) { onNavigate(Destination.SPORTS) },
                     // Hedefler has its own place; the user may keep it under Proaktif instead.
-                    if (goalsMenu) DrawerPlace(CpIcons.ListChecks, stringResource(R.string.goals_title), AreaHue.GREEN) { onNavigate(Destination.GOALS) } else null,
+                    if (goalsMenu) DrawerPlace(CpIcons.ListChecks, stringResource(R.string.goals_title), AreaHue.GREEN, lines["goals"]) { onNavigate(Destination.GOALS) } else null,
                 )
             val more =
                 listOfNotNull(

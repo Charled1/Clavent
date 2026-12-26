@@ -30,6 +30,7 @@ import dev.clavent.R
 import dev.clavent.budget.ui.MoneyLine
 import dev.clavent.budget.ui.MoneyText
 import dev.clavent.tools.apps.InstalledApps
+import dev.clavent.ui.theme.ClearBars
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpIconButton
@@ -46,7 +47,10 @@ import kotlinx.coroutines.withContext
 internal fun FormWindow(
     onBack: () -> Unit,
     content: @Composable () -> Unit,
-) = Dialog(onBack, DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false), content)
+) = Dialog(onBack, DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false)) {
+    ClearBars()
+    content()
+}
 
 /** The form's name and the way back, with [content] under it as it is. */
 @Composable
