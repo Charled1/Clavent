@@ -55,6 +55,8 @@ data class Proposal(
     val unwinding: Boolean = false,
     /** What trades of this setup had made when it was written; null while there were too few. */
     val expected: Expectation? = null,
+    /** How the four judges voted (ADR-0128); empty when nobody was asked. */
+    val votes: List<Ballot> = emptyList(),
 ) {
     val waitMs: Long get() = waitMinutes * 60_000L
 

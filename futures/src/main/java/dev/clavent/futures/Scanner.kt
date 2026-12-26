@@ -148,15 +148,7 @@ class Scanner(
         val offers = mutableListOf<ScanOffer>()
         try {
             scan(now, counts, coins, offers)
-            if (offers.isNotEmpty() && enabled() && contextId() == activeContext && pause() == null) {
-                val ranks = futures?.rankScan(offers, enabled).orEmpty()
-                coins.indices.forEach { i ->
-                    val coin = coins[i]
-                    val rank = ranks[coin.symbol] ?: return@forEach
-                    val outcome = if (rank.reason == RankReason.SELECTED) candidateOutcome(coin.symbol, now) else coin
-                    coins[i] = outcome.copy(reading = coin.reading, ranking = rank)
-                }
-            }
+            decide(now, coins, offers)
         } finally {
             store.appendJournal(
                 JournalLine(
@@ -168,6 +160,24 @@ class Scanner(
                     contextId = activeContext,
                 ),
             )
+        }
+    }
+
+    /** Ranks the ideas found so far, has the best one voted on and writes the outcome to its coin. */
+    private suspend fun decide(
+        since: Long,
+        coins: MutableList<ScanCoin>,
+        offers: MutableList<ScanOffer>,
+    ) {
+        if (offers.isEmpty() || !enabled()) return
+        if (contextId() != activeContext || pause() != null) return
+        val ranks = futures?.rankScan(offers.toList(), enabled).orEmpty()
+        offers.clear()
+        coins.indices.forEach { i ->
+            val coin = coins[i]
+            val rank = ranks[coin.symbol] ?: return@forEach
+            val outcome = if (rank.reason == RankReason.SELECTED) candidateOutcome(coin.symbol, since) else coin
+            coins[i] = outcome.copy(reading = coin.reading, ranking = rank)
         }
     }
 
@@ -243,6 +253,8 @@ class Scanner(
                     is Screened.Pass -> screened.candidate
                 }
             counts[1]++
+            // An idea lives fifteen minutes and the vote takes some of them: it does not wait for every other coin.
+            if (offers.any { clock() - it.proposal.createdAt >= DECIDE_AFTER_MS }) decide(now, coins, offers)
             val reservation = store.reservePaperAnalysis(activeContext, clock(), limit())
             if (reservation == null) {
                 coins += ScanCoin("", ScanOutcome.LIMIT, listOf(left))
@@ -252,7 +264,7 @@ class Scanner(
                 "Run the vadeli-analiz skill for $symbol ${candidate.side} in scan mode. " +
                     "analysis_id=$reservation. Pass this exact analysis_id to futures_propose with source=SCAN. " +
                     "Request market_data with intelligence=true and analysis_id=$reservation once for this symbol. Missing readings are not signals. " +
-                    "Prefilter reason: ${candidate.why}. Use futures tools only. A GO joins the pass ranking. Only its winner may enter. Propose at most once."
+                    "Prefilter reason: ${candidate.why}. Use futures tools only. A GO joins the ranking. Only its winner is voted on and may enter. Propose at most once."
             val reading: MarketReading?
             val offered: ScanOffer?
             val result =
@@ -340,6 +352,7 @@ class Scanner(
         const val MAX_EMA_DISTANCE_PCT = 3.0
         const val PROPOSAL_LOOKBACK = 50
         const val LAST_PASS_LOOKBACK = 500
+        const val DECIDE_AFTER_MS = 5 * 60_000L
     }
 
     fun analysesToday(): Int = store.paperAnalysesToday(activeContext, clock())

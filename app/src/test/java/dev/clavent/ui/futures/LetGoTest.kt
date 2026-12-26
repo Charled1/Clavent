@@ -45,6 +45,7 @@ class LetGoTest {
         assertEquals(LetGo.DEPTH, why(RankReason.DEPTH))
         assertEquals(LetGo.EDGE, why(RankReason.EDGE))
         assertEquals(LetGo.LOWER, why(RankReason.LOWER))
+        assertEquals(LetGo.VOTES, why(RankReason.VOTED_DOWN))
         assertEquals(LetGo.CHANGED, why(RankReason.EXPIRED))
         assertEquals(LetGo.CHANGED, why(RankReason.INACTIVE))
     }

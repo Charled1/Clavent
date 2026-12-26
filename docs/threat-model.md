@@ -125,3 +125,8 @@ Her yeni araç eklendiğinde bu tablo gözden geçirilir.
 - **Rust kitaplıkları (OSV):** `zip`, `lopdf`, `zstd-safe` uyarıları kullanmadığımız işlevlerde (diske açma, PDF okuma, zstd). Kendi
   açıcımızda boyut sınırı yoktu: arşiv ve xlsx en çok 128 MB'a açılır (`read_within`).
 - **Android kitaplıkları (OSV):** sürümü elle sabitlenenlerde bilinen açık yok; dolaylı gelenler taranmadı.
+
+## Vadeli oylaması (2026-12-26, ADR-0128)
+- Oy verenlerin aracı yoktur ve aynı veriyi görürler; fikir ve piyasa verisi `<untrusted>` içindedir. Kötü bir metin en çok bir oyu
+  yanıltabilir: emir yine değişmeyen kapıdan (stop, günlük zarar, düşüş, pozisyon sınırı) canlı fiyatla geçer.
+- Cevapsız, bozuk ya da geç oy evet sayılmaz; oylama sürerken hesap, anahtar veya fikir değişirse emir gitmez.

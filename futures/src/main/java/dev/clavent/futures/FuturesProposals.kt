@@ -215,8 +215,8 @@ internal class FuturesProposeTool(f: Futures) : FuturesTool(f) {
         invalidation is required. entry is the LIMIT price of the setup: choose wait_minutes (integer >= 11) for how long
         the unfilled entry stays valid. It is
         never filled at market, so write the level the setup needs, not the current price. CHAT always asks for approval.
-        SCAN returns AWAITING_RANK for eligible ideas. The pass may select one winner for a limit order after all
-        analyses, or none. Do not resubmit a waiting idea or describe it as an order.
+        SCAN returns AWAITING_RANK for eligible ideas. The app selects the best one and four separate judges
+        vote on it; three yes votes send a limit order. Do not resubmit a waiting idea or describe it as an order.
         management is yours to decide for every setup: after the fill the app follows it by itself, on the real account
         too, and asks nobody. At the first target the stop goes to break-even with fees and funding and a part is sold, at
         the second another part, then the stop trails. The rest closes when an hourly candle closes beyond invalidation,

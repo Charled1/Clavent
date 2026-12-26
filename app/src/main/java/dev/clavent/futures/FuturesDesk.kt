@@ -192,6 +192,9 @@ class FuturesDesk(private val app: ClaventApp) {
             recordMarket = archive::record
             marketHistory = archive::load
             watchlist = { settings.watchlist.value }
+            // No title: a vote leaves no chat behind, its reason is kept with the idea.
+            askJudge = { prompt -> app.tasks.oneShot(prompt, null).takeIf { it.ok }?.text }
+            language = { app.resources.configuration.locales[0].language }
         }
 
     /** The bundled skills reach the engine's home, then the account is read once. */
