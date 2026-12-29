@@ -10,10 +10,10 @@ import java.io.IOException
 
 /**
  * Clavent's own OAuth App on GitHub (ADR-0129). The id is public and belongs in the source; the app has no use for its
- * secret, which must never be put here. While the id is empty the page says that signing in is not open yet.
+ * secret, which must never be put here. With an empty id the page says that signing in is not open yet.
  */
 object GithubApp {
-    const val CLIENT_ID = ""
+    const val CLIENT_ID = "Ov23liVcib0nnlA63uOb"
 
     /** Repositories, private ones too, and the name of the account. */
     const val SCOPE = "repo read:user"
