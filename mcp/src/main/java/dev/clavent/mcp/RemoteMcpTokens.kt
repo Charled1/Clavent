@@ -1,5 +1,6 @@
 package dev.clavent.mcp
 
+import dev.clavent.github.GithubTokens
 import dev.clavent.settings.ProviderSecrets
 
 /**
@@ -33,8 +34,10 @@ class RemoteMcpTokens(private val secrets: ProviderSecrets) {
     ) = secrets.put(keyName(id), token?.trim()?.takeIf(String::isNotEmpty))
 
     /** Enabled servers that have a key: id → key. */
-    fun forServers(servers: List<RemoteMcpServer>): Map<String, String> =
-        servers.filter { it.enabled }.mapNotNull { s -> secrets.get(keyName(s.id))?.takeIf(String::isNotBlank)?.let { s.id to it } }.toMap()
+    fun forServers(servers: List<RemoteMcpServer>): Map<String, String> = servers.filter { it.enabled }.mapNotNull { s -> of(s)?.let { s.id to it } }.toMap()
+
+    /** What goes to [server]: the sign-in its record names (ADR-0129), else its own key. */
+    fun of(server: RemoteMcpServer): String? = if (server.auth == null) get(server.id) else GithubTokens(secrets).get()?.access?.takeIf { VaultRef.fits(server.auth, server.url) }
 
     /** One server's saved key, enabled or not (the settings status check probes before any switch flips). */
     fun get(id: String): String? = secrets.get(keyName(id))?.trim()?.takeIf(String::isNotEmpty)

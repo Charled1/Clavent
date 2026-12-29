@@ -17,6 +17,8 @@ data class RemoteMcpServer(
     val url: String,
     val enabled: Boolean = true,
     val kind: RemoteMcpKind = RemoteMcpKind.REMOTE,
+    /** The name of the sign-in this server is reached with ([VaultRef]), never its token; null: its own key, or none. */
+    val auth: String? = null,
 ) {
     /**
      * Why this server's URL is not acceptable any more, as last checked when the store loaded it.

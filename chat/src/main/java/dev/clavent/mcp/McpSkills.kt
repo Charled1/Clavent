@@ -44,10 +44,36 @@ class McpSkills(
         // (upsert still rejects the URL if it stays invalid).
         val existing = store.all().firstOrNull { it.id == id }
         val enabled = if (existing?.invalidReason != null) true else existing?.enabled ?: true
-        val saved = store.upsert(RemoteMcpServer(id, name.trim(), url.trim(), enabled)) ?: return null
+        // A key typed here, or another address, ends the use of the GitHub sign-in.
+        val auth = existing?.auth?.takeIf { key.isNullOrBlank() && VaultRef.fits(it, url) }
+        val saved = store.upsert(RemoteMcpServer(id, name.trim(), url.trim(), enabled, auth = auth)) ?: return null
         if (!key.isNullOrBlank()) tokens.put(saved.id, key)
         restart()
         return saved
+    }
+
+    /**
+     * Whether the agent reaches GitHub's own server with the user's sign-in (ADR-0129). The record carries only the
+     * sign-in's name. Switched off, a server the user had added with a key goes back to that key, and one made here goes.
+     */
+    fun setGithub(on: Boolean): Boolean {
+        if (busy()) return false
+        if (on) {
+            val own = store.all().firstOrNull { it.kind == RemoteMcpKind.REMOTE && VaultRef.isGithub(it.url) }
+            val server = own?.copy(enabled = true, auth = VaultRef.GITHUB) ?: RemoteMcpServer(freeId("github"), "GitHub", VaultRef.GITHUB_MCP, auth = VaultRef.GITHUB)
+            if (store.upsert(server) == null) return false
+        } else {
+            val linked = store.all().filter { it.auth == VaultRef.GITHUB }
+            if (linked.isEmpty()) return true
+            linked.forEach { if (tokens.has(it.id)) store.upsert(it.copy(auth = null)) else store.delete(it.id) }
+        }
+        restart()
+        return true
+    }
+
+    private fun freeId(wanted: String): String {
+        val taken = store.all().map { it.id }.toSet()
+        return generateSequence(1) { it + 1 }.map { if (it == 1) wanted else "$wanted-$it" }.first { it !in taken }
     }
 
     fun setServerEnabled(

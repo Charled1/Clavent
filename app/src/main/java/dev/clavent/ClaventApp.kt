@@ -55,6 +55,7 @@ import dev.clavent.exam.ExamHost
 import dev.clavent.futures.AgentRules
 import dev.clavent.futures.FuturesDesk
 import dev.clavent.futures.FuturesSettings
+import dev.clavent.github.GithubAccount
 import dev.clavent.goals.GoalHost
 import dev.clavent.health.HealthBook
 import dev.clavent.health.HealthDesk
@@ -437,6 +438,9 @@ open class ClaventApp : Application() {
 
     /** The mailboxes the agent may read (ADR-0116). */
     val mail: Mailboxes by lazy { Mailboxes(secrets) }
+
+    /** The GitHub sign-in (ADR-0129). */
+    val github: GithubAccount by lazy { GithubAccount(secrets) }
 
     /** The agent's exam (ADR-0115). */
     val exam: ExamHost by lazy { ExamHost(this) }

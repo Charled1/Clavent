@@ -120,6 +120,7 @@ class SettingsNav {
                 "own-tools" -> SettingsPage.OWN_TOOLS
                 "exam" -> SettingsPage.EXAM
                 "mail" -> SettingsPage.MAIL
+                "github" -> SettingsPage.GITHUB
                 "about" -> SettingsPage.ABOUT
                 else -> null
             }

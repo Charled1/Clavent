@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ADR-0129: Bağlantılar → GitHub -->
+    <string name="github_title">GitHub</string>
+    <string name="github_head_unset">GitHub girişi henüz açık değil</string>
+    <string name="github_text_unset">Clavent’in bu sürümü GitHub’a kaydedilmemiş. Giriş bir güncellemeyle açılacak.</string>
+    <string name="github_head_out">GitHub’ında çalışabilirim</string>
+    <string name="github_head_ended">GitHub girişin sona ermiş</string>
+    <string name="github_text_out">Girişi tarayıcında yaparsın, parolanı görmem. Verdiğin izin, gizli olanlar dahil depolarını okuyup değiştirmeyi ve profilini okumayı kapsar.</string>
+    <string name="github_sign_in">GitHub ile giriş yap</string>
+    <string name="github_note">Giriş anahtarı bu telefonda şifreli durur ve yalnız GitHub’a gider. Model onu görmez.</string>
+    <string name="github_head_code">Bu kodu GitHub’a yaz</string>
+    <string name="github_text_code">Orada onayla ve geri dön, ben kendim fark ederim.</string>
+    <string name="github_open">Kodu kopyala, GitHub’ı aç</string>
+    <string name="github_code_note">Yalnız github.com/login/device adresine yaz, kimseye verme.</string>
+    <string name="github_head_in">@%s olarak bağlısın</string>
+    <string name="github_head_in_unnamed">GitHub’a bağlısın</string>
+    <string name="github_link">GitHub’ı kullanayım</string>
+    <string name="github_link_text">Beni GitHub’ın kendi MCP sunucusuna bağlar. Otomatik onayı açmadıysan sohbette her aracını kullanmadan önce sorarım.</string>
+    <string name="github_permission">GitHub’daki izin</string>
+    <string name="github_permission_text">Çıkış, anahtarı bu telefondan siler. İznin kendisini oradan geri alırsın.</string>
+    <string name="github_sign_out">Çıkış yap</string>
+    <string name="github_door_none">Giriş yapılmamış</string>
+    <string name="github_server_note">GitHub girişini kullanır. Buraya yazacağın anahtar onun yerine geçer.</string>
+    <string name="github_why_network">GitHub cevap vermedi. İnternetine bakıp yeniden dene.</string>
+    <string name="github_why_late">Kod onaylanmadan süresi doldu. Yeni kod için yeniden başla.</string>
+    <string name="github_why_denied">İzin GitHub’da reddedildi.</string>
+    <string name="github_why_setup">GitHub, Clavent’in kaydını kabul etmedi. Bunu sen düzeltemezsin, güncelleme gerekir.</string>
+    <string name="github_why_ended">GitHub’da geri alınmış ya da süresi dolmuş. Yeniden giriş yap.</string>
+</resources>

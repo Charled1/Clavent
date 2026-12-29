@@ -164,4 +164,48 @@ class McpSkillsTest {
         assertTrue(mcp.drafts().isEmpty())
         assertEquals(0, restarts)
     }
+
+    @Test fun `GitHub is linked by name and unlinked without a trace`() {
+        assertTrue(mcp.setGithub(true))
+        val server = store.all().single()
+        assertEquals(listOf("github", VaultRef.GITHUB_MCP, VaultRef.GITHUB), listOf(server.id, server.url, server.auth))
+        assertFalse(mcp.hasKey("github"))
+        assertTrue(mcp.setGithub(false))
+        assertTrue(store.all().isEmpty())
+        assertEquals(2, restarts)
+        assertTrue(mcp.setGithub(false))
+        assertEquals(2, restarts)
+        busy = true
+        assertFalse(mcp.setGithub(true))
+        assertFalse(mcp.setGithub(false))
+    }
+
+    @Test fun `a GitHub server the user had added with a key gets it back`() {
+        mcp.saveServer("Kod", VaultRef.GITHUB_MCP, "ghp_mine")
+        assertTrue(mcp.setGithub(true))
+        assertEquals(VaultRef.GITHUB, store.all().single().auth)
+        assertTrue(tokens.forServers(store.all()).isEmpty())
+        assertTrue(mcp.setGithub(false))
+        assertEquals(mapOf("kod" to "ghp_mine"), tokens.forServers(store.all()))
+    }
+
+    @Test fun `another server called github keeps its name`() {
+        mcp.saveServer("github", "https://a.example/mcp", "k1")
+        assertTrue(mcp.setGithub(true))
+        assertEquals(mapOf("github" to null, "github-2" to VaultRef.GITHUB), store.all().associate { it.id to it.auth })
+    }
+
+    @Test fun `a typed key or another address ends the use of the sign-in`() {
+        fun auth() = store.all().single().auth
+        mcp.setGithub(true)
+        mcp.saveServer("github", VaultRef.GITHUB_MCP, "")
+        assertEquals(VaultRef.GITHUB, auth())
+        mcp.saveServer("github", "https://a.example/mcp", "")
+        assertNull(auth())
+        mcp.deleteServer("github")
+        mcp.setGithub(true)
+        mcp.saveServer("github", VaultRef.GITHUB_MCP, "ghp_mine")
+        assertNull(auth())
+        assertTrue(mcp.hasKey("github"))
+    }
 }
