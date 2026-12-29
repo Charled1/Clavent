@@ -39,6 +39,9 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- Not başına bir satır: sürüm|yyyy-MM-dd|new|fixed|security|metin (bkz. ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.14.0|2026-12-29|new|GitHub’a Ayarlar › Bağlantılar › GitHub’dan giriş yapabilirsin: kısa bir kod gösteriyorum, tarayıcında onaylıyorsun. Elle erişim anahtarı üretmek yok</item>
+        <item>1.14.0|2026-12-29|new|İzin verirsen GitHub depolarında çalışıyorum. Anahtarı kapalı geliyor; otomatik onayı açmadıysan sohbette her adımdan önce soruyorum</item>
+        <item>1.14.0|2026-12-29|security|GitHub anahtarın telefonunda şifreli duruyor, yalnız GitHub’a gidiyor; modele de yedeğe de girmiyor</item>
         <item>1.13.0|2026-12-26|new|Vadeli’de gerçek işlemi artık dört ajanım oyluyor: yön, risk, piyasa ve karşı taraf. En az üç evet çıkarsa açıyorum; 10 benzer işlem şartı kalktı</item>
         <item>1.13.0|2026-12-26|new|Her oyun gerekçesini Vadeli’de fikre dokununca görürsün; Öğrendiğim sayfası hangi ajanın ne kadar haklı çıktığını sayıyor</item>
         <item>1.13.0|2026-12-26|fixed|Bir fikir, öteki coinlere bakmam bitene kadar bekleyip süresini doldurmuyor</item>
