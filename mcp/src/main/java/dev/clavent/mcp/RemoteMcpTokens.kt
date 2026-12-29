@@ -34,8 +34,7 @@ class RemoteMcpTokens(private val secrets: ProviderSecrets) {
     ) = secrets.put(keyName(id), token?.trim()?.takeIf(String::isNotEmpty))
 
     /** Enabled servers that have a key: id → key. */
-    fun forServers(servers: List<RemoteMcpServer>): Map<String, String> =
-        servers.filter { it.enabled }.mapNotNull { s -> of(s)?.let { s.id to it } }.toMap()
+    fun forServers(servers: List<RemoteMcpServer>): Map<String, String> = servers.filter { it.enabled }.mapNotNull { s -> of(s)?.let { s.id to it } }.toMap()
 
     /** What goes to [server]: the sign-in its record names (ADR-0129), else its own key. */
     fun of(server: RemoteMcpServer): String? = if (server.auth == null) get(server.id) else GithubTokens(secrets).get()?.access?.takeIf { VaultRef.fits(server.auth, server.url) }
