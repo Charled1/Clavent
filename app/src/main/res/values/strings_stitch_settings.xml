@@ -39,6 +39,9 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
+        <item>1.14.0|2026-12-29|new|Sign in to GitHub from Settings › Connections › GitHub: I show a short code, you approve it in your browser. No more making an access token by hand</item>
+        <item>1.14.0|2026-12-29|new|With your permission I work on your GitHub repositories. The switch comes turned off; in chat I ask before each step unless you turned on automatic approval</item>
+        <item>1.14.0|2026-12-29|security|The GitHub key stays encrypted on your phone, goes only to GitHub, never to the model, and stays out of backups</item>
         <item>1.13.0|2026-12-26|new|Four judges now vote on every real futures trade: direction, risk, market and the other side. I open it with at least three yes votes; the rule of 10 similar trades is gone</item>
         <item>1.13.0|2026-12-26|new|Tap an idea in Futures to read why each judge voted that way; the Learned page counts how often each one was right</item>
         <item>1.13.0|2026-12-26|fixed|An idea no longer runs out of time while I am still looking at other coins</item>
