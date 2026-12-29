@@ -2,6 +2,8 @@
 
 **Durum:** Kabul · **Tarih:** 2026-11-25
 
+> GitHub'ın kendi sunucusuna girişi [ADR-0129](0129-github-girisi.md) ekledi (2026-12-29).
+
 ## Bağlam
 
 Remote MCP ekleme akışı yalnız Claude Code CLI'ya yazıyordu. Gömülü DSH remote sunucuları görmezken, dış MCP

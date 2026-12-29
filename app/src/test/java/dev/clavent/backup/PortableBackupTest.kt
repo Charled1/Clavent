@@ -3,6 +3,7 @@ package dev.clavent.backup
 import android.database.sqlite.SQLiteDatabase
 import dev.clavent.automation.PlainTestApplication
 import dev.clavent.diag.DiagLog
+import dev.clavent.github.GithubTokens
 import dev.clavent.health.FieldCipher
 import dev.clavent.settings.ProviderSecrets
 import org.junit.Assert.assertEquals
@@ -84,6 +85,12 @@ class PortableBackupTest {
         val on = PortableBackup.build(healthDb, oldCipher, oldSecrets, includeSecrets = true)
         assertEquals(2, on.secrets.size)
         assertEquals(on, PortableBackup.decode(PortableBackup.encode(on)))
+    }
+
+    /** ADR-0129: a sign-in renewed on one phone would end on the other. */
+    @Test fun theGithubSignInNeverMoves() {
+        val secrets = FakeSecrets(mutableMapOf(GithubTokens.NAME to "gho_s3cr3t", "api_key.test" to SECRET_VALUE))
+        assertEquals(listOf("api_key.test"), PortableBackup.exportSecrets(secrets).map { it.name })
     }
 
     @Test fun wrongPasswordFailsCleanlyAndTouchesNothing() {

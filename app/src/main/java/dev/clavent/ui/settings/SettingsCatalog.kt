@@ -49,6 +49,7 @@ enum class SettingsPage(
     LINKS(SettingsGroup.LINKS, R.string.page_links),
     PHONE_CONTROL(SettingsGroup.LINKS, R.string.page_all_links),
     MAIL(SettingsGroup.LINKS, R.string.mail_title),
+    GITHUB(SettingsGroup.LINKS, R.string.github_title),
     MCP_SKILLS(SettingsGroup.LINKS, R.string.page_pc, R.string.mcp_subtitle),
     DIAGNOSTICS(SettingsGroup.LINKS, R.string.page_records),
     APPEARANCE(SettingsGroup.APP, R.string.page_app),
@@ -175,6 +176,7 @@ val SETTINGS_ITEMS: Map<SettingsPage, List<Int>> =
         SettingsPage.OWN_TOOLS to listOf(R.string.own_title),
         SettingsPage.EXAM to listOf(R.string.exam_title, R.string.exam_auto),
         SettingsPage.MAIL to listOf(R.string.mail_title, R.string.mail_address),
+        SettingsPage.GITHUB to listOf(R.string.github_title),
         SettingsPage.PHONE_CONTROL to
             listOf(
                 R.string.phone_connections, R.string.phone_usage_access, R.string.phone_layer_order,

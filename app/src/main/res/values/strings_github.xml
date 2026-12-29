@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ADR-0129: Bağlantılar → GitHub -->
+    <string name="github_title">GitHub</string>
+    <string name="github_head_unset">GitHub sign-in isn’t open yet</string>
+    <string name="github_text_unset">This version of Clavent isn’t registered with GitHub yet. Sign-in opens with an update.</string>
+    <string name="github_head_out">I can work on your GitHub</string>
+    <string name="github_head_ended">Your GitHub sign-in has ended</string>
+    <string name="github_text_out">You sign in in your browser; I never see your password. The permission covers reading and changing your repositories, private ones too, and reading your profile.</string>
+    <string name="github_sign_in">Sign in with GitHub</string>
+    <string name="github_note">The sign-in key stays encrypted on this phone and goes only to GitHub. The model doesn’t see it.</string>
+    <string name="github_head_code">Type this code at GitHub</string>
+    <string name="github_text_code">Approve it there and come back; I’ll notice by myself.</string>
+    <string name="github_open">Copy the code and open GitHub</string>
+    <string name="github_code_note">Type it only at github.com/login/device, and give it to nobody.</string>
+    <string name="github_head_in">Signed in as @%s</string>
+    <string name="github_head_in_unnamed">You’re signed in to GitHub</string>
+    <string name="github_link">Let me use GitHub</string>
+    <string name="github_link_text">Connects me to GitHub’s own MCP server. In chat I ask before I use one of its tools, unless you turned on automatic approval.</string>
+    <string name="github_permission">The permission at GitHub</string>
+    <string name="github_permission_text">Signing out deletes the key from this phone. You take the permission itself back there.</string>
+    <string name="github_sign_out">Sign out</string>
+    <string name="github_door_none">Not signed in</string>
+    <string name="github_server_note">Uses your GitHub sign-in. A key typed here takes its place.</string>
+    <string name="github_why_network">GitHub didn’t answer. Check your internet and try again.</string>
+    <string name="github_why_late">The code ran out before it was approved. Start again for a new one.</string>
+    <string name="github_why_denied">The permission was refused at GitHub.</string>
+    <string name="github_why_setup">GitHub doesn’t accept Clavent’s registration. You can’t fix this; it takes an update.</string>
+    <string name="github_why_ended">It was taken back at GitHub or ran out. Sign in again.</string>
+</resources>

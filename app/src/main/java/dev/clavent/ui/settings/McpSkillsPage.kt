@@ -313,6 +313,7 @@ private fun ServerPage(
         if (editing == null) FormField(stringResource(R.string.mcp_name), name, { name = it })
         FormField(stringResource(R.string.mcp_url), url, { url = it.trim() }, keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false))
         FormField(stringResource(R.string.mcp_key), key, { key = it.trim() }, secret = true)
+        if (editing?.auth != null) MoneyNote(stringResource(R.string.github_server_note), Modifier.padding(top = Space.sm))
         if (editing != null && app.mcpSkills.hasKey(editing.id)) MoneyNote(stringResource(R.string.mcp_key_saved), Modifier.padding(top = Space.sm))
         if (invalid) FormTrouble(stringResource(R.string.mcp_invalid))
         FormDone(stringResource(R.string.save), enabled = name.isNotBlank() && url.startsWith("http")) {

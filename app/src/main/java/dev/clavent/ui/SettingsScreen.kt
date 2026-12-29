@@ -57,6 +57,7 @@ import dev.clavent.ui.settings.ConversationPage
 import dev.clavent.ui.settings.DecisionSection
 import dev.clavent.ui.settings.ExportCentrePage
 import dev.clavent.ui.settings.FeedbackPage
+import dev.clavent.ui.settings.GithubPage
 import dev.clavent.ui.settings.GoalSettingsPage
 import dev.clavent.ui.settings.HEALTH_METRIC_LABELS
 import dev.clavent.ui.settings.HOME_SUBJECTS
@@ -350,6 +351,7 @@ private fun SettingsPageBody(
         SettingsPage.OWN_TOOLS -> OwnToolsPage(app, resumed)
         SettingsPage.EXAM -> ExamPage(app)
         SettingsPage.MAIL -> MailPage(app)
+        SettingsPage.GITHUB -> GithubPage(app)
 
         SettingsPage.PHONE_CONTROL ->
             PhoneControlPage(app, onNavigate, resumed)

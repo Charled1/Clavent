@@ -13,7 +13,9 @@ import dev.clavent.chat.ChatSession
 import dev.clavent.diag.DiagLog
 import dev.clavent.goals.GoalTalk
 import dev.clavent.keepalive.TokenStore
+import dev.clavent.mcp.RemoteMcpServer
 import dev.clavent.mcp.RemoteMcpTokens
+import dev.clavent.mcp.VaultRef
 import dev.clavent.memoryAuto
 import dev.clavent.notify.QuietHours
 import dev.clavent.policy.DshApprovals
@@ -55,13 +57,22 @@ internal fun wireChatEngine(app: ClaventApp): EngineConnection =
                 personality = app.settings.personality.value,
                 providers = app.dshProviders.engineProviders(),
                 keys = app.dshProviders.keys(),
-                mcpTokens = RemoteMcpTokens(app.secrets).forServers(servers),
+                mcpTokens = mcpTokens(app, servers),
                 remoteMcpServers = servers,
                 lightRoute = app.routes.lightCode(),
             )
         },
     )
         .also { it.wireLimits({ app.approvals.fullActive.value }) { app.settings.agentLimits.value } }
+
+/** The keys an engine start hands to the servers; a GitHub sign-in that is about to end is renewed first (ADR-0129). */
+private fun mcpTokens(
+    app: ClaventApp,
+    servers: List<RemoteMcpServer>,
+): Map<String, String> {
+    if (servers.any { it.enabled && it.auth == VaultRef.GITHUB }) app.github.renew()
+    return RemoteMcpTokens(app.secrets).forServers(servers)
+}
 
 internal fun wireChat(app: ClaventApp): ChatSession {
     val chat =
@@ -115,6 +126,7 @@ internal fun wireTaskEngine(app: ClaventApp): TaskEngine =
                 SecretStore(app),
                 { app.settings.personality.value },
                 { app.routes.lightCode() },
+                { mcpTokens(app, it) },
             ),
         decisions = app.decisions,
         approvalsFor = { allowed ->

@@ -1,6 +1,7 @@
 package dev.clavent.engine
 
 import android.content.Context
+import dev.clavent.mcp.RemoteMcpServer
 import dev.clavent.mcp.RemoteMcpStore
 import dev.clavent.mcp.RemoteMcpTokens
 import dev.clavent.settings.ProviderSecrets
@@ -21,6 +22,7 @@ class TaskEngineLauncher(
     private val secrets: ProviderSecrets,
     private val personality: () -> String = { "short" },
     private val lightRoute: () -> String? = { null },
+    private val mcpTokens: (List<RemoteMcpServer>) -> Map<String, String> = RemoteMcpTokens(secrets)::forServers,
 ) : TaskEngine.Launcher {
     override fun start(phoneMcpToken: String): TaskEngine.TaskProcess {
         // This launcher runs in the main process, so reading the injected main-process seams here
@@ -34,7 +36,7 @@ class TaskEngineLauncher(
                         personality = personality(),
                         providers = providers.engineProviders(),
                         keys = providers.keys(),
-                        mcpTokens = RemoteMcpTokens(secrets).forServers(servers),
+                        mcpTokens = mcpTokens(servers),
                         remoteMcpServers = servers,
                         lightRoute = lightRoute(),
                     )

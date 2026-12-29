@@ -1,11 +1,15 @@
 package dev.clavent.mcp
 
+import dev.clavent.diag.ContentRedaction
 import dev.clavent.engine.AppLayerPatch
 import dev.clavent.engine.EngineEnv
+import dev.clavent.github.GithubToken
+import dev.clavent.github.GithubTokens
 import dev.clavent.settings.ProviderSecrets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
@@ -81,5 +85,47 @@ class RemoteMcpTokensTest {
         val d = Files.createTempDirectory("env").toFile()
         val e = EngineEnv.env(d, d, d, "UTC", "en", "tok", emptyMap(), mcpTokens = mapOf("docs" to "s3cr3t"))
         assertEquals("Bearer s3cr3t", e["DSH_MCP_DOCS_AUTHORIZATION"])
+    }
+
+    /** ADR-0129: the record names the GitHub sign-in; the token itself is met only in the engine's environment. */
+    @Test fun `the GitHub token goes from the vault to the env and touches no file`() {
+        val dir = Files.createTempDirectory("github").toFile()
+        val secrets = MapSecrets()
+        GithubTokens(secrets).put(GithubToken("gho_s3cr3t", "ghr_s3cr3t", login = "deniz"))
+        val store = RemoteMcpStore(dir)
+        store.upsert(RemoteMcpServer("github", "GitHub", VaultRef.GITHUB_MCP, auth = VaultRef.GITHUB))
+        assertEquals(VaultRef.GITHUB, RemoteMcpStore(dir).all().single().auth)
+
+        val keys = RemoteMcpTokens(secrets).forServers(store.all())
+        val env = EngineEnv.env(dir, dir, dir, "UTC", "en", "tok", emptyMap(), mcpTokens = keys)
+        assertEquals("Bearer gho_s3cr3t", env["DSH_MCP_GITHUB_AUTHORIZATION"])
+        assertEquals(1, env.values.count { "s3cr3t" in it })
+
+        val yaml = AppLayerPatch.render(emptyList(), null, store.all(), keyed = keys.keys)
+        assertTrue(yaml, "Authorization: !!js \"process.env.DSH_MCP_GITHUB_AUTHORIZATION\"" in yaml)
+        assertFalse("s3cr3t" in yaml)
+        val written = dir.walk().filter { it.isFile }.map { it.readText() }.toList()
+        assertTrue(written.any { VaultRef.GITHUB in it })
+        assertFalse(written.any { "s3cr3t" in it })
+        assertFalse("s3cr3t" in GithubTokens(secrets).get().toString())
+        assertFalse("s3cr3t" in ContentRedaction.text("Bearer gho_s3cr3t0123456789"))
+    }
+
+    @Test fun `the GitHub sign-in goes to GitHub's own server only`() {
+        val secrets = MapSecrets()
+        GithubTokens(secrets).put(GithubToken("gho_a"))
+        val tokens = RemoteMcpTokens(secrets)
+
+        fun at(url: String) = tokens.of(RemoteMcpServer("github", "GitHub", url, auth = VaultRef.GITHUB))
+        assertEquals("gho_a", at("https://api.githubcopilot.com/mcp/readonly"))
+        listOf(
+            "https://api.githubcopilot.com.evil.example/mcp/",
+            "https://evil.example/api.githubcopilot.com/mcp/",
+            "http://api.githubcopilot.com/mcp/",
+            "https://api.githubcopilot.com:8443/mcp/",
+            "https://x@api.githubcopilot.com/mcp/",
+        ).forEach { assertNull(it, at(it)) }
+        assertNull(tokens.of(RemoteMcpServer("github", "GitHub", VaultRef.GITHUB_MCP, auth = "vault:other")))
+        assertNull(tokens.of(RemoteMcpServer("github", "GitHub", VaultRef.GITHUB_MCP)))
     }
 }

@@ -3,6 +3,7 @@ package dev.clavent.backup
 import android.content.ContentValues
 import android.database.SQLException
 import android.database.sqlite.SQLiteDatabase
+import dev.clavent.github.GithubTokens
 import dev.clavent.health.FieldCipher
 import dev.clavent.settings.ProviderSecrets
 import kotlinx.serialization.Serializable
@@ -77,8 +78,9 @@ object PortableBackup {
             }
         }
 
+    /** The GitHub sign-in stays behind (ADR-0129): renewed on one phone it would end on the other, and signing in again is one tap. */
     fun exportSecrets(secrets: ProviderSecrets): List<SecretEntry> =
-        secrets.names("").mapNotNull { name ->
+        secrets.names("").filterNot { it == GithubTokens.NAME }.mapNotNull { name ->
             secrets.get(name)?.let { value -> SecretEntry(name, value) }
         }
 

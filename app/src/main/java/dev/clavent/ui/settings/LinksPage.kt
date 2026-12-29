@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyNote
+import dev.clavent.github.GithubState
 import dev.clavent.selfadb.PrivilegedBackendChoice
 import dev.clavent.settings.HealthInputs
 import dev.clavent.settings.HealthIssue
@@ -28,6 +29,7 @@ internal class LinksUi(
     val mails: Int,
     /** When the engine last fell over and why, or null. */
     val lastCrash: String?,
+    val github: GithubState? = null,
 )
 
 internal class LinksActs(
@@ -46,8 +48,12 @@ internal fun LinksPage(
     val backend by app.settings.privilegedBackend.collectAsState()
     val servers by app.mcpSkills.servers.collectAsState()
     val mails by app.mail.all.collectAsState()
-    LaunchedEffect(Unit) { app.mail.load() }
-    LinksView(LinksUi(health, backend, servers.count { it.enabled }, mails.orEmpty().size, lastEngineCrash(app)), LinksActs(onFix, app.settings::setPrivilegedBackend, onPage))
+    val github by app.github.state.collectAsState()
+    LaunchedEffect(Unit) {
+        app.mail.load()
+        app.github.open()
+    }
+    LinksView(LinksUi(health, backend, servers.count { it.enabled }, mails.orEmpty().size, lastEngineCrash(app), github), LinksActs(onFix, app.settings::setPrivilegedBackend, onPage))
 }
 
 /** Bağlantılar (maketler-13): only what is cut takes room, each with the one thing that mends it; what works is one sentence. */
@@ -85,6 +91,7 @@ internal fun LinksView(
             stringResource(SettingsPage.MAIL.title),
             if (ui.mails == 0) stringResource(R.string.mail_door_none) else pluralStringResource(R.plurals.mail_door, ui.mails, ui.mails),
         ) { acts.page(SettingsPage.MAIL) }
+        PlainDoor(stringResource(SettingsPage.GITHUB.title), githubDoor(ui.github)) { acts.page(SettingsPage.GITHUB) }
         PlainDoor(
             stringResource(SettingsPage.MCP_SKILLS.title),
             if (ui.servers == 0) stringResource(R.string.links_no_pc) else pluralStringResource(R.plurals.settings_home_servers, ui.servers, ui.servers),

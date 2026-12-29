@@ -367,7 +367,7 @@ class KeepAliveService : Service() {
                                             it.name,
                                             it.url,
                                             it.enabled,
-                                            RemoteMcpTokens(app.secrets).has(it.id),
+                                            RemoteMcpTokens(app.secrets).of(it) != null,
                                         )
                                     },
                             )
