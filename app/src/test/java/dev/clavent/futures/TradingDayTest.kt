@@ -14,4 +14,10 @@ class TradingDayTest {
         assertEquals(LocalDate.of(2026, 11, 27), TradingDay.dayOf(midnight))
         assertEquals(LocalDate.of(2026, 11, 27), TradingDay.dayOf(after))
     }
+
+    /** Set in app/build.gradle.kts: another test may move the trading day to this zone, and it must be the same everywhere. */
+    @Test
+    fun `tests run in one fixed zone on every computer`() {
+        assertEquals("Europe/Istanbul", System.getProperty("user.timezone"))
+    }
 }
