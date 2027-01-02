@@ -11,9 +11,16 @@ for v in "$@"; do
         [ -s "$dir/$name.$ext" ] && continue
         for part in "$ext.sha512" "$ext"; do
             # A connection that goes quiet or drips is a failed one: it held the job for an hour, and at 10 KB/s for 28 minutes
-            # (2026-12-26). A new try gets another server.
-            curl -fsSL --connect-timeout 20 --speed-limit 400000 --speed-time 20 --max-time 300 --retry 6 --retry-all-errors --retry-delay 5 \
-                -o "$dir/$name.$part.part" "$url.$part"
+            # (2026-12-26). A new try gets another server and goes on where the last one stopped: starting over each time
+            # never reached the end on a slow evening (2027-01-02).
+            to=$dir/$name.$part.part
+            rm -f "$to"
+            for try in $(seq 1 30); do
+                curl -fsSL --connect-timeout 20 --speed-limit 400000 --speed-time 20 --max-time 120 -C - -o "$to" "$url.$part" && break
+                [ "$try" -lt 30 ] || exit 1
+                echo "try $try of $name.$part stopped at $(stat -c %s "$to" 2>/dev/null || echo 0) bytes" >&2
+                sleep 2
+            done
         done
         echo "$(cut -c1-128 "$dir/$name.$ext.sha512.part")  $dir/$name.$ext.part" | sha512sum -c --quiet
         mv "$dir/$name.$ext.sha512.part" "$dir/$name.$ext.sha512"
