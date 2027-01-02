@@ -7,9 +7,10 @@ extern void beyin_calis(uint64_t table, uint64_t max_line);
 extern int32_t blood_last_trap_code(void);
 extern void mini_calis(uint64_t letter, uint64_t max);
 
-// The brain lives on the one thread that entered it, and there is one per process.
-static JNIEnv *env;
-static jobject host;
+// Each brain lives on the thread that entered it. One that is still closing and the next one may run side by side, and a
+// JNIEnv used on another thread breaks both.
+static _Thread_local JNIEnv *env;
+static _Thread_local jobject host;
 static jmethodID m_read, m_append, m_cut, m_send, m_stored;
 
 // An exception on the Kotlin side ends the brain; the caller sees it after beyin_calis returns.

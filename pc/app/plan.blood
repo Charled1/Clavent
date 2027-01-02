@@ -55,7 +55,7 @@ fn some_words(args: [u8], path: str, most: u64) -> Vec<str> {
     all
 }
 
-priv fn one_string(raw: Vec<u8>) -> str {
+fn one_string(raw: Vec<u8>) -> str {
     // One element by itself is no object, so it is read as the only field of one.
     let whole = "{\"a\":${std.sys.decode_utf8_lossy(raw.clone())}}".into_bytes()
     guests.text(whole.view_of(), "a").trim().clone()

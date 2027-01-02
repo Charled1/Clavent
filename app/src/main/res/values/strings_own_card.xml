@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_card_show">Lay out a card</string>
+    <string name="own_card_open">Open %1$s</string>
+    <string name="own_card_yes">Yes, do it</string>
+    <string name="own_card_yes_line">Yes, do it: %1$s</string>
+    <string name="own_card_choose">Choose this</string>
+    <string name="own_card_send">Send</string>
+    <string name="own_card_change">Change it in words</string>
+    <string name="own_card_change_line">Change this about “%1$s”:</string>
+    <string name="own_card_change_spoken">%1$s: %3$s instead of %2$s</string>
+    <string name="own_card_percent">%1$d%%</string>
+    <string name="own_card_source">%1$s, %2$s</string>
+    <string name="say_card_now">Laying out a card for you</string>
+    <string name="say_card_did">Laid out a card for you</string>
+</resources>

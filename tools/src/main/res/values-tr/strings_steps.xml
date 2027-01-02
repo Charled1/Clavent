@@ -175,4 +175,6 @@
     <string name="step_crew_did">Yeni ajan hazır</string>
     <string name="step_contribute_now">Katkı hazırlanıyor</string>
     <string name="step_contribute_did">Katkıya bakıldı</string>
+    <string name="step_card_now">Kart hazırlanıyor</string>
+    <string name="step_card_did">Kart hazırlandı</string>
 </resources>

@@ -782,6 +782,6 @@ class BrainChat(
         private const val GAP = 1_000L
         private val json = Json { ignoreUnknownKeys = true }
         private const val CARRIED = 24_000
-        private val NEAR = setOf("notify_user", "memory_search", "web_search", "calendar_events", "budget_status", "area_card", "task_list", "app_open", "screen_read")
+        private val NEAR = setOf("notify_user", "memory_search", "web_search", "calendar_events", "budget_status", "area_card", "card_show", "task_list", "app_open", "screen_read")
     }
 }

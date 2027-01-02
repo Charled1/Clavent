@@ -1,0 +1,112 @@
+namespace clavent
+
+// The agent's own card: what it may hold, that it can be answered once, and that a click only says something.
+
+const TRIP: str = "{\"plain\":\"Uçak daha rahat.\",\"parts\":[{\"kind\":\"title\",\"text\":\"Uçak bu kez daha rahat\"},{\"kind\":\"table\",\"items\":[\"\",\"Süre\",\"Tutar\"],\"rows\":[[\"Uçak\",\"3 sa\",\"1.850 ₺\"],[\"Tren\",\"14 sa\",\"780 ₺\"]]},{\"kind\":\"source\",\"label\":\"Sefer listesi\",\"url\":\"https://www.bilet.example/izmir\"},{\"kind\":\"choice\",\"label\":\"Hangisi\",\"items\":[\"Uçak\",\"Tren\"]},{\"kind\":\"button\",\"action\":\"answer\"}]}"
+
+priv fn with(parts: str) -> str { card_problem(read_card("{\"plain\":\"x\",\"parts\":[{\"kind\":\"title\",\"text\":\"x\"}$parts]}".into_bytes().view_of())) }
+
+priv fn card_desk() -> Desk {
+    let d = film_desk()
+    d.works.clear()
+    d.open = 0
+    d.crew = ""
+    d.split = false
+    d.race = false
+    d.copies = false
+    d.folder = "C:/proje"
+    d.cli = "claude"
+    d.trusted = [d.folder.clone()]
+    d.on(.Write { text: "İzmir'e nasıl gidilir" })
+    d.on(.Send)
+    d.heard(.Event { lane: d.works[0].lanes[0].id, event: .Started { session: "s", model: "" } })
+    d
+}
+
+priv fn show(mut d: Desk, args: str) -> str {
+    let lane = d.works[0].lanes[0].id
+    d.todo.clear()
+    d.heard(.Uses { lane, use: guests.Use { id: "u", tool: "card_show", steps: args.clone() } })
+    for t in std.mem.take(mut d.todo) { if t is .Hand { what } { if what is .Reply { words, .. } { return words.clone() } } }
+    ""
+}
+
+test "a card says what is wrong with it" {
+    assert card_problem(read_card(TRIP.into_bytes().view_of())) == ""
+    for (parts, said) in [
+        (",{\"kind\":\"choice\",\"label\":\"a\",\"items\":[\"b\",\"c\"]}", "needs a button")
+        (",{\"kind\":\"button\",\"action\":\"answer\"}", "needs a choice")
+        (",{\"kind\":\"button\",\"action\":\"delete\"}", "answer or yes")
+        (",{\"kind\":\"button\",\"action\":\"yes\"},{\"kind\":\"button\",\"action\":\"yes\"}", "one button")
+        (",{\"kind\":\"input\",\"label\":\"API anahtarın\"},{\"kind\":\"button\",\"action\":\"answer\"}", "never ask")
+        (",{\"kind\":\"input\",\"label\":\"Kart PIN?\"},{\"kind\":\"button\",\"action\":\"answer\"}", "never ask")
+        (",{\"kind\":\"source\",\"label\":\"a\",\"url\":\"https://banka.example@kotu.example/\"}", "https")
+        (",{\"kind\":\"source\",\"label\":\"a\",\"url\":\"file:///c:/x.exe\"}", "https")
+        (",{\"kind\":\"text\",\"text\":\"iyi\u{202e}ütök\"}", "cannot be seen")
+        (",{\"kind\":\"table\",\"items\":[\"a\",\"b\"],\"rows\":[[\"c\"]]}", "2 cells")
+        (",{\"kind\":\"progress\",\"label\":\"a\",\"percent\":\"yarım\"}", "percent")
+        (",{\"kind\":\"html\",\"text\":\"a\"}", "kind is one of")
+        (",{\"kind\":\"title\",\"text\":\"a\"}", "first part")
+    ] { assert with(parts).contains(said) }
+    assert with(",{\"kind\":\"input\",\"label\":\"Hangi saat\"},{\"kind\":\"button\",\"action\":\"answer\"}") == ""
+    assert answered("Hangisi?", "Tren") == "Hangisi? Tren" && answered("Hangisi", "Tren") == "Hangisi: Tren"
+    assert site_of("https://www.bilet.example/izmir?a=1") == "bilet.example"
+}
+
+test "a card is answered once, in the user's words, and what they were writing stays" {
+    let d = card_desk()
+    assert show(mut d, TRIP).contains("end your turn")
+    let at = d.works[0].talk.len() - 1
+    // Its agent still talks.
+    assert !d.card_open(d.works[0], at)
+    let lane = d.works[0].lanes[0].id
+    d.heard(.Event { lane, event: .Said { text: "Kartta.", partial: false } })
+    d.heard(.Event { lane, event: .Ended { how: .Done, text: "" } })
+    assert d.card_open(d.works[0], at)
+    d.on(.Write { text: "yarım söz" })
+    d.todo.clear()
+    d.on(.CardSend { at })
+    assert d.works[0].talk[d.works[0].talk.len() - 1].lane != 0
+    d.on(.CardPick { at, text: "Tren" })
+    d.on(.CardSend { at })
+    d.on(.CardSend { at })
+    let mine: u64 = 0
+    for s in d.works[0].talk { if s.lane == 0 && s.text == "Hangisi: Tren" { mine += 1 } }
+    assert mine == 1 && d.draft == "yarım söz" && !d.card_open(d.works[0], at)
+    let opens: u64 = 0
+    for t in std.mem.take(mut d.todo) { if t is .Hand { what } { if what is .Open { start, .. } { opens += 1; assert start.brief == "Hangisi: Tren" && start.resume == "s" } } }
+    assert opens == 1
+}
+
+test "it is there again after the window was closed, and a broken one is its sentence" {
+    let w = Work { id: 7 }
+    w.hear(Note { at: 1, kind: "work", b: "x" })
+    w.hear(Note { at: 1, kind: "lane", lane: 1, a: "claude" })
+    w.hear(Note { at: 2, kind: "card", lane: 1, a: std.json.encode<OwnCard>(read_card(TRIP.into_bytes().view_of())), b: "Uçak daha rahat." })
+    w.hear(Note { at: 3, kind: "card", lane: 1, a: "{\"version\":9}", b: "Başka sürüm." })
+    assert card_of(w.talk[0]) is .Some(c) && c.parts[1].rows[1][2] == "780 ₺"
+    assert card_of(w.talk[1]) is .None && w.talk[1].text == "Başka sürüm."
+}
+
+test "a broken card is not shown, and a helper, a bot or a planner has none" {
+    let d = card_desk()
+    let before = d.works[0].talk.len()
+    assert show(mut d, "{\"plain\":\"x\",\"parts\":[]}").contains("not shown") && d.works[0].talk.len() == before
+    assert d.may_card(0, 0)
+    d.works[0].bot = "b"
+    assert !d.may_card(0, 0) && show(mut d, TRIP).contains("in words")
+    d.works[0].bot = ""
+    d.works[0].lanes[0].from = 5
+    assert !d.may_card(0, 0)
+}
+
+test "the jobs page leads back to its list" {
+    let d = card_desk()
+    d.on(.Show { page: .Works })
+    d.open = d.works[0].id
+    d.on(.Show { page: .Settings })
+    d.on(.Show { page: .Works })
+    assert d.open == d.works[0].id
+    d.on(.Show { page: .Works })
+    assert d.open == 0 && d.page is .Works
+}

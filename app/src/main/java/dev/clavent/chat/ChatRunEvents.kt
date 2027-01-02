@@ -6,7 +6,6 @@ import dev.clavent.diag.DiagLog
 import dev.clavent.engine.TurnOutcome
 import dev.clavent.engine.routeKey
 import dev.clavent.engine.turnOutcome
-import dev.clavent.mcp.clipToolResult
 import dev.clavent.tools.files.AgentFolder
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
@@ -88,7 +87,7 @@ internal fun ChatRun.onStreamEvent(
                         if (it is ChatItem.Tool && it.key == k) {
                             val fileRef = fileRefFor(it.name)
                             it.copy(
-                                result = clipToolResult(text, 4000),
+                                result = rowResult(it.name, e.text),
                                 isError = e.isError,
                                 image = e.image,
                                 filePath = fileRef?.first,

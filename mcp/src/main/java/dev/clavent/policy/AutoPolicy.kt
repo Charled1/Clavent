@@ -24,7 +24,7 @@ object AutoPolicy {
             "budget_balance", "budget_draft", "budget_edit", "budget_export", "budget_goal_create", "budget_goal_delete",
             "budget_goal_set", "budget_goals", "budget_limit", "budget_recurring", "budget_remove",
             "budget_saving", "budget_saving_move", "budget_status", "calendar_add", "calendar_delete",
-            "calendar_events", "calendar_free", "calendar_update", "call_log_read", "clipboard_read", "clipboard_write",
+            "calendar_events", "calendar_free", "calendar_update", "call_log_read", "card_show", "clipboard_read", "clipboard_write",
             "connector_delete", "connector_list", "contact_find", "contact_list", "country_note", "data_summary",
             "deposit_add", "deposit_close", "deposit_list", "device_info", "diff_apply", "diff_check",
             "diff_create", "dnd_set", "doc_create", "doctor", "document_text", "dsh_adb_shell", "dsh_bash",

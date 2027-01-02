@@ -113,6 +113,11 @@ pub enum Msg {
     PlanKeep
     PlanClose
     PlanTalk { step: u64 }
+    CardPick { at: u64, text: str }
+    CardWrite { at: u64, label: str, text: str }
+    CardSend { at: u64 }
+    CardChange { at: u64 }
+    CardSource { url: str }
     QuestPick { id: str, at: u64, text: str }
     QuestOwn { id: str, at: u64, text: str }
     QuestSend { id: str }
@@ -348,6 +353,8 @@ pub struct Desk {
     telling: bool = false
     plan_always: bool = false
     quests: Vec<Quest> = []
+    /// What the user is choosing on an agent's own card.
+    replies: Option<Reply> = .None
     /// The plan the user is changing, and its work.
     plan_form: Option<(u64, Plan)> = .None
     /// Who is signed in to GitHub, and what of theirs is open to agents.
@@ -508,7 +515,8 @@ pub fn Desk.target(d: Desk, i: u64) -> Option<u64> {
 pub fn Desk.on(mut d: Desk, m: Msg) {
     match m {
         .Tick => { d.phone_tick(); for w in d.gate.tick(d.now * 1_000_000) { d.answered(w, false) }; d.wake_bots(); d.next_look() }
-        .Show { page } => { d.page = page; if page is .Crew { d.open = 0 } }
+        // The page one is already on leads back to its list.
+        .Show { page } => { if page is .Crew || (page is .Works && d.page is .Works) { d.open = 0 }; d.page = page }
         .Open { work } => { d.page = .Works; d.open = work; d.changes = false; d.scene = .None; d.todo.push(.Down)
             if d.work_at(work) is .Some(i) { d.small(i) }
             if d.work_at(work) is .Some(i) { d.settle_race(i); if d.works[i].joint is .None { d.settle(i, false) } }
@@ -606,6 +614,11 @@ pub fn Desk.on(mut d: Desk, m: Msg) {
         .PlanKeep => d.keep_plan()
         .PlanClose => d.plan_form = .None
         .PlanTalk { step } => d.draft = d.t("$step. adım: ", "Step $step: ")
+        .CardPick { at, text } => d.card_pick(at, text)
+        .CardWrite { at, label, text } => d.card_write(at, label, text)
+        .CardSend { at } => d.card_send(at)
+        .CardChange { at } => d.card_change(at)
+        .CardSource { url } => d.card_source(url)
         .QuestPick { id, at, text } => d.quest_pick(id, at, text)
         .QuestOwn { id, at, text } => if d.quest_at(id) is .Some(k) { if at < d.quests[k].asks.len() { d.quests[k].asks[at].own = text.clone() } }
         .QuestSend { id } => d.quest_send(id)
@@ -791,7 +804,7 @@ pub fn Desk.heard(mut d: Desk, h: Heard) {
         .Hub { account } => { d.hub_busy = false; d.hub = account.clone() }
         .HubCloned { at, words } => { d.hub_fetching = ""; d.hub_trouble = words.clone(); if words == "" { d.on(.Folder { path: at.clone() }); d.on(.Open { work: 0 }) } }
         .HubDone { lane, call, words } => d.reply(lane, call, words)
-        .Uses { lane, use } => if guests.among(use.tool, "ask_user|give_plan|plan_step") { d.plan_use(lane, use) } else if use.tool == "github_read" || use.tool == "github_write" { d.hub_use(lane, use) } else if use.tool == "try_on_phone" { d.phone_use(lane, use) } else if use.tool == "link" { d.link_use(lane, use) } else if use.tool == "add_skill" || use.tool == "add_tool_server" { d.grows(lane, use) } else { d.uses(lane, use) }
+        .Uses { lane, use } => if guests.among(use.tool, "ask_user|give_plan|plan_step") { d.plan_use(lane, use) } else if use.tool == "card_show" { d.card_use(lane, use) } else if use.tool == "github_read" || use.tool == "github_write" { d.hub_use(lane, use) } else if use.tool == "try_on_phone" { d.phone_use(lane, use) } else if use.tool == "link" { d.link_use(lane, use) } else if use.tool == "add_skill" || use.tool == "add_tool_server" { d.grows(lane, use) } else { d.uses(lane, use) }
         .LinkTried { id, tools, words } => for k in 0..d.tried.len() { if d.tried[k].id == id { d.tried[k].busy = false; d.tried[k].tools = tools.clone(); d.tried[k].trouble = words.clone() } }
         .Brought { lane, id, name, what, words } => d.was_brought(lane, id, name, what, words)
         .SkillTaken { skill, words, text, lane, call } => d.skill_taken(skill, words, text, lane, call)
@@ -951,7 +964,7 @@ fn Desk.fresh(mut d: Desk) -> u64 {
     d.next
 }
 
-priv fn Desk.send(mut d: Desk) {
+fn Desk.send(mut d: Desk) {
     if !d.can_send() { return }
     let text = d.draft.trim()
     if d.open != 0 {
@@ -1150,7 +1163,7 @@ fn Desk.begin(mut d: Desk, i: u64, j: u64, brief: str) {
     // Only the user's own lanes can hand on work, so a helper opens no helper.
     let team = if d.team.mates.len() > 0 && d.works[i].bot == "" && l.from == 0 && !d.only_reads(i, j) { std.json.encode<guests.Team>(d.team) } else { "" }
     let screen = d.may_see(i, j)
-    let more = More { root: d.home.clone(), links: d.links_for(i, j), lessons: if d.works[i].gift { [] } else { d.lessons() }, grow: d.may_grow(i, j), hub: d.may_hub(i, j), plan: d.plans(i, j), steps: d.marks_steps(i, j), phone: d.may_phone(i, j) }
+    let more = More { root: d.home.clone(), links: d.links_for(i, j), lessons: if d.works[i].gift { [] } else { d.lessons() }, grow: d.may_grow(i, j), hub: d.may_hub(i, j), plan: d.plans(i, j), steps: d.marks_steps(i, j), phone: d.may_phone(i, j), cards: d.may_card(i, j) }
     d.start(lane, cli, move start, team, screen, move more)
 }
 

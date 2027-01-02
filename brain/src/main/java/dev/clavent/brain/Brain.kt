@@ -140,13 +140,17 @@ class Brain(
         running = c
         // A thread of its own: the native loop never gives it back, and no coroutine may hang on that.
         thread(name = "clavent-brain", isDaemon = true) {
-            val code = runCatching { c.run() }.getOrDefault(BROKEN)
-            if (!closed && running === c) onBroken(code)
+            val ran = runCatching { c.run() }
+            if (!closed && running === c) onBroken(ran.getOrDefault(BROKEN), ran.exceptionOrNull())
         }
     }
 
-    private fun onBroken(code: Int) {
+    private fun onBroken(
+        code: Int,
+        cause: Throwable?,
+    ) {
         val error = BrainRefused("BROKEN_$code")
+        error.initCause(cause)
         asked.values.toList().forEach { it.completeExceptionally(error) }
         asked.clear()
         (models.values + calls.values).forEach { it.cancel() }

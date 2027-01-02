@@ -76,6 +76,7 @@ enum class StepWord(
     GOALS(R.string.step_goals_now, R.string.step_goals_did),
     POSTS(R.string.step_posts_now, R.string.step_posts_did),
     AREA(R.string.step_area_now, R.string.step_area_did),
+    CARD(R.string.step_card_now, R.string.step_card_did),
     COUNTRY(R.string.step_country_now, R.string.step_country_did),
     CREW(R.string.step_crew_now, R.string.step_crew_did),
     CONTRIBUTE(R.string.step_contribute_now, R.string.step_contribute_did),

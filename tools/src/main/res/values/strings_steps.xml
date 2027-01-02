@@ -175,4 +175,6 @@
     <string name="step_crew_did">Made a new agent</string>
     <string name="step_contribute_now">Preparing the change</string>
     <string name="step_contribute_did">Looked at the change</string>
+    <string name="step_card_now">Laying out a card</string>
+    <string name="step_card_did">Laid out a card</string>
 </resources>
