@@ -13,3 +13,8 @@ Ajan bir araç (ADR-0109) ya da beceri yazınca sohbette bir satır çıkıyor, 
 5. Model kendi yazdığını onaylayamaz; onayı yalnız kart ve Ayarlar'daki sayfalar verir. Tam onay da bunu kendiliğinden geçmez.
 6. Arka planda yazılanlar eskisi gibi bildirilir ve Ayarlar'da bekler.
 7. Beceri kartı beceriyi açarken motoru yeniden başlatır; bu yüzden Clavent çalışırken düğme kapalıdır.
+
+## Denendi (emülatör, sahte model, 2 Ocak 2027)
+- İlk denemede kart çıkmadı: az kullanılan araçlar `tool_run` ile çağrılıyor ve sohbet onları bu adla görüyordu. Motorun olayları artık
+  aracın kendi adını ve değerlerini taşıyor; kart, adım cümleleri ve "ne yaptım" bilgisi bu ada bakar.
+- Düzeltmeden sonra "bana bir beceri yaz" → kart çıktı. "Kullan" düğmesi canlı sohbette denenmedi, yalnız testle denendi.

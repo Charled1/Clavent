@@ -223,7 +223,13 @@ fun ChatScreen(
     }
     // The cards under an answer arrive after its last word and load their figures; the end stays in view until they stand.
     val end by androidx.compose.runtime.rememberUpdatedState(scrollTarget(groups.size + (if (tail) 1 else 0) + (if (showJob) 1 else 0), thinking))
-    LaunchedEffect(busy, lastUserKey) {
+    var returns by remember { mutableStateOf(0) }
+    val trip =
+        dev.clavent.ui.chat.rememberPermissionTrip(app, items) {
+            follow = true
+            returns++
+        }
+    LaunchedEffect(busy, lastUserKey, returns) {
         kotlinx.coroutines.withTimeoutOrNull(CARDS_LOAD_MS) {
             snapshotFlow { list.canScrollForward && !list.isScrollInProgress }.collect { more ->
                 if (more && follow && end >= 0) list.scrollToItem(end, Int.MAX_VALUE / 2)
@@ -453,7 +459,7 @@ fun ChatScreen(
                     }
                     if (waits && !busy) {
                         item(key = "permission", contentType = "permission") {
-                            dev.clavent.ui.chat.WaitingPermission(app, items) { editText = it }
+                            dev.clavent.ui.chat.WaitingPermission(app, items, trip) { editText = it }
                         }
                     }
                     if (keyAsk != null && !busy) {

@@ -56,20 +56,29 @@ class ToolShelf(
         return call.copy(tool = card.name, arguments = given(call.arguments["arguments"]), write = card.write, resource = card.resource)
     }
 
-    /** Some models hand in the object itself, whatever the card says. */
-    private fun given(arguments: JsonElement?): JsonObject =
-        arguments as? JsonObject
-            ?: (arguments as? JsonPrimitive)?.contentOrNull?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
-            ?: JsonObject(emptyMap())
-
-    private fun JsonObject.word(name: String) = (get(name) as? JsonPrimitive)?.contentOrNull.orEmpty()
-
     companion object {
         const val FIND = "tool_find"
         const val RUN = "tool_run"
         private const val HITS = 5
         private const val IN_NAME = 3
         private val BREAK = Regex("[^\\p{L}\\p{N}]+")
+
+        /** The name and arguments a call is about, for whoever shows or reads it: what [RUN] names, or the call's own. */
+        fun named(
+            tool: String,
+            arguments: JsonObject,
+        ): Pair<String, JsonObject> {
+            val inner = arguments.word("name")
+            return if (tool == RUN && inner.isNotBlank()) inner to given(arguments["arguments"]) else tool to arguments
+        }
+
+        /** Some models hand in the object itself, whatever the card says. */
+        private fun given(arguments: JsonElement?): JsonObject =
+            arguments as? JsonObject
+                ?: (arguments as? JsonPrimitive)?.contentOrNull?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
+                ?: JsonObject(emptyMap())
+
+        private fun JsonObject.word(name: String) = (get(name) as? JsonPrimitive)?.contentOrNull.orEmpty()
 
         private fun schema(
             required: List<String>,

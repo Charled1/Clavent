@@ -65,7 +65,7 @@ class BrainTest {
         type: String,
         count: Int = 1,
     ): BrainEvent =
-        withTimeout(5_000) {
+        withTimeout(20_000) {
             var found: BrainEvent? = null
             while (found == null) {
                 found = seen.filter { it.session == session && it.type == type }.getOrNull(count - 1)

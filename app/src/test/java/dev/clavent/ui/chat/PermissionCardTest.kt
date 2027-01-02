@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -150,6 +151,18 @@ class PermissionCardTest {
         Settings.Secure.putString(context.contentResolver, "enabled_notification_listeners", "${context.packageName}/x.Listener")
         assertNull(lacks("screen_read", true, TaskCalls.Patient()))
         assertNull(lacks("notif_wait", true, TaskCalls.Patient()))
+    }
+
+    @Test fun `the way to a settings page and back is heard once, also when the card is out of sight`() {
+        val trip = PermissionTrip(mutableStateOf(null), mutableStateOf(null))
+        assertNull(trip.back { true })
+        trip.left("usage")
+        assertEquals("usage", trip.back { false })
+        assertTrue(trip.stillOff("usage"))
+        assertNull(trip.back { true })
+        trip.left("usage")
+        assertEquals("usage", trip.back { true })
+        assertFalse(trip.stillOff("usage"))
     }
 
     @Test fun `a setting still off shows how to free it, and both pages can be opened`() {
