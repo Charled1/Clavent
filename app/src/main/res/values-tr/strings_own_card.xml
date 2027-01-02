@@ -13,4 +13,11 @@
     <string name="own_card_source">%1$s, %2$s</string>
     <string name="say_card_now">Sana bir kart hazırlıyorum</string>
     <string name="say_card_did">Sana bir kart hazırladım</string>
+    <string name="aset_theme">Tema</string>
+    <string name="aset_speak_replies">Sesli mesaja sesli cevap</string>
+    <string name="aset_send_on_silence">Susunca gönder</string>
+    <string name="set_card_back">Geri al</string>
+    <string name="set_card_keep">Böyle kalsın</string>
+    <string name="set_card_now">Şimdi: %1$s</string>
+    <string name="set_card_locked">Ajanlar bunu değiştiremez.</string>
 </resources>

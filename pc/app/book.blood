@@ -1,0 +1,213 @@
+namespace clavent
+
+// The settings an agent may look after (ADR-0154). What it changes is told in the talk with the old value beside the new
+// one, and goes back with one click. Approval, permissions, keys, accounts and what would delete something are not here.
+
+pub const SET: str = "ayar:"
+/// What the user took back is not tried again for two weeks, unless the user asks for it.
+const HOLD_MS: u64 = 1_209_600_000
+
+@derive(Eq, std.Json)
+pub struct Back { key: str, value: str, at: u64 }
+
+/// What the user said about the agents' hand in the settings: those they may not touch, and what was taken back.
+@derive(Eq, std.Json)
+pub struct Book { locked: Vec<str> = [], back: Vec<Back> = [] }
+
+/// A change that waits for a yes.
+pub struct SetAsk { lane: u64, id: str, key: str, to: str, why: str }
+
+/// The keys with their values from least to most; `first` and the agents the user has are the values of new_job_agent.
+priv fn Desk.set_values(d: Desk, key: str) -> Vec<str> {
+    match key {
+        "language" => ["windows", "tr", "en"]
+        "new_job_agent" => { let all: Vec<str> = ["first"]; for id in d.hands_on() { all.push(id.clone()) }; all }
+        "plan_first" => ["no", "yes"]
+        "notifications" => ["none", "asks", "all"]
+        "keep_awake" => ["no", "jobs", "bots"]
+        "run_in_background" => ["no", "yes"]
+        "start_with_windows" => ["no", "yes"]
+        "keep_finished_days" => ["30", "90", "0"]
+        _ => []
+    }
+}
+
+const SET_KEYS: str = "language|new_job_agent|plan_first|notifications|keep_awake|run_in_background|start_with_windows|keep_finished_days"
+
+fn Desk.set_now(d: Desk, key: str) -> str {
+    match key {
+        "language" => if d.lang == "" { "windows" } else { d.lang.clone() }
+        "new_job_agent" => if d.main_cli == "" { "first" } else { d.main_cli.clone() }
+        "plan_first" => if d.plan_always { "yes" } else { "no" }
+        "notifications" => d.keep.tell.clone()
+        "keep_awake" => d.keep.awake.clone()
+        "run_in_background" => if d.keep.stay { "yes" } else { "no" }
+        "start_with_windows" => if d.keep.starts { "yes" } else { "no" }
+        "keep_finished_days" => "${d.keep.days}"
+        _ => ""
+    }
+}
+
+/// The same way as a click on the settings page.
+priv fn Desk.set_to(mut d: Desk, key: str, to: str) {
+    match key {
+        "language" => d.on(.Lang { id: if to == "windows" { "" } else { to.clone() } })
+        "new_job_agent" => d.on(.MainCli { id: if to == "first" { "" } else { to.clone() } })
+        "plan_first" => d.on(.PlanAlways { yes: to == "yes" })
+        "notifications" => d.on(.Keep { to: keep_as(d.keep, "tell", to) })
+        "keep_awake" => d.on(.Keep { to: keep_as(d.keep, "awake", to) })
+        "run_in_background" => d.on(.Keep { to: keep_as(d.keep, "stay", to) })
+        "start_with_windows" => d.on(.Keep { to: keep_as(d.keep, "starts", to) })
+        "keep_finished_days" => d.on(.Keep { to: keep_as(d.keep, "days", to) })
+        _ => {}
+    }
+}
+
+fn Desk.set_name(d: Desk, key: str) -> str {
+    match key {
+        "language" => d.t("Clavent’in dili", "Clavent’s language")
+        "new_job_agent" => d.t("Yeni işe başlayan ajan", "The agent a new job starts with")
+        "plan_first" => d.t("Yeni işe başlarken", "When a new job begins")
+        "notifications" => d.t("Bildirimler", "Notifications")
+        "keep_awake" => d.t("Bilgisayarı uyanık tutma", "Keeping the computer awake")
+        "run_in_background" => d.t("Pencere kapanınca", "When the window is closed")
+        "start_with_windows" => d.t("Windows açılınca başlama", "Starting with Windows")
+        _ => d.t("Biten işlerin saklanması", "Keeping finished jobs")
+    }
+}
+
+fn Desk.set_word(d: Desk, key: str, value: str) -> str {
+    match key {
+        "language" => match value { "tr" => "Türkçe", "en" => "English", _ => d.t("Windows’un dili", "Windows’ language") }
+        "new_job_agent" => if value == "first" { d.t("Hazır olan ilki", "The first ready one") } else { d.who(value).name }
+        "plan_first" => if value == "yes" { d.t("Önce planla", "Plan first") } else { d.t("Hemen başla", "Begin at once") }
+        "notifications" => match value { "all" => d.t("Hepsi", "All"), "asks" => d.t("Yalnız sorular", "Questions only"), _ => d.t("Hiçbiri", "None") }
+        "keep_awake" => match value { "jobs" => d.t("İş sürerken", "While a job runs"), "bots" => d.t("Bot açıkken de", "Also while a bot is on"), _ => d.t("Tutma", "Never") }
+        "run_in_background" => if value == "yes" { d.t("Çalışmaya devam et", "Go on working") } else { d.t("Kapan", "Stop") }
+        "start_with_windows" => if value == "yes" { d.t("Açık", "On") } else { d.t("Kapalı", "Off") }
+        _ => if value == "0" { d.t("Hep dursun", "Always") } else { d.t("$value gün", "$value days") }
+    }
+}
+
+priv fn place_of(all: Vec<str>, value: str) -> u64 { for k in 0..all.len() { if all[k] == value { return k } }; all.len() }
+
+/// It works longer or oftener by itself than the user chose.
+priv fn Desk.set_asks(d: Desk, key: str, to: str) -> bool {
+    guests.among(key, "keep_awake|run_in_background|start_with_windows") && { let all = d.set_values(key); place_of(all, to) > place_of(all, d.set_now(key)) }
+}
+
+/// Why the agent may not do it; "" when it may.
+priv fn Desk.set_wrong(d: Desk, key: str, to: str, asked: bool) -> str {
+    if !guests.among(key, SET_KEYS) { return "There is no such setting for you. Approval, permissions, keys and accounts are the user's alone; say where in Settings they are." }
+    let all = d.set_values(key)
+    if !all.contains(to) { return "The value is one of ${std.text.join(all, ", ")}." }
+    if d.set_now(key) == to { return "It is already so." }
+    if d.book.locked.contains(key) { return "The user locked this setting. Only the user opens it, on the card or in Settings." }
+    // Fewer days delete jobs for good; no undo brings them back.
+    if key == "keep_finished_days" && place_of(all, to) < place_of(all, d.set_now(key)) { return "This would delete the user's finished jobs for good. The user chooses it in Settings, General." }
+    if !asked { for b in d.book.back { if b.key == key && b.value == to && d.now < b.at + HOLD_MS { return "The user took exactly this back a short while ago. Leave it, unless the user asks for it." } } }
+    ""
+}
+
+priv fn Desk.set_list(d: Desk) -> str {
+    let all: Vec<str> = []
+    for key in SET_KEYS.split("|") {
+        let values = d.set_values(key)
+        all.push("$key = ${d.set_now(key)} (${std.text.join(values, " | ")})${if d.book.locked.contains(key) { ", locked by the user" } else { "" }}")
+    }
+    "${std.text.join(all, "\n")}\nEverything else, such as approval, permissions, keys, tools and phones, the user sets in Settings."
+}
+
+fn Desk.set_use(mut d: Desk, lane: u64, use: guests.Use) {
+    let .Some((i, j)) = d.lane_at(lane) else { return }
+    if !d.may_card(i, j) { d.reply(lane, use.id, "Settings are changed only in the user's own talk with you."); return }
+    if use.tool == "settings_look" { d.reply(lane, use.id, d.set_list()); return }
+    let args = use.steps.clone().into_bytes()
+    let key = guests.text(args.view_of(), "key")
+    let to = guests.text(args.view_of(), "value")
+    let why = cut(guests.text(args.view_of(), "reason").replace("\n", " ").trim(), 200)
+    if why == "" { d.reply(lane, use.id, "Give the reason in one short sentence; the user reads it."); return }
+    let wrong = d.set_wrong(key, to, guests.raw(args.view_of(), "asked_by_user") == "true")
+    if wrong != "" { d.reply(lane, use.id, wrong); return }
+    if !d.set_asks(key, to) { d.set_do(i, lane, use.id, key, to, why); return }
+    d.set_asked.push(SetAsk { lane, id: use.id.clone(), key: key.clone(), to: to.clone(), why: why.clone() })
+    d.put_card(i, j, guests.Ask { id: "$SET${use.id}", tool: "setting", summary: d.set_name(key), detail: "${d.set_word(key, d.set_now(key))} → ${d.set_word(key, to)}\n$why" })
+}
+
+priv fn Desk.set_do(mut d: Desk, i: u64, lane: u64, id: str, key: str, to: str, why: str) {
+    let was = d.set_now(key)
+    d.set_to(key, to)
+    if d.set_now(key) != to { d.reply(lane, id, "It did not hold; the setting is as it was."); return }
+    d.note(i, Note { at: d.now, kind: "set", lane, a: key.clone(), b: was.clone(), c: to.clone(), part: why.clone(), who: "${d.set_name(key)}: ${d.set_word(key, was)} → ${d.set_word(key, to)}. $why" })
+    d.reply(lane, id, "Changed from $was to $to. The user sees the old and the new value with a button to take it back; do not repeat it.")
+    d.todo.push(.Down)
+}
+
+fn Desk.set_answer(mut d: Desk, id: str, yes: bool) {
+    let at = d.set_asked.len()
+    for k in 0..d.set_asked.len() { if "$SET${d.set_asked[k].id}" == id { at = k } }
+    if at == d.set_asked.len() { return }
+    let .Some(a) = (try d.set_asked.remove(at)).ok() else { return }
+    let .Some((i, _)) = d.lane_at(a.lane) else { return }
+    if !yes { d.reply(a.lane, a.id, "The user did not want this change."); return }
+    // It waited; the user may have moved or locked the setting meanwhile.
+    let wrong = d.set_wrong(a.key, a.to, true)
+    if wrong != "" { d.reply(a.lane, a.id, wrong); return }
+    d.set_do(i, a.lane, a.id, a.key, a.to, a.why)
+}
+
+/// Takes back the change at `at` of the open work's talk, unless the setting moved on since.
+fn Desk.set_back(mut d: Desk, at: u64) {
+    let .Some(i) = d.work_at(d.open) else { return }
+    if at >= d.works[i].talk.len() || d.works[i].talk[at].set.len() != 4 { return }
+    let (key, was, to) = (d.works[i].talk[at].set[0].clone(), d.works[i].talk[at].set[1].clone(), d.works[i].talk[at].set[2].clone())
+    let fits = d.set_values(key)
+    if d.set_now(key) != to || !fits.contains(was) { return }
+    d.book.back.retain({ b => b.key != key || b.value != to })
+    d.book.back.push(Back { key: key.clone(), value: to, at: d.now })
+    d.set_to(key, was)
+}
+
+fn Desk.set_lock(mut d: Desk, key: str, yes: bool) {
+    if !guests.among(key, SET_KEYS) { return }
+    d.book.locked.retain({ k => k != key })
+    if yes { d.book.locked.push(key.clone()) }
+    d.todo.push(.Settings)
+}
+
+// What it looks like.
+
+fn set_card(d: Desk, mut v: ui.View<Msg>, s: Said, at: u64, room: f32) {
+    let key = s.set[0].clone()
+    let now = d.set_now(key)
+    let locked = d.book.locked.contains(key)
+    let box = v.style(panel(CARD, 18.0, 16.0, 15.0))
+    v.col("set", ui.Box { gap: 9.0, style: box }) { mut v =>
+        words(mut v, "n", d.set_name(key), 15.5, BOLD, BONE)
+        v.col("c", ui.Box { gap: 2.0 }) { mut v =>
+            words(mut v, "o", d.t("Eski: ${d.set_word(key, s.set[1])}", "Old: ${d.set_word(key, s.set[1])}"), 14.5, READ, DIM)
+            words(mut v, "w", d.t("Yeni: ${d.set_word(key, s.set[2])}", "New: ${d.set_word(key, s.set[2])}"), 16.0, BOLD, BONE)
+        }
+        words(mut v, "y", s.set[3], 14.5, READ, BONE)
+        if now != s.set[2] { words(mut v, "b", d.t("Şimdi: ${d.set_word(key, now)}", "Now: ${d.set_word(key, now)}"), 14.5, FIRM, GOOD) }
+        let fits = d.set_values(key)
+        let all: Vec<(str, str, Msg)> = []
+        if now == s.set[2] && fits.contains(s.set[1]) { all.push(("back", d.t("Geri al", "Take it back"), Msg.SetBack { at })) }
+        all.push(("lock", if locked { d.t("Kilidi aç", "Unlock") } else { d.t("Böyle kalsın", "Keep it so") }, Msg.SetLock { key: key.clone(), yes: !locked }))
+        let widths: Vec<f32> = [v.measure_text(x.1, font(14.5, FIRM)) + 36.0 for x in all]
+        for row in lines_of(widths, 8.0, room - 32.0) { v.row("r${row[0]}", ui.Box { gap: 8.0 }) { mut v => for k in row { pill(mut v, all[k].0, all[k].1, false, true, all[k].2.clone()) } } }
+        if locked { words(mut v, "l", d.t("Ajanlar bunu değiştiremez.", "Agents cannot change this."), 14.0, READ, DIM) }
+    }
+}
+
+/// The settings page names what agents may not touch, and opens it again.
+fn lock_rows(d: Desk, mut v: ui.View<Msg>) {
+    if d.book.locked.len() == 0 { return }
+    words(mut v, "bh", d.t("Ajanların değiştiremediği ayarlar", "Settings agents cannot change"), 15.0, BOLD, BONE)
+    for k in 0..d.book.locked.len() {
+        v.row("bk$k", ui.Box { gap: 10.0, align: .Center }) { mut v =>
+            v.col("t", ui.Box { w: .Fill }) { mut v => words(mut v, "n", d.set_name(d.book.locked[k]), 14.5, READ, BONE) }
+            pill(mut v, "x", d.t("Kilidi aç", "Unlock"), false, true, .SetLock { key: d.book.locked[k].clone(), yes: false })
+        }
+    }
+}

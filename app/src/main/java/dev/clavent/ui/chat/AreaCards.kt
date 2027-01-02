@@ -3,6 +3,7 @@ package dev.clavent.ui.chat
 import dev.clavent.budget.BudgetDraftTool
 import dev.clavent.chat.ChatItem
 import dev.clavent.chat.OwnCard
+import dev.clavent.settings.SettingChanged
 import dev.clavent.tools.area.AreaCardTool
 import dev.clavent.tools.comms.PermissionGate
 
@@ -64,7 +65,11 @@ internal data class TurnCards(
     val draft: Int? = null,
     /** The card the agent laid out itself; it stands alone unless an area was asked for by name. */
     val own: OwnCard? = null,
-)
+    /** Settings it changed, by the id the book keeps them under. */
+    val settings: List<String> = emptyList(),
+) {
+    fun any() = areas.isNotEmpty() || draft != null || own != null || settings.isNotEmpty()
+}
 
 /** Reply key to what its turn dealt with, in the order it came to them: the cards belong under the reply that ends the turn. */
 internal fun turnCards(items: List<ChatItem>): Map<String, TurnCards> {
@@ -78,7 +83,9 @@ internal fun turnCards(items: List<ChatItem>): Map<String, TurnCards> {
         val own = steps.lastOrNull { !it.isError && OwnCard.read(it.name, it.result) != null }?.let { OwnCard.read(it.name, it.result) }
         val told = if (own == null) steps else steps.filter { it.bare() == AreaCardTool.NAME }
         val areas = areasOf(told, if (own == null) work else TurnWork()).filter { draft == null || it != "budget" }
-        reply?.takeIf { areas.isNotEmpty() || draft != null || own != null }?.let { out[it] = TurnCards(areas, work, draft, own) }
+        val settings = settingsOf(steps)
+        val cards = TurnCards(areas, work, draft, own, settings)
+        reply?.takeIf { cards.any() }?.let { out[it] = cards }
         steps.clear()
         reply = null
     }
@@ -95,6 +102,8 @@ internal fun turnCards(items: List<ChatItem>): Map<String, TurnCards> {
 }
 
 internal fun areaCards(items: List<ChatItem>): Map<String, List<String>> = turnCards(items).mapValues { it.value.areas }
+
+private fun settingsOf(steps: List<ChatItem.Tool>): List<String> = steps.filter { !it.isError }.mapNotNull { SettingChanged.read(it.name, it.result) }.takeLast(MOST)
 
 private fun draftOf(step: ChatItem.Tool): Int? = step.result?.takeIf { !step.isError && step.bare() == BudgetDraftTool.NAME }?.let(BudgetDraftTool::read)
 

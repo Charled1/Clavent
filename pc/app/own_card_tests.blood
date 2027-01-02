@@ -6,7 +6,7 @@ const TRIP: str = "{\"plain\":\"Uçak daha rahat.\",\"parts\":[{\"kind\":\"title
 
 priv fn with(parts: str) -> str { card_problem(read_card("{\"plain\":\"x\",\"parts\":[{\"kind\":\"title\",\"text\":\"x\"}$parts]}".into_bytes().view_of())) }
 
-priv fn card_desk() -> Desk {
+fn card_desk() -> Desk {
     let d = film_desk()
     d.works.clear()
     d.open = 0

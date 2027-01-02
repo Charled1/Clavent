@@ -2,6 +2,7 @@ package dev.clavent.crew
 
 import android.content.Context
 import dev.clavent.R
+import dev.clavent.settings.AppSettings
 import dev.clavent.settings.ChangeResult
 import dev.clavent.settings.SettingBook
 import dev.clavent.settings.SettingChange
@@ -41,7 +42,13 @@ private val TITLES =
         "thinking" to R.string.aset_thinking,
         "water_reminder" to R.string.aset_water_reminder,
         "sports_lock_card" to R.string.aset_sports_lock_card,
+        "theme" to R.string.aset_theme,
+        "tone" to R.string.talk_personality,
+        "speak_replies" to R.string.aset_speak_replies,
+        "send_on_silence" to R.string.aset_send_on_silence,
     )
+
+private val TONES = AppSettings.PERSONALITIES.toMap()
 
 private const val ALERTS = "sports_alerts_"
 
@@ -63,6 +70,10 @@ internal fun Context.settingValue(
         "default" -> getString(R.string.aset_usual)
         "every" -> getString(R.string.aset_every)
         "auto" -> getString(R.string.agent_auto)
+        "system" -> getString(R.string.theme_system)
+        "light" -> getString(R.string.theme_light)
+        "dark" -> getString(R.string.theme_dark)
+        in TONES -> getString(TONES.getValue(value))
         else -> if (key == "thinking") thinkWord(value)?.let { getString(it.short) } ?: value else value
     }
 

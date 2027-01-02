@@ -11,6 +11,9 @@ namespace clavent
 pub enum Msg {
     Tick
     Show { page: Page }
+    /// A change an agent made to a setting: taken back, or locked against agents.
+    SetBack { at: u64 }
+    SetLock { key: str, yes: bool }
     Open { work: u64 }
     Write { text: str }
     Send
@@ -383,6 +386,9 @@ pub struct Desk {
     windows_tr: bool = true
     /// The agent a new job starts with, or "".
     main_cli: str = ""
+    /// Settings the agents look after, and changes that wait for a yes.
+    book: Book = Book {}
+    set_asked: Vec<SetAsk> = []
     full: bool = false
     links: Vec<guests.Link> = []
     skills: Vec<guests.Skill> = []
@@ -619,6 +625,8 @@ pub fn Desk.on(mut d: Desk, m: Msg) {
         .CardSend { at } => d.card_send(at)
         .CardChange { at } => d.card_change(at)
         .CardSource { url } => d.card_source(url)
+        .SetBack { at } => d.set_back(at)
+        .SetLock { key, yes } => d.set_lock(key, yes)
         .QuestPick { id, at, text } => d.quest_pick(id, at, text)
         .QuestOwn { id, at, text } => if d.quest_at(id) is .Some(k) { if at < d.quests[k].asks.len() { d.quests[k].asks[at].own = text.clone() } }
         .QuestSend { id } => d.quest_send(id)
@@ -804,7 +812,7 @@ pub fn Desk.heard(mut d: Desk, h: Heard) {
         .Hub { account } => { d.hub_busy = false; d.hub = account.clone() }
         .HubCloned { at, words } => { d.hub_fetching = ""; d.hub_trouble = words.clone(); if words == "" { d.on(.Folder { path: at.clone() }); d.on(.Open { work: 0 }) } }
         .HubDone { lane, call, words } => d.reply(lane, call, words)
-        .Uses { lane, use } => if guests.among(use.tool, "ask_user|give_plan|plan_step") { d.plan_use(lane, use) } else if use.tool == "card_show" { d.card_use(lane, use) } else if use.tool == "github_read" || use.tool == "github_write" { d.hub_use(lane, use) } else if use.tool == "try_on_phone" { d.phone_use(lane, use) } else if use.tool == "link" { d.link_use(lane, use) } else if use.tool == "add_skill" || use.tool == "add_tool_server" { d.grows(lane, use) } else { d.uses(lane, use) }
+        .Uses { lane, use } => if guests.among(use.tool, "ask_user|give_plan|plan_step") { d.plan_use(lane, use) } else if use.tool == "card_show" { d.card_use(lane, use) } else if guests.among(use.tool, "settings_look|setting_change") { d.set_use(lane, use) } else if use.tool == "github_read" || use.tool == "github_write" { d.hub_use(lane, use) } else if use.tool == "try_on_phone" { d.phone_use(lane, use) } else if use.tool == "link" { d.link_use(lane, use) } else if use.tool == "add_skill" || use.tool == "add_tool_server" { d.grows(lane, use) } else { d.uses(lane, use) }
         .LinkTried { id, tools, words } => for k in 0..d.tried.len() { if d.tried[k].id == id { d.tried[k].busy = false; d.tried[k].tools = tools.clone(); d.tried[k].trouble = words.clone() } }
         .Brought { lane, id, name, what, words } => d.was_brought(lane, id, name, what, words)
         .SkillTaken { skill, words, text, lane, call } => d.skill_taken(skill, words, text, lane, call)
@@ -948,6 +956,7 @@ fn Desk.answered(mut d: Desk, w: guests.Word, yes: bool) {
     if w.order is .Answer { id, allow, .. } { if id.starts_with(SCREEN) { for_screen = true; d.screen_answer(id, allow) }
         if id.starts_with(LINK) { for_screen = true; d.link_answer(id, allow) }
         if id.starts_with(GROW) { for_screen = true; d.grow_answer(id, allow) }
+        if id.starts_with(SET) { for_screen = true; d.set_answer(id, allow) }
         if id.starts_with(HUB) { for_screen = true; d.hub_answer(id, allow) } }
     if !for_screen { d.todo.push(.Hand { what: .Tell { lane: w.job, order: w.order.clone() } }) }
     if d.lane_at(w.job) is .Some((i, _)) { d.note(i, Note { at: d.now, kind: "answer", lane: w.job, a: if yes { "yes" } else { "no" } }) }

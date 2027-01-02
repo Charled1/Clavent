@@ -518,7 +518,7 @@ Bu noktada bütün CLI'larla kullanılabilir bir kod masası vardır. Botlar ve 
 
 **21. Ajan getirir** (proje sahibi, 2 Ocak 2027; [tasarım](docs/design/ajan-getirir/README.md))
 - Eksik olan iş bekler, parça gelince kendiliğinden sürer (ADR-0151). Telefonda izin kartı (ADR-0152) ve iki tarafta ajanın
-  kendi kartı (ADR-0153) yapıldı. Kalan: ayar defteri, kasa ve öteki bölümler. 17'den önce yapılır.
+  kendi kartı (ADR-0153) ve ayar kartı (ADR-0154) yapıldı. Kalan: kasa ve öteki bölümler. 17'den önce yapılır.
 - **Geçer:** FFmpeg'siz pencerede video kartla bekler; kurulunca, arada kapansa da, yalnız birleştirme bir kez çalışır.
 
 **22. Ajan mantığını sağlamlaştır** (Sol'ün incelemesi, 2 Ocak 2027; yalnız okudu, denemedi). 17'den önce bakılır, her madde önce kodda doğrulanır:

@@ -16,6 +16,9 @@ enum class SettingReach {
 
     /** Only towards less than the user chose; more costs money or wakes, so the user answers a card for it. */
     LESS,
+
+    /** The user's own taste: anywhere, but only when the user asked for it in the chat. */
+    ASKED,
 }
 
 /** One technical setting an area's agent looks after. [values] run from least to most, which is what [SettingReach.LESS] compares. */
@@ -153,6 +156,7 @@ class SettingBook(
         val page = page() ?: return Outcome.Refused("the record of settings is unreadable, so the user's locks are not known")
         val old = s.read()
         val ceiling = ceiling(page, s, old)
+        val own = if (asked) null else unasked(page, s, value)
         val no =
             when {
                 locked(key) -> Outcome.Refused("the user locked $key; only the user unlocks it")
@@ -160,8 +164,7 @@ class SettingBook(
                 reason.isBlank() -> Outcome.Refused("say why")
                 hours != null && hours !in HOURS -> Outcome.Refused("hours must be ${HOURS.first} to ${HOURS.last}")
                 value == old -> Outcome.Refused("$key is already $old (no change)")
-                !asked && !crew().works(s.owner, clock()) -> Outcome.Refused("${s.owner} is paused or not on the crew")
-                !asked && undoneByUser(page, key, value) -> Outcome.Refused("the user put this value back; leave it unless the user asks")
+                own != null -> Outcome.Refused(own)
                 ceiling != null && !allowed && s.above(value, ceiling) ->
                     Outcome.Refused("$key above $ceiling needs the user's own yes", needsUser = true)
                 else -> null
@@ -172,6 +175,19 @@ class SettingBook(
         val ceilings = if (ceiling == null) page.ceilings else page.ceilings + (key to if (allowed && s.above(value, ceiling)) value else ceiling)
         return apply(s, change, page.copy(ceilings = ceilings))
     }
+
+    /** Why the agent may not do it of its own accord; null when it may. */
+    private fun unasked(
+        page: BookPage,
+        s: AreaSetting,
+        value: String,
+    ): String? =
+        when {
+            !crew().works(s.owner, clock()) -> "${s.owner} is paused or not on the crew"
+            s.reach == SettingReach.ASKED -> "${s.key} is the user's own taste; change it only when the user asks"
+            undoneByUser(page, s.key, value) -> "the user put this value back; leave it unless the user asks"
+            else -> null
+        }
 
     /** Puts back what the last change of [key] replaced. Narrower or wider, it is the value the user had, so it needs no card. */
     @Synchronized
