@@ -63,7 +63,7 @@ fun commsTools(context: Context): List<PhoneTool> =
         SmsReadTool(context),
         CallLogTool(context),
         CalendarAddTool(context),
-        CalendarFreeTool(noAccess = { PermissionGate.card(context, "calendar", "the calendar") }, between = CalendarTool(context)::between),
+        CalendarFreeTool(noAccess = { PermissionGate.card(context, "calendar") }, between = CalendarTool(context)::between),
         CalendarUpdateTool(context),
         CalendarDeleteTool(context),
     )

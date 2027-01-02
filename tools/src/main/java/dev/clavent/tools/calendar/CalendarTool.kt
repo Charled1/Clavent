@@ -77,7 +77,7 @@ class CalendarTool(private val context: Context) : PhoneTool {
         ctx: ToolContext,
     ): ToolResult {
         if (context.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
-            return PermissionGate.card(context, "calendar", "the calendar")
+            return PermissionGate.card(context, "calendar")
         }
         val today = LocalDate.now()
         val (from, to) = clampRange(date(args, "from") ?: today, date(args, "to") ?: date(args, "from") ?: today)

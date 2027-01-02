@@ -14,4 +14,25 @@
     <string name="perm_card_myself">I\'ll tell you myself</string>
     <string name="perm_card_myself_line">"The hours I am busy: "</string>
     <string name="perm_card_no">Not now</string>
+    <string name="perm_calendar_write_title">I can\'t write to your calendar</string>
+    <string name="perm_calendar_write_ready">I can write to your calendar now.</string>
+    <string name="perm_calendar_write_allow">Allow the calendar</string>
+    <string name="perm_calendar_write_blocked">Android no longer asks for this. Open the app\'s page, then Permissions, then Calendar.</string>
+    <string name="perm_sms_title">I can\'t see your text messages</string>
+    <string name="perm_sms_ready">Your text messages are open to me now.</string>
+    <string name="perm_sms_allow">Allow text messages</string>
+    <string name="perm_sms_blocked">Android no longer asks for this. Open the app\'s page, then Permissions, then SMS.</string>
+    <string name="perm_calls_title">I can\'t see your call log</string>
+    <string name="perm_calls_ready">The call log is open to me now.</string>
+    <string name="perm_calls_allow">Allow the call log</string>
+    <string name="perm_calls_blocked">Android no longer asks for this. Open the app\'s page, then Permissions, then Call logs.</string>
+    <string name="perm_contacts_title">I can\'t see your contacts</string>
+    <string name="perm_contacts_ready">Your contacts are open to me now.</string>
+    <string name="perm_contacts_allow">Allow contacts</string>
+    <string name="perm_contacts_blocked">Android no longer asks for this. Open the app\'s page, then Permissions, then Contacts.</string>
+    <string name="perm_files_title">I can\'t reach your files</string>
+    <string name="perm_files_ready">Your files are open to me now.</string>
+    <string name="perm_files_allow">Allow files</string>
+    <string name="perm_files_blocked">Android no longer asks for this. Open the app\'s page, then Permissions, and allow files and media.</string>
+    <string name="perm_card_work">Allow it and I go on with the work from here.</string>
 </resources>

@@ -3,7 +3,7 @@
     <string name="day_busy">%1$s is on, it ends at %2$s.</string>
     <string name="day_free_until">You are free until %1$s, then %2$s.</string>
     <string name="day_reminder_next">No appointments. At %1$s I will remind you: %2$s</string>
-    <string name="day_calendar_closed">I cannot see your calendar. You can allow it in Settings.</string>
+    <string name="day_calendar_closed">I cannot see your calendar.</string>
     <string name="day_over">Today\'s appointments are over.</string>
     <string name="day_empty">Your calendar is empty today.</string>
     <string name="day_running">I am working now: %1$s.</string>

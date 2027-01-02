@@ -188,4 +188,11 @@ class PolicyEngineTest {
         val shell = tool(Risk.SENSITIVE, group = "system", unlock = false, name = "android_shell")
         assertEquals(Decision.Allow, runBlocking { engine.check(shell, cmd("input keyevent KEYCODE_BACK")) })
     }
+
+    @Test fun `what Android has not allowed is told before any card`() {
+        val approvals = FakeApprovals()
+        val said = runBlocking { PolicyEngine(FakeGuard(), approvals, lacking = { "PERMISSION_CARD files: x" }).check(tool(Risk.WRITE)) }
+        assertEquals(Decision.NeedsUser("PERMISSION_CARD files: x"), said)
+        assertTrue(approvals.asked.isEmpty())
+    }
 }

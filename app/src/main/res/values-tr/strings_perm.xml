@@ -14,4 +14,25 @@
     <string name="perm_card_myself">Saatleri ben söyleyeyim</string>
     <string name="perm_card_myself_line">"Dolu olduğum saatler: "</string>
     <string name="perm_card_no">Vazgeç</string>
+    <string name="perm_calendar_write_title">Takvimine yazamıyorum</string>
+    <string name="perm_calendar_write_ready">Takvimine artık yazabiliyorum.</string>
+    <string name="perm_calendar_write_allow">Takvim izni ver</string>
+    <string name="perm_calendar_write_blocked">Android bunu artık sormuyor. Uygulama sayfasını aç, İzinler’den Takvim’i seç.</string>
+    <string name="perm_sms_title">SMS’lerini göremiyorum</string>
+    <string name="perm_sms_ready">SMS’lerini artık görebiliyorum.</string>
+    <string name="perm_sms_allow">SMS izni ver</string>
+    <string name="perm_sms_blocked">Android bunu artık sormuyor. Uygulama sayfasını aç, İzinler’den SMS’i seç.</string>
+    <string name="perm_calls_title">Arama kaydını göremiyorum</string>
+    <string name="perm_calls_ready">Arama kaydını artık görebiliyorum.</string>
+    <string name="perm_calls_allow">Arama kaydı izni ver</string>
+    <string name="perm_calls_blocked">Android bunu artık sormuyor. Uygulama sayfasını aç, İzinler’den arama kayıtlarını seç.</string>
+    <string name="perm_contacts_title">Rehberini göremiyorum</string>
+    <string name="perm_contacts_ready">Rehberini artık görebiliyorum.</string>
+    <string name="perm_contacts_allow">Rehber izni ver</string>
+    <string name="perm_contacts_blocked">Android bunu artık sormuyor. Uygulama sayfasını aç, İzinler’den Kişiler’i seç.</string>
+    <string name="perm_files_title">Dosyalarına ulaşamıyorum</string>
+    <string name="perm_files_ready">Dosyalarına artık ulaşabiliyorum.</string>
+    <string name="perm_files_allow">Dosya izni ver</string>
+    <string name="perm_files_blocked">Android bunu artık sormuyor. Uygulama sayfasını aç, İzinler’den dosya ve medya iznini ver.</string>
+    <string name="perm_card_work">İzin verirsen işe kaldığım yerden devam ederim.</string>
 </resources>

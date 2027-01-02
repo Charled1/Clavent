@@ -3,7 +3,7 @@
     <string name="day_busy">%1$s sürüyor, %2$s bitiyor.</string>
     <string name="day_free_until">%1$s kadar boşsun, sonra %2$s var.</string>
     <string name="day_reminder_next">Randevun yok. %1$s hatırlatacağım: %2$s</string>
-    <string name="day_calendar_closed">Takvimini göremiyorum, izni Ayarlar\'dan açabilirsin.</string>
+    <string name="day_calendar_closed">Takvimini göremiyorum.</string>
     <string name="day_over">Bugünkü randevuların bitti.</string>
     <string name="day_empty">Bugün takvimin boş.</string>
     <string name="day_running">Şu an çalışıyorum: %1$s.</string>

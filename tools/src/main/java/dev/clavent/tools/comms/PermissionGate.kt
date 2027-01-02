@@ -41,12 +41,62 @@ object PermissionGate {
     fun declinedText(what: String): String =
         "PERMISSION_DECLINED: the user said not now to access to $what today. Do not ask for it again today; try another way without it, or tell the user what you could not do."
 
-    /** The permissions a card in the chat can ask for, by the word its line carries (ADR-0152). */
-    private val CARDS = mapOf("calendar" to Manifest.permission.READ_CALENDAR)
+    /** What a card in the chat can ask for, by the word its line carries (ADR-0152), and how the agent hears of it. */
+    private class Asked(val what: String, vararg val perms: String)
+
+    private val CARDS =
+        mapOf(
+            "calendar" to Asked("the calendar", Manifest.permission.READ_CALENDAR),
+            "calendar_write" to Asked("the calendar", Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR),
+            "sms" to Asked("SMS messages", Manifest.permission.READ_SMS),
+            "calls" to Asked("the call log", Manifest.permission.READ_CALL_LOG),
+            "contacts" to Asked("the contacts", Manifest.permission.READ_CONTACTS),
+            "files" to Asked("the files and photos on the phone", Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE),
+        )
+
+    private val FILES =
+        setOf(
+            "file_list", "file_read", "file_search", "file_stats", "file_move", "file_delete", "file_restore", "file_write", "file_hashes",
+            "gallery_list", "document_text", "document_create", "doc_create", "image_transform", "image_chart", "data_summary",
+            "archive_create", "archive_extract", "diff_create", "diff_check", "diff_apply", "video_assemble",
+            "media_generate_image", "media_generate_video", "media_video_status", "media_end_save",
+        )
+
+    /** Which card a tool may need; null for one that needs no permission of Android. */
+    fun kindOf(tool: String): String? =
+        when (tool.substringAfterLast("__")) {
+            "calendar_free", "calendar_events" -> "calendar"
+            "calendar_add", "calendar_update", "calendar_delete" -> "calendar_write"
+            "sms_read" -> "sms"
+            "call_log_read" -> "calls"
+            "contact_find", "contact_list" -> "contacts"
+            in FILES -> "files"
+            else -> null
+        }
+
+    fun permissions(kind: String): List<String> = CARDS.getValue(kind).perms.toList()
+
+    /**
+     * Asked before the user is asked whether the tool may run: a yes to something that cannot work is a yes wasted. Only the
+     * chat can draw the card and only background work has nobody to ask; any other caller gets the tool's own answer.
+     */
+    suspend fun lacking(
+        context: Context,
+        tool: String,
+        reading: Boolean,
+    ): String? {
+        val kind = kindOf(tool) ?: return null
+        val need = permissions(kind).filter { !reading || kind != "files" || it == Manifest.permission.READ_EXTERNAL_STORAGE }
+        if (need.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) return null
+        val here = currentCoroutineContext()
+        if (here[TaskCalls.Grant] == null && here[TaskCalls.Patient] == null) return null
+        return card(context, kind).text
+    }
+
     private val CARD_LINE = Regex("""^PERMISSION_CARD ([a-z_]+):""")
 
-    /** The permission a finished step is waiting for; null for any other result. */
-    fun cardOf(result: String): String? = CARD_LINE.find(result)?.groupValues?.get(1)?.let(CARDS::get)
+    /** The card a finished step is waiting for; null for any other result. */
+    fun cardOf(result: String): String? = CARD_LINE.find(result)?.groupValues?.get(1)?.takeIf { it in CARDS }
 
     /** The step stopped at a missing permission, before it touched anything. */
     fun onlyMissing(result: String): Boolean = cardOf(result) != null || result.startsWith("PERMISSION_DECLINED:") || result.startsWith("PERMISSION_MISSING:")
@@ -58,27 +108,26 @@ object PermissionGate {
     suspend fun card(
         context: Context,
         kind: String,
-        what: String,
     ): ToolResult {
-        val perm = CARDS.getValue(kind)
         val background = currentCoroutineContext()[TaskCalls.Grant] != null
-        return ToolResult(cardText(kind, what, background, PermissionDeclines.of(context).declinedToday(listOf(perm))), Effect.NEEDS_USER)
+        return ToolResult(cardText(kind, background, PermissionDeclines.of(context).declinedToday(permissions(kind))), Effect.NEEDS_USER)
     }
 
     fun cardText(
         kind: String,
-        what: String,
         background: Boolean,
         declined: Boolean,
-    ): String =
-        when {
+    ): String {
+        val what = CARDS.getValue(kind).what
+        return when {
             background -> "PERMISSION_MISSING: Clavent has no access to $what and nobody is here to give it. Do not guess; say what you could not look up."
             declined -> declinedText(what)
             else ->
                 "PERMISSION_CARD $kind: Clavent has no access to $what. The app now shows a card in the chat that asks for it. Say in one short sentence " +
-                    "that you cannot see it yet and end your turn: no guess, no way through Settings. Once the user allows it you are told to go on. " +
+                    "that you need it and end your turn: no guess, no way through Settings. Once the user allows it you are told to go on. " +
                     "If you work for another agent, tell it to call this tool itself."
         }
+    }
 
     fun refusal(perms: List<String>): String? = perms.firstOrNull { it !in ALLOWED }?.let { "$it cannot be asked by a tool" }
 

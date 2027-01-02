@@ -1,11 +1,13 @@
 package dev.clavent.ui.chat
 
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,13 +52,31 @@ internal const val PERMISSION_GIVEN =
 
 internal enum class PermissionStep { ASK, BLOCKED, READY }
 
-/** The permission the last question still waits for. Read from the conversation itself, so a restart does not lose it. */
+internal class PermissionWords(
+    @param:StringRes val title: Int,
+    @param:StringRes val ready: Int,
+    @param:StringRes val allow: Int,
+    @param:StringRes val blocked: Int,
+    @param:StringRes val text: Int = R.string.perm_card_work,
+)
+
+private fun wordsOf(kind: String): PermissionWords =
+    when (kind) {
+        "calendar_write" -> PermissionWords(R.string.perm_calendar_write_title, R.string.perm_calendar_write_ready, R.string.perm_calendar_write_allow, R.string.perm_calendar_write_blocked)
+        "sms" -> PermissionWords(R.string.perm_sms_title, R.string.perm_sms_ready, R.string.perm_sms_allow, R.string.perm_sms_blocked)
+        "calls" -> PermissionWords(R.string.perm_calls_title, R.string.perm_calls_ready, R.string.perm_calls_allow, R.string.perm_calls_blocked)
+        "contacts" -> PermissionWords(R.string.perm_contacts_title, R.string.perm_contacts_ready, R.string.perm_contacts_allow, R.string.perm_contacts_blocked)
+        "files" -> PermissionWords(R.string.perm_files_title, R.string.perm_files_ready, R.string.perm_files_allow, R.string.perm_files_blocked)
+        else -> PermissionWords(R.string.perm_card_title, R.string.perm_card_ready, R.string.perm_card_allow, R.string.perm_card_blocked, R.string.perm_card_text)
+    }
+
+/** The card the last question still waits for. Read from the conversation itself, so a restart does not lose it. */
 internal fun waitingPermission(items: List<ChatItem>): String? {
     val turn = items.subList(items.indexOfLast { it is ChatItem.User } + 1, items.size)
     val last = turn.indexOfLast { it is ChatItem.Tool && it.result != null && PermissionGate.cardOf(it.result.orEmpty()) != null }
-    val perm = ((turn.getOrNull(last) as? ChatItem.Tool)?.result)?.let(PermissionGate::cardOf) ?: return null
+    val kind = ((turn.getOrNull(last) as? ChatItem.Tool)?.result)?.let(PermissionGate::cardOf) ?: return null
     val tool = (turn[last] as ChatItem.Tool).name
-    return perm.takeIf { turn.drop(last + 1).none { it is ChatItem.Tool && it.name == tool && it.result != null } }
+    return kind.takeIf { turn.drop(last + 1).none { it is ChatItem.Tool && it.name == tool && it.result != null } }
 }
 
 /** True once the question went on: a second answer stands after the one that said it could not see. */
@@ -73,36 +93,38 @@ internal fun WaitingPermission(
     onFill: (String) -> Unit,
 ) {
     val busy by app.chat.busy.collectAsState()
-    val perm = remember(items) { waitingPermission(items) }
-    if (perm == null || busy) return
+    val kind = remember(items) { waitingPermission(items) }
+    if (kind == null || busy) return
+    val perms = PermissionGate.permissions(kind)
     val ctx = LocalContext.current
     val declines = remember { PermissionDeclines.of(app) }
 
-    fun given() = ctx.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED
+    fun given() = perms.all { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
-    var has by remember(perm) { mutableStateOf(given()) }
-    var blocked by rememberSaveable(perm) { mutableStateOf(false) }
-    var gone by remember(perm) { mutableStateOf(!blocked && declines.declinedToday(listOf(perm))) }
+    var has by remember(kind) { mutableStateOf(given()) }
+    var blocked by rememberSaveable(kind) { mutableStateOf(false) }
+    var gone by remember(kind) { mutableStateOf(!blocked && declines.declinedToday(perms)) }
 
     fun goOn() {
-        declines.clear(listOf(perm))
+        declines.clear(perms)
         app.chat.goOn(PERMISSION_GIVEN)
     }
 
     fun no() {
-        declines.decline(listOf(perm))
+        declines.decline(perms)
         gone = true
     }
     // Given on the app's page meanwhile.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { has = given() }
     val ask =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+            val yes = answers.isNotEmpty() && answers.values.all { it }
             has = yes
             when {
                 yes -> goOn()
                 // Android shows its question no more: only its own page can change that.
-                ctx.findActivity()?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, perm) } == false -> {
-                    declines.decline(listOf(perm))
+                ctx.findActivity()?.let { a -> perms.none { ActivityCompat.shouldShowRequestPermissionRationale(a, it) } } == true -> {
+                    declines.decline(perms)
                     blocked = true
                 }
                 else -> no()
@@ -111,6 +133,7 @@ internal fun WaitingPermission(
     if (gone || (has && wentOn(items))) return
     val line = stringResource(R.string.perm_card_myself_line)
     PermissionCard(
+        kind,
         when {
             has -> PermissionStep.READY
             blocked -> PermissionStep.BLOCKED
@@ -119,11 +142,8 @@ internal fun WaitingPermission(
         onYes = {
             when {
                 has -> goOn()
-                blocked ->
-                    runCatching {
-                        ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null)))
-                    }
-                else -> ask.launch(perm)
+                blocked -> openAppPage(ctx)
+                else -> ask.launch(perms.toTypedArray())
             }
         },
         onMyself = {
@@ -134,27 +154,52 @@ internal fun WaitingPermission(
     )
 }
 
+/** The home page's own question for the calendar, where no question of the user waits for it; null once it is open. */
+@Composable
+internal fun rememberCalendarAsk(): (() -> Unit)? {
+    val ctx = LocalContext.current
+    val perms = PermissionGate.permissions("calendar")
+
+    fun given() = perms.all { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+    var has by remember { mutableStateOf(given()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { has = given() }
+    val ask =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            has = given()
+            // Android shows its question no more: only its own page can change that.
+            if (!has && ctx.findActivity()?.let { a -> perms.none { ActivityCompat.shouldShowRequestPermissionRationale(a, it) } } == true) openAppPage(ctx)
+        }
+    return if (has) null else ({ ask.launch(perms.toTypedArray()) })
+}
+
+private fun openAppPage(ctx: Context) {
+    runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null))) }
+}
+
 @Composable
 internal fun PermissionCard(
+    kind: String,
     step: PermissionStep,
     onYes: () -> Unit,
     onMyself: () -> Unit,
     onNo: () -> Unit,
 ) {
+    val words = wordsOf(kind)
     Column(
         Modifier.fillMaxWidth().padding(vertical = Space.sm).clip(Radius.panel).panelFill().panelLine(Radius.panel)
             .padding(horizontal = Space.page, vertical = Space.lg).semantics { liveRegion = LiveRegionMode.Polite }.testTag("permission-card"),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         Text(
-            stringResource(if (step == PermissionStep.READY) R.string.perm_card_ready else R.string.perm_card_title),
+            stringResource(if (step == PermissionStep.READY) words.ready else words.title),
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
             color = Cp.colors.labelPrimary,
         )
         if (step != PermissionStep.READY) {
             Text(
-                stringResource(if (step == PermissionStep.BLOCKED) R.string.perm_card_blocked else R.string.perm_card_text),
+                stringResource(if (step == PermissionStep.BLOCKED) words.blocked else words.text),
                 style = MaterialTheme.typography.bodyLarge,
                 color = Cp.colors.labelSecondary,
             )
@@ -162,7 +207,7 @@ internal fun PermissionCard(
         CpButton(
             stringResource(
                 when (step) {
-                    PermissionStep.ASK -> R.string.perm_card_allow
+                    PermissionStep.ASK -> words.allow
                     PermissionStep.BLOCKED -> R.string.perm_card_open
                     PermissionStep.READY -> R.string.perm_card_go_on
                 },
@@ -172,7 +217,8 @@ internal fun PermissionCard(
         )
         if (step != PermissionStep.READY) {
             Column {
-                WorkGo(stringResource(R.string.perm_card_myself), "permission-myself", onMyself)
+                // Hours can be said in a sentence; messages and files cannot.
+                if (kind == "calendar") WorkGo(stringResource(R.string.perm_card_myself), "permission-myself", onMyself)
                 WorkGo(stringResource(R.string.perm_card_no), "permission-no", onNo)
             }
         }

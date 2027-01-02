@@ -63,6 +63,8 @@ internal data class HomeUi(
 
 internal class HomePageActions(
     val calendar: () -> Unit = {},
+    /** Opens the calendar to the page; null when it is open already. */
+    val seeCalendar: (() -> Unit)? = null,
     val jobs: () -> Unit = {},
     val area: (String) -> Unit = {},
     val edit: () -> Unit = {},
@@ -93,6 +95,7 @@ internal fun HomePageView(
             color = c.labelPrimary,
         )
         workLine(ui, act.clock)?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = c.labelSecondary) }
+        if (ui.state == DayState.Unknown) act.seeCalendar?.let { Go(stringResource(R.string.perm_card_allow), onClick = it) }
         ui.digest?.let { Digest(it) }
         if (ui.mine.isNotEmpty() || ui.work.marks.isNotEmpty()) {
             DayLine(
