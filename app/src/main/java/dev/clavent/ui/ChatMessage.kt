@@ -15,8 +15,10 @@ import dev.clavent.chat.branchActions
 import dev.clavent.health.HealthCard
 import dev.clavent.health.ui.HealthChatCard
 import dev.clavent.memory.UserMemory
+import dev.clavent.ui.chat.OwnCardView
 import dev.clavent.ui.chat.ReplyMemory
 import dev.clavent.ui.home.AreaChatCard
+import dev.clavent.ui.home.openArea
 import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.settings.SettingsPage
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +49,7 @@ internal fun ChatMessage(
     onOpenSettings: (SettingsPage) -> Unit,
 ) {
     val taskFallbackName = stringResource(R.string.msg_task_name)
+    val context = LocalContext.current
     ChatRow(
         row,
         app = app,
@@ -107,6 +110,9 @@ internal fun ChatMessage(
     if (!(busy && last)) {
         areas?.let { a ->
             a.draft?.let { id -> dev.clavent.ui.home.BudgetDraftCard(app, id, if (busy) null else ({ t: String -> app.chat.send(t) })) }
+            a.own?.let { card ->
+                OwnCardView(card, if (busy || !last) null else ({ t: String -> app.chat.send(t) }), onFill) { openArea(context, it, onNavigate) }
+            }
             a.areas.forEach { AreaChatCard(app, it, a.work, onNavigate) }
         }
     }

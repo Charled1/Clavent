@@ -119,6 +119,9 @@ android {
             // Whole-page screenshots do not fit in Gradle's 512 MB default. One worker took 340 s of a 10.5 min run.
             it.maxHeapSize = "1536m"
             it.maxParallelForks = 3
+            // Opening the country settings in one test moves the shared trading day to the computer's zone. On a UTC
+            // build machine the next test in the same process then read other hours than on a PC in Istanbul.
+            it.systemProperty("user.timezone", "Europe/Istanbul")
             // Lets HttpURLConnection send the Origin header in McpHttpServerTest.
             it.systemProperty("sun.net.http.allowRestrictedHeaders", "true")
             // Robolectric loads conscrypt natives by name; extractConscryptNatives (below) puts them here.

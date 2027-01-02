@@ -12,7 +12,7 @@ pub enum Do {
 }
 
 /// What the user added for every agent, and whether this one may add to it.
-pub struct More { root: str = "", links: Vec<guests.Link> = [], lessons: Vec<guests.Lesson> = [], grow: bool = false, hub: bool = false, plan: bool = false, steps: bool = false, phone: bool = false }
+pub struct More { root: str = "", links: Vec<guests.Link> = [], lessons: Vec<guests.Lesson> = [], grow: bool = false, hub: bool = false, plan: bool = false, steps: bool = false, phone: bool = false, cards: bool = false }
 
 /// What the worker tells the window.
 pub enum Heard {
@@ -97,7 +97,7 @@ pub fn hands(orders: std.sync.Channel<Do>, out: std.sync.Channel<Heard>, tool: V
                 .Open { lane, agent, start, team, screen, more } => {
                     let place = ""
                     try {
-                        if (team != "" || screen || more.links.len() > 0 || more.lessons.len() > 0 || more.grow || more.hub || more.plan || more.steps || more.phone) && tool.len() > 0 {
+                        if (team != "" || screen || more.links.len() > 0 || more.lessons.len() > 0 || more.grow || more.hub || more.plan || more.steps || more.phone || more.cards) && tool.len() > 0 {
                             place = "$home_of/$lane"
                             std.sys.Fs.make_dir_all(place)?
                             if team != "" { guests.whole_file("$place/team.json", team)? }
@@ -111,6 +111,7 @@ pub fn hands(orders: std.sync.Channel<Do>, out: std.sync.Channel<Heard>, tool: V
                             if more.plan { start.tools.push("plan") }
                             if more.steps { start.tools.push("steps") }
                             if more.phone { start.tools.push("phone") }
+                            if more.cards { start.tools.push("cards") }
                             if more.lessons.len() > 0 { start.lessons = more.lessons.clone(); guests.whole_file("$place/beceriler.json", std.json.encode<Vec<guests.Lesson>>(more.lessons))? }
                             for l in more.links { start.links.push(guests.Handed { name: l.name.clone(), run: [tool[0].clone(), "--link", more.root.clone(), l.id.clone(), place.clone(), if agent.tongue is .Acp { "$PATIENCE" } else { "0" }] }) }
                         }

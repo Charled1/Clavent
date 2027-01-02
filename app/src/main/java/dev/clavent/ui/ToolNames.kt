@@ -21,6 +21,7 @@ private val TOOL_NAMES: Map<String, Int> =
         "skill" to R.string.tool_skill,
         "budget_status" to R.string.tool_budget_status,
         "area_card" to R.string.tool_area_card,
+        "card_show" to R.string.tool_card_show,
         "country_note" to R.string.tool_country_note,
         "crew_add" to R.string.tool_crew_add,
         "crew_settings" to R.string.tool_crew_settings,

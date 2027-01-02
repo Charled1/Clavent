@@ -171,6 +171,7 @@ object StepWords {
             "exam" -> StepWord.EXAMS
             "social" -> StepWord.POSTS
             "area" -> StepWord.AREA
+            "card" -> StepWord.CARD
             "country" -> StepWord.COUNTRY
             "crew" -> StepWord.CREW
             "contribute" -> StepWord.CONTRIBUTE

@@ -102,6 +102,7 @@ import dev.clavent.sports.ui.periodClock
 import dev.clavent.sports.ui.sportName
 import dev.clavent.tools.apps.InstalledApps
 import dev.clavent.tools.area.AreaCardTool
+import dev.clavent.tools.area.CardShowTool
 import dev.clavent.tools.automation.SkillListTool
 import dev.clavent.tools.automation.SkillProposeTool
 import dev.clavent.tools.automation.automationTools
@@ -257,7 +258,7 @@ class KeepAliveService : Service() {
                         },
                     ) { getString(R.string.budget_write_failed_db) } +
                     mainMoneyTools(app.mainMoney) +
-                    moneyTools(app.money.book) + CountryTool(app.country.store) + AreaCardTool() + checklistTools(app.checklists) +
+                    moneyTools(app.money.book) + CountryTool(app.country.store) + AreaCardTool() + CardShowTool() + checklistTools(app.checklists) +
                     siteApiTools(AndroidSiteApi.get(app)) +
                     investTools(
                         app.invest,

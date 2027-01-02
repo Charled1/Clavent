@@ -167,6 +167,7 @@ priv fn talk(a: App, mut v: ui.View<Msg>, w: Work, room: f32) {
         } else {
             v.col_ix(i, ui.Box { max_w: room * 0.96 }) { mut v =>
                 if w.lanes.len() > 1 { if w.lane(s.lane) is .Some(j) { words(mut v, "who", lane_label(d, w, w.lanes[j]), 13.0, FIRM, EYE) } }
+                if card_of(s) is .Some(c) { own_card(d, mut v, w, i, c, room * 0.96); return }
                 words(mut v, "t", (if w.crew is .Some(_) { script_told(d, s.text) } else if w.bot == "" { s.text.clone() } else { told(s.text) }).replace("**", "").replace("`", ""), 15.0, READ, BONE)
             }
         }

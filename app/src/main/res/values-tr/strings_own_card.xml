@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_card_show">Kart hazırla</string>
+    <string name="own_card_open">%1$s aç</string>
+    <string name="own_card_yes">Evet, yap</string>
+    <string name="own_card_yes_line">Evet, yap: %1$s</string>
+    <string name="own_card_choose">Bunu seç</string>
+    <string name="own_card_send">Gönder</string>
+    <string name="own_card_change">Konuşarak düzelt</string>
+    <string name="own_card_change_line">“%1$s” için şunu değiştir:</string>
+    <string name="own_card_change_spoken">%1$s: %2$s yerine %3$s</string>
+    <string name="own_card_percent">%%%1$d</string>
+    <string name="own_card_source">%1$s, %2$s</string>
+    <string name="say_card_now">Sana bir kart hazırlıyorum</string>
+    <string name="say_card_did">Sana bir kart hazırladım</string>
+</resources>

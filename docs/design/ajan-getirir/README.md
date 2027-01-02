@@ -36,7 +36,7 @@ Maketler: `kasa-ve-bekleyenler.html`, `alti-bolum.html`, `eksik-ve-kendi-karti.h
 | Kendiliğinden | gece ne yapsın, ne kadar sık |
 
 ## Kartın sınırı ve yetkisi
-- JSON, sürüm 1, düz ve tek sütun. En çok 16 KiB, 16 parça, 6 satır × 3 sütun tablo, 6 seçenek, 2 giriş, 1 ana düğme. Her kart bir
+- **Telefonda ve PC'de yapıldı (ADR-0153).** JSON, sürüm 1, düz ve tek sütun. En çok 8 KiB, 16 parça, 6 satır × 3 sütun tablo, 6 seçenek, 2 giriş, 1 ana düğme. Her kart bir
   cümlelik düz metnini de taşır; bilinmeyen sürüm ya da bozuk kart düğmesiz düz metne döner.
 - Düğme ajanın yazdığı komut değildir: uygulamanın verdiği eylem kimliğidir, adını da uygulama yazar. Dokununca yetki ve hedef
   yeniden bakılır, normal izin yolundan geçer, bir kez çalışır.

@@ -16,7 +16,6 @@ import dev.clavent.engine.TurnOutcome
 import dev.clavent.engine.effectiveRoute
 import dev.clavent.engine.mayReadOn
 import dev.clavent.mcp.TurnResources
-import dev.clavent.mcp.clipToolResult
 import dev.clavent.memory.MemoryCandidate
 import dev.clavent.memory.encodeSuggestionArg
 import dev.clavent.navpaths.NavPaths
@@ -592,8 +591,8 @@ class ChatRun internal constructor(
                     toolKeys[e.toolUseId]?.let { k ->
                         val i = built.indexOfFirst { it.key == k }
                         if (i >= 0) {
-                            val redacted = clipToolResult(ContentRedaction.text(e.text), 4000)
-                            built[i] = (built[i] as ChatItem.Tool).copy(result = redacted, isError = e.isError)
+                            val step = built[i] as ChatItem.Tool
+                            built[i] = step.copy(result = rowResult(step.name, e.text), isError = e.isError)
                         }
                     }
                 is StreamEvent.Reasoning -> built += ChatItem.Reasoning(key(), e.text)

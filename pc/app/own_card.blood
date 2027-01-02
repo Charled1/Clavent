@@ -1,0 +1,301 @@
+namespace clavent
+
+// A card the agent lays out itself (ADR-0153). It is words only: what a button does and is called belongs to Clavent, and a
+// click says something in the talk that goes the same way as what the user types. The limits are those of the phone.
+
+const CARD_PARTS: u64 = 16
+const CARD_ROWS: u64 = 6
+const CARD_COLUMNS: u64 = 3
+const CARD_SHORT: u64 = 160
+const CARD_CELL: u64 = 80
+const CARD_LONG: u64 = 1200
+const CARD_MOST: u64 = 16384
+
+@derive(Eq, std.Json)
+pub struct CardPart { kind: str, text: str = "", label: str = "", value: str = "", was: str = "", to: str = "", tone: str = "", items: Vec<str> = [], rows: Vec<Vec<str>> = [], percent: u64 = 0, url: str = "", action: str = "" }
+
+@derive(Eq, std.Json)
+pub struct OwnCard { version: u64 = 1, plain: str = "", parts: Vec<CardPart> = [] }
+
+/// What the user chose and wrote on the card at `at` of the open work's talk.
+pub struct Reply { work: u64, at: u64, picked: str = "", typed: Vec<(str, str)> = [] }
+
+priv fn card_list(raw: [u8], path: str, most: u64) -> Vec<str> {
+    let all: Vec<str> = []
+    for w in guests.each(raw, path) { if all.len() <= most { all.push(one_string(w)) } }
+    all
+}
+
+pub fn read_card(args: [u8]) -> OwnCard {
+    let c = OwnCard { plain: guests.text(args, "plain").trim().clone() }
+    for p in guests.each(args, "parts") {
+        if c.parts.len() > CARD_PARTS { break }
+        let v = p.view_of()
+        let rows: Vec<Vec<str>> = []
+        for r in guests.each(v, "rows") { if rows.len() <= CARD_ROWS { rows.push(card_list("{\"a\":${std.sys.decode_utf8_lossy(r)}}".into_bytes().view_of(), "a", CARD_COLUMNS)) } }
+        // A percent that is no number must not read as none done.
+        let percent = if guests.text(v, "kind") == "progress" { std.num.parse_u64(guests.text(v, "percent")) ?? 999 } else { 0 }
+        c.parts.push(CardPart { kind: guests.text(v, "kind"), text: guests.text(v, "text").trim().clone(), label: guests.text(v, "label").trim().clone(), value: guests.text(v, "value").trim().clone(), was: guests.text(v, "from").trim().clone(), to: guests.text(v, "to").trim().clone(), tone: guests.text(v, "tone"), items: card_list(v, "items", CARD_ROWS), rows, percent, url: guests.text(v, "url").trim().clone(), action: guests.text(v, "action") })
+    }
+    c
+}
+
+/// The site a source leads to, or "" for anything that is not a plain https address.
+pub fn site_of(url: str) -> str {
+    if !url.starts_with("https://") || url.len() > 2000 { return "" }
+    for c in url.chars() { if c <= ' ' || c == '"' || c == '\\' || c == '`' || c == '<' || c == '>' { return "" } }
+    let rest = url[8..url.len()]
+    let end = rest.len()
+    for mark in ["/", "?", "#"] { end = std.num.min<u64>(end, rest.find(mark) ?? rest.len()) }
+    let host = rest[0..end]
+    if host == "" || host.contains("@") || !host.contains(".") { return "" }
+    if host.starts_with("www.") { host[4..host.len()].clone() } else { host.clone() }
+}
+
+/// It turns text round or hides in it, so that a card would read otherwise than it is.
+priv fn hides(s: str) -> bool {
+    for c in s.chars() {
+        if c < ' ' && c != '\n' { return true }
+        if (c >= '\u{200b}' && c <= '\u{200f}' && c != '\u{200d}') || (c >= '\u{202a}' && c <= '\u{202e}') || (c >= '\u{2060}' && c <= '\u{206f}') || c == '\u{feff}' { return true }
+    }
+    false
+}
+
+priv fn asks_secret(label: str) -> bool {
+    let low = label.lower()
+    for w in ["parola", "şifre", "Şifre", "ŞİFRE", "sifre", "password", "passwort", "cvv", "cvc", "kart numaras", "card number", "anahtar", "api key", "api-key", "apikey", "secret", "token", "doğrulama kod", "onay kod", "verification code"] { if label.contains(w) || low.contains(w) { return true } }
+    for w in low.replace(":", " ").replace("?", " ").split(" ") { if w == "pin" || w == "otp" { return true } }
+    false
+}
+
+priv fn fits(words: [str]) -> bool { for w in words { if w.trim() == "" || w.len() > CARD_SHORT { return false } }; true }
+
+/// What is wrong with the card, said so that the agent can mend it; "" when it can be drawn.
+pub fn card_problem(c: OwnCard) -> str {
+    if c.plain == "" || c.plain.len() > CARD_LONG { return "plain is the whole card in one sentence" }
+    if c.parts.len() == 0 || c.parts.len() > CARD_PARTS { return "a card has 1 to $CARD_PARTS parts" }
+    let titles: u64 = 0
+    let buttons: u64 = 0
+    let choices: u64 = 0
+    let inputs: u64 = 0
+    let action = ""
+    for p in c.parts {
+        for w in [p.text.clone(), p.label.clone(), p.value.clone(), p.was.clone(), p.to.clone(), std.text.join(p.items, "")] { if hides(w) { return "${p.kind} holds characters that cannot be seen" } }
+        for r in p.rows { if hides(std.text.join(r, "")) { return "table holds characters that cannot be seen" } }
+        let bad = match p.kind {
+            "title" => { titles += 1; if fits([p.text.clone()]) { "" } else { "title needs a short text" } }
+            "text" => if p.text == "" || p.text.len() > CARD_LONG { "text needs text, and not too much" } else { "" }
+            "preview" => if p.text == "" || p.text.len() > CARD_LONG { "preview needs text, and not too much" } else { "" }
+            "status" => if !fits([p.text.clone()]) || !guests.among(p.tone, "good|warn|bad|plain") { "status needs a short text and a tone: good, warn, bad or plain" } else { "" }
+            "info" => if fits([p.label.clone(), p.value.clone()]) { "" } else { "info needs a short label and value" }
+            "number" => if fits([p.label.clone(), p.value.clone()]) { "" } else { "number needs a short label and value" }
+            "change" => if fits([p.label.clone(), p.was.clone(), p.to.clone()]) { "" } else { "change needs a short label, from and to" }
+            "list" => if p.items.len() == 0 || p.items.len() > CARD_ROWS || !fits(p.items) { "list needs 1 to $CARD_ROWS short items" } else { "" }
+            "choice" => { choices += 1; choice_problem(p) }
+            "table" => table_problem(p)
+            "progress" => if !fits([p.label.clone()]) || p.percent > 100 { "progress needs a label and a percent of 0 to 100" } else { "" }
+            "input" => { inputs += 1; if !fits([p.label.clone()]) { "input needs a short label" } else if asks_secret(p.label) { "never ask for a password, a code or a key on a card; Clavent asks for those itself" } else { "" } }
+            "source" => if !fits([p.label.clone()]) || site_of(p.url) == "" { "source needs a label and an https url" } else { "" }
+            "button" => { buttons += 1; action = p.action.clone(); if guests.among(p.action, "answer|yes") { "" } else { "action is answer or yes" } }
+            _ => "kind is one of title, text, status, info, number, change, list, table, preview, progress, choice, input, source, button"
+        }
+        if bad != "" { return bad }
+    }
+    if titles != 1 || c.parts[0].kind != "title" { return "the first part, and only that, is the title" }
+    if buttons > 1 { return "a card has one button at most" }
+    if choices > 1 || inputs > 2 { return "a card asks one choice and two inputs at most" }
+    if choices + inputs > 0 && action != "answer" { return "a choice or an input needs a button with action answer" }
+    if choices + inputs == 0 && action == "answer" { return "the action answer needs a choice or an input" }
+    if std.json.encode<OwnCard>(c).len() > CARD_MOST { return "the card is too long" }
+    ""
+}
+
+priv fn choice_problem(p: CardPart) -> str {
+    if !fits([p.label.clone()]) || p.items.len() < 2 || p.items.len() > CARD_ROWS || !fits(p.items) { return "choice needs a short label and 2 to $CARD_ROWS short items" }
+    for i in 0..p.items.len() { for k in 0..i { if p.items[i] == p.items[k] { return "the items of a choice differ" } } }
+    ""
+}
+
+priv fn table_problem(p: CardPart) -> str {
+    let wide = p.items.len()
+    if wide < 2 || wide > CARD_COLUMNS { return "table needs 2 or 3 items as its column names" }
+    if p.rows.len() == 0 || p.rows.len() > CARD_ROWS { return "table needs 1 to $CARD_ROWS rows" }
+    for k in 0..wide { if p.items[k].len() > CARD_CELL || (k > 0 && p.items[k].trim() == "") { return "only the first column may go without a name" } }
+    for r in p.rows {
+        if r.len() != wide { return "every row of the table needs $wide cells" }
+        for cell in r { if cell.len() > CARD_CELL { return "a cell of the table is too long" } }
+        if r[0].trim() == "" { return "a row of the table begins with its name" }
+    }
+    ""
+}
+
+/// The user's own talk with one agent: a planner asks in its own way, and a part of a split has nobody to answer to.
+fn Desk.may_card(d: Desk, i: u64, j: u64) -> bool { d.may_grow(i, j) && d.works[i].crew is .None && guests.among(d.works[i].lanes[j].part, "|$WRITE") && d.works[i].part(TEST) is .None }
+
+fn Desk.card_use(mut d: Desk, lane: u64, use: guests.Use) {
+    let .Some((i, j)) = d.lane_at(lane) else { return }
+    if !d.may_card(i, j) { d.reply(lane, use.id, "No card can be shown here. Say it in words."); return }
+    let c = read_card(use.steps.clone().into_bytes().view_of())
+    let bad = card_problem(c)
+    if bad != "" { d.reply(lane, use.id, "The card was not shown: $bad."); return }
+    d.note(i, Note { at: d.now, kind: "card", lane, a: std.json.encode<OwnCard>(c), b: c.plain.clone() })
+    let asks = false
+    for p in c.parts { if p.kind == "button" { asks = true } }
+    d.reply(lane, use.id, if asks { "The user sees the card. Say one short sentence and end your turn; their answer is their next message." } else { "The user sees the card. Do not repeat it in words." })
+    d.todo.push(.Down)
+}
+
+/// The card can be answered: it is the last one, the user said nothing since, and its agent is done talking.
+fn Desk.card_open(d: Desk, w: Work, at: u64) -> bool {
+    if at >= w.talk.len() || w.talk[at].card == "" { return false }
+    for k in at + 1..w.talk.len() { if w.talk[k].lane == 0 || w.talk[k].card != "" { return false } }
+    let .Some(j) = w.lane(w.talk[at].lane) else { return false }
+    !(w.lanes[j].stand is .Working || w.lanes[j].stand is .Asking)
+}
+
+/// The answer that is being put together for this card.
+priv fn Desk.replying(d: Desk, work: u64, at: u64) -> Reply {
+    if d.replies is .Some(r) { if r.work == work && r.at == at { return Reply { work, at, picked: r.picked.clone(), typed: r.typed.clone() } } }
+    Reply { work, at }
+}
+
+fn Desk.card_pick(mut d: Desk, at: u64, text: str) { let r = d.replying(d.open, at); r.picked = text.clone(); d.replies = .Some(r) }
+
+fn Desk.card_write(mut d: Desk, at: u64, label: str, text: str) {
+    let r = d.replying(d.open, at)
+    r.typed.retain({ t => t.0 != label })
+    if text != "" { r.typed.push((label.clone(), cut(text, 600))) }
+    d.replies = .Some(r)
+}
+
+fn answered(label: str, what: str) -> str { if label.ends_with("?") || label.ends_with(":") { "$label $what" } else { "$label: $what" } }
+
+/// What the answer says in the talk; "" while nothing was chosen or written.
+priv fn said_on(c: OwnCard, r: Reply) -> str {
+    let all: Vec<str> = []
+    for p in c.parts {
+        if p.kind == "choice" && p.items.contains(r.picked) { all.push(answered(p.label, r.picked)) }
+        if p.kind == "input" { for t in r.typed { if t.0 == p.label && t.1.trim() != "" { all.push(answered(p.label, t.1.trim())) } } }
+    }
+    std.text.join(all, "\n")
+}
+
+/// Goes out as the user's own message, to the agent that showed the card. What they were writing stays.
+fn Desk.card_send(mut d: Desk, at: u64) {
+    let .Some(i) = d.work_at(d.open) else { return }
+    if !d.card_open(d.works[i], at) { return }
+    let .Some(c) = card_of(d.works[i].talk[at]) else { return }
+    let yes = false
+    for p in c.parts { if p.kind == "button" && p.action == "yes" { yes = true } }
+    let text = if yes { d.t("Evet, yap: ${c.parts[0].text}", "Yes, do it: ${c.parts[0].text}") } else { said_on(c, d.replying(d.open, at)) }
+    if text == "" { return }
+    let (draft, to) = (d.draft.clone(), d.to)
+    d.draft = text
+    d.to = d.works[i].talk[at].lane
+    d.send()
+    d.draft = draft
+    d.to = to
+    d.replies = .None
+}
+
+fn Desk.card_change(mut d: Desk, at: u64) {
+    let .Some(i) = d.work_at(d.open) else { return }
+    if at >= d.works[i].talk.len() { return }
+    let .Some(c) = card_of(d.works[i].talk[at]) else { return }
+    d.draft = d.t("“${c.parts[0].text}” için şunu değiştir: ", "Change this about “${c.parts[0].text}”: ")
+}
+
+fn Desk.card_source(mut d: Desk, url: str) { if site_of(url) != "" { d.todo.push(.Visit { url: url.clone() }) } }
+
+/// A card of another version, or a broken one, stays the sentence it came with.
+fn card_of(s: Said) -> Option<OwnCard> {
+    if s.card == "" { return .None }
+    let c = std.json.decode<OwnCard>(s.card) catch { _ => return .None }
+    if c.version != 1 || card_problem(c) != "" { .None } else { .Some(c) }
+}
+
+// What it looks like.
+
+fn own_card(d: Desk, mut v: ui.View<Msg>, w: Work, at: u64, c: OwnCard, room: f32) {
+    let open = d.card_open(w, at)
+    let r = d.replying(w.id, at)
+    let inner = room - 32.0
+    let box = v.style(panel(CARD, 18.0, 16.0, 15.0))
+    v.col("own", ui.Box { gap: 11.0, style: box }) { mut v =>
+        for k in 0..c.parts.len() {
+            let p: view CardPart = c.parts[k]
+            if p.kind == "button" || (p.kind == "input" && !open) { continue }
+            v.col_ix(k, ui.Box { gap: 5.0 }) { mut v => card_part(d, mut v, p, r, at, open, inner) }
+        }
+        if open { for p in c.parts { if p.kind == "button" {
+            let choice = false
+            for q in c.parts { if q.kind == "choice" { choice = true } }
+            v.row("b", ui.Box { gap: 8.0 }) { mut v =>
+                if p.action == "yes" { pill(mut v, "go", d.t("Evet, yap", "Yes, do it"), true, true, .CardSend { at }) } else { pill(mut v, "go", if choice { d.t("Bunu seç", "Choose this") } else { d.t("Gönder", "Send") }, true, said_on(c, r) != "", .CardSend { at }) }
+                pill(mut v, "talk", d.t("Konuşarak düzelt", "Change it"), false, true, .CardChange { at })
+            }
+        } } }
+    }
+}
+
+priv fn card_part(d: Desk, mut v: ui.View<Msg>, p: CardPart, r: Reply, at: u64, open: bool, room: f32) {
+    let none = ui.ImageId.none()
+    match p.kind {
+        "title" => words(mut v, "t", p.text, 17.0, BOLD, BONE)
+        "text" => words(mut v, "t", p.text, 15.0, READ, BONE)
+        "status" => words(mut v, "t", p.text, 15.0, FIRM, match p.tone { "good" => GOOD, "warn" => EYE, "bad" => BAD, _ => DIM })
+        "preview" => { let in = v.style(panel(DEEP, 12.0, 13.0, 11.0)); v.col("p", ui.Box { w: .Fixed(room), style: in }) { mut v => words(mut v, "t", p.text, 15.0, READ, BONE) } }
+        "number" => { words(mut v, "l", p.label, 14.0, READ, DIM); words(mut v, "v", p.value, 26.0, BOLD, BONE) }
+        "info" => v.row("r", ui.Box { gap: 12.0 }) { mut v =>
+            v.col("l", ui.Box { w: .Fill }) { mut v => words(mut v, "l", p.label, 14.5, READ, DIM) }
+            words(mut v, "v", p.value, 15.0, FIRM, BONE)
+        }
+        "change" => {
+            words(mut v, "l", p.label, 14.0, READ, DIM)
+            words(mut v, "f", d.t("Eski: ${p.was}", "Old: ${p.was}"), 14.5, READ, DIM)
+            words(mut v, "t", d.t("Yeni: ${p.to}", "New: ${p.to}"), 17.0, BOLD, BONE)
+        }
+        "list" => for k in 0..p.items.len() { v.col_ix(k, ui.Box {}) { mut v => words(mut v, "t", "•  ${p.items[k]}", 15.0, READ, BONE) } }
+        "table" => card_table(mut v, p, room)
+        "progress" => {
+            v.row("r", ui.Box { gap: 12.0 }) { mut v =>
+                v.col("l", ui.Box { w: .Fill }) { mut v => words(mut v, "l", p.label, 14.5, READ, DIM) }
+                words(mut v, "v", d.t("%${p.percent}", "${p.percent}%"), 15.0, FIRM, BONE)
+            }
+            let back = v.style(ui.Style { radius: 3.0, bg: .Some(rgb(DEEP)) })
+            let full = v.style(ui.Style { radius: 3.0, bg: .Some(rgb(EYE)) })
+            v.row("bar", ui.Box { w: .Fixed(room), h: .Fixed(6.0), style: back }) { mut v => if p.percent > 0 { v.row("in", ui.Box { w: .Fixed(room * p.percent.to_f32() / 100.0), h: .Fixed(6.0), style: full }) { mut v => } } }
+        }
+        "choice" => {
+            words(mut v, "l", p.label, 14.0, READ, DIM)
+            if !open { words(mut v, "t", std.text.join(p.items, ", "), 15.0, READ, BONE); return }
+            let widths: Vec<f32> = [v.measure_text(t, font(14.5, FIRM)) + 30.0 for t in p.items]
+            for row in lines_of(widths, 7.0, room) { v.row("c${row[0]}", ui.Box { gap: 7.0 }) { mut v => for k in row { chip(mut v, "o$k", p.items[k], r.picked == p.items[k], none, .CardPick { at, text: p.items[k].clone() }) } } }
+        }
+        "input" => {
+            words(mut v, "l", p.label, 14.0, READ, DIM)
+            let now = ""
+            for t in r.typed { if t.0 == p.label { now = t.1.clone() } }
+            let style = box_style(mut v, now)
+            let label = p.label.clone()
+            v.field("i", d.t("Buraya yaz", "Write here"), now, ui.FieldSpec { h: .Fixed(42.0), style }, { move s => Msg.CardWrite { at, label: label.clone(), text: s } })
+        }
+        // The site is named by Clavent, whatever the agent called the page.
+        "source" => pill(mut v, "s", "${p.label}, ${site_of(p.url)}", false, true, .CardSource { url: p.url.clone() })
+        _ => {}
+    }
+}
+
+priv fn card_table(mut v: ui.View<Msg>, p: CardPart, room: f32) {
+    let wide = p.items.len()
+    let each = (room - 12.0 * (wide - 1).to_f32()) / wide.to_f32()
+    let line = v.style(ui.Style { bg: .Some(rgb(LINE)) })
+    for k in 0..p.rows.len() + 1 {
+        if k > 0 { v.row("l$k", ui.Box { w: .Fixed(room), h: .Fixed(1.0), style: line }) { mut v => } }
+        v.row("r$k", ui.Box { gap: 12.0, pad: ui.Insets.xy(0.0, 3.0) }) { mut v =>
+            for c in 0..wide { v.row_ix(c, ui.Box { w: .Fixed(each), justify: if c == 0 { .Start } else { .End } }) { mut v =>
+                if k == 0 { words(mut v, "t", p.items[c], 14.0, READ, DIM) } else { words(mut v, "t", p.rows[k - 1][c], 15.0, if c == 0 { FIRM } else { READ }, BONE) }
+            } }
+        }
+    }
+}

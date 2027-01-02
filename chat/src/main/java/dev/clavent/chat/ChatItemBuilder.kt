@@ -1,9 +1,6 @@
 package dev.clavent.chat
 
 import dev.clavent.diag.ContentRedaction
-import dev.clavent.mcp.clipToolResult
-
-private const val TOOL_RESULT_LIMIT = 4000
 
 /**
  * Builds chat rows from transcript [events] in order, mirroring the mapping `ChatRun.loadTranscript`
@@ -48,8 +45,8 @@ private fun applyToolResult(
     val k = toolKeys[e.toolUseId] ?: return
     val i = built.indexOfFirst { it.key == k }
     if (i >= 0) {
-        val redacted = clipToolResult(ContentRedaction.text(e.text), TOOL_RESULT_LIMIT)
-        built[i] = (built[i] as ChatItem.Tool).copy(result = redacted, isError = e.isError)
+        val step = built[i] as ChatItem.Tool
+        built[i] = step.copy(result = rowResult(step.name, e.text), isError = e.isError)
     }
 }
 

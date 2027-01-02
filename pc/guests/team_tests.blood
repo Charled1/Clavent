@@ -94,3 +94,19 @@ test "a program without the user's agents keeps its own helpers" {
     let a = program_arguments(.Claude, Start { folder: ".", brief: "x", tools: ["c.exe", "--tools"], helpers: true })
     assert a.contains("--mcp-config") && !a.contains("--disallowedTools")
 }
+
+test "a card is offered only where there is somebody to answer it, and it waits for the window" {
+    provide { std.sys.Host } {
+        let place = "${std.sys.Env.var("TMPDIR") ?? std.sys.Env.var("TEMP") ?? "/tmp"}/clavent-kart-${std.time.wall_ns()}".replace("\\", "/")
+        std.sys.Fs.make_dir_all(place)?
+        defer { std.sys.Fs.remove_tree(place) catch { std.sys.IoError { .. } => {} } }
+        let list = "{\"id\":1,\"method\":\"tools/list\"}".into_bytes()
+        let call = "{\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"card_show\",\"arguments\":{\"plain\":\"x\",\"parts\":[{\"kind\":\"title\",\"text\":\"ş\"}]}}}".into_bytes()
+        let closed = Booth { place: place.clone() }
+        assert !closed.hear(list.view_of(), 0)[0].contains("card_show") && closed.hear(call.view_of(), 5)[0].contains("no such tool")
+        let b = Booth { place: place.clone(), crew: false, cards: true }
+        assert b.hear(list.view_of(), 0)[0].contains("card_show") && b.hear(call.view_of(), 5).len() == 0
+        let asked = std.json.decode_bytes<Use>(std.sys.Fs.read("$place/5-1.use")?.view_of())?
+        assert asked.tool == "card_show" && asked.steps.contains("\"ş\"")
+    }
+}

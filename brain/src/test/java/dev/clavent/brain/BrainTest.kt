@@ -101,6 +101,26 @@ class BrainTest {
             assertEquals("Yarın 2 iş var", until("a", "message/completed", 2).word("text"))
         }
 
+    /** One that is still closing while the next one starts is ordinary; each must keep to its own thread and its own files. */
+    @Test fun `two brains at once do not get into each other's way`() =
+        runBlocking {
+            val both =
+                listOf("eski", "yeni").map { name ->
+                    val b =
+                        brain(tmp.newFolder(name)) { _, _, messages, _ ->
+                            if (messages.size < 2 * ROUNDS) BrainSays("", listOf(BrainCall("c${messages.size}", "read", none, write = false))) else BrainSays(name)
+                        }
+                    b.create(name)
+                    name to b
+                }
+            both.forEach { (name, b) -> b.say(name, "m1", "oku") }
+            both.forEach { (name, _) ->
+                assertEquals("completed", until(name, "turn/ended").word("reason"))
+                assertEquals(name, seen.last { it.session == name && it.type == "message/completed" }.word("text"))
+                assertEquals(listOf("$name.jsonl"), File(tmp.root, name).list().orEmpty().toList())
+            }
+        }
+
     @Test fun `stopping everything ends a waiting model and a running tool`() =
         runBlocking {
             val stopped = AtomicInteger()
@@ -175,4 +195,8 @@ class BrainTest {
             assertFalse(File(tmp.root.parentFile, "x.jsonl").exists())
             assertTrue(tmp.root.listFiles().orEmpty().isEmpty())
         }
+
+    private companion object {
+        const val ROUNDS = 20
+    }
 }

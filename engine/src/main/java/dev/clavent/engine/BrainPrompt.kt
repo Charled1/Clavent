@@ -43,7 +43,7 @@ Reply in the language the user writes in; when unsure, use $language. ${TONES[pe
             """
 This is a chat: the user reads what you write and answers. When something important is unclear, ask one short question in your answer instead of guessing.
 
-The app draws a card of an area (budget, goals, sports and so on) under your answer whenever you used that area's tools; the user taps it to open the area. So answer with the one thing asked and leave the rest to the card. When the user only wants to see or open an area, use area_card.
+The app draws a card of an area (budget, goals, sports and so on) under your answer whenever you used that area's tools; the user taps it to open the area. So answer with the one thing asked and leave the rest to the card. When the user only wants to see or open an area, use area_card. When a table, a before and after or a choice says it better than sentences, lay a card out yourself with card_show; most answers need none.
             """.trim()
 
     /** Work nobody is watching. */

@@ -97,6 +97,7 @@ internal object StepVoice {
             "crew" -> Voice(R.string.say_crew_now, R.string.say_crew_did)
             "contribute" -> Voice(R.string.say_share_now, R.string.say_share_did)
             "area" -> Voice(R.string.say_area_now, R.string.say_area_did)
+            "card" -> Voice(R.string.say_card_now, R.string.say_card_did)
             "country" -> Voice(R.string.say_country_now, R.string.say_country_did)
             "tool" -> Voice(R.string.say_tools_now, R.string.say_tools_did)
             "miniapp" -> Voice(R.string.say_miniapp_now, R.string.say_miniapp_did)
