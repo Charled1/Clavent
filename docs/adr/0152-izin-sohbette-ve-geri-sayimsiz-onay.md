@@ -45,3 +45,5 @@ Durum: kabul · 2027-01-02 · Kullanıcı kararı
 - Dosya izni yokken dosya yazma: önce izin kartı, Android izni, iş kendiliğinden sürdü, **sonra** yazma onayı; evetten sonra dosya yazıldı.
 - Ön sayfadaki "Takvim izni ver" Android'in sorusunu açtı; izin gelince sayfa günü kendisi yeniledi.
 - SMS, arama, rehber ve takvime yazma kartları yalnız testle denendi.
+- Bildirim erişimi: ayar sayfasından açmadan dönünce kart görünür kaldı ve "Hâlâ kapalı" dedi. Erişim açılıp dönülünce soru kendiliğinden cevaplandı.
+  Dönüşü kart değil sohbet ekranı bekler: listeden kaymış bir kart dönüşü duymuyordu.

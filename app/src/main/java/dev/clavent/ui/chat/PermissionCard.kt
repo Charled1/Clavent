@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -91,11 +93,59 @@ internal fun wentOn(items: List<ChatItem>): Boolean {
     return items.drop(at + 1).count { it is ChatItem.Assistant } > 1
 }
 
+/**
+ * The way to a settings page and back. The chat holds it, not the card: back from Android the card may be scrolled away, and
+ * the yes must still be heard.
+ */
+internal class PermissionTrip(
+    private val sent: MutableState<String?>,
+    private val off: MutableState<String?>,
+) {
+    fun left(kind: String) {
+        sent.value = kind
+    }
+
+    /** Came back from there and it was still off. */
+    fun stillOff(kind: String) = off.value == kind
+
+    /** The kind whose page was open until now; null when nothing was. */
+    fun back(given: (String) -> Boolean): String? {
+        val kind = sent.value ?: return null
+        sent.value = null
+        off.value = kind.takeUnless(given)
+        return kind
+    }
+}
+
+@Composable
+internal fun rememberPermissionTrip(
+    app: ClaventApp,
+    items: List<ChatItem>,
+    onBack: () -> Unit,
+): PermissionTrip {
+    val ctx = LocalContext.current
+    val sent = rememberSaveable { mutableStateOf<String?>(null) }
+    val off = rememberSaveable { mutableStateOf<String?>(null) }
+    val trip = remember { PermissionTrip(sent, off) }
+    val now by rememberUpdatedState(items)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        trip.back { PermissionGate.given(ctx, it) }?.let { kind ->
+            onBack()
+            if (!trip.stillOff(kind) && waitingPermission(now) == kind) {
+                PermissionDeclines.of(app).clear(PermissionGate.permissions(kind))
+                app.chat.goOn(PERMISSION_GIVEN)
+            }
+        }
+    }
+    return trip
+}
+
 /** The card under the answer that could not go on: Android's own question on the spot, then the same question goes on by itself. */
 @Composable
 internal fun WaitingPermission(
     app: ClaventApp,
     items: List<ChatItem>,
+    trip: PermissionTrip,
     onFill: (String) -> Unit,
 ) {
     val busy by app.chat.busy.collectAsState()
@@ -110,7 +160,6 @@ internal fun WaitingPermission(
 
     var has by remember(kind) { mutableStateOf(given()) }
     var blocked by rememberSaveable(kind) { mutableStateOf(false) }
-    var sent by rememberSaveable(kind) { mutableStateOf(false) }
     var gone by remember(kind) { mutableStateOf(!blocked && declines.declinedToday(perms)) }
 
     fun goOn() {
@@ -122,16 +171,8 @@ internal fun WaitingPermission(
         declines.decline(perms)
         gone = true
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        // Given on the app's page meanwhile.
-        has = given()
-        if (sent) {
-            // Back from the page this card opened: that was the answer.
-            sent = false
-            blocked = !has
-            if (has) goOn()
-        }
-    }
+    // Given on the app's page meanwhile.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { has = given() }
     val ask =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
             val yes = answers.isNotEmpty() && answers.values.all { it }
@@ -152,13 +193,13 @@ internal fun WaitingPermission(
         kind,
         when {
             has -> PermissionStep.READY
-            blocked -> PermissionStep.BLOCKED
+            blocked || trip.stillOff(kind) -> PermissionStep.BLOCKED
             else -> PermissionStep.ASK
         },
         onYes = {
             when {
                 has -> goOn()
-                page != null -> sent = openPage(ctx, page)
+                page != null -> if (openPage(ctx, page)) trip.left(kind)
                 blocked -> openAppPage(ctx)
                 else -> ask.launch(perms.toTypedArray())
             }

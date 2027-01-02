@@ -1,6 +1,7 @@
 package dev.clavent.engine
 
 import dev.clavent.brain.BrainEvent
+import dev.clavent.brain.ToolShelf
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -79,10 +80,12 @@ object BrainEvents {
         val text = e.word("text")
         return listOf(event("assistant/message") { putJsonObject("message") { put("content", words(text)) } }).takeIf { text.isNotBlank() }.orEmpty() +
             calls.map { c ->
+                // The chat goes by the tool's own name: its words, its cards and its receipts.
+                val (tool, arguments) = ToolShelf.named(c.word("tool"), c["arguments"] as? JsonObject ?: JsonObject(emptyMap()))
                 event("tool/call") {
                     put("callId", c.word("callId"))
-                    put("name", c.word("tool"))
-                    put("arguments", (c["arguments"] ?: JsonObject(emptyMap())).toString())
+                    put("name", tool)
+                    put("arguments", arguments.toString())
                 }
             }
     }
