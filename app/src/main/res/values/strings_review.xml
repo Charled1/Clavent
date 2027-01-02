@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_tool">I wrote a tool called “%1$s”. May I use it?</string>
+    <string name="review_doors">It reaches: %1$s.</string>
+    <string name="review_no_doors">It uses only what it is given and reaches no record on your phone.</string>
+    <string name="review_inside">Look inside</string>
+    <string name="review_read">Read all of it</string>
+    <string name="review_tool_done">“%1$s” is in use now.</string>
+    <string name="review_skill">I wrote a skill called “%1$s”. May I use it?</string>
+    <string name="review_skill_is">A skill is a written way of working that I follow. It gives me no new permission; I still ask where your yes is needed.</string>
+    <string name="review_skill_done">The skill “%1$s” is in use now.</string>
+    <string name="review_skill_exists">There is already a skill with this name. “Replace” puts this one in its place.</string>
+    <string name="review_skill_blocked">This skill asks for a tool I do not have or may not use, so I cannot turn it on.</string>
+    <string name="review_busy">I am working right now. Touch it again when I am done.</string>
+</resources>

@@ -67,7 +67,6 @@
     <string name="own_shut_pay">ödeme</string>
     <string name="own_shut_delete">silme</string>
     <string name="own_notice">“%1$s” adında bir alet yazdım. Sen onaylamadan kullanmam.</string>
-    <string name="own_notice_open">Bak ve karar ver</string>
     <string name="own_card">%1$s kullanılsın mı?</string>
     <string name="say_own_now">Kendi aletimi kullanıyorum</string>
     <string name="say_own_did">Kendi aletimi kullandım</string>

@@ -20,13 +20,6 @@ class McpSkillsStringsTest {
         }
     }
 
-    @Test fun `the draft open action exists in both languages`() {
-        listOf("values", "values-tr").forEach { dir ->
-            val xml = File("src/main/res/$dir/strings_settings.xml").readText()
-            assertTrue("$dir/skill_draft_open", xml.contains("name=\"skill_draft_open\""))
-        }
-    }
-
     @Test fun `every import string exists in en and tr`() {
         val importKeys =
             listOf(

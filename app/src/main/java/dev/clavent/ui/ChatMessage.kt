@@ -18,7 +18,9 @@ import dev.clavent.memory.UserMemory
 import dev.clavent.ui.chat.KeyReceipt
 import dev.clavent.ui.chat.OwnCardView
 import dev.clavent.ui.chat.ReplyMemory
+import dev.clavent.ui.chat.ReviewNotice
 import dev.clavent.ui.chat.SettingChangeCard
+import dev.clavent.ui.chat.asksReview
 import dev.clavent.ui.home.AreaChatCard
 import dev.clavent.ui.home.openArea
 import dev.clavent.ui.nav.Destination
@@ -50,6 +52,10 @@ internal fun ChatMessage(
     onNavigate: (Destination) -> Unit,
     onOpenSettings: (SettingsPage) -> Unit,
 ) {
+    if (row is ChatItem.Notice && row.asksReview()) {
+        ReviewNotice(app, row, onOpenSettings)
+        return
+    }
     val taskFallbackName = stringResource(R.string.msg_task_name)
     val context = LocalContext.current
     ChatRow(
@@ -146,9 +152,9 @@ private fun NoticeButton(
                 NoticeAction.OPEN_MODELS -> R.string.settings_model_services
                 NoticeAction.CHANGE_MODEL -> R.string.chat_change_model
                 NoticeAction.REQUEST_AGAIN -> R.string.approval_expired_again
-                NoticeAction.OPEN_SKILL_DRAFT -> R.string.skill_draft_open
                 NoticeAction.OPEN_GAP -> R.string.gap_notice_open
-                NoticeAction.OPEN_TOOL -> R.string.own_notice_open
+                // These two are drawn as a card.
+                NoticeAction.OPEN_SKILL_DRAFT, NoticeAction.OPEN_TOOL -> return
             },
         )
     val ctx = LocalContext.current
@@ -160,16 +166,11 @@ private fun NoticeButton(
                     onOpenSettings(SettingsPage.MODELS)
                 NoticeAction.REQUEST_AGAIN ->
                     app.chat.send(ctx.getString(R.string.approval_expired_retry_prompt, arg))
-                NoticeAction.OPEN_SKILL_DRAFT ->
-                    openSkillDraft(app, arg, onOpenSettings)
                 NoticeAction.OPEN_GAP -> {
                     app.gapOpen.offer(arg)
                     onOpenSettings(SettingsPage.GAPS)
                 }
-                NoticeAction.OPEN_TOOL -> {
-                    app.ownTools.open.offer(arg)
-                    onOpenSettings(SettingsPage.OWN_TOOLS)
-                }
+                NoticeAction.OPEN_SKILL_DRAFT, NoticeAction.OPEN_TOOL -> Unit
             }
         },
     ) { Text(label) }
