@@ -35,4 +35,15 @@
     <string name="perm_files_allow">Dosya izni ver</string>
     <string name="perm_files_blocked">Android bunu artık sormuyor. Uygulama sayfasını aç, İzinler’den dosya ve medya iznini ver.</string>
     <string name="perm_card_work">İzin verirsen işe kaldığım yerden devam ederim.</string>
+    <string name="perm_page_open">Ayar sayfasını aç</string>
+    <string name="perm_page_still">Hâlâ kapalı. Android “kısıtlanmış ayar” diyorsa uygulama sayfasını aç, sağ üstteki üç noktadan “Kısıtlanmış ayarlara izin ver”i seç, sonra yeniden dene.</string>
+    <string name="perm_notifs_title">Bildirimlerini göremiyorum</string>
+    <string name="perm_notifs_text">Açılan listede Clavent’i aç. Geri dönünce işe kaldığım yerden devam ederim.</string>
+    <string name="perm_notifs_ready">Bildirimlerin artık bana açık.</string>
+    <string name="perm_screen_title">Ekranı göremiyorum</string>
+    <string name="perm_screen_text">Açılan sayfada Clavent’i bul ve aç. Ekranı okur, senin yerine dokunurum. Geri dönünce işe kaldığım yerden devam ederim.</string>
+    <string name="perm_screen_ready">Ekran artık bana açık.</string>
+    <string name="perm_usage_title">Uygulamaları ne kadar kullandığını göremiyorum</string>
+    <string name="perm_usage_text">Açılan listede Clavent’i aç. Geri dönünce işe kaldığım yerden devam ederim.</string>
+    <string name="perm_usage_ready">Kullanım süreleri artık bana açık.</string>
 </resources>

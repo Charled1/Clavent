@@ -35,4 +35,15 @@
     <string name="perm_files_allow">Allow files</string>
     <string name="perm_files_blocked">Android no longer asks for this. Open the app\'s page, then Permissions, and allow files and media.</string>
     <string name="perm_card_work">Allow it and I go on with the work from here.</string>
+    <string name="perm_page_open">Open the settings page</string>
+    <string name="perm_page_still">It is still off. If Android says “restricted setting”, open the app\'s page, choose “Allow restricted settings” from the three dots at the top, then try again.</string>
+    <string name="perm_notifs_title">I can\'t see your notifications</string>
+    <string name="perm_notifs_text">Turn on Clavent in the list that opens. When you come back I go on with the work from here.</string>
+    <string name="perm_notifs_ready">Your notifications are open to me now.</string>
+    <string name="perm_screen_title">I can\'t see the screen</string>
+    <string name="perm_screen_text">Find Clavent on the page that opens and turn it on. I read the screen and tap for you. When you come back I go on with the work from here.</string>
+    <string name="perm_screen_ready">The screen is open to me now.</string>
+    <string name="perm_usage_title">I can\'t see how long you use your apps</string>
+    <string name="perm_usage_text">Turn on Clavent in the list that opens. When you come back I go on with the work from here.</string>
+    <string name="perm_usage_ready">Your usage times are open to me now.</string>
 </resources>

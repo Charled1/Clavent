@@ -4,11 +4,18 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import androidx.annotation.StringRes
+import androidx.core.app.NotificationManagerCompat
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.ToolResult
 import dev.clavent.policy.TaskCalls
+import dev.clavent.shizuku.ShizukuShell
+import dev.clavent.shizuku.ShizukuState
 import dev.clavent.tools.R
+import dev.clavent.tools.screen.AccessibilityState
+import dev.clavent.tools.screen.currentAccessibilityState
+import dev.clavent.tools.system.usageAccessGranted
 import kotlinx.coroutines.currentCoroutineContext
 
 /**
@@ -42,7 +49,12 @@ object PermissionGate {
         "PERMISSION_DECLINED: the user said not now to access to $what today. Do not ask for it again today; try another way without it, or tell the user what you could not do."
 
     /** What a card in the chat can ask for, by the word its line carries (ADR-0152), and how the agent hears of it. */
-    private class Asked(val what: String, vararg val perms: String)
+    private class Asked(
+        val what: String,
+        vararg val perms: String,
+        /** Android has no question of its own for this one: the page in its settings where the user turns it on. */
+        val page: String? = null,
+    )
 
     private val CARDS =
         mapOf(
@@ -52,6 +64,15 @@ object PermissionGate {
             "calls" to Asked("the call log", Manifest.permission.READ_CALL_LOG),
             "contacts" to Asked("the contacts", Manifest.permission.READ_CONTACTS),
             "files" to Asked("the files and photos on the phone", Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE),
+            "notifications" to Asked("the notifications", "special.notifications", page = Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+            "screen" to Asked("the screen", "special.screen", page = Settings.ACTION_ACCESSIBILITY_SETTINGS),
+            "usage" to Asked("how long each app was used", "special.usage", page = Settings.ACTION_USAGE_ACCESS_SETTINGS),
+        )
+
+    private val SCREEN =
+        setOf(
+            "screen_read", "screen_tap", "screen_type", "screen_swipe", "screen_drag", "screen_pinch", "screen_find_text", "screen_scroll",
+            "screen_key", "screen_wait", "screen_capture", "screen_ocr", "screen_handoff", "screen_do", "otp_fill", "password_fill",
         )
 
     private val FILES =
@@ -70,11 +91,39 @@ object PermissionGate {
             "sms_read" -> "sms"
             "call_log_read" -> "calls"
             "contact_find", "contact_list" -> "contacts"
+            "notif_read", "notif_wait" -> "notifications"
+            "usage_stats" -> "usage"
             in FILES -> "files"
+            in SCREEN -> "screen"
             else -> null
         }
 
     fun permissions(kind: String): List<String> = CARDS.getValue(kind).perms.toList()
+
+    /** The settings page the card opens; null when Android asks for it itself. */
+    fun pageOf(kind: String): String? = CARDS.getValue(kind).page
+
+    fun given(
+        context: Context,
+        kind: String,
+    ): Boolean =
+        when (kind) {
+            "notifications" -> NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+            // Held by another tool for a while is not off: nothing is there for the user to turn on.
+            "screen" -> context.currentAccessibilityState() != AccessibilityState.OFF
+            "usage" -> usageAccessGranted(context)
+            else -> permissions(kind).all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+        }
+
+    private fun enough(
+        context: Context,
+        kind: String,
+        reading: Boolean,
+    ): Boolean =
+        given(context, kind) ||
+            (kind == "files" && reading && context.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) ||
+            // With Shizuku the tool turns it on itself, after its own question.
+            (kind == "usage" && ShizukuShell.refresh() == ShizukuState.READY)
 
     /**
      * Asked before the user is asked whether the tool may run: a yes to something that cannot work is a yes wasted. Only the
@@ -86,8 +135,7 @@ object PermissionGate {
         reading: Boolean,
     ): String? {
         val kind = kindOf(tool) ?: return null
-        val need = permissions(kind).filter { !reading || kind != "files" || it == Manifest.permission.READ_EXTERNAL_STORAGE }
-        if (need.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) return null
+        if (enough(context, kind, reading)) return null
         val here = currentCoroutineContext()
         if (here[TaskCalls.Grant] == null && here[TaskCalls.Patient] == null) return null
         return card(context, kind).text
