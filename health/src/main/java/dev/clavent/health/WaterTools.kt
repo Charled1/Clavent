@@ -40,7 +40,7 @@ private class WaterAskTool(
         val now = clock()
         val rows = repo.between(HealthMetric.WATER, now - (WaterPlan.LEARN_DAYS + 1) * DAY_MS, now)
         val day = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-        val times = WaterPlan.times(rows, day, zone).joinToString { "%02d:%02d".format(it / 60, it % 60) }
+        val times = WaterPlan.times(rows, day, zone).joinToString { "%02d:%02d".format(java.util.Locale.ROOT, it / 60, it % 60) }
         val usual = WaterPlan.usual(rows, day, zone)
         // The usual day is worked out from the user's records, so it follows the health switch.
         val amount = if (HealthShare.closed(modelMayRead)) "" else usual?.let { " Usual day: $it glasses of 250 ml." } ?: NOT_YET

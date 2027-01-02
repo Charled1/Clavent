@@ -1,6 +1,7 @@
 package dev.clavent.ui.futures
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -31,6 +33,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
+import dev.clavent.budget.ui.Fold
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
 import dev.clavent.budget.ui.MoneyNote
@@ -41,6 +45,7 @@ import dev.clavent.futures.Cockpit
 import dev.clavent.futures.DayRisk
 import dev.clavent.futures.ExitReason
 import dev.clavent.futures.Kind
+import dev.clavent.futures.PaperPortfolio
 import dev.clavent.futures.Position
 import dev.clavent.futures.ProposalStatus
 import dev.clavent.futures.ScanCoin
@@ -48,6 +53,7 @@ import dev.clavent.futures.Side
 import dev.clavent.ui.settings.SettingsPart
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
+import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import kotlin.math.abs
 
@@ -56,10 +62,13 @@ import kotlin.math.abs
 internal fun TodayPage(
     view: VadeliView,
     act: VadeliActions,
+    /** The virtual account, shown while no real one is connected. */
+    paper: PaperPortfolio? = null,
     /** Cards the agent filed for an answer (rule cards, stop advice), drawn by the screen. */
     cards: @Composable () -> Unit = {},
 ) {
     val cash = rememberCash()
+    Worth(view, paper, cash)
     MoneyHeadline(headline(view, cash))
     MoneyText(underline(view, cash))
     if (!view.connected) NoKey(view, act)
@@ -68,10 +77,44 @@ internal fun TodayPage(
     cards()
     Trades(view, cash, act)
     Done(view, cash, act)
-    Watched(view, act)
+    if (view.scans.isNotEmpty()) {
+        Column(Modifier.padding(top = Space.lg)) { Fold(stringResource(R.string.vd_fold_coins)) { Watched(view, act) } }
+    }
     val auto = if (view.auto) R.string.vd_auto_on else R.string.vd_auto_off
     MoneySection(stringResource(auto), stringResource(if (view.auto) R.string.vd_auto_on_text else R.string.vd_auto_off_text)) {
         MoneyGo(stringResource(R.string.vd_auto_go), Modifier) { act.open(VadeliRoute.OWN) }
+    }
+}
+
+/** The account first: the exchange's own figure, or the virtual one while there is no other. */
+@Composable
+private fun Worth(
+    view: VadeliView,
+    paper: PaperPortfolio?,
+    cash: Cash,
+) {
+    val equity = view.account?.equity?.takeIf { view.connected && it.isFinite() }
+    val virtual = paper?.takeIf { !view.connected }
+    val sum = equity ?: virtual?.balance ?: return
+    val c = Cp.colors
+    Column(Modifier.fillMaxWidth().padding(top = Space.sm).clip(Radius.lg).background(c.bgLayer2).padding(Space.lg)) {
+        val title =
+            if (equity == null) {
+                R.string.vd_worth_virtual
+            } else if (view.demo) {
+                R.string.vd_worth_demo
+            } else {
+                R.string.vd_worth
+            }
+        Text(stringResource(title), style = MaterialTheme.typography.bodyMedium, color = c.labelSecondary)
+        Text(cash.usd(sum), style = MaterialTheme.typography.headlineLarge, color = c.labelPrimary)
+        val moved =
+            if (equity != null) {
+                view.day?.let { stringResource(R.string.vd_worth_today, cash.signed(it.result)) }
+            } else {
+                virtual?.let { stringResource(R.string.vd_worth_since, cash.usd(it.start), cash.signed(it.realized)) }
+            }
+        if (moved != null) Text(moved, style = MaterialTheme.typography.bodyMedium, color = c.labelSecondary)
     }
 }
 
@@ -85,7 +128,7 @@ private fun headline(
         !view.connected && view.otherKey -> stringResource(if (view.demo) R.string.vd_head_demo_no_key else R.string.vd_head_real_no_key)
         !view.connected -> stringResource(R.string.vd_head_no_account)
         day == null -> stringResource(R.string.vd_head_unknown)
-        abs(day.worst) < 0.5 -> stringResource(R.string.vd_head_even)
+        abs(day.worst) < day.small -> stringResource(R.string.vd_head_even)
         day.worst < 0 -> stringResource(R.string.vd_head_lose, cash.usd(-day.worst))
         else -> stringResource(R.string.vd_head_gain, cash.usd(day.worst))
     }
@@ -105,7 +148,7 @@ private fun underline(
             day == null -> stringResource(R.string.vd_room_unknown)
             view.fallen && fallen != null ->
                 stringResource(R.string.vd_room_fallen, cash.percent(fallen, 1), cash.percent(view.rules.h9DrawdownPct, 1))
-            view.account?.dailyLossBlocked == true || day.free <= 0.5 -> stringResource(R.string.vd_room_none, cash.usd(day.limit))
+            view.account?.dailyLossBlocked == true || day.free <= day.small -> stringResource(R.string.vd_room_none, cash.usd(day.limit))
             else -> stringResource(R.string.vd_room, cash.usd(day.limit), cash.usd(day.free))
         }
     return if (view.demo && view.connected) stringResource(R.string.vd_demo) + " " + room else room
@@ -143,8 +186,8 @@ private fun RiskBar(
     val freeWord = stringResource(R.string.vd_bar_free)
     val limit = stringResource(R.string.vd_bar_limit, cash.usd(day.limit))
     val parts = listOf(lostWord to day.lost) + day.bets.map { coinName(it.symbol) to it.risk } + (freeWord to day.free.coerceAtLeast(0.0))
-    val spoken = parts.filter { it.second >= 0.5 }.joinToString { "${it.first} ${cash.usd(it.second)}" } + ", " + limit
-    val key = if (day.lost >= 0.5) stringResource(R.string.vd_bar_key_lost, cash.usd(day.lost)) else stringResource(R.string.vd_bar_key)
+    val spoken = parts.filter { it.second >= day.small }.joinToString { "${it.first} ${cash.usd(it.second)}" } + ", " + limit
+    val key = if (day.lost >= day.small) stringResource(R.string.vd_bar_key_lost, cash.usd(day.lost)) else stringResource(R.string.vd_bar_key)
     Canvas(Modifier.fillMaxWidth().padding(top = Space.lg).height(100.dp).clearAndSetSemantics { contentDescription = spoken }) {
         val all = maxOf(day.limit, day.lost + day.risk)
         if (all <= 0) return@Canvas
@@ -152,8 +195,8 @@ private fun RiskBar(
         val tall = 30.dp.toPx()
         var x = 0f
         parts.forEachIndexed { i, (name, sum) ->
-            if (sum < 0.5) return@forEachIndexed
-            val wide = (sum / all * size.width).toFloat()
+            if (sum < day.small) return@forEachIndexed
+            val wide = axis(sum, all, size.width)
             val shape = bar(x, top, (wide - 2.dp.toPx()).coerceAtLeast(2.dp.toPx()), tall)
             when (i) {
                 0 -> drawPath(shape, c.warn)
@@ -169,7 +212,7 @@ private fun RiskBar(
             }
             x += wide
         }
-        val at = (day.limit / all * size.width).toFloat().coerceAtMost(size.width - 1.dp.toPx())
+        val at = axis(day.limit, all, size.width).coerceAtMost(size.width - 1.dp.toPx())
         drawLine(c.labelPrimary, Offset(at, top - 7.dp.toPx()), Offset(at, top + tall + 5.dp.toPx()), 2.dp.toPx())
         label(measurer, limit, small.copy(color = c.labelSecondary), Offset(at, 8.dp.toPx()), 1f)
     }
@@ -245,7 +288,7 @@ private fun TradeLine(
         when {
             !p.stopKnown -> stringResource(R.string.vd_line_no_stop)
             worst == null -> stringResource(R.string.vd_line_no_price)
-            worst >= -0.5 -> stringResource(R.string.vd_line_safe)
+            worst >= -minOf(0.5, (p.initialRisk ?: Double.MAX_VALUE) * 0.05) -> stringResource(R.string.vd_line_safe)
             else -> stringResource(R.string.vd_line_worst, cash.signed(worst))
         }
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { act.open(VadeliRoute.TRADE + p.id) }.padding(vertical = Space.md)) {
@@ -279,7 +322,7 @@ private fun WayBar(held: Held) {
         val pad = 7.dp.toPx()
         val y = 10.dp.toPx()
 
-        fun x(price: Double) = pad + (size.width - 2 * pad) * Cockpit.barFraction(p.stop, p.tp, price).toFloat()
+        fun x(price: Double) = axis(Cockpit.barFraction(p.stop, p.tp, price), 1, size.width - pad, pad)
         val now = x(play.now)
         drawPath(bar(pad, y - 2.dp.toPx(), size.width - 2 * pad, 4.dp.toPx()), c.borderStrong)
         val way = bar(pad, y - 3.dp.toPx(), now - pad, 6.dp.toPx())

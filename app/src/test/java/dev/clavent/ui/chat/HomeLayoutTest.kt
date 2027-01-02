@@ -18,9 +18,9 @@ class HomeLayoutTest {
         assertTrue(drawer.indexOf("Destination.SETTINGS") > drawer.indexOf("CpSearchField("))
     }
 
-    @Test fun `trace page moves from the chat bar into the drawer`() {
+    @Test fun `trace page opens from the running work, not from the chat bar`() {
         val bar = chat.substringAfter("CpTopBar(").substringBefore("var livePip")
         assertFalse(bar, "R.string.trace_open" in bar)
-        assertTrue("onOpenTraces = { showTrace = true" in chat)
+        assertTrue("onTrace = { showTrace = true }" in chat)
     }
 }

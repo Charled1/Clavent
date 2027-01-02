@@ -131,6 +131,7 @@ object DeviceBackup {
                 sharedPrefs = prefs.map { it.second },
                 files = files.map { (file, entry) -> BackupManifest.FileEntry(entry, file.length()) },
                 portable = portable.info,
+                appId = context.packageName,
             )
         val zip = File(work, "backup.zip")
         BackupArchive.writeZip(zip, manifest, entries)

@@ -1,5 +1,6 @@
 package dev.clavent.opportunity
 
+import dev.clavent.budget.Money
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -264,7 +265,7 @@ class Corner(
     private companion object {
         const val ID = 8
         const val MINUTES = 60
-        const val LIRA = 100L
+        val LIRA: Long get() = Money.one
         const val TEXT = 80
     }
 }

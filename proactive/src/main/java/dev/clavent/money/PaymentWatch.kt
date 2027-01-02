@@ -60,16 +60,15 @@ object PaymentWatch {
             }.sortedByDescending { it.amount }
     }
 
-    /** The last two payments of a kept one differ, or the last one is dearer than what is kept. */
+    /** The last payment of a kept one is dearer than what is kept. Once the new amount is kept, there is nothing left to tell. */
     fun raised(
         entries: List<Entry>,
         recurring: List<Recurring>,
     ): List<RaisedPayment> =
         recurring.filter { it.active && it.kind == Kind.FIXED }.mapNotNull { r ->
             val name = key(r.category, r.note)
-            val own = entries.filter { it.kind == Kind.FIXED && key(it.category, it.note) == name }.sortedBy { it.date }.takeLast(2)
-            val to = own.lastOrNull()?.amount ?: return@mapNotNull null
-            val from = if (to > r.amount) r.amount else own.first().amount
-            if (to < from * RAISE) null else RaisedPayment(r.id, r.note.ifBlank { r.category }, from, to)
+            val own = entries.filter { it.kind == Kind.FIXED && key(it.category, it.note) == name }
+            val to = own.maxByOrNull { it.date }?.amount ?: return@mapNotNull null
+            if (to < r.amount * RAISE) null else RaisedPayment(r.id, r.note.ifBlank { r.category }, r.amount, to)
         }
 }

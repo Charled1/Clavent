@@ -331,6 +331,7 @@ class TaskRunner(
         /** E2: origin chat. B6: [event] is the starting edge (automatic: budget-gated like a notification). */
         origin: String? = null,
         event: DeviceEvent? = null,
+        urgent: Boolean = false,
     ) = scope.launch {
         val task = store.all().firstOrNull { it.id == id } ?: return@launch
         if (!mayAutoRun(task, notification != null, fromLoop, event != null)) return@launch
@@ -356,6 +357,7 @@ class TaskRunner(
                     allowedTools = task.allowedTools,
                     remindOnly = task.remindOnly,
                     triggerKey = triggerKey,
+                    urgent = urgent,
                     originSession = origin,
                 ),
             )
@@ -365,6 +367,7 @@ class TaskRunner(
     /** Executes one durable snapshot. Only a QUEUED -> RUNNING transition may start engine work. */
     private suspend fun execute(queued: QueuedTaskRun) =
         mutex.withLock {
+            awaitCooling({ thermalLevel(context) }) { kotlinx.coroutines.delay(30_000L) }
             hold?.awaitOpen()
             // D.14: a run due while paused waits here, still QUEUED, so its timeout starts only after Resume; Stop cancels it.
             if (!startWhenOpen(pauseGate) { runQueued(queued) }) queue.cancel(queued.id)
@@ -552,7 +555,7 @@ class TaskRunner(
                     return@withLock RunResult(false, "scan needs the dsh engine", null)
                 }
                 runCatching {
-                    taskEngine.run("futures-scan", backgroundPrompt(prompt), allowed, TASK_TIMEOUT_SEC * 1000)
+                    taskEngine.run("futures-scan", backgroundPrompt(prompt), allowed)
                 }.getOrElse { RunResult(false, it.message ?: "", null) }
                     .also { r -> nameSession(r.sessionId, title) }
             }
@@ -687,13 +690,12 @@ class TaskRunner(
     ): RunResult {
         val dsh = taskEngine ?: return RunResult(false, context.getString(R.string.task_engine_closed), null)
         return if (tools) {
-            dsh.run(taskId, prompt, allowedTools, TASK_TIMEOUT_SEC * 1000, taskModel, routeOverride, onProcess)
+            dsh.run(taskId, prompt, allowedTools, taskModel, routeOverride, onProcess)
         } else {
             dsh.run(
                 taskId = "oneshot_${UUID.randomUUID().toString().take(8)}",
                 prompt = backgroundPrompt(prompt),
                 allowedTools = emptySet(),
-                timeoutMs = TASK_TIMEOUT_SEC * 1000,
                 taskModel = "",
                 routeOverride = routeOverride,
                 onProcessStarted = onProcess,
@@ -944,12 +946,6 @@ class TaskRunner(
         private const val SCHED_TICK_MS = 30_000L
         private const val SCHED_IDLE_RECHECK_MS = 5 * 60_000L
 
-        /** A task run is a few engine calls at most; anything longer is a hang (Y3). */
-        private const val TASK_TIMEOUT_SEC = 600L
-
-        /** Wake-lock bound for one run: the engine timeout plus a minute of margin. */
-        internal const val WAKE_TIMEOUT_MS = (TASK_TIMEOUT_SEC + 60) * 1000L
-
         private const val BATCH_PACE_MS = 2_000L
 
         /** B6: how much of a triggering notification's text rides into the prompt (untrusted anyway). */
@@ -979,6 +975,6 @@ class TaskRunner(
             t: AgentTask,
             now: LocalDateTime,
             zone: ZoneId = ZoneId.systemDefault(),
-        ): Boolean = t.enabled && t.trigger.isDue(now, t.lastRunAt, zone)
+        ): Boolean = t.enabled && t.trigger.isDue(now, t.lastRunAt, zone, t.since)
     }
 }

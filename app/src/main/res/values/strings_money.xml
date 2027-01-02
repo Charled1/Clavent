@@ -2,14 +2,14 @@
 <!-- The pay cycle, the fund and the bank inbox (ADR-0101). -->
 <resources>
     <string name="money_notice_buy">Buy the fund today</string>
-    <string name="money_notice_buy_text">%1$s TL can go into %2$s and earn until you need it. Buy it in your bank app, then mark it here.</string>
+    <string name="money_notice_buy_text">%1$s can go into %2$s and earn until you need it. Buy it in your bank app, then mark it here.</string>
     <string name="money_notice_redeem">Redeem from the fund today</string>
-    <string name="money_notice_redeem_text">%1$s TL from %2$s covers the coming days.</string>
-    <string name="money_notice_redeem_for">%1$s TL from %2$s covers the coming days and %3$s.</string>
+    <string name="money_notice_redeem_text">%1$s from %2$s covers the coming days.</string>
+    <string name="money_notice_redeem_for">%1$s from %2$s covers the coming days and %3$s.</string>
     <string name="money_notice_pay">Did your pay come in?</string>
     <string name="money_notice_pay_text">Payday has come and nothing is written. Say how much and the plan is ready.</string>
     <string name="money_notice_came">Your pay seems to be in</string>
-    <string name="money_notice_came_text">%1$s TL arrived. Add it to the budget?</string>
+    <string name="money_notice_came_text">%1$s arrived. Add it to the budget?</string>
     <string name="money_notice_plan">Your payday plan is ready</string>
     <string name="money_notice_plan_text">See how much stays if you spend this much, and say yes.</string>
     <string name="money_lookup_task">Budget: refresh the numbers</string>
@@ -287,6 +287,17 @@
     <string name="money_quick_pick">No category yet</string>
     <string name="money_quick_read">%1$s, %2$s</string>
     <string name="money_quick_choose">Choose</string>
-    <string name="money_quick_leaves">After this %1$s a day is left.</string>
     <string name="money_quick_missing">After this the payments are %1$s short.</string>
+    <!-- Going past today is allowed; the days after it pay -->
+    <string name="money_head_today">%1$s more today, %2$s a day after that</string>
+    <plurals name="money_head_over">
+        <item quantity="one">%1$s past today\'s share. %3$s a day for the next %2$d</item>
+        <item quantity="other">%1$s past today\'s share. %3$s a day for the next %2$d</item>
+    </plurals>
+    <string name="money_if_today">%1$s is left today, the other days stay at %2$s.</string>
+    <plurals name="money_if_over">
+        <item quantity="one">%1$s past today\'s share. The next %2$d days get %4$s instead of %3$s.</item>
+        <item quantity="other">%1$s past today\'s share. The next %2$d days get %4$s instead of %3$s.</item>
+    </plurals>
+    <string name="money_quick_last">%1$s is left today.</string>
 </resources>

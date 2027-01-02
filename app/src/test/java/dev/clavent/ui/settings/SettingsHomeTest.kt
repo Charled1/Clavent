@@ -20,7 +20,7 @@ class SettingsHomeTest {
     @Test fun `quiet hours start from the usual night and are kept where the rule reads them`() {
         val prefs = FuturesSettingsTest.FakePrefs()
         val nights = QuietNights(prefs)
-        assertEquals(QuietNight(false, "22:00", "08:00"), nights.value)
+        assertEquals(QuietNight(true, "23:00", "07:00"), nights.value)
         nights.set(QuietNight(true, "23:00", "07:30"))
         assertEquals(QuietNight(true, "23:00", "07:30"), QuietNights(prefs).value)
         assertTrue(QuietHours.active(prefs, LocalDateTime.of(2026, 12, 23, 23, 30)))

@@ -217,7 +217,7 @@ object DailyReportBuilder {
     private val WEAK_STEPS =
         setOf(StrategyStepKind.WEAKENED, StrategyStepKind.RETIRED_LOSS, StrategyStepKind.RETIRED_DRAWDOWN)
 
-    fun startOf(day: LocalDate): Long = day.atStartOfDay(TradingDay.ZONE).toInstant().toEpochMilli()
+    fun startOf(day: LocalDate): Long = day.atStartOfDay(TradingDay.zone).toInstant().toEpochMilli()
 
     /** The report of [day] as of [now], or null for a day on which nothing happened. */
     fun build(

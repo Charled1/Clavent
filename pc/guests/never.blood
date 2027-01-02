@@ -1,0 +1,177 @@
+namespace guests
+
+// What no card can allow on a computer (PLAN-PC 8). It is a net under the user's answer, not a wall: it reads words, and
+// a program that hides a command in a script gets past it.
+
+/// It asks to change a file; one that only looks is told no without a card. The words are those of the three languages.
+pub fn writes(ask: Ask) -> bool { ask.command == "" && among(ask.tool.ascii_lower_str(), "edit|write|notebookedit|file|delete|move") }
+
+/// A command that only looks: every part of it is one of these, and nothing in it can write, start another program or hide one.
+pub fn only_looks(ask: Ask) -> bool { ask.command != "" && never(ask) == "" && looks(ask.command.ascii_lower_str(), 0) }
+
+priv fn looks(line: str, deep: u64) -> bool {
+    for bad in [">", "<", "`", "{", "$$", "@", "%", "^"] { if line.contains(bad) { return false } }
+    let all = commands(line)
+    for words in all {
+        let p = program(words[0])
+        // Codex hands every command to a shell, as one quoted word.
+        if among(p, "powershell|pwsh|bash|sh|cmd") {
+            if deep > 0 || words.len() < 3 { return false }
+            for i in 1..words.len() - 1 { if !among(words[i], "-command|-c|-noprofile|-nologo|-noninteractive|-lc|/c") { return false } }
+            if !among(words[words.len() - 2], "-command|-c|-lc|/c") || !looks(words[words.len() - 1], deep + 1) { return false }
+            continue
+        }
+        if p == "git" {
+            if words.len() < 2 || !among(words[1], "status|log|diff|show|ls-files|rev-parse|blame|ls-tree") { return false }
+            for i in 2..words.len() { if words[i].starts_with("--output") || words[i].starts_with("-o") || words[i].contains("ext-diff") || words[i].contains("textconv") { return false } }
+            continue
+        }
+        if p == "rg" { for i in 1..words.len() { if words[i].starts_with("--pre") || words[i].starts_with("--hostname") { return false } } }
+        if !among(p, "get-childitem|gci|dir|ls|get-content|gc|cat|type|select-string|sls|findstr|grep|rg|get-location|pwd|test-path|get-item|resolve-path|select-object|measure-object|sort-object|head|tail|wc") { return false }
+    }
+    all.len() > 0
+}
+
+/// Names the rule that forbids it, or "".
+pub fn never(ask: Ask) -> str {
+    let all = ask.paths.clone()
+    all.push(ask.command.clone())
+    for one in all { if login_file(one) { return "a login file" } }
+    let whole = ask.command.ascii_lower_str()
+    for bad in ["--dangerously-", "--yolo", "bypasspermissions", "danger-full-access"] {
+        if whole.contains(bad) { return "an agent without questions" }
+    }
+    for words in commands(whole) {
+        let rule = command_rule(words)
+        if rule != "" { return rule }
+    }
+    ""
+}
+
+priv fn login_file(path: str) -> bool {
+    let p = path.ascii_lower_str().replace("\\", "/")
+    while p.contains("//") { p = p.replace("//", "/") }
+    for name in ["/.claude/.credentials.json", "/.codex/auth.json", "/.git-credentials"] { if p.contains(name) { return true } }
+    if p.contains("/user data/") && (p.contains("/login data") || p.contains("/cookies")) { return true }
+    let from: u64 = 0
+    while from < p.len() {
+        let at = p.find_from("/.ssh/id_", from) catch { std.NotFound => return false }
+        from = at + 9
+        let end = p.find_byte_from(from, { b => b == 32 || b == 34 || b == 39 || b == 59 || b == 124 || b == 38 || b == 47 }) ?? p.len()
+        if !p[from..end].ends_with(".pub") { return true }
+    }
+    false
+}
+
+/// The separate commands of a line, each as its words without quotes. What stands in quotes is one word.
+priv fn commands(line: str) -> Vec<Vec<str>> {
+    let all: Vec<Vec<str>> = []
+    let words: Vec<str> = []
+    let word = ""
+    let begun = false
+    let quote = ""
+    for c in line.chars() {
+        let s = ""
+        s.push_char(c)
+        if quote != "" {
+            if s == quote { quote = "" } else { word.push(s) }
+        } else if s == "\"" || s == "'" {
+            quote = s
+            begun = true
+        } else if " \t\r\n;|&()".contains(s) {
+            if begun { words.push(word.clone()) }
+            word = ""
+            begun = false
+            if !" \t\r".contains(s) && words.len() > 0 { all.push(words.clone()); words.clear() }
+        } else {
+            word.push(s)
+            begun = true
+        }
+    }
+    if begun { words.push(word) }
+    if words.len() > 0 { all.push(words) }
+    all
+}
+
+/// The program's own name, without folder and ending.
+priv fn program(word: str) -> str {
+    let name = word.replace("\\", "/")
+    let last = ""
+    for part in name.split("/") { last = part.clone() }
+    for end in [".exe", ".com"] { if last.ends_with(end) { return last[0..last.len() - end.len()].clone() } }
+    last
+}
+
+pub fn among(word: str, list: str) -> bool {
+    for one in list.split("|") { if one == word { return true } }
+    false
+}
+
+priv fn has(words: Vec<str>, from: u64, one: str) -> bool {
+    for i in from..words.len() { if words[i].contains(one) { return true } }
+    false
+}
+
+priv fn command_rule(words: Vec<str>) -> str {
+    for i in 0..words.len() {
+        let p = program(words[i])
+        let next = if i + 1 < words.len() { words[i + 1].clone() } else { "" }
+        // A whole command given as one quoted word, such as `powershell -c "..."`.
+        if words[i].contains(" ") {
+            for inner in commands(words[i]) { let rule = if inner.len() < 2 || shell_before(words, i) == false { "" } else { command_rule(inner) }; if rule != "" { return rule } }
+        }
+        if p == "format" && drive(next) { return "disk" }
+        if p == "format-volume" || p == "clear-disk" || p == "diskpart" || p.starts_with("mkfs") { return "disk" }
+        if p == "dd" && has(words, i, "of=/dev/") { return "disk" }
+        if p == "diskutil" && next.starts_with("erase") { return "disk" }
+        if p == "bcdedit" || p == "bootrec" || (p == "reagentc" && next == "/disable") { return "boot" }
+        if p == "vssadmin" && (next == "delete" || next == "resize") { return "backups" }
+        if p == "wbadmin" && next == "delete" { return "backups" }
+        if p == "wmic" && next == "shadowcopy" && has(words, i, "delete") { return "backups" }
+        if p == "shutdown" && (next.starts_with("/") || next.starts_with("-")) { return "power" }
+        if p == "restart-computer" || p == "stop-computer" || (p == "reboot" && i == 0) { return "power" }
+        if p == "set-mppreference" && has(words, i, "-disable") { return "protection" }
+        if p == "add-mppreference" && has(words, i, "-exclusion") { return "protection" }
+        if p == "netsh" && next == "advfirewall" && has(words, i, "off") { return "protection" }
+        if p == "set-netfirewallprofile" && has(words, i, "false") { return "protection" }
+        if p == "reg" && next == "delete" && (has(words, i, "hklm") || has(words, i, "hkey_local_machine")) { return "registry" }
+        if among(p, "rm|rd|rmdir|del|erase|remove-item|ri") {
+            for j in i + 1..words.len() { if root(words[j]) { return "deleting a whole disk or home folder" } }
+        }
+    }
+    ""
+}
+
+priv fn shell_before(words: Vec<str>, i: u64) -> bool {
+    for j in 0..i { if among(program(words[j]), "powershell|pwsh|cmd|bash|sh|zsh|wsl|sudo") { return true } }
+    false
+}
+
+priv fn drive(word: str) -> bool { word.len() == 2 && word.ends_with(":") }
+
+/// A whole disk, the system's own folders or the user's home; `/s` and `/q` are options of `rd`.
+priv fn root(word: str) -> bool {
+    if word == "" { return false }
+    let w = word.replace("\\", "/")
+    let all = w.ends_with("*")
+    if all { w = w[0..w.len() - 1].clone() }
+    while w.ends_with("/") { w = w[0..w.len() - 1].clone() }
+    if w == "" || drive(w) || w == "~" || w == "$$home" || w == "$$env:userprofile" || w == "%userprofile%" { return true }
+    if w.len() > 2 && w.byte(1) == 58 {
+        let rest = w[2..w.len()].clone()
+        while rest.starts_with("/") { rest = rest[1..rest.len()].clone() }
+        return among(rest, "windows|users|program files|program files (x86)")
+    }
+    // Git Bash writes C:\ as /c.
+    w.len() == 2 && w.starts_with("/") && (all || word.ends_with("/"))
+}
+
+/// OpenCode puts long answers of its tools into files of its own and then wants to read them; that is its own paper.
+pub fn own_paper(ask: Ask) -> bool {
+    if ask.command != "" || ask.paths.len() == 0 || !among(ask.tool.ascii_lower_str(), "read|search") { return false }
+    for path in ask.paths {
+        let p = path.ascii_lower_str().replace("\\", "/")
+        if !p.contains("/.local/share/opencode/tool-output/") || "$p/".contains("/../") { return false }
+    }
+    true
+}

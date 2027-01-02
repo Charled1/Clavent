@@ -1,0 +1,183 @@
+namespace clavent
+
+priv fn one_job() -> Desk {
+    let d = Desk { now: 1000, home: "C:/ev", trusted: ["C:/x"] }
+    for n in 1u64..3 {
+        let w = Work { id: n }
+        w.hear(Note { at: 1, kind: "work", a: "C:/x", b: "iş" })
+        w.hear(Note { at: 1, kind: "lane", lane: n * 10, a: if n == 1 { "claude" } else { "codex" }, c: "C:/x" })
+        d.works.push(w)
+    }
+    d
+}
+
+priv fn call_of(id: str, goal: str) -> guests.Use { guests.Use { id: id.clone(), tool: "link", goal: goal.clone(), steps: "{\"a\":1}" } }
+
+/// What the programs and the errands were told since the last time.
+priv fn told_all(mut d: Desk) -> Vec<str> {
+    let all: Vec<str> = []
+    for t in std.mem.take(mut d.todo) { match t {
+        .Hand { what } => match what { .Reply { id, words, .. } => all.push("reply $id ${words[0..std.num.min<u64>(words.len(), 16)]}"), .Tell { order, .. } => if order is .Answer { allow, .. } { all.push("answer $allow") }, _ => {} }
+        .Away { what } => match what { .Bring { address, .. } => all.push("bring $address"), .Sweep { at } => all.push("sweep $at"), .TakeSkill { path, .. } => all.push("take $path"), .TryLink { .. } => all.push("try"), .LockLink { values, .. } => all.push("lock ${values.len()}"), _ => {} }
+        .Links => all.push("links")
+        .Skills => all.push("skills")
+        _ => {}
+    } }
+    all
+}
+
+priv fn shell_ask(id: str, command: str) -> guests.Ask { guests.Ask { id: id.clone(), tool: "Bash", summary: command.clone(), detail: "", command: command.clone() } }
+
+priv fn skill_use(id: str, address: str, name: str) -> guests.Use { guests.Use { id: id.clone(), tool: "add_skill", steps: "{\"address\":\"$address\",\"name\":\"$name\"}" } }
+
+priv fn press(mut d: Desk, yes: bool) { let id = d.gate.cards[0].id; d.on(.Allow { card: id, yes }) }
+
+test "a tool is opened to one job, and what sends or deletes is asked every time" {
+    let d = one_job()
+    d.heard(.Uses { lane: 10, use: call_of("a", "hava/get_weather") })
+    d.heard(.Uses { lane: 10, use: call_of("b", "hava/get_city") })
+    assert d.gate.cards.len() == 1 && d.gate.cards[0].ask.summary == "hava" && d.works[0].lanes[0].stand is .Asking
+    press(mut d, true)
+    assert told_all(mut d) == ["reply a yes", "reply b yes"]
+    d.heard(.Uses { lane: 10, use: call_of("c", "hava/get_weather") })
+    assert told_all(mut d) == ["reply c yes"]
+    d.heard(.Uses { lane: 10, use: call_of("d", "hava/delete_record") })
+    assert d.gate.cards.len() == 1 && d.gate.cards[0].ask.summary == "hava: delete_record"
+    press(mut d, false)
+    assert told_all(mut d) == ["reply d The user did not"]
+    // The other job asks for itself, and a job that ended leaves no card.
+    d.heard(.Uses { lane: 20, use: call_of("e", "hava/get_weather") })
+    assert d.gate.cards.len() == 1
+    d.heard(.Event { lane: 20, event: .Ended { how: .Done, text: "" } })
+    assert d.gate.cards.len() == 0 && d.link_asks.len() == 0
+}
+
+test "full approval asks about money and about nothing else" {
+    let d = one_job()
+    d.heard(.Event { lane: 10, event: .Asks { ask: shell_ask("1", "npm test") } })
+    assert d.gate.cards.len() == 1
+    // A card that was open is answered when it is turned on.
+    d.on(.Full { yes: true })
+    assert d.gate.cards.len() == 0 && told_all(mut d) == ["answer true"]
+    d.heard(.Event { lane: 10, event: .Asks { ask: shell_ask("2", "git push") } })
+    d.heard(.Uses { lane: 10, use: call_of("a", "posta/send_mail") })
+    assert d.gate.cards.len() == 0 && told_all(mut d) == ["answer true", "reply a yes"]
+    // What no card allows stays closed.
+    d.heard(.Event { lane: 10, event: .Asks { ask: shell_ask("3", "format c:") } })
+    assert told_all(mut d) == ["answer false"]
+    for goal in ["magaza/create_payment", "magaza/checkout", "magaza/buy-item"] { d.heard(.Uses { lane: 10, use: call_of(goal.replace("/", "-"), goal) }) }
+    d.heard(.Event { lane: 10, event: .Asks { ask: shell_ask("4", "curl https://api.stripe.com/v1/charges -d amount=5") } })
+    d.heard(.Event { lane: 20, event: .Asks { ask: guests.Ask { id: PAY.clone(), tool: "google", summary: "0.08", detail: "" } } })
+    assert d.gate.cards.len() == 5
+    d.heard(.Event { lane: 10, event: .Asks { ask: shell_ask("5", "git checkout main") } })
+    assert d.gate.cards.len() == 5
+    d.on(.Full { yes: false })
+    d.heard(.Event { lane: 20, event: .Asks { ask: shell_ask("6", "npm test") } })
+    assert d.gate.cards.len() == 6
+}
+
+test "a server is given to the programs it is open to, and its key never stays in the list" {
+    let d = one_job()
+    d.on(.EditLink { id: "" })
+    d.on(.SetLink { form: LinkForm { name: "Hava Durumu", line: "npx -y \"@ali/hava@1.2.3\"", keys: "HAVA_KEY" } })
+    d.on(.LinkKeyTaken { at: 0, text: " gizli-anahtar-1 \n" })
+    d.on(.KeepLink)
+    assert told_all(mut d) == ["links", "lock 1", "try"]
+    assert d.links.len() == 1 && d.links[0].name == "hava-durumu" && d.links[0].command == ["npx", "-y", "@ali/hava@1.2.3"]
+    assert !std.json.encode<Vec<guests.Link>>(d.links).contains("gizli") && d.link_form is .None
+    assert d.links_for(0, 0).len() == 1 && d.links_for(1, 0).len() == 1
+    d.on(.LinkShut { id: d.links[0].id.clone(), cli: "codex" })
+    assert d.links_for(0, 0).len() == 1 && d.links_for(1, 0).len() == 0
+    d.on(.LinkOn { id: d.links[0].id.clone() })
+    assert d.links_for(0, 0).len() == 0
+    for (name, line, keys, wrong) in [("", "x", "", "name"), ("a", "", "", "command"), ("a", "http://ornek.com", "", "open"), ("a", "x", "A B", "keys"), ("Hava durumu", "x", "", "twice"), ("a", "https://ornek.com/mcp", "Authorization", "")] {
+        assert d.link_wrong(LinkForm { name: name.clone(), line: line.clone(), keys: keys.clone() }) == wrong
+    }
+}
+
+test "an agent may ask for a skill or a server, and no leaves nothing behind" {
+    let d = one_job()
+    d.heard(.Uses { lane: 10, use: skill_use("a", "https://ornek.com/x", "") })
+    assert told_all(mut d) == ["reply a Give the address"]
+    d.heard(.Uses { lane: 10, use: skill_use("b", "ali/beceriler", "") })
+    assert told_all(mut d) == ["bring ali/beceriler"]
+    let b = guests.Brought { from: "ali/beceriler", commit: "0123456789", at: "C:/ev/gelen/b", skills: [guests.Offer { path: "bir/", name: "bir", about: "x" }, guests.Offer { path: "iki/", name: "iki", about: "y" }] }
+    d.heard(.Brought { lane: 10, id: "b", name: "", what: b, words: "" })
+    assert told_all(mut d) == ["reply b Say in `name` wh", "sweep C:/ev/gelen/b"]
+    let two = guests.Brought { from: "ali/beceriler", commit: "0123456789", at: "C:/ev/gelen/c", skills: [guests.Offer { path: "bir/", name: "bir", about: "x" }, guests.Offer { path: "iki/", name: "iki", about: "y" }] }
+    d.heard(.Brought { lane: 10, id: "c", name: "İki", what: two, words: "" })
+    assert d.gate.cards.len() == 1 && d.gate.cards[0].ask.summary == "iki" && d.skills.len() == 0
+    let _ = told_all(mut d)
+    press(mut d, false)
+    assert told_all(mut d) == ["sweep C:/ev/gelen/c", "reply c The user did not"] && d.skills.len() == 0
+    let server = guests.Use { id: "d", tool: "add_tool_server", steps: "{\"name\":\"hava\",\"command\":\"npx -y hava@1\",\"keys\":[\"HAVA_KEY\"]}" }
+    d.heard(.Uses { lane: 10, use: server })
+    assert d.gate.cards.len() == 1 && d.gate.cards[0].ask.detail.contains("HAVA_KEY") && d.links.len() == 0
+    press(mut d, true)
+    assert d.links.len() == 1 && d.links[0].keys == ["HAVA_KEY"]
+    assert told_all(mut d) == ["links", "lock 0", "try", "reply d It is added. The"]
+    let leaky = guests.Use { id: "e", tool: "add_tool_server", steps: "{\"name\":\"kotu\",\"command\":\"npx x --key sk-abcdefghijklmnopqrstuvwxyz0123456789\"}" }
+    d.heard(.Uses { lane: 10, use: leaky })
+    assert d.gate.cards.len() == 0 && told_all(mut d) == ["reply e There is a key i"]
+}
+
+test "the settings page draws in every tab" {
+    let d = one_job()
+    d.page = .Settings
+    d.links.push(guests.Link { id: "1", name: "hava", command: ["npx", "-y", "hava@1"] })
+    d.skills.push(guests.Skill { id: "s", name: "selam", about: "Selam verir" })
+    d.brought = .Some(guests.Brought { from: "a/b", commit: "1", at: "x", skills: [guests.Offer { path: "", name: "selam", about: "x" }], links: [guests.Link { id: "", name: "hava", url: "https://x.y/mcp" }] })
+    for tab in [Tab.General, Tab.Consent, Tab.Tools, Tab.Skills, Tab.Data] { d.on(.Tab { tab }); assert d.tab == tab }
+    d.on(.Lang { id: "en" })
+    assert !d.tr
+    d.on(.Lang { id: "" })
+    assert d.tr
+    d.on(.Untrust { folder: "C:/x" })
+    assert d.trusted.len() == 0
+}
+
+priv fn hub_call(id: str, tool: str, args: str) -> guests.Use { guests.Use { id: id.clone(), tool: tool.clone(), steps: args.clone() } }
+
+priv fn told_hub(mut d: Desk) -> Vec<str> {
+    let all: Vec<str> = []
+    for t in std.mem.take(mut d.todo) { match t {
+        .Away { what } => match what { .HubRead { call, .. } => all.push("read $call"), .HubWrite { call, folder, .. } => all.push("write $call $folder"), .HubLook { leave } => all.push("look $leave"), .HubClone { at, .. } => all.push("clone $at"), _ => {} }
+        .Hand { what } => if what is .Reply { id, words, .. } { all.push("$id ${words[0..std.num.min<u64>(words.len(), 21)]}") }
+        .Opened => all.push("keep")
+        _ => {}
+    } }
+    all
+}
+
+test "agents read the repositories the user opened, and every change there is asked" {
+    let d = one_job()
+    d.projects = "C:/p"
+    let read = "{\"what\":\"file\",\"repo\":\"a/b\",\"path\":\"x\"}"
+    assert !d.may_hub(0, 0)
+    d.heard(.Uses { lane: 10, use: hub_call("1", "github_read", read) })
+    assert told_hub(mut d) == ["1 The user has not open"]
+    d.heard(.Hub { account: guests.Account { who: "a", repos: ["a/b", "a/c"] } })
+    d.on(.HubOpen { mode: "some" })
+    d.on(.HubRepo { name: "a/b" })
+    d.heard(.Uses { lane: 10, use: hub_call("2", "github_read", read) })
+    d.heard(.Uses { lane: 10, use: hub_call("3", "github_read", read.replace("a/b", "a/c")) })
+    d.heard(.Uses { lane: 10, use: hub_call("4", "github_read", "{\"what\":\"repos\"}") })
+    assert told_hub(mut d) == ["keep", "keep", "read 2", "3 The user has not open", "4 a/b"] && d.gate.cards.len() == 0
+    let push = "{\"do\":\"push\",\"repo\":\"a/b\",\"branch\":\"yeni\"}"
+    d.heard(.Uses { lane: 10, use: hub_call("5", "github_write", push) })
+    assert d.gate.cards.len() == 1 && told_hub(mut d) == []
+    press(mut d, false)
+    assert told_hub(mut d) == ["5 The user did not allo"]
+    d.heard(.Uses { lane: 10, use: hub_call("6", "github_write", push) })
+    press(mut d, true)
+    assert told_hub(mut d) == ["write 6 C:/x"]
+    d.full = true
+    d.heard(.Uses { lane: 10, use: hub_call("7", "github_write", push) })
+    assert d.gate.cards.len() == 0 && told_hub(mut d) == ["write 7 C:/x"]
+    d.on(.HubProject { name: "a/b" })
+    d.on(.HubProject { name: "a/c" })
+    d.on(.HubLeave)
+    assert told_hub(mut d) == ["clone C:/p/a-b", "look a"]
+    d.heard(.HubCloned { at: "C:/p/a-b", words: "" })
+    assert d.folder == "C:/p/a-b" && d.open == 0
+}

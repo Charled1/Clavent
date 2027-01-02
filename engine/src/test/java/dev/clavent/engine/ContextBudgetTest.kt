@@ -1,10 +1,7 @@
 package dev.clavent.engine
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,24 +42,10 @@ class ContextBudgetTest {
         assertEquals(budget, ContextBudget.forModel(ModelLimits(-1, 0)))
     }
 
-    @Test fun launchRoundTripAndPatchKeepSameNamedModelsSeparate() {
-        val a = Provider("a", "A", "https://example.org/v1", AppLayerPatch.API_CHAT, listOf("chat"), true)
+    @Test fun sameNamedModelsKeepIndependentLimits() {
+        val a = Provider("a", "A", "https://example.org/v1", ProviderSpec.API_CHAT, listOf("chat"), true)
         val b = a.copy(id = "b", limitsByModel = mapOf("chat" to ModelLimits(8192, 512)))
-        val launch = EngineLaunchValues("", "", listOf(a, b), emptyMap(), emptyMap(), emptyList())
-        val patch = AppLayerPatch.render(EngineLaunchValues.fromJson(launch.toJson()).providers, null)
-
-        fun config(id: String) = Json.parseToJsonElement(patch.substringAfter("- id: $id\n  config: ").substringBefore('\n')).jsonObject
-        val providers = config("llm-service-lite").getValue("providers").jsonObject
-        val rules = config("compaction-basic").getValue("modelPolicies").jsonArray
-        for (id in listOf("a", "b")) {
-            val model = providers.getValue(id).jsonObject.getValue("models").jsonArray.single().jsonObject
-            val rule = rules.single { it.jsonObject["provider"]?.jsonPrimitive?.content == id }.jsonObject
-            val reply = if (id == "a") 16384 else 512
-            assertEquals(if (id == "a") 131072 else 8192, model.getValue("contextWindow").jsonPrimitive.int)
-            assertEquals(reply, model.getValue("maxTokens").jsonPrimitive.int)
-            assertEquals(reply, model.getValue("defaults").jsonObject.getValue("maxTokens").jsonPrimitive.int)
-            assertEquals(if (id == "a") 16384 else 1024, rule.getValue("headroomTokens").jsonPrimitive.int)
-            assertEquals(reply, rule.getValue("maxTokens").jsonPrimitive.int)
-        }
+        assertEquals(ContextBudget.forModel(null), ContextBudget.forModel(a.limitsByModel["chat"]))
+        assertEquals(ContextBudget.forModel(ModelLimits(8192, 512)), ContextBudget.forModel(b.limitsByModel["chat"]))
     }
 }

@@ -1,0 +1,73 @@
+namespace guests
+
+/// Long, because the user may be away or asleep and a late yes is worth more than an early no.
+pub const WAIT_NS: u64 = 43_200_000_000_000
+const UNANSWERED: str = "Nobody answered, so this is not allowed."
+
+/// One question in front of the user. `id` is good for one answer.
+pub struct Card {
+    id: u64
+    job: u64
+    /// The user's own name for the agent.
+    agent: str
+    folder: str
+    ask: Ask
+    asked_at: u64
+}
+
+/// What to tell a job.
+pub struct Word { job: u64, order: Order }
+
+/// The one place where every agent's questions wait (PLAN-PC 8). The first answer counts and later ones are told so. A
+/// question nobody answers in `wait`, and every question still open when the gate closes, is a no. The window owns it and
+/// gives it the time; it starts nothing by itself.
+pub struct Gate {
+    /// Oldest first.
+    cards: Vec<Card> = []
+    next: u64 = 1
+    wait: u64 = WAIT_NS
+    closed: bool = false
+}
+
+/// A job asks. An answer comes back at once only when no card may allow it.
+pub fn Gate.take(mut g: Gate, job: u64, agent: str, folder: str, ask: Ask, now: u64) -> Option<Word> {
+    let rule = never(ask)
+    if rule != "" { return .Some(no(job, ask.id, "Clavent never allows this: $rule.")) }
+    if g.closed { return .Some(no(job, ask.id, UNANSWERED)) }
+    g.cards.push(Card { id: g.next, job, agent: agent.clone(), folder: folder.clone(), ask: ask.clone(), asked_at: now })
+    g.next += 1
+    .None
+}
+
+/// None when the question was already answered, ran out of time, or its job is gone: this answer did nothing.
+pub fn Gate.answer(mut g: Gate, id: u64, allow: bool) -> Option<Word> {
+    for i in 0..g.cards.len() {
+        if g.cards[i].id == id {
+            let c = g.cards.remove(i) catch { std.NotFound => return .None }
+            if !allow { return .Some(no(c.job, c.ask.id, "The user did not allow this.")) }
+            return .Some(Word { job: c.job, order: .Answer { id: c.ask.id.clone(), allow: true, why: "" } })
+        }
+    }
+    .None
+}
+
+/// The questions that waited too long.
+pub fn Gate.tick(mut g: Gate, now: u64) -> Vec<Word> {
+    let late: Vec<Word> = [no(c.job, c.ask.id, UNANSWERED) for c in g.cards if now >= c.asked_at + g.wait]
+    let wait = g.wait
+    g.cards.retain({ c => now < c.asked_at + wait })
+    late
+}
+
+/// The job ended, so nobody is left to hear an answer.
+pub fn Gate.gone(mut g: Gate, job: u64) { g.cards.retain({ c => c.job != job }) }
+
+/// Everything still open is a no, and nothing new waits.
+pub fn Gate.close(mut g: Gate) -> Vec<Word> {
+    g.closed = true
+    let all: Vec<Word> = [no(c.job, c.ask.id, UNANSWERED) for c in g.cards]
+    g.cards.clear()
+    all
+}
+
+priv fn no(job: u64, id: str, why: str) -> Word { Word { job, order: .Answer { id: id.clone(), allow: false, why: why.clone() } } }

@@ -36,12 +36,6 @@ try {
         $ErrorActionPreference = "Stop"
     }
 
-    # The pressure test imports the SDK staged by the Android build above.
-    # Every engine test, so a new file cannot be left out (2026-12-22: 115 of 354 were not run here).
-    $testFiles = Get-ChildItem engine/test/*.test.mjs | ForEach-Object { $_.FullName }
-    & node --test @testFiles
-    if ($LASTEXITCODE -ne 0) { throw "Agent guard tests failed ($LASTEXITCODE)" }
-
     # A skipped or missing critical suite is not a green result, even when Gradle succeeded.
     $checks = [ordered]@{
         Harness = $harness

@@ -56,8 +56,6 @@ data class TurnLimits(
         val DAY_RANGE = 0..6
         val GOAL_RANGE = 1..3
         const val GAP_MS = 2 * 3_600_000L
-        const val MINUTES = 10
-        const val CALLS = 40
     }
 }
 

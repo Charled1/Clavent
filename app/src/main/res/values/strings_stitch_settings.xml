@@ -39,7 +39,7 @@
     <string name="release_notes_app_version">%1$s %2$s</string>
     <!-- One line per note: version|yyyy-MM-dd|new|fixed|security|text (see ReleaseNotesLogic.kt). -->
     <string-array name="release_notes_lines">
-        <item>1.14.0|2026-12-29|new|Sign in to GitHub from Settings › Connections › GitHub: I show a short code, you approve it in your browser. No more making an access token by hand</item>
+        <item>1.14.0|2026-12-29|new|Sign in to GitHub from Settings › Connections › GitHub: I show a short code, you approve it in your browser. No more making an access key by hand</item>
         <item>1.14.0|2026-12-29|new|With your permission I work on your GitHub repositories. The switch comes turned off; in chat I ask before each step unless you turned on automatic approval</item>
         <item>1.14.0|2026-12-29|security|The GitHub key stays encrypted on your phone, goes only to GitHub, never to the model, and stays out of backups</item>
         <item>1.13.0|2026-12-26|new|Four judges now vote on every real futures trade: direction, risk, market and the other side. I open it with at least three yes votes; the rule of 10 similar trades is gone</item>
@@ -155,7 +155,6 @@
     <string name="diag_layers">How I reach the phone</string>
     <string name="diag_layer_connected">Connected</string>
     <string name="diag_layer_selfadb_waiting">Waiting as a backup, not paired yet</string>
-    <string name="diag_crashes_title">Recent stops</string>
     <string name="diag_log_title">Log</string>
     <string name="diag_export">Share</string>
     <string name="diag_export_note">Secrets and notification content excluded</string>
@@ -238,7 +237,7 @@
     <string name="archive_files_delete_confirm">Delete the search index on this phone? Your photos and documents stay as they are.</string>
     <string name="learning_memory_title">Learning memory</string>
     <string name="learning_forget">Forget</string>
-    <string name="learning_forget_desc">This memory is deleted from this phone and Clavent stops using it. It is not learned again from chats for six months, unless you save it yourself.</string>
+    <string name="learning_forget_desc">This record is deleted. Matching words are filtered from screen recall and summaries for up to 180 days. Original chats, screen records and old backups remain. Reworded copies may still appear.</string>
     <string name="learning_route_forget_desc">This saved route will be deleted from this phone. This cannot be undone.</string>
     <!-- Settings home, simplified (Stitch 36): plain group names, the triggers row, status pill segments and row values. -->
     <string name="settings_page_triggers">Triggers</string>
@@ -293,7 +292,7 @@
     <string name="feedback_label_build">Build</string>
     <string name="feedback_label_android">Android</string>
     <string name="feedback_label_device">Device</string>
-    <string name="feedback_label_engine">Engine</string>
+    <string name="feedback_label_engine">Thinking</string>
     <string name="feedback_label_log">Log</string>
     <!-- Settings (maketler-8): the sentence and the six doors -->
     <string name="home_say_ask">Before I change anything %1$s.</string>
@@ -331,7 +330,7 @@
     <string name="links_cannot_change">switching Wi-Fi, stopping an app, silencing the phone</string>
     <string name="links_cannot_hear">seeing new messages, preparing replies</string>
     <string name="links_cannot_live">doing tasks on time while the screen is off</string>
-    <string name="links_cut_think">The engine is off, I cannot think.</string>
+    <string name="links_cut_think">A part of the app did not load, I cannot think.</string>
     <string name="links_cut_touch">Accessibility is off, I cannot read or tap the screen.</string>
     <string name="links_cut_touch_held">Another tool holds accessibility. It returns by itself when released.</string>
     <string name="links_cut_change">Shizuku is off, I cannot change phone settings.</string>
@@ -340,7 +339,7 @@
     <string name="links_cut_change_old">I cannot work with this Shizuku version.</string>
     <string name="links_cut_hear">I have no notification access, I cannot hear what arrives.</string>
     <string name="links_cut_live">The battery setting puts me to sleep, I may miss background work.</string>
-    <string name="links_fix_think">Repair the engine</string>
+    <string name="links_fix_think">Look at it</string>
     <string name="links_fix_touch">Turn on accessibility</string>
     <string name="links_fix_change">Open Shizuku</string>
     <string name="links_fix_change_get">Get Shizuku</string>
@@ -348,7 +347,7 @@
     <string name="links_fix_change_look">Look at phone control</string>
     <string name="links_fix_hear">Turn on notification access</string>
     <string name="links_fix_live">Lift the battery limit</string>
-    <string name="links_state_think_off">Engine off</string>
+    <string name="links_state_think_off">Not loaded</string>
     <string name="links_state_touch_off">Accessibility off</string>
     <string name="links_state_touch_held">Held by another tool</string>
     <string name="links_state_change_off">Shizuku off</string>
@@ -358,6 +357,5 @@
     <string name="links_state_hear_off">Notification access off</string>
     <string name="links_state_live_on">No battery limit</string>
     <string name="links_state_live_off">Battery limit on</string>
-    <string name="links_engine_fell_at">At %1$s, the reason is in the records</string>
-    <string name="links_engine_desc">It has not fallen over lately</string>
+    <string name="links_engine_desc">Health of the app and the phone\'s connections</string>
 </resources>

@@ -125,7 +125,7 @@ object HealthFormat {
             HealthMetric.BLOOD_PRESSURE -> "${HealthParse.fmt(r.v1)}/${HealthParse.fmt(r.v2 ?: 0.0)} ${metric.unit}"
             HealthMetric.SLEEP -> {
                 val m = r.v1.toInt()
-                "%d:%02d".format(m / 60, m % 60) + (r.quality?.let { " (quality $it)" } ?: "")
+                "%d:%02d".format(java.util.Locale.ROOT, m / 60, m % 60) + (r.quality?.let { " (quality $it)" } ?: "")
             }
             else -> "${HealthParse.fmt(r.v1)} ${metric.unit}"
         }
@@ -137,7 +137,7 @@ object HealthFormat {
     ): String =
         when (metric) {
             HealthMetric.BLOOD_PRESSURE -> "${HealthParse.fmt(r.v1)}/${HealthParse.fmt(r.v2 ?: 0.0)}"
-            HealthMetric.SLEEP -> r.v1.toInt().let { "%d:%02d".format(it / 60, it % 60) }
+            HealthMetric.SLEEP -> r.v1.toInt().let { "%d:%02d".format(java.util.Locale.ROOT, it / 60, it % 60) }
             else -> HealthParse.fmt(r.v1)
         }
 }

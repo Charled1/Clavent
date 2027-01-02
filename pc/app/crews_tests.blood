@@ -1,0 +1,315 @@
+namespace clavent
+
+// Crews: who does what, in which order, and what happens when a part fails or changes.
+
+priv fn crew_desk(names: Vec<str>) -> Desk {
+    let d = Desk { now: 1000, home: "C:/c" }
+    for n in names {
+        let cli = guests.Cli { id: n.clone(), name: n.clone(), program: n.clone() }
+        d.seen.push(Seen { agent: guests.Agent { program: [n.clone()], tongue: .Claude }, cli, asked: true, is: guests.Ready { version: "1", signed_in: true }, models: [guests.Model { id: "default", name: "d" }, guests.Model { id: "big", name: "b" }, guests.Model { id: "small", name: "s" }] })
+    }
+    d.cli = names[0].clone()
+    d
+}
+
+priv fn crew_ends(mut d: Desk, part: str, words: str, how: guests.End = .Done) {
+    let j = d.works[0].part(part) ?? 99
+    let lane = d.works[0].lanes[j].id
+    d.now += 10
+    if words != "" { d.heard(.Event { lane, event: .Said { text: words.clone(), partial: false } }) }
+    d.heard(.Event { lane, event: .Ended { how, text: if how is .Done { "" } else { "no network" } } })
+}
+
+priv fn crew_kept_as(mut d: Desk, part: str, print: str, files: Vec<str> = []) { let j = d.works[0].part(part) ?? 99; d.heard(.Kept { lane: d.works[0].lanes[j].id, print: print.clone(), files: files.clone() }) }
+
+/// Every folder that was asked for is there.
+priv fn crew_laid(mut d: Desk) -> Vec<str> {
+    let parts: Vec<str> = []
+    for t in std.mem.take(mut d.todo) { if t is .Errand { what } { if what is .Lay { lane, part, from, .. } { parts.push("$part<${std.text.join(from, "+")}"); d.heard(.Copied { lane, folder: "C:/c/ekipler/1/$part" }) } } }
+    parts
+}
+
+priv fn crew_briefs(mut d: Desk) -> Vec<str> {
+    let all: Vec<str> = []
+    for t in std.mem.take(mut d.todo) { if t is .Hand { what } { if what is .Open { start, .. } { all.push(start.brief.clone()) } } }
+    all
+}
+
+priv fn stands(d: Desk, part: str) -> Stand { d.works[0].lanes[d.works[0].part(part) ?? 99].stand }
+
+priv fn research(names: Vec<str>) -> Desk {
+    let d = crew_desk(names)
+    d.on(.PickCrew { id: "research" })
+    d.on(.Write { text: "Hangi bisiklet?" })
+    d.on(.Send)
+    d
+}
+
+test "every ready crew can be given, waits for nobody that is not there, and its parts have names that do not clash" {
+    for tr in [true, false] {
+        for c in ready_crews(tr) {
+            assert c.name != "" && c.about != ""
+            for k in 0..c.parts.len() {
+                let p: view Part = c.parts[k]
+                assert p.name != "" && p.job != "" && !is_version(p.id) && c.part(p.id) == .Some(k)
+                for a in p.after { assert (c.part(a) ?? 99) < k }
+            }
+        }
+    }
+    assert ready_crews(true).len() == 7
+}
+
+test "the research crew asks three models that do not see each other, then a fourth compares them" {
+    let d = research(["claude", "codex", "agy", "grok"])
+    assert [l.cli.clone() for l in d.works[0].lanes] == ["claude", "codex", "agy", "grok"]
+    assert d.works[0].folder == ""
+    assert crew_laid(mut d) == ["first<", "second<", "third<"]
+    let briefs = crew_briefs(mut d)
+    assert briefs.len() == 3
+    for b in briefs { assert b.contains("Hangi bisiklet?") && b.contains("Search the web") && !b.contains("handed over:") }
+    assert stands(d, "compare") is .Waiting
+    crew_ends(mut d, "first", "A der ki https://a.example")
+    crew_kept_as(mut d, "first", "a1")
+    crew_ends(mut d, "second", "B der ki https://b.example")
+    crew_kept_as(mut d, "second", "b1")
+    d.todo.clear()
+    crew_ends(mut d, "third", "C")
+    // Its result is not put away yet.
+    assert stands(d, "compare") is .Waiting
+    crew_kept_as(mut d, "third", "c1")
+    assert crew_laid(mut d) == ["compare<first+second+third"]
+    let last = crew_briefs(mut d)
+    assert last.len() == 1 && last[0].contains("https://a.example") && last[0].contains("https://b.example") && last[0].contains("by codex")
+}
+
+test "one program alone still asks three different models" {
+    let d = research(["claude"])
+    assert [l.model.clone() for l in d.works[0].lanes] == ["", "big", "small", ""]
+}
+
+test "a part that fails leaves the others, and the next one is told what is missing" {
+    let d = research(["claude", "codex", "agy"])
+    let _ = crew_laid(mut d)
+    crew_ends(mut d, "first", "A")
+    crew_kept_as(mut d, "first", "a1")
+    crew_ends(mut d, "second", "", .Failed)
+    d.todo.clear()
+    crew_ends(mut d, "third", "C")
+    crew_kept_as(mut d, "third", "c1")
+    assert crew_laid(mut d) == ["compare<first+third"]
+    let b = crew_briefs(mut d)
+    assert b[0].contains("\"İkinci\" has no result")
+    crew_ends(mut d, "compare", "Rapor")
+    crew_kept_as(mut d, "compare", "r1")
+    assert stands(d, "first") is .Ended && d.works[0].lanes[0].print == "a1"
+    // The user lets the failed one go on: only it works, and then the report follows.
+    d.on(.Go { lane: d.works[0].lanes[1].id })
+    assert crew_laid(mut d) == ["second<"]
+    crew_ends(mut d, "second", "B")
+    d.todo.clear()
+    crew_kept_as(mut d, "second", "b1")
+    assert crew_laid(mut d) == ["compare<first+second+third"]
+    assert stands(d, "first") is .Ended && stands(d, "third") is .Ended
+}
+
+test "nothing is made again when what it was made from is the same" {
+    let d = research(["claude", "codex", "agy"])
+    let _ = crew_laid(mut d)
+    for p in ["first", "second", "third"] { crew_ends(mut d, p, p); crew_kept_as(mut d, p, p) }
+    let _ = crew_laid(mut d)
+    crew_ends(mut d, "compare", "Rapor")
+    crew_kept_as(mut d, "compare", "r1")
+    d.todo.clear()
+    let lane = d.works[0].lanes[0].id
+    d.on(.Redo { lane })
+    assert crew_laid(mut d) == ["first<"]
+    crew_ends(mut d, "first", "first")
+    crew_kept_as(mut d, "first", "first")
+    assert crew_laid(mut d).len() == 0
+    d.on(.Redo { lane })
+    let _ = crew_laid(mut d)
+    // Failing the second time takes nothing from the report.
+    crew_ends(mut d, "first", "", .Failed)
+    assert crew_laid(mut d).len() == 0 && stands(d, "compare") is .Ended
+    d.on(.Redo { lane })
+    let _ = crew_laid(mut d)
+    crew_ends(mut d, "first", "new")
+    crew_kept_as(mut d, "first", "new")
+    assert crew_laid(mut d) == ["compare<first+second+third"]
+}
+
+test "a crew of the user's project works in copies: reading, then writing and testing at once, then the review" {
+    let d = crew_desk(["claude", "codex"])
+    d.folder = "C:/p"
+    d.trusted = ["C:/p"]
+    d.on(.PickCrew { id: "code" })
+    d.on(.Write { text: "Duman efekti" })
+    d.on(.Send)
+    d.heard(.Ground { folder: "C:/p", ground: guests.Ground { repo: "C:/p" } })
+    let places: Vec<str> = []
+    for t in std.mem.take(mut d.todo) { if t is .Errand { what } { if what is .Copy { places: ps, .. } { for p in ps { places.push(p.part.clone()) } } } }
+    assert places == ["read", "write", "test"]
+    d.heard(.Based { work: d.works[0].id, base: "abc" })
+    for l in d.works[0].lanes.clone() { if l.part != REVIEW { d.heard(.Copied { lane: l.id, folder: "C:/c/kopyalar/1/${l.part}" }) } }
+    assert crew_briefs(mut d).len() == 1
+    crew_ends(mut d, "read", "Efektler fx.js içinde")
+    crew_kept_as(mut d, "read", "n1")
+    let b = crew_briefs(mut d)
+    assert b.len() == 2 && b[0].contains("Efektler fx.js içinde") && b[1].contains("Efektler fx.js içinde")
+    assert stands(d, "write") is .Working && stands(d, "test") is .Working && stands(d, REVIEW) is .Waiting
+    crew_ends(mut d, "write", "Yazdım")
+    crew_kept_as(mut d, "write", "w1")
+    d.todo.clear()
+    crew_ends(mut d, "test", "Test yazdım")
+    crew_kept_as(mut d, "test", "t1")
+    let joins: Vec<str> = []
+    for t in d.todo { if t is .Errand { what } { if what is .Join { parts, go, .. } { joins.push("${std.text.join(parts, "+")} $go") } } }
+    assert joins == ["write+test true"]
+}
+
+test "a part may read the web and write its own files without a card, and nothing else" {
+    let d = research(["claude", "codex", "agy"])
+    let _ = crew_laid(mut d)
+    let lane = d.works[0].lanes[0].id
+    d.todo.clear()
+    d.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: "1", tool: "WebFetch", summary: "https://a.example", detail: "" } } })
+    assert d.gate.cards.len() == 0
+    d.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: "2", tool: "Write", summary: "x.md", detail: "", paths: ["x.md"] } } })
+    let said: Vec<bool> = []
+    for t in d.todo { if t is .Hand { what } { if what is .Tell { order, .. } { if order is .Answer { allow, .. } { said.push(allow) } } } }
+    assert said == [true, false]
+    d.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: "3", tool: "Bash", summary: "curl", detail: "", command: "curl https://a.example" } } })
+    assert d.gate.cards.len() == 1
+}
+
+test "what was done before Clavent closed is kept and the crew goes on" {
+    let d = research(["claude", "codex", "agy"])
+    let log = ""
+    for t in d.todo { if t is .Save { note, .. } { log.push(std.sys.decode_utf8_lossy(note_line(note))) } }
+    let _ = crew_laid(mut d)
+    for p in ["first", "second", "third"] { crew_ends(mut d, p, p) }
+    for p in ["first", "second"] { crew_kept_as(mut d, p, p) }
+    for t in d.todo { if t is .Save { note, .. } { log.push(std.sys.decode_utf8_lossy(note_line(note))) } }
+    let .Some(w) = read_work(d.works[0].id, log) else { assert !(true); return }
+    let e = crew_desk(["claude", "codex", "agy"])
+    e.works.push(w.clone())
+    e.open = w.id
+    assert e.works[0].crew is .Some(_) && e.crew_stuck(0)
+    e.on(.CrewOn)
+    crew_kept_as(mut e, "third", "third")
+    assert crew_laid(mut e) == ["compare<first+second+third"]
+}
+
+test "the user makes a crew, changes a ready one and takes the change back" {
+    let d = crew_desk(["claude", "codex"])
+    d.on(.EditCrew { id: "" })
+    assert !(d.can_keep_crew())
+    let .Some(f) = d.crew_form else { return }
+    let c = f.clone()
+    c.name = "Bülten"
+    c.parts[0].job = "Haberleri toplar"
+    d.on(.SetCrew { crew: c })
+    d.on(.MorePart)
+    let .Some(g) = d.crew_form else { return }
+    assert g.parts[1].after == ["p1"]
+    let h = g.clone()
+    h.parts[1].name = "Yazı"
+    h.parts[1].job = "Bülteni yazar"
+    d.on(.SetCrew { crew: h })
+    d.on(.KeepCrew)
+    assert d.all_crews().len() == 8 && d.crew == d.crews[0].id
+    d.on(.PickCrew { id: "research" })
+    d.on(.CrewWho { part: "first", who: "codex" })
+    let .Some(r) = d.crew_of("research") else { return }
+    assert d.crew_hands(r)[0].0 == "codex"
+    d.on(.DropCrew { id: "research" })
+    let .Some(s) = d.crew_of("research") else { return }
+    assert s.parts[0].who == "" && d.all_crews().len() == 8
+}
+
+test "a part without its key is left out, the one that lacks only a free program stays, and the others work" {
+    let d = crew_desk(["claude", "codex"])
+    d.on(.PickCrew { id: "video" })
+    d.on(.Write { text: "Kahveci" })
+    d.on(.Send)
+    assert [l.part.clone() for l in d.works[0].lanes] == ["text", "picture", "film"]
+    assert [l.cli.clone() for l in d.works[0].lanes] == ["claude", "codex", MAKER]
+}
+
+test "a part's result is handed on in files, with a record and a fingerprint that follows the contents" {
+    provide { std.sys.Host } {
+        let root = "${(std.sys.Env.var("TEMP") ?? ".").replace("\\", "/")}/clavent-ekip-${std.time.wall_ns()}"
+        let at = lay(root, "code", []) catch { _ => "" }
+        assert at.ends_with("/code")
+        std.sys.Fs.make_dir_all("$root/code/img")?
+        std.sys.Fs.make_dir_all("$root/code/.claude")?
+        std.sys.write_text("$root/code/index.html", "<p>1")?
+        std.sys.write_text("$root/code/img/a.svg", "<svg/>")?
+        std.sys.write_text("$root/code/.claude/settings.json", "{}")?
+        let one = keep_part(root, true, "Bitti", Made { part: "code", by: "codex" })?
+        assert one.files == ["img/a.svg", "index.html"]
+        assert keep_part(root, true, "Baska soz", Made { part: "code", by: "codex" })?.print == one.print
+        let given = lay(root, "trial", ["code"])?
+        assert std.sys.Fs.read_text("$given/gelen/code/img/a.svg")? == "<svg/>"
+        // What it was given is not its own, and a program's settings are not passed on.
+        assert files_under(given)?.len() == 0
+        assert !(std.sys.Fs.exists("$given/gelen/code/.claude/settings.json")?)
+        std.sys.write_text("$root/code/index.html", "<p>2")?
+        assert !(keep_part(root, true, "Bitti", Made { part: "code", by: "codex" })?.print == one.print)
+        let record = std.json.decode<Made>(std.sys.Fs.read_text("$root/code.json")?)?
+        assert record.by == "codex" && record.files.len() == 2
+        assert std.sys.Fs.read_text("$root/code.md")? == "Bitti"
+        std.sys.Fs.remove_tree(root)?
+    }
+}
+
+test "a bot gives its job to the night crew at its time, in copies of the project, and closed things stay closed" {
+    let d = crew_desk(["claude", "codex"])
+    d.trusted = ["C:/p"]
+    d.keeper = true
+    d.now = 86_400_000 * 30
+    d.opened = 1
+    d.bots.push(Bot { id: "b", name: "Nobetci", job: "Gelen hatalara bak", cli: "claude", folder: "C:/p", when: "daily", at: 0, paused: false, crew: "night" })
+    d.page = .Models
+    d.on(.Tick)
+    assert d.works.len() == 0 && d.bot_busy("b")
+    d.heard(.Ground { folder: "C:/p", ground: guests.Ground { repo: "C:/p", unsaved: 3 } })
+    assert d.works.len() == 1 && d.works[0].bot == "b" && d.page is .Models
+    assert [l.part.clone() for l in d.works[0].lanes] == ["sort", "write", "review"]
+    d.heard(.Based { work: d.works[0].id, base: "abc" })
+    for l in d.works[0].lanes.clone() { if l.part != REVIEW { d.heard(.Copied { lane: l.id, folder: "C:/c/kopyalar/1/${l.part}" }) } }
+    crew_ends(mut d, "sort", "Ikisi gercek")
+    crew_kept_as(mut d, "sort", "s")
+    d.todo.clear()
+    let lane = d.works[0].lanes[1].id
+    // Files of its own copy need nobody; a command is refused, because nobody is there to ask.
+    d.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: "1", tool: "Write", summary: "a", detail: "", paths: ["C:/c/kopyalar/1/write/a.js"] } } })
+    d.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: "2", tool: "Bash", summary: "x", detail: "", command: "npm install x" } } })
+    let said: Vec<bool> = []
+    for t in d.todo { if t is .Hand { what } { if what is .Tell { order, .. } { if order is .Answer { allow, .. } { said.push(allow) } } } }
+    assert said == [true, false] && d.gate.cards.len() == 0
+    crew_ends(mut d, "write", "Duzelttim")
+    crew_kept_as(mut d, "write", "w")
+    assert d.works[0].joining && d.bot_busy("b")
+}
+
+test "a bot's crew says so when the folder is no git project" {
+    let d = crew_desk(["claude"])
+    d.trusted = ["C:/p"]
+    d.bots.push(Bot { id: "b", name: "Nobetci", job: "Bak", cli: "claude", folder: "C:/p", crew: "night" })
+    d.on(.RunBot { id: "b" })
+    d.heard(.Ground { folder: "C:/p", ground: guests.Ground {} })
+    assert d.works[0].lanes[0].how is .Failed && !d.bot_busy("b")
+}
+
+test "a program that says nothing for long is told of, and stopping it lets the others go on" {
+    let d = research(["claude", "codex", "agy"])
+    let _ = crew_laid(mut d)
+    for p in ["first", "second"] { crew_ends(mut d, p, p); crew_kept_as(mut d, p, p) }
+    assert d.works[0].lanes[2].quiet(d.now) == 0
+    d.now += 240_000
+    assert d.works[0].lanes[2].quiet(d.now) >= 4 && d.works[0].lanes[0].quiet(d.now) == 0
+    d.todo.clear()
+    crew_ends(mut d, "third", "", .Stopped)
+    assert crew_laid(mut d) == ["compare<first+second"]
+}

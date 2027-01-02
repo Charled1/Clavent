@@ -52,7 +52,13 @@ internal fun PaymentsPage(
                 MoneyLine(
                     r.note.ifBlank { r.category },
                     stringResource(R.string.money_payment_day, r.day) + " " +
-                        if (paid) stringResource(R.string.money_payment_paid) else stringResource(R.string.money_payment_next, look.day(next)),
+                        if (next == null) {
+                            stringResource(R.string.money_payment_over)
+                        } else if (paid) {
+                            stringResource(R.string.money_payment_paid)
+                        } else {
+                            stringResource(R.string.money_payment_next, look.day(next))
+                        },
                     look.lira(r.amount),
                     onClick = act.editPayments,
                 )

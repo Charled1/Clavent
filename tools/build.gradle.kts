@@ -31,6 +31,8 @@ kotlin {
 dependencies {
     // PhoneTool types in :mcp; DiagLog/Hardline in :policy; ShizukuShell in :shizuku; PrivilegedShells in :selfadb.
     implementation(project(":mcp"))
+    // The mini app engine lives in :brain.
+    implementation(project(":brain"))
     implementation(project(":policy"))
     implementation(project(":shizuku"))
     implementation(project(":selfadb"))

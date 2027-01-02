@@ -54,9 +54,10 @@ class AssistSheetSourceTest {
         assertTrue(File("src/main/java/dev/clavent/keepalive/KeepAliveService.kt").readText().contains("ownerGate ="))
     }
 
-    @Test fun `every press on a lock screen starts a fresh chat and locked messages carry the note`() {
+    @Test fun `a press on a lock screen starts a fresh chat, an open phone goes on in the one chat and locked messages carry the note`() {
         val a = File("src/main/java/dev/clavent/assistant/AssistSheetActivity.kt").readText()
-        assertTrue(a.substringAfter("override fun onNewIntent(").contains("app.chat.newChat()"))
+        assertTrue(a.substringAfter("override fun onNewIntent(").contains("talkFor(app, intent)"))
+        assertTrue(a.contains("if (AssistContext.Holder.locked) app.chat.newChat() else app.chat.openMain()"))
         assertTrue(sourceText("src/main/java/dev/clavent/chat/ChatSession.kt").contains("var turnPrefix: () -> String"))
         assertTrue(sourceText("src/main/java/dev/clavent/ClaventApp.kt").contains("chat.turnPrefix = { app.ownerGate.lockedNote().orEmpty() }"))
     }

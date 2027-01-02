@@ -44,13 +44,13 @@ internal val SUBAGENT_TOOL_GROUPS: List<SubagentToolGroup> =
             R.string.subagent_tools_budget,
             listOf(
                 "budget_status", "budget_outlook", "budget_plan", "budget_fund", "budget_inbox", "budget_balance", "budget_goals", "budget_limit", "budget_recurring",
-                "budget_export", "budget_add", "budget_edit", "budget_remove", "budget_saving",
+                "budget_export", "budget_draft", "budget_add", "budget_edit", "budget_remove", "budget_saving",
                 "budget_saving_move", "budget_goal_create", "budget_goal_set", "budget_goal_delete",
             ),
         ),
         SubagentToolGroup(
             R.string.subagent_tools_calendar,
-            listOf("calendar_events", "calendar_add", "calendar_update", "calendar_delete"),
+            listOf("calendar_events", "calendar_free", "calendar_add", "calendar_update", "calendar_delete"),
         ),
         SubagentToolGroup(
             R.string.subagent_tools_screen,

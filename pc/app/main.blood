@@ -1,0 +1,371 @@
+namespace clavent
+
+/// How often the window looks for news: while something runs, and while nothing does.
+const TICK_MS: i64 = 60
+const REST_MS: i64 = 250
+
+/// Everything Clavent keeps lives here; CLAVENT_HOME moves it, for tests.
+priv fn home() -> str needs { std.sys.Env } {
+    let own = std.sys.Env.var("CLAVENT_HOME") ?? ""
+    if own != "" { return own }
+    "${std.sys.Env.var("LOCALAPPDATA") ?? "."}/Clavent".replace("\\", "/")
+}
+
+/// Windows' own language setting; anything that is not Turkish reads English.
+priv fn turkish() -> bool needs { std.sys.Process, std.sys.Env } {
+    let said = std.sys.Env.var("CLAVENT_LANG") ?? ""
+    if said != "" { return said == "tr" }
+    let cmd = std.sys.argv_command(["reg", "query", "HKCU\\Control Panel\\International", "/v", "LocaleName"])
+    cmd.stdout = .Capture
+    cmd.stderr = .Null
+    let out = std.sys.run_bytes(cmd, 4096) catch { std.sys.IoError { .. } => return true }
+    std.sys.decode_utf8_lossy(out.stdout).contains("tr-")
+}
+
+/// "10.0.19045.5011", for a bug report.
+priv fn windows_version() -> str needs { std.sys.Process } {
+    let cmd = std.sys.argv_command(["cmd", "/c", "ver"])
+    cmd.stdout = .Capture
+    cmd.stderr = .Null
+    let out = std.sys.run_bytes(cmd, 4096) catch { std.sys.IoError { .. } => return "?" }
+    let said = std.sys.decode_utf8_lossy(out.stdout).trim().clone()
+    let from = said.rfind(" ") ?? return "?"
+    said[from + 1..said.len()].clone().replace("]", "")
+}
+
+priv fn load(mut d: Desk, root: str) needs { std.sys.Fs } {
+    let files = std.sys.Fs.list("$root/isler") catch { std.sys.IoError { .. } => return }
+    for f in files {
+        if !f.name.ends_with(".jsonl") { continue }
+        let id = std.num.parse_u64(f.name[0..f.name.len() - 6]) ?? 0
+        let log = std.sys.Fs.read("$root/isler/${f.name}") catch { std.sys.IoError { .. } => continue }
+        if read_work(id, std.sys.decode_utf8_lossy(log)) is .Some(w) { d.works.push(w.clone()) }
+    }
+    d.works.sort_by({ a, b => b.last.cmp(a.last) })
+}
+
+priv fn save(root: str, work: u64, n: Note) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open("$root/isler/$work.jsonl", .Append)?
+    defer { std.sys.Fs.close(move fd) catch { std.sys.IoError { .. } => {} } }
+    std.sys.Fs.write_all(fd, note_line(n).view_of())?
+}
+
+@derive(std.Json)
+priv struct Settings { screen: bool = true, decides: str = "", lang: str = "", main_cli: str = "", full: bool = false, plan: bool = false, keep: Keep = Keep {} }
+
+priv fn load_settings(root: str) -> Settings needs { std.sys.Fs } {
+    let saved = std.sys.Fs.read("$root/ayarlar.json") catch { std.sys.IoError { .. } => return Settings {} }
+    std.json.decode_bytes<Settings>(saved.view_of()) catch { _ => Settings {} }
+}
+
+priv fn load_phones(root: str) -> Vec<Phone> needs { std.sys.Fs } {
+    let saved = std.sys.Fs.read("$root/telefonlar.json") catch { std.sys.IoError { .. } => return [] }
+    std.json.decode_bytes<Vec<Phone>>(saved.view_of()) catch { _ => [] }
+}
+
+priv fn load_bots(mut d: Desk, root: str) needs { std.sys.Fs } {
+    let saved = std.sys.Fs.read("$root/botlar.json") catch { std.sys.IoError { .. } => return }
+    d.bots = std.json.decode_bytes<Vec<Bot>>(saved.view_of()) catch { _ => return }
+    for b in d.bots {
+        let words = std.sys.Fs.read("$root/botlar/${b.id}/hafiza.md") catch { std.sys.IoError { .. } => continue }
+        d.kept.push(Kept { bot: b.id.clone(), text: std.sys.decode_utf8_lossy(words) })
+    }
+}
+
+priv fn load_crews(mut d: Desk, root: str) needs { std.sys.Fs } {
+    let saved = std.sys.Fs.read("$root/ekipler.json") catch { std.sys.IoError { .. } => return }
+    d.crews = std.json.decode_bytes<Vec<Crew>>(saved.view_of()) catch { _ => return }
+}
+
+/// Each bot remembers in a folder of its own.
+priv fn keep_memory(root: str, bot: str, text: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all("$root/botlar/$bot")?
+    guests.whole_file("$root/botlar/$bot/hafiza.md", text)?
+}
+
+/// Windows' own shell opens a file with the program the user has for it.
+priv fn play(path: str) needs { std.sys.Process } {
+    let cmd = std.sys.argv_command(["explorer.exe", path.replace("/", "\\")])
+    cmd.stdout = .Null
+    cmd.stderr = .Null
+    let _ = (try std.sys.run_bytes(cmd, 16)).ok()
+}
+
+priv fn zone() -> i64 needs { std.sys.Clock } { std.sys.Clock.zone_offset(std.time.Timestamp { ns: std.time.wall_ns() }) catch { std.sys.IoError { .. } => 0 } }
+
+priv fn pictures(mut sh: ui.Window, mut a: App) needs { ui.WindowHost } {
+    for id in ["claude", "codex", "opencode", "antigravity", "copilot", "grok", "other"] {
+        for mood in [Mood.Awake, Mood.Asleep, Mood.Asking] {
+            let big = draw_face(face_of(id), mood, 348)
+            let small = draw_face(face_of(id), mood, 96)
+            a.pics.push(Pic { id: id.clone(), mood, big: sh.upload_image(big.pixels().view_of(), big.w, big.h), small: sh.upload_image(small.pixels().view_of(), small.w, small.h) })
+        }
+    }
+    let m = draw_mark(136)
+    a.mark = sh.upload_image(m.pixels().view_of(), m.w, m.h)
+}
+
+priv fn fonts(mut sh: ui.Window) needs { ui.WindowHost, std.sys.Process, std.sys.Env } {
+    let own = (std.sys.Process.self_path() catch { _ => "" }).replace("\\", "/")
+    let dir = std.sys.Env.var("CLAVENT_FONTS") ?? "${own[0..own.rfind("/") ?? 0]}/fonts"
+    for (face, file, weight) in [(TITLE, "unbounded.ttf", 2u8), (READ, "onest.ttf", 0u8), (FIRM, "onest.ttf", 2u8), (BOLD, "onest.ttf", 3u8)] {
+        let _ = sh.font(face, "$dir/$file", weight)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks, ui.WindowHost, ui.desktop.Host.Live, screen.Win, Tray, std.Unsafe } { provide { screen.Com } {
+        let given = std.os.args()
+        let quiet = given.len() > 0 && given[0] == "--quiet"
+        // Started by an agent as its tool, not by the user: no window.
+        if given.len() > 0 && given[0] == "--tools" { return guests.serve(given[1..given.len()].to_vec()) }
+        if given.len() > 0 && given[0] == "--link" { return guests.serve_link(given[1..given.len()].to_vec()) }
+        let root = home()
+        let user = (std.sys.Env.var("USERPROFILE") ?? "").replace("\\", "/")
+        std.sys.Fs.make_dir_all("$root/isler") catch { std.sys.IoError { .. } => return 3 }
+        std.sys.Fs.make_dir_all("$root/bos") catch { std.sys.IoError { .. } => return 3 }
+        std.sys.Fs.make_dir_all("$root/kopyalar") catch { std.sys.IoError { .. } => return 3 }
+        let trust = guests.Trust.load("$root/guven.json")
+        let folders = trust.folders.clone()
+        let a = App { trust, desk: Desk { tr: turkish(), trusted: folders, now: (std.time.wall_ns() / 1_000_000).to_u64(), user: last_part(user) } }
+        load(mut a.desk, root)
+        for c in guests.load_clis("$root/ajanlar.json") { a.desk.seen.push(Seen { cli: c.clone(), agent: c.agent() }) }
+        a.desk.team = guests.Team.load("$root/ekip.json")
+        load_bots(mut a.desk, root)
+        load_crews(mut a.desk, root)
+        let kept = load_settings(root)
+        a.desk.screen = kept.screen
+        a.desk.decides = kept.decides
+        a.desk.full = kept.full
+        a.desk.plan_always = kept.plan
+        a.desk.plan_first = kept.plan
+        a.desk.lang = kept.lang.clone()
+        a.desk.keep = kept.keep.clone()
+        a.desk.windows_tr = a.desk.tr
+        if kept.lang != "" { a.desk.tr = kept.lang == "tr" }
+        a.desk.main_cli = kept.main_cli.clone()
+        if kept.main_cli != "" { a.desk.picked = true; a.desk.cli = kept.main_cli.clone() }
+        a.desk.links = guests.load_links("$root/araclar.json")
+        a.desk.skills = guests.load_skills("$root/beceriler.json")
+        // What was fetched and never taken, from a window that was closed.
+        std.sys.Fs.remove_tree("$root/gelen") catch { std.sys.IoError { .. } => {} }
+        a.desk.home = root.clone()
+        a.desk.projects = "$user/Clavent"
+        a.desk.opened_hub = guests.load_opened("$root/github.json")
+        a.desk.zone = zone()
+        a.desk.opened = a.desk.wall()
+        if given.len() > 0 && !quiet { a.desk.folder = std.sys.Fs.resolve(given[0]) catch { std.sys.IoError { .. } => "" } }
+        else if a.desk.folders().len() > 0 { a.desk.folder = a.desk.folders()[0].clone() }
+
+        let env = guests.whole_env([])
+        let gh_place = "${std.sys.Env.var("ProgramFiles") ?? "C:/Program Files"}/GitHub CLI/gh.exe"
+        let hub = guests.Hub { gh: [], usual: gh_place.clone() }
+        let own = std.sys.Process.self_path() catch { _ => "" }
+        let tool: Vec<str> = if own == "" { [] } else { [own.clone(), "--tools"] }
+        // Held until the window closes; Windows lets go of it when the program dies.
+        let held = std.sys.Fs.try_lock_path("$root/botlar.kilit") catch { std.sys.IoError { .. } => .None }
+        a.desk.keeper = held is .Some(_)
+        // It is open already, perhaps only beside the clock. Opened with a folder it is a second window.
+        if !a.desk.keeper && (quiet || given.len() == 0) { if !quiet { tray_others() }; if move held is .Some(l) { l.release() }; return 0 }
+        let sh = ui.Window.open(1240.0, 760.0, "Clavent", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard { min_w_pt: 1060.0, min_h_pt: 620.0 })
+        if !sh.is_open() { if move held is .Some(l) { l.release() }; return 2 }
+        defer sh.close()
+        fonts(mut sh)
+        pictures(mut sh, mut a)
+
+        let orders = std.sync.Channel.new<Do>(0)
+        let wanted = std.sync.Channel.new<Look>(0)
+        let news = std.sync.Channel.new<Heard>(0)
+        let sights = std.sync.Channel.new<See>(0)
+        let chores = std.sync.Channel.new<Errand>(0)
+        let away = std.sync.Channel.new<Errand>(0)
+        let hub_line = std.sync.Channel.new<Errand>(0)
+        let chosen = std.sync.Channel.new<Chore>(0)
+        let line = std.sync.Channel.new<guests.PhoneOrder>(0)
+        let calls = std.sync.Channel.new<guests.PhoneNews>(0)
+        let stops = std.sync.Channel.new<u64>(0)
+        let studio = Studio { key_file: "$root/anahtarlar/google", env: env.clone() }
+        let _ = chores.try_send(.Tools { tr: a.desk.tr })
+        for s in a.desk.seen { let _ = wanted.try_send(Look { id: s.cli.id.clone(), agent: s.agent.clone(), latest: s.cli.latest.clone() }) }
+        scope {
+            let worker = fork { hands(orders, news, tool, "$root/masa") }
+            // Some programs take seconds to answer, so three are asked at a time.
+            let first = fork { look(wanted, news, "$root/bos") }
+            let second = fork { look(wanted, news, "$root/bos") }
+            let third = fork { look(wanted, news, "$root/bos") }
+            // One may be waiting for the user in a terminal.
+            let fourth = fork { look(wanted, news, "$root/bos") }
+            let fifth = fork { errands(chores, news, "$root/kopyalar", env, hub) }
+            // Fetching from the internet must not hold up the copies.
+            let eighth = fork { errands(away, news, "$root/kopyalar", env, hub) }
+            let ninth = fork { errands(hub_line, news, "$root/kopyalar", env, hub) }
+            let tenth = fork { guests.phone_line(line, calls) }
+            let sixth = fork { screen_hand(sights, news) }
+            let seventh = fork { makers(chosen, stops, news, studio) }
+            a.desk.phone.name = std.sys.Env.var("COMPUTERNAME") ?? "PC"
+            a.desk.phone.all = load_phones(root)
+            if a.desk.phone.all.len() > 0 { let _ = away.try_send(.PhoneKeys { ids: [p.id.clone() for p in a.desk.phone.all] }) }
+            a.desk.tidy()
+            a.desk.let_go()
+            a.desk.forget_runs()
+            a.desk.services = guests.load_services("$root/modeller.json")
+            a.desk.serve_again()
+            if a.desk.opened_hub.mode != "" { let _ = hub_line.try_send(.HubLook {}) }
+            for t in std.mem.take(mut a.desk.todo) { match t { .Errand { what } => { let _ = chores.try_send(what.clone()) }, .Forget { work } => std.sys.Fs.remove("$root/isler/$work.jsonl") catch { std.sys.IoError { .. } => {} }, _ => {} } }
+            let shell = sh.host_handle()
+            let iconed = a.desk.keeper && tray_put(shell, a.desk.keep.stay, "Clavent", a.desk.t("Clavent’i aç", "Open Clavent"), a.desk.t("Tamamen kapat", "Close completely"))
+            // Hidden only when there is an icon to bring it back.
+            if quiet && iconed { let _ = ui.WindowHost.set_visible(shell, 0) }
+            let scene = ui.Scene.new<Msg>(1240.0, 760.0)
+            let talk_end = ui.key("all").child("chat").child("talk")
+            ui.dispatch_with(mut scene, mut a, .Tick, draw, { mut a, move m, move cmds => cmds.after(std.time.millis(TICK_MS), .Tick); move cmds })
+            sh.run_with(mut scene, mut a, 16, draw, { mut a, move m, move cmds =>
+                a.desk.clock((std.time.wall_ns() / 1_000_000).to_u64())
+                if a.desk.now > a.desk.zone_at + 60_000 { a.desk.zone_at = a.desk.now; a.desk.zone = zone(); a.desk.free_mb = disk_room(root) }
+                if m is .Tick {
+                    loop { let .Some(n) = calls.try_recv().ok() else { break }; a.desk.phone_said(n) }
+                    loop {
+                        let .Some(h) = news.try_recv().ok() else { break }
+                        if h is .Small { work, scene, px } {
+                            let was = ui.ImageId.none()
+                            for s in a.small { if s.work == work && s.scene == scene { was = s.id } }
+                            a.small.retain({ s => s.work != work || s.scene != scene })
+                            a.small.push(Shot { work, scene, id: ui.ImageId { raw: ui.WindowHost.image(shell, was.raw.to_u64(), px.view_of(), 320, 180).to_u32() } })
+                            continue
+                        }
+                        a.desk.heard(h)
+                    }
+                    if a.desk.keeper {
+                        let front = screen.front()
+                        a.desk.tell_user(if screen.pane_of(front) is .Some(p) { p.pid == screen.me() } else { false })
+                        if tray_clicked() && a.told_last != 0 { a.desk.on(.Open { work: a.told_last }) }
+                        let want = a.desk.keeps_awake()
+                        if want != a.awake { a.awake = want; stay_awake(want) }
+                    }
+                    let code = a.desk.pair_code()
+                    if code != a.code {
+                        a.code = code.clone()
+                        if paint_square(code) is .Some((px, side)) { a.square = ui.ImageId { raw: ui.WindowHost.image(shell, a.square.raw.to_u64(), px.view_of(), side.to_u64(), side.to_u64()).to_u32() } }
+                    }
+                    cmds.after(std.time.millis(if a.desk.waits() { TICK_MS } else { REST_MS }), .Tick)
+                }
+                if m is .Choose {
+                    let got = ui.desktop.open_files(ui.desktop.OpenFileOptions { can_choose_files: false, can_choose_directories: true }) catch { _ => .None }
+                    if got is .Some(all) { if all.len() > 0 { a.desk.on(.Folder { path: std.sys.Fs.resolve(all[0]) catch { std.sys.IoError { .. } => "" } }) } }
+                }
+                if m is .TakeKey { a.desk.on(.KeyTaken { text: ui.engine.host_clipboard_read(shell) ?? "" }) }
+                if m is .LinkKey { at } { a.desk.on(.LinkKeyTaken { at, text: ui.engine.host_clipboard_read(shell) ?? "" }) }
+                if m is .TakeGoogle { a.desk.on(.GoogleTaken { text: ui.engine.host_clipboard_read(shell) ?? "" }) }
+                if m is .PasteBot { a.desk.on(.Pasted { text: ui.engine.host_clipboard_read(shell) ?? "" }) }
+                if m is .Show { page } { if page is .Bug && a.desk.windows == "" { a.desk.windows = windows_version() } }
+                if m is .Tab { tab } { if tab is .Check { a.desk.free_mb = disk_room(root); if a.desk.windows == "" { a.desk.windows = windows_version() } } }
+                if m is .CheckUp { a.desk.free_mb = disk_room(root) }
+                a.desk.on(m)
+                for t in std.mem.take(mut a.desk.todo) {
+                    match t {
+                        .Hand { what } => {
+                            // A bot's own folder is made when it first needs it.
+                            if what is .Open { start, .. } { if start.folder.starts_with("$root/botlar/") { std.sys.Fs.make_dir_all(start.folder) catch { std.sys.IoError { .. } => a.desk.unsaved = true } } }
+                            let _ = orders.try_send(what.clone()) }
+                        .Save { work, note } => {
+                            a.desk.unsaved = false
+                            save(root, work, note) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        }
+                        .Trust { folder } => a.trust.add(folder) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        .Update { cli } => if a.desk.seen_of(cli) is .Some(i) {
+                            let s: view Seen = a.desk.seen[i]
+                            let _ = wanted.try_send(Look { id: cli.clone(), agent: s.agent.clone(), latest: s.cli.latest.clone(), update: s.cli.update.clone() })
+                        }
+                        .Setup { cli } => if a.desk.seen_of(cli) is .Some(i) {
+                            let s: view Seen = a.desk.seen[i]
+                            let setup = if s.is.version == "" { Setup.Install { argv: guests.install_command(s.cli.install), name: s.cli.program.clone(), home: user.clone() } } else { Setup.SignIn { argv: guests.login_command(s.agent, s.cli.login) } }
+                            let _ = wanted.try_send(Look { id: cli.clone(), agent: s.agent.clone(), latest: s.cli.latest.clone(), setup })
+                        }
+                        .Errand { what } => { let _ = chores.try_send(what.clone()) }
+                        .Away { what } => {
+                            // An agent waits for GitHub, so its questions do not stand behind a download.
+                            let quick = what is .HubLook { .. } || what is .HubRead { .. } || what is .HubWrite { .. }
+                            if quick { let _ = hub_line.try_send(what.clone()) } else { let _ = away.try_send(what.clone()) }
+                        }
+                        .Opened => guests.whole_file("$root/github.json", std.json.encode<guests.Opened>(a.desk.opened_hub)) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        .Links => guests.whole_file("$root/araclar.json", std.json.encode<Vec<guests.Link>>(a.desk.links)) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        .Skills => guests.whole_file("$root/beceriler.json", std.json.encode<Vec<guests.Skill>>(a.desk.skills)) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        .Untrust { folder } => a.trust.drop(folder) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        .OpenHome => play(root)
+                        .NewSecret => {
+                            a.desk.on(.PhoneSecret { secret: guests.new_secret() })
+                            let _ = line.try_send(a.desk.phone.order())
+                        }
+                        .Line => { let _ = line.try_send(a.desk.phone.order()) }
+                        .Phones => guests.whole_file("$root/telefonlar.json", std.json.encode<Vec<Phone>>(a.desk.phone.all)) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        .LineReply { turn, words } => { let _ = line.try_send(.Reply { turn, words: words.clone() }) }
+                        .Piece { turn, path, at } => { let _ = line.try_send(.Reply { turn, words: piece(path, at) }) }
+                        .Team => a.desk.team.save("$root/ekip.json") catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        .Crews => guests.whole_file("$root/ekipler.json", std.json.encode<Vec<Crew>>(a.desk.crews)) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        .Reveal { path } => ui.desktop.reveal_file(path.replace("/", "\\")) catch { _ => {} }
+                        .Play { path } => play(path)
+                        .Chore { what } => { let _ = chosen.try_send(what.clone()) }
+                        .Halt { run } => { let _ = stops.try_send(run) }
+                        .Ffmpeg => { let _ = wanted.try_send(Look { id: "ffmpeg", agent: guests.Agent { program: [], tongue: .Acp }, latest: "", setup: .Install { argv: guests.install_command("winget install --exact --id Gyan.FFmpeg --source winget --accept-source-agreements --accept-package-agreements"), name: "ffmpeg", home: user.clone() } }) }
+                        .Visit { url } => ui.desktop.open_url(url) catch { _ => {} }
+                        .Copy { text } => { let _ = ui.engine.host_clipboard_write(shell, text) }
+                        .Hub { signed } => {
+                            let agent = guests.Agent { program: [guests.find_gh(gh_place)], tongue: .Acp }
+                            let setup = if signed { Setup.SignIn { argv: guests.login_command(agent, "gh auth login --web") } } else { Setup.Install { argv: guests.install_command("winget install --exact --id GitHub.cli"), name: "gh", home: user.clone() } }
+                            // Looked at under a name nobody has, so only the terminal matters.
+                            let _ = wanted.try_send(Look { id: "gh", agent: guests.Agent { program: [], tongue: .Acp }, latest: "", setup })
+                        }
+                        .See { what } => { let _ = sights.try_send(what.clone()) }
+                        .Settings => guests.whole_file("$root/ayarlar.json", std.json.encode<Settings>(Settings { screen: a.desk.screen, decides: a.desk.decides.clone(), lang: a.desk.lang.clone(), main_cli: a.desk.main_cli.clone(), full: a.desk.full, plan: a.desk.plan_always, keep: a.desk.keep.clone() })) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        .Services => guests.whole_file("$root/modeller.json", std.json.encode<Vec<guests.Service>>(a.desk.services)) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        .Look { cli } => if a.desk.seen_of(cli) is .Some(i) { let _ = wanted.try_send(Look { id: cli.clone(), agent: a.desk.seen[i].agent.clone(), latest: "" }) }
+                        .Bots => guests.whole_file("$root/botlar.json", std.json.encode<Vec<Bot>>(a.desk.bots)) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        .Memory { bot, text } => keep_memory(root, bot, text) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        .Forget { work } => std.sys.Fs.remove("$root/isler/$work.jsonl") catch { std.sys.IoError { .. } => {} }
+                        .Say { title, body, work } => { a.told_last = work; tray_say(title, body) }
+                        .Starts { yes } => if !start_with_windows(own, yes) { a.desk.keep.starts = !yes; a.desk.unsaved = true }
+                        .Icon => { let _ = tray_put(shell, a.desk.keep.stay, "Clavent", a.desk.t("Clavent’i aç", "Open Clavent"), a.desk.t("Tamamen kapat", "Close completely")) }
+                        .Down => cmds.animate(talk_end, .Scroll, 1000000.0, motion.SNAP)
+                    }
+                }
+                move cmds
+            })
+            tray_gone()
+            stay_awake(false)
+            let _ = orders.try_send(.Leave)
+            line.close()
+            orders.close()
+            wanted.close()
+            chores.close()
+            away.close()
+            hub_line.close()
+            sights.close()
+            let _ = stops.try_send(0)
+            chosen.close()
+            worker.join_ok()
+            first.join_ok()
+            second.join_ok()
+            third.join_ok()
+            fourth.join_ok()
+            fifth.join_ok()
+            sixth.join_ok()
+            seventh.join_ok()
+            eighth.join_ok()
+            ninth.join_ok()
+            tenth.join_ok()
+        }
+        if move held is .Some(l) { l.release() }
+        orders.release()
+        wanted.release()
+        chores.release()
+        away.release()
+        hub_line.release()
+        sights.release()
+        chosen.release()
+        stops.release()
+        line.release()
+        calls.release()
+        news.release()
+        0
+    } }
+}

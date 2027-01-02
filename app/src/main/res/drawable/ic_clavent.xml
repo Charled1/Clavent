@@ -1,25 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kanatlı telefon: Clavent'in işareti. Kaynağı tasarımdaki clavent-logo.svg. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="36dp" android:height="36dp"
     android:viewportWidth="100" android:viewportHeight="100">
-    <path android:pathData="M35,41 C28,40 18,35 11,26 C8,41 12,53 23,57 L17,66 Q29,66 36,58 Z M65,41 C72,40 82,35 89,26 C92,41 88,53 77,57 L83,66 Q71,66 64,58 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:startX="48" android:startY="26" android:endX="52" android:endY="66"
-                android:startColor="#F0EBFF" android:centerColor="#A28AFF" android:endColor="#5941CA" />
-        </aapt:attr>
-    </path>
-    <path android:pathData="M17,41 L30,53 M83,41 L70,53" android:strokeColor="#86F0EBFF" android:strokeWidth="0.9" />
-    <path android:pathData="M43,33 H57 A17,17 0,0 1,74 50 V52 A17,17 0,0 1,57 69 H43 A17,17 0,0 1,26 52 V50 A17,17 0,0 1,43 33 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:startX="48" android:startY="33" android:endX="52" android:endY="69"
-                android:startColor="#F0EBFF" android:centerColor="#A28AFF" android:endColor="#5540AA" />
-        </aapt:attr>
-    </path>
-    <path android:pathData="M42,36 H58 A13.5,13.5 0,0 1,71.5 49.5 V51.5 A13.5,13.5 0,0 1,58 65 H42 A13.5,13.5 0,0 1,28.5 51.5 V49.5 A13.5,13.5 0,0 1,42 36 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:startX="48" android:startY="36" android:endX="52" android:endY="65"
-                android:startColor="#443670" android:centerColor="#241E46" android:endColor="#17152E" />
-        </aapt:attr>
-    </path>
-    <path android:strokeColor="#84F4E2" android:strokeWidth="4.5" android:strokeLineCap="round" android:pathData="M42.5,46 V52 M57.5,46 V52" />
+        <path android:fillColor="#FFD4CDBF" android:strokeColor="#FFD4CDBF" android:strokeWidth="1.2" android:strokeLineJoin="round" android:pathData="M36,33C26,36 16,34 8.5,27C8.5,42 18,51.5 36,52Z" />
+        <path android:fillColor="#FFD4CDBF" android:strokeColor="#FFD4CDBF" android:strokeWidth="1.2" android:strokeLineJoin="round" android:pathData="M36,48C28,52.5 21,52.5 14.5,49.5C17,60 25,65.5 36,64.5Z" />
+        <path android:fillColor="#FFD4CDBF" android:strokeColor="#FFD4CDBF" android:strokeWidth="1.2" android:strokeLineJoin="round" android:pathData="M64,33C74,36 84,34 91.5,27C91.5,42 82,51.5 64,52Z" />
+        <path android:fillColor="#FFD4CDBF" android:strokeColor="#FFD4CDBF" android:strokeWidth="1.2" android:strokeLineJoin="round" android:pathData="M64,48C72,52.5 79,52.5 85.5,49.5C83,60 75,65.5 64,64.5Z" />
+        <path android:fillColor="#FFD4CDBF" android:pathData="M45,20 H55 A16,16 0,0 1,71 36 V64 A16,16 0,0 1,55 80 H45 A16,16 0,0 1,29 64 V36 A16,16 0,0 1,45 20 Z" />
+        <path android:fillColor="#FF11152A" android:pathData="M45,26 H55 A10,10 0,0 1,65 36 V64 A10,10 0,0 1,55 74 H45 A10,10 0,0 1,35 64 V36 A10,10 0,0 1,45 26 Z" />
+        <path android:fillColor="#FFE6CF86" android:pathData="M43.0,34 H43.0 A3.5,3.5 0,0 1,46.5 37.5 V45.5 A3.5,3.5 0,0 1,43.0 49 H43.0 A3.5,3.5 0,0 1,39.5 45.5 V37.5 A3.5,3.5 0,0 1,43.0 34 Z" />
+        <path android:fillColor="#FFE6CF86" android:pathData="M57.0,34 H57.0 A3.5,3.5 0,0 1,60.5 37.5 V45.5 A3.5,3.5 0,0 1,57.0 49 H57.0 A3.5,3.5 0,0 1,53.5 45.5 V37.5 A3.5,3.5 0,0 1,57.0 34 Z" />
 </vector>

@@ -1,0 +1,16 @@
+/// Real agents at practice jobs on the screen, by hand (DENEME.md). Not part of what is shipped.
+Package {
+    name: "trial"
+    entry: "trial.main"
+    caps: [.Env, .Fs, .Stdio, .Process, .Clock, .Scheduler, .Net, .Random]
+    ffi: .Some { value: Ffi { symbols: [] } }
+    deps: [
+        Dep { name: "clavent", source: .Path { path: "../app" }, caps: [.Env, .Fs, .Stdio, .Process, .Clock, .Scheduler, .Net, .Random], allow_ffi: true }
+        Dep { name: "guests", source: .Path { path: "../guests" }, caps: [.Env, .Fs, .Stdio, .Process, .Clock, .Scheduler, .Net, .Random] }
+        Dep { name: "screen", source: .Path { path: "../screen" }, caps: [.Env, .Fs, .Stdio, .Process, .Clock, .Scheduler, .Net, .Random], allow_ffi: true }
+        Dep { name: "ui", source: .Path { path: "../pkg/ui" }, allow_ffi: true }
+        Dep { name: "ui.desktop", source: .Path { path: "../pkg/ui/desktop" }, allow_ffi: true }
+        Dep { name: "ui.tokens", source: .Path { path: "../pkg/ui/tokens" } }
+        Dep { name: "motion", source: .Path { path: "../pkg/motion" } }
+    ]
+}

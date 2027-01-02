@@ -13,8 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
+import dev.clavent.brain.Motion
 import dev.clavent.ui.chat.drawCompanion
-import kotlin.math.sin
 
 /**
  * The first start (ADR-0124): the face the system opened the app with falls asleep in the dark, half opens its eyes once,
@@ -22,47 +22,19 @@ import kotlin.math.sin
  */
 internal object Waking {
     const val TOTAL_MS = 3_600L
-    private const val ASLEEP = 550f
-    private const val STIRS = 1_000f
-    private const val DOZES = 1_400f
-    private const val WAKES = 1_800f
-    private const val AWAKE = 2_150f
-    private const val WINGS_END = 2_900f
-    private const val WORDS = 2_700f
-    private const val HALF = 0.55f
-    private const val FLAP_DEG = 11f
-    private const val FLAPS = 3f
-
-    private fun part(
-        ms: Long,
-        from: Float,
-        to: Float,
-    ): Float {
-        val x = ((ms - from) / (to - from)).coerceIn(0f, 1f)
-        return x * x * (3 - 2 * x)
-    }
 
     /** 0 closed, 1 open; falls asleep first and is half open once before it really wakes. */
-    fun eyes(ms: Long): Float =
-        when {
-            ms < STIRS -> 1f - part(ms, 0f, ASLEEP)
-            ms < DOZES -> HALF * part(ms, STIRS, STIRS + 250f)
-            ms < WAKES -> HALF * (1f - part(ms, DOZES, DOZES + 200f))
-            else -> part(ms, WAKES, AWAKE)
-        }
+    fun eyes(ms: Long): Float = Motion.of(Motion.Curve.WAKING_EYES, ms)
 
     /** How bright the face is: dim while it sleeps. */
-    fun light(ms: Long): Float = 0.38f + 0.62f * (1f - part(ms, 0f, ASLEEP) + part(ms, WAKES, AWAKE))
+    fun light(ms: Long): Float = Motion.of(Motion.Curve.WAKING_LIGHT, ms)
 
     /** The page's own colour comes up from black behind it. */
-    fun day(ms: Long): Float = part(ms, WAKES, WINGS_END)
+    fun day(ms: Long): Float = Motion.of(Motion.Curve.WAKING_DAY, ms)
 
-    fun flap(ms: Long): Float {
-        val x = ((ms - AWAKE) / (WINGS_END - AWAKE)).coerceIn(0f, 1f)
-        return sin(x * FLAPS * 6.2832f) * FLAP_DEG * (1f - x)
-    }
+    fun flap(ms: Long): Float = Motion.of(Motion.Curve.WAKING_FLAP, ms)
 
-    fun words(ms: Long): Float = part(ms, WORDS, TOTAL_MS.toFloat())
+    fun words(ms: Long): Float = Motion.of(Motion.Curve.WAKING_WORDS, ms)
 }
 
 /** Milliseconds since the waking began; stands at its end at once when [still] or after a tap set [skip]. */

@@ -1,23 +1,22 @@
 package dev.clavent.invest
 
+import dev.clavent.budget.Money
+import dev.clavent.country.Home
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
-import java.util.Locale
 import kotlin.math.abs
 
-/** Display numbers the Turkish way: dot thousands, comma decimals, whole lira, a real minus sign. */
+/** Display numbers the way the country writes them, whole units of its money, a real minus sign. */
 object InvestFormat {
     private const val MINUS = "−"
-    private val TR = DecimalFormatSymbols(Locale.forLanguageTag("tr"))
 
-    private fun pattern(p: String) = DecimalFormat(p, TR).apply { roundingMode = RoundingMode.HALF_UP }
+    private fun pattern(p: String) = DecimalFormat(p, Home.now.symbols.apply { zeroDigit = '0' }).apply { roundingMode = RoundingMode.HALF_UP }
 
     fun tl(v: BigDecimal): String {
         val whole = v.setScale(0, RoundingMode.HALF_UP)
         val text = pattern("#,##0").format(whole.abs())
-        return (if (whole.signum() < 0) MINUS else "") + "$text ₺"
+        return (if (whole.signum() < 0) MINUS else "") + "$text ${Money.sign}"
     }
 
     fun pct(d: Double): String {
@@ -28,7 +27,9 @@ object InvestFormat {
                 rounded < 0 -> MINUS
                 else -> ""
             }
-        return sign + "%" + pattern("0.0").format(abs(rounded))
+        val number = pattern("0.0").format(abs(rounded))
+        // The sign stands before the number in Turkish, after it nearly everywhere else.
+        return sign + if (Home.now.locale.language == "tr") "%$number" else "$number%"
     }
 
     fun qty(v: BigDecimal): String = pattern("#,##0.##########").format(v.stripTrailingZeros())

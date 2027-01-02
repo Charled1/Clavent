@@ -148,7 +148,7 @@ internal fun candlesText(
 internal fun yearDateText(
     at: Long,
     locale: Locale,
-): String = Instant.ofEpochMilli(at).atZone(TradingDay.ZONE).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
+): String = Instant.ofEpochMilli(at).atZone(TradingDay.zone).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
 
 /** "hedef · 18 Ara 14:00" */
 internal fun tradeStateText(

@@ -15,9 +15,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -46,8 +45,6 @@ class ChatTurnResourcesTest {
         override fun stop() = Unit
 
         override val current: DshClient? = null
-
-        override val alive: StateFlow<Boolean> = MutableStateFlow(false)
 
         override val updates: SharedFlow<EngineUpdate> = MutableSharedFlow()
     }
@@ -97,6 +94,48 @@ class ChatTurnResourcesTest {
         while (!cond()) {
             check(System.currentTimeMillis() < deadline) { "timed out waiting for $what" }
             Thread.sleep(25)
+        }
+    }
+
+    @Test fun trimEvictsOnlyIdleCachesDuringPendingApproval() {
+        val app = dev.clavent.ClaventApp()
+        val approvals =
+            dev.clavent.policy.ApprovalCenter(
+                RuntimeEnvironment.getApplication(),
+                iconRes = android.R.drawable.ic_dialog_info,
+                channelNameRes = android.R.string.ok,
+                allowRes = android.R.string.ok,
+                denyRes = android.R.string.cancel,
+            )
+        val engine = FakeDshEngine(engineScope)
+        val chat = chatWithSession(engine)
+        chat.send("hold")
+        waitFor("prompt") { engine.gens.firstOrNull()?.frames?.any { it["method"]?.jsonPrimitive?.content == "session/prompt" } == true }
+        engineScope.launch { approvals.ask("sms_send", "Confirm", "test") }
+        waitFor("pending approval") { approvals.pending.value.isNotEmpty() }
+        val pending = approvals.pending.value.single()
+        var calls = 0
+
+        fun read() =
+            kotlinx.coroutines.runBlocking {
+                app.embeddingCache.vectors("account", listOf("query", "record")) { rows ->
+                    calls++
+                    rows.map { listOf(1.0) }
+                }
+            }
+        try {
+            read()
+            read()
+            assertEquals(1, calls)
+            app.onTrimMemory(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
+            read()
+            assertEquals(2, calls)
+            assertTrue(chat.busy.value)
+            assertEquals(pending, approvals.pending.value.single())
+            assertTrue(!pending.answer.isCompleted)
+        } finally {
+            approvals.resolve(pending.id, false)
+            chat.stop()
         }
     }
 

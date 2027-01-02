@@ -35,6 +35,7 @@ dependencies {
     implementation(project(":decision"))
     implementation(project(":policy"))
     implementation(project(":chat"))
+    api(project(":brain"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)

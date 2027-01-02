@@ -20,6 +20,9 @@ enum class MemoryKind(val wireName: String) {
 enum class MemoryProvenance { USER, MODEL }
 
 @Serializable
+data class MemoryChange(val at: Long, val author: MemoryProvenance, val source: String, val reason: String)
+
+@Serializable
 data class UserMemory(
     val id: String,
     val kind: MemoryKind,
@@ -37,6 +40,8 @@ data class UserMemory(
     val always: Boolean? = null,
     /** From this moment it is no longer used (0 = never ends). */
     val expiresAt: Long = 0,
+    val links: Set<String> = emptySet(),
+    val changes: List<MemoryChange> = emptyList(),
 )
 
 enum class MemoryRejection {
@@ -133,7 +138,7 @@ class UserMemoryStore(
 
         val timestamp = maxOf(now(), (current.maxOfOrNull(UserMemory::updatedAt) ?: 0L) + 1L)
         val unchanged = old?.takeIf { it.text == clean }
-        val memory =
+        val edited =
             shape(
                 UserMemory(
                     id = old?.id ?: UUID.randomUUID().toString(),
@@ -147,14 +152,57 @@ class UserMemoryStore(
                     previous = unchanged?.previous.orEmpty(),
                     always = old?.always,
                     expiresAt = unchanged?.expiresAt ?: 0,
+                    links = old?.links.orEmpty(),
+                    changes = old?.changes.orEmpty(),
                 ),
                 old,
             )
+        val memory =
+            if (old == null || unchanged != null) {
+                edited
+            } else {
+                val reason =
+                    when {
+                        provenance == MemoryProvenance.USER -> "user_edit"
+                        old.kind == MemoryKind.PREFERENCE -> "preference_update"
+                        else -> "fact_update"
+                    }
+                val change = MemoryChange(timestamp, provenance, old.source, reason)
+                edited.copy(changes = (old.changes + change).takeLast(10))
+            }
         val next = (retained + memory).sorted().take(MAX_ITEMS)
         secrets.put(KEY, json.encodeToString(next))
         forgotten.remove(clean)
         return MemorySaveResult.Saved(memory, created = old == null)
     }
+
+    /** Exact IDs only. Recheck both snapshots after the approval dialog. No copied text. */
+    @Synchronized
+    fun connect(
+        a: UserMemory,
+        b: UserMemory,
+        remove: Boolean,
+    ): Boolean {
+        if (a.id == b.id) return false
+        val all = load() ?: return false
+        if (a !in all || b !in all) return false
+        val next =
+            all.map { row ->
+                val other =
+                    when (row.id) {
+                        a.id -> b.id
+                        b.id -> a.id
+                        else -> return@map row
+                    }
+                row.copy(links = if (remove) row.links - other else row.links + other)
+            }
+        if (next == all) return false
+        secrets.put(KEY, json.encodeToString(next))
+        return true
+    }
+
+    @Synchronized
+    fun deleteIfUnchanged(snapshot: UserMemory): Boolean = snapshot in load().orEmpty() && delete(snapshot.id)
 
     /** Deletes one memory; it is not learned again on its own ([isForgotten]). */
     fun delete(id: String): Boolean = deleteAll(listOf(id)) > 0
@@ -164,8 +212,11 @@ class UserMemoryStore(
     fun deleteAll(ids: Collection<String>): Int {
         val (gone, next) = load().orEmpty().partition { it.id in ids }
         if (gone.isNotEmpty()) {
-            secrets.put(KEY, json.encodeToString(next))
-            forgotten.add(gone.flatMap { listOf(it.text, it.previous) }.filter(String::isNotBlank))
+            val removed = gone.map { it.id }.toSet()
+            val texts = gone.flatMap { listOf(it.text, it.previous) }.filter(String::isNotBlank).toSet()
+            val kept = next.map { it.copy(links = it.links - removed, previous = if (it.previous in texts) "" else it.previous) }
+            secrets.put(KEY, json.encodeToString(kept))
+            forgotten.add(texts)
         }
         return gone.size
     }
@@ -175,6 +226,9 @@ class UserMemoryStore(
     fun decline(text: String) = forgotten.add(listOf(text))
 
     /** Whether the user forgot or declined something that says the same as [text]. */
+    @Synchronized
+    fun hiddenFromRecall(): (String) -> Boolean = forgotten.derivedFilter()
+
     @Synchronized
     fun isForgotten(text: String): Boolean = forgotten.contains(text)
 

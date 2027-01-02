@@ -1,0 +1,290 @@
+namespace clavent
+
+// Voice, music and film: what costs money asks first, what did not change is not made again, and a missing part stops nobody.
+
+priv const SCENES_SAID: str = "Hazır.\n\n```json\n{\"music\":\"calm piano\",\"scenes\":[{\"seconds\":2,\"show\":\"a red square\",\"say\":\"Bir\"},{\"seconds\":1,\"show\":\"a blue square\",\"say\":\"İki\"},{\"seconds\":1,\"show\":\"a green square\",\"say\":\"\"}]}\n```"
+
+priv fn film_desk() -> Desk {
+    let d = Desk { now: 1000, home: "C:/c", ffmpeg: true, speaks: true, keys: ["google"] }
+    for n in ["claude", "codex"] { d.seen.push(Seen { cli: guests.Cli { id: n.clone(), name: n.clone(), program: n.clone() }, agent: guests.Agent { program: [n.clone()], tongue: .Claude }, asked: true, is: guests.Ready { version: "1", signed_in: true } }) }
+    d.on(.PickCrew { id: "video" })
+    d.on(.Write { text: "Kısa bir video" })
+    d.on(.Send)
+    d
+}
+
+priv fn film_lane(d: Desk, part: str) -> u64 { d.works[0].part(part) ?? 99 }
+priv fn film_id(d: Desk, part: str) -> u64 { d.works[0].lanes[film_lane(d, part)].id }
+
+priv fn film_ends(mut d: Desk, part: str, words: str, how: guests.End = .Done) {
+    d.now += 10
+    let lane = film_id(d, part)
+    if words != "" { d.heard(.Event { lane, event: .Said { text: words.clone(), partial: false } }) }
+    d.heard(.Event { lane, event: .Ended { how, text: "" } })
+}
+
+/// Folders are there, results are put away, and the makings are given back.
+priv fn film_runs(mut d: Desk) -> Vec<Making> {
+    let all: Vec<Making> = []
+    for _ in 0..6 { for t in std.mem.take(mut d.todo) { match t {
+        .Errand { what } => match what {
+            .Lay { lane, part, .. } => d.heard(.Copied { lane, folder: "C:/c/ekipler/1/$part" })
+            .Keep { lane, text, note, .. } => d.heard(.Kept { lane, print: "${note.part}-${d.now}-${text.len()}", files: if note.part == "text" { [] } else { ["x"] } })
+            _ => {}
+        }
+        .Chore { what } => if what is .Make { what } { all.push(Making { lane: what.lane, run: what.run, folder: what.folder.clone(), does: what.does.clone(), script: what.script.clone(), google: what.google, paid: what.paid, fresh: what.fresh }) }
+        _ => {}
+    } } }
+    all
+}
+
+priv fn kinds(all: Vec<Making>) -> str { std.text.join(["${m.does}${if m.paid { "!" } else { "" }}" for m in all], " ") }
+
+test "scenes are read out of an agent's words, and words without them are not taken for scenes" {
+    let .Some(s) = read_script(SCENES_SAID) else { assert false; return }
+    assert s.scenes.len() == 3 && s.scenes[1].say == "İki" && s.scenes[0].seconds == 2 && s.music == "calm piano"
+    assert read_script("Şöyle:\n{\"scenes\":[{\"seconds\":4.5,\"show\":\"x\"}]}") is .Some(_)
+    for bad in ["", "sahneler hazır", "```json\n{\"scenes\":[]}\n```", "\"scenes\"", "```json\n{\"scenes\":[{\"seconds\":4}]}\n```"] { assert read_script(bad) is .None }
+    let .Some(back) = read_script(script_words(s)) else { assert false; return }
+    assert back == s
+    let told = script_told(Desk {}, SCENES_SAID)
+    assert told.contains("Hazır.") && told.contains("2. 1 sn. İki") && !told.contains("{") && !told.contains("`")
+}
+
+test "the price comes from the maker's page, the dearest one that fits, and never from the code" {
+    let page = "## A {#a}\n*[`gemini-3.8-flash-tts`](/docs/models/gemini-3.8-flash-tts)*\nStandard\n$$9.00 (audio). Equivalent to $$0.00225 per 10s audio through\n$$0.0045 per 10s audio starting\nBatch\n$$5.00 per 10s audio\n## B {#b}\n*[`lyria-3.5`](/docs/models/lyria-3.5)*\n$$0.08 per song\n## C\n$$0.10 per song"
+    assert price_on(page, "gemini-3.8-flash-tts", "per 10s audio") == .Some(450)
+    assert price_on(page, "lyria-3.5", "per song") == .Some(8000)
+    assert price_on(page, "lyria-9", "per song") is .None && price_on("", "lyria-3.5", "per song") is .None
+    assert dollars(8000, true) == "0,08 dolar" && dollars(450, false) == "$$0.01" && dollars(123_456, false) == "$$1.24"
+}
+
+test "a video begins with the scenes; voice and music ask before they spend, and no music makes a film without it" {
+    let d = film_desk()
+    assert kinds(film_runs(mut d)) == ""
+    film_ends(mut d, "text", SCENES_SAID)
+    assert kinds(film_runs(mut d)) == "voice music"
+    for part in ["sound", "music"] { let lane = film_id(d, part); d.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: PAY, tool: PAY, summary: "En çok 0,08 dolar", detail: "" } } }) }
+    assert d.gate.cards.len() == 2 && d.gate.cards[0].agent == "Clavent"
+    let yes = d.gate.cards[0].id
+    let no = d.gate.cards[1].id
+    d.on(.Allow { card: yes, yes: true })
+    d.on(.Allow { card: no, yes: false })
+    d.on(.Allow { card: yes, yes: true })
+    assert kinds(film_runs(mut d)) == "voice!"
+    film_ends(mut d, "sound", "Ses")
+    film_ends(mut d, "picture", "Görseller")
+    let film = film_runs(mut d)
+    assert kinds(film) == "film" && film[0].script.scenes.len() == 3
+    film_ends(mut d, "film", "film.mp4 hazır")
+    let _ = film_runs(mut d)
+    assert d.busy() == 0 && !d.crew_waits(0)
+    // Words added now go to an agent, not to Clavent.
+    assert d.works[0].lanes[d.target(0) ?? 99].cli != MAKER
+}
+
+priv fn film_done() -> Desk {
+    let d = film_desk()
+    d.keys = []
+    d.works.clear()
+    d.open = 0
+    d.on(.Write { text: "Kısa bir video" })
+    d.on(.Send)
+    let _ = film_runs(mut d)
+    film_ends(mut d, "text", SCENES_SAID)
+    let _ = film_runs(mut d)
+    film_ends(mut d, "sound", "Ses")
+    film_ends(mut d, "picture", "Görseller")
+    let _ = film_runs(mut d)
+    film_ends(mut d, "film", "Hazır")
+    let _ = film_runs(mut d)
+    d
+}
+
+test "without a key the music part is not there, and the rest finishes" {
+    let d = film_done()
+    assert d.works[0].part("music") is .None && d.busy() == 0 && d.works[0].lanes[film_lane(d, "film")].print != ""
+}
+
+test "a changed sentence is only read again; a changed picture is drawn again alone, and the film follows" {
+    let d = film_done()
+    d.on(.EditScene { at: 1 })
+    let .Some((_, was)) = d.scene else { assert false; return }
+    let s = was.clone()
+    s.say = "İki, ama başka"
+    d.on(.SetScene { scene: s.clone() })
+    d.on(.KeepScene)
+    assert kinds(film_runs(mut d)) == "voice"
+    assert d.works[0].lanes[film_lane(d, "picture")].stand is .Ended
+    film_ends(mut d, "sound", "Ses")
+    assert kinds(film_runs(mut d)) == "film"
+    film_ends(mut d, "film", "Hazır")
+    let _ = film_runs(mut d)
+    s.show = "a yellow square"
+    d.on(.EditScene { at: 1 })
+    d.on(.SetScene { scene: s.clone() })
+    d.on(.KeepScene)
+    d.now += 10
+    let only: Vec<u64> = []
+    let brief = ""
+    for _ in 0..5 { for t in std.mem.take(mut d.todo) { match t {
+        .Errand { what } => match what { .Keep { lane, note, .. } => d.heard(.Kept { lane, print: "${note.part}-${d.now}", files: [] }), .Lay { lane, part, only: o, .. } => { if part == "picture" { only = o.clone() }; d.heard(.Copied { lane, folder: "C:/c/$part" }) }, _ => {} }
+        .Hand { what } => if what is .Open { start, .. } { brief = start.brief.clone() }
+        _ => {}
+    } } }
+    assert only == [1] && brief.contains("Only these scenes changed: 2.") && brief.contains("Make only 02 again")
+    assert d.works[0].lanes[film_lane(d, "sound")].stand is .Ended
+    // What its own tool draws now is scene 2, whatever it is called.
+    let lane = film_id(d, "picture")
+    d.heard(.Event { lane, event: .Painted { path: "C:/k/ig_9.PNG" } })
+    let to = ""
+    for t in d.todo { if t is .Errand { what } { if what is .Picture { to: x, .. } { to = x.clone() } } }
+    assert to == "C:/c/picture/02.png"
+}
+
+test "the user's changes to the scenes are there after a restart" {
+    let d = film_done()
+    d.todo.clear()
+    d.on(.EditScene { at: 0 })
+    d.on(.SetScene { scene: Scene { seconds: 9, show: "x", say: "y" } })
+    d.on(.KeepScene)
+    let log = ""
+    for t in d.todo { if t is .Save { note, .. } { log.push(std.sys.decode_utf8_lossy(note_line(note))) } }
+    let w = Work { id: 7, crew: d.works[0].crew.clone() }
+    for l in d.works[0].lanes { w.hear(Note { at: 1, kind: "lane", lane: l.id, a: l.cli.clone(), part: l.part.clone() }) }
+    for line in log.lines() { w.hear(std.json.decode<Note>(line)?) }
+    let .Some((_, s)) = w.script() else { assert false; return }
+    assert s.scenes[0].seconds == 9 && s.scenes.len() == 3
+}
+
+test "stopping what Clavent makes ends that run, and what it still says changes nothing" {
+    let d = film_desk()
+    let _ = film_runs(mut d)
+    film_ends(mut d, "text", SCENES_SAID)
+    let made = film_runs(mut d)
+    let lane = film_id(d, "sound")
+    d.on(.Stop { lane })
+    let halted: u64 = 0
+    for t in d.todo { if t is .Halt { run } { halted = run } }
+    assert halted == made[0].run && d.works[0].lanes[film_lane(d, "sound")].how is .Stopped
+    d.heard(.Event { lane, event: .Ended { how: .Done, text: "" } })
+    assert d.works[0].lanes[film_lane(d, "sound")].how is .Stopped
+    d.on(.StopAll)
+    assert d.works[0].lanes[film_lane(d, "music")].how is .Stopped
+}
+
+test "without its scenes a script part has failed, and says so" {
+    let d = film_desk()
+    let _ = film_runs(mut d)
+    film_ends(mut d, "text", "Sahneleri düşündüm.")
+    assert d.works[0].lanes[film_lane(d, "text")].how is .Failed && kinds(film_runs(mut d)) == ""
+}
+
+test "pictures that were not asked for come back as they were" {
+    provide { std.sys.Host } {
+        let root = "${std.sys.Env.var(if std.os.target() is .Windows { "TEMP" } else { "HOME" }) ?? "."}/clavent-once-${std.sys.Clock.now()}".replace("\\", "/")
+        std.sys.Fs.make_dir_all("$root/picture")?
+        for n in ["01", "02", "03"] { std.sys.write_text("$root/picture/$n.svg", "ilk $n")? }
+        let at = lay(root, "picture", [], [1])?
+        for n in ["01", "02"] { std.sys.write_text("$at/$n.svg", "yeni")? }
+        std.sys.Fs.remove("$at/03.svg")?
+        let made = keep_part(root, true, "x", Made { part: "picture" }, [1])?
+        assert made.files == ["01.svg", "02.svg", "03.svg"]
+        assert std.sys.Fs.read_text("$at/01.svg")? == "ilk 01" && std.sys.Fs.read_text("$at/02.svg")? == "yeni" && std.sys.Fs.read_text("$at/03.svg")? == "ilk 03"
+        std.sys.Fs.remove_tree(root)?
+    }
+}
+
+priv fn film_heard(from: std.sync.Channel<Heard>) -> Vec<str> {
+    let all: Vec<str> = []
+    loop { let .Some(h) = from.try_recv().ok() else { break }; if h is .Event { event, .. } { match event { .Asks { ask } => all.push("asks ${ask.summary}"), .Did { summary, .. } => all.push("did $summary"), .Ended { how, text } => all.push("${guests.name(how)} $text"), _ => {} } } }
+    all
+}
+
+priv fn film_makes(move m: Making, studio: Studio) -> Vec<str> needs { std.sys.Process, std.sys.Fs, std.sys.Clock } {
+    let give = std.sync.Channel.new<Chore>(0)
+    let stops = std.sync.Channel.new<u64>(0)
+    let out = std.sync.Channel.new<Heard>(0)
+    let _ = give.try_send(.Make { what: m })
+    give.close()
+    makers(give, stops, out, studio)
+    let all = film_heard(out)
+    give.release()
+    stops.release()
+    out.release()
+    all
+}
+
+priv fn film_made(at: str, does: str, paid: bool, script: Script) -> Making { Making { lane: 1, run: 5, folder: at.clone(), does: does.clone(), script: script.clone(), google: true, paid } }
+
+// Windows keeps the key, so only there can the whole way be gone.
+test "Google is asked after the yes only, for what changed only, and its key and its words of a mistake show nowhere" {
+    if !(std.os.target() is .Windows) { return }
+    provide { std.sys.Host } {
+        let at = "${std.sys.Env.var("TEMP") ?? "."}/clavent-google-${std.sys.Clock.now()}".replace("\\", "/")
+        std.sys.Fs.make_dir_all(at)?
+        defer { std.sys.Fs.remove_tree(at) catch { std.sys.IoError { .. } => {} } }
+        let port = "${20_000 + std.sys.Clock.now() / 1000 % 20_000}"
+        let key = "gizli-anahtar-123456"
+        guests.lock_key("$at/.anahtar", key)?
+        let how = std.sys.SpawnOptions.piped()
+        how.own_group = true
+        let server = std.sys.spawn_io(std.sys.argv_command(["python", "../guests/fake/google.py", port.clone(), key.clone(), "$at/.log"]), how)?
+        std.time.sleep(std.time.millis(1200))
+        let studio = Studio { google: "http://127.0.0.1:$port", prices: "http://127.0.0.1:$port/fiyat", key_file: "$at/.anahtar", ffmpeg: "yok" }
+        let .Some(s) = read_script(SCENES_SAID) else { assert false; return }
+        let first = film_makes(film_made(at, "voice", false, s), studio)
+        let none = std.sys.Fs.exists("$at/.log") catch { std.sys.IoError { .. } => true }
+        let paid = film_makes(film_made(at, "voice", true, s), studio)
+        s.scenes[1].say = "Değişti"
+        let again = film_makes(film_made(at, "voice", false, s), studio)
+        let more = film_makes(film_made(at, "voice", true, s), studio)
+        let same = film_makes(film_made(at, "voice", false, s), studio)
+        let song = film_makes(film_made(at, "music", false, s), studio)
+        let sung = film_makes(film_made(at, "music", true, s), studio)
+        s.scenes[0].say = "yasak"
+        let blocked = film_makes(film_made(at, "voice", true, s), studio)
+        guests.lock_key("$at/.anahtar", "yanlis-anahtar-99") catch { guests.Trouble { .. } => {} }
+        let refused = film_makes(film_made(at, "voice", true, s), studio)
+        server.abort()
+        assert !none && first.len() == 1 && first[0].contains("2 sahne") && first[0].contains("0,01 dolar")
+        assert paid == ["did 01.wav", "did 02.wav", "done "]
+        assert again[0].contains("1 sahne") && more == ["did 02.wav", "done "] && same == ["done "]
+        assert song[0].contains("0,08 dolar") && sung == ["did muzik.mp3", "done "]
+        assert blocked[0].contains("geri çevirdi") && refused[0].contains("kabul etmedi") && !refused[0].contains("yanlis")
+        assert wav_ms(std.sys.Fs.read("$at/01.wav")?.view_of()) == 2000
+        let asked = std.sys.Fs.read_text("$at/.log")?
+        assert asked.split("\n").len() == 6 && asked.contains("lyria-3.5|") && asked.contains("no vocals")
+    }
+}
+
+priv fn film_tool(argv: Vec<str>) -> std.sys.BytesOutput needs { std.sys.Process } fails { std.sys.IoError } {
+    let c = std.sys.argv_command(argv)
+    c.stdout = .Capture
+    c.stderr = .Capture
+    std.sys.run_bytes(c, 100_000)?
+}
+
+test "a film is as long as its scenes, keeps its voice, and only a changed scene is made again" {
+    provide { std.sys.Host } {
+        let ffmpeg = find_tool("ffmpeg", guests.whole_env([]))
+        // The machine of the checks has none.
+        if ffmpeg == "" { return }
+        let at = "${std.sys.Env.var(if std.os.target() is .Windows { "TEMP" } else { "HOME" }) ?? "."}/clavent-film-${std.sys.Clock.now()}".replace("\\", "/")
+        defer { std.sys.Fs.remove_tree(at) catch { std.sys.IoError { .. } => {} } }
+        for d in ["gelen/picture", "gelen/sound"] { std.sys.Fs.make_dir_all("$at/$d")? }
+        for (n, c) in [("01", "red"), ("02", "blue"), ("03", "green")] { let _ = film_tool([ffmpeg.clone(), "-y", "-f", "lavfi", "-i", "color=$c:s=640x360", "-frames:v", "1", "$at/gelen/picture/$n.png"])? }
+        let _ = film_tool([ffmpeg.clone(), "-y", "-f", "lavfi", "-i", "sine=440:d=3", "$at/gelen/sound/01.wav"])?
+        let .Some(s) = read_script(SCENES_SAID) else { assert false; return }
+        let studio = Studio { ffmpeg: ffmpeg.clone() }
+        let all = film_makes(film_made(at, "film", false, s), studio)
+        assert all == ["did Sahne 1 hazır", "did Sahne 2 hazır", "did Sahne 3 hazır", "done "]
+        // The sentence is three seconds, so the first scene is 3.7 instead of 2.
+        let said = std.sys.decode_utf8_lossy(film_tool([ffmpeg.clone(), "-i", "$at/film.mp4"])?.stderr)
+        assert said.contains("Duration: 00:00:05.7") && said.contains("1920x1080") && said.contains("Audio: aac")
+        let _ = film_tool([ffmpeg.clone(), "-y", "-f", "lavfi", "-i", "color=yellow:s=640x360", "-frames:v", "1", "$at/gelen/picture/02.png"])?
+        assert film_makes(film_made(at, "film", false, s), studio) == ["did Sahne 2 hazır", "done "]
+        std.sys.Fs.remove_tree("$at/gelen")?
+        assert film_makes(film_made(at, "film", false, s), studio)[0].contains("görsel yok")
+    }
+}

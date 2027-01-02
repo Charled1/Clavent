@@ -16,6 +16,7 @@ import dev.clavent.health.HealthCard
 import dev.clavent.health.ui.HealthChatCard
 import dev.clavent.memory.UserMemory
 import dev.clavent.ui.chat.ReplyMemory
+import dev.clavent.ui.home.AreaChatCard
 import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.settings.SettingsPage
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +36,8 @@ internal fun ChatMessage(
     last: Boolean,
     sources: List<Source>,
     health: List<HealthCard.Ref>,
+    /** The areas this answer dealt with, each with its card. */
+    areas: dev.clavent.ui.chat.TurnCards?,
     memories: List<UserMemory>?,
     onFill: (String) -> Unit,
     onBranch: (id: String, text: String) -> Unit,
@@ -99,6 +102,12 @@ internal fun ChatMessage(
                 app.healthDesk.metricOpen.value = metric
                 onNavigate(Destination.HEALTH)
             }
+        }
+    }
+    if (!(busy && last)) {
+        areas?.let { a ->
+            a.draft?.let { id -> dev.clavent.ui.home.BudgetDraftCard(app, id, if (busy) null else ({ t: String -> app.chat.send(t) })) }
+            a.areas.forEach { AreaChatCard(app, it, a.work, onNavigate) }
         }
     }
     memories?.let {

@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationManagerCompat
 import dev.clavent.R
+import dev.clavent.brain.BrainNative
 import dev.clavent.settings.HealthInputs
 import dev.clavent.settings.HealthIssue
 import dev.clavent.setup.SetupLinks
@@ -31,7 +32,7 @@ fun rememberHealthInputs(resumed: Int): HealthInputs {
         val a11yState =
             accessibilityState(PhoneAccessibilityService.enabledInSettings(), bound)
         HealthInputs(
-            engineReady = true,
+            engineReady = BrainNative.available,
             accessibility = a11yState == AccessibilityState.BOUND,
             a11ySuspended = a11yState == AccessibilityState.ENABLED_NOT_BOUND,
             privileged = shizuku == ShizukuState.READY,

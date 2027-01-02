@@ -1,0 +1,284 @@
+namespace clavent
+
+pub struct Place { lane: u64, part: str }
+
+/// What git is asked to do. It can take seconds in a large project, so the window hands it over.
+pub enum Errand {
+    Look { folder: str }
+    /// An empty base means: begin at what the folder holds now.
+    Copy { work: u64, repo: str, prefix: str, base: str, unsaved: bool, places: Vec<Place> }
+    Join { work: u64, repo: str, prefix: str, base: str, parts: Vec<str>, review: bool, go: bool, lane: u64 = 0 }
+    /// A copy for a helper, from what its caller has now.
+    Lend { work: u64, repo: str, prefix: str, caller: str, lane: u64, part: str }
+    /// What the helper changed goes into its caller's copy.
+    Return { work: u64, repo: str, caller: str, lane: u64, part: str, base: str }
+    Take { work: u64, repo: str, base: str, commit: str, title: str, words: str }
+    /// Which models a service has.
+    Ask { url: str, key: str }
+    /// A service gets ready to work: its key is locked away when it is new, and opened when it is not.
+    Serve { service: guests.Service, key: str, opencode: Vec<str> }
+    /// A service is gone, and its key with it.
+    Unlock { id: str }
+    /// Folders the bots watch.
+    Watch { places: Vec<Place2> }
+    /// Clavent's own source, for a fix of it.
+    Fetch
+    /// The fix goes to GitHub as a draft.
+    Give { work: u64, repo: str, base: str, commit: str, title: str, body: str }
+    /// Copies of a work nobody touched for a day.
+    Tidy { work: u64, repo: str, parts: Vec<str>, safe: Vec<str> }
+    /// The folder of a crew's part, with copies of what the parts before it made.
+    Lay { work: u64, lane: u64, part: str, from: Vec<str>, only: Vec<u64> = [] }
+    /// A part's result is put away with a record beside it.
+    Keep { work: u64, lane: u64, files: bool, text: str, note: Made, only: Vec<u64> = [] }
+    /// A picture an agent made with its own tool goes into its folder.
+    Picture { from: str, to: str }
+    /// What is there for voice, music and film.
+    Tools { tr: bool }
+    /// The values of a tool server's settings are locked away; an empty one leaves the old.
+    LockLink { id: str, values: Vec<str> }
+    DropLink { id: str, keys: u64 }
+    TryLink { id: str }
+    /// Look at what an address of GitHub holds. Nothing of it runs.
+    Bring { address: str, lane: u64, id: str, name: str }
+    TakeSkill { at: str, path: str, skill: guests.Skill, lane: u64, call: str }
+    /// A folder of Clavent's own goes.
+    Sweep { at: str }
+    Backup
+    /// Is there git, GitHub's program and the internet?
+    Check
+    /// The keys of the paired phones are opened; a new one is locked away, a dropped one goes.
+    PhoneKeys { ids: Vec<str> }
+    KeepPhone { id: str, key: str }
+    DropPhone { id: str }
+    /// The app is put aside, so the agent may build the next one meanwhile.
+    Weigh { trial: str, path: str }
+    /// Who is signed in to GitHub; `leave` is the account to sign out first.
+    HubLook { leave: str = "" }
+    HubRead { lane: u64, call: str, args: str }
+    HubWrite { lane: u64, call: str, args: str, folder: str }
+    HubClone { repo: str, at: str }
+    /// Google's key is tried, then locked away; "" takes it away.
+    Google { key: str }
+}
+
+/// Runs them one after another, so two never touch the same project. `home` holds the copies; `env` is the whole environment.
+pub fn errands(wanted: std.sync.Channel<Errand>, out: std.sync.Channel<Heard>, home: str, env: Vec<str>, hub: guests.Hub) needs { std.sys.Process, std.sys.Fs, std.sys.Clock } {
+    loop {
+        let e = wanted.recv() catch { std.sync.ChannelClosed => return }
+        run_errand(e, out, home, env, hub)
+    }
+}
+
+pub fn run_errand(e: Errand, out: std.sync.Channel<Heard>, home: str, env: Vec<str>, hub: guests.Hub = guests.Hub { gh: [] }) needs { std.sys.Process, std.sys.Fs, std.sys.Clock } {
+    match e {
+        .Look { folder } => send(out, .Ground { folder: folder.clone(), ground: guests.ground(folder) })
+        .Copy { work, repo, prefix, base, unsaved, places } => {
+            let from = base.clone()
+            if from == "" {
+                from = guests.start_point(repo, unsaved, "$home/$work.index", env) catch {
+                    guests.Trouble { words } => {
+                        for p in places { send(out, .NoCopy { lane: p.lane, words: words.clone() }) }
+                        return
+                    }
+                }
+                send(out, .Based { work, base: from.clone() })
+            }
+            for p in places {
+                let at = "$home/$work/${p.part}"
+                try {
+                    guests.copy(repo, from, work, p.part, at)?
+                    send(out, .Copied { lane: p.lane, folder: inside(at, prefix) })
+                } catch { guests.Trouble { words } => send(out, .NoCopy { lane: p.lane, words: words.clone() }) }
+            }
+        }
+        .Join { work, repo, prefix, base, parts, review, go, lane } => {
+            let into = guests.branch_of(work, if lane == 0 { "joint" } else { "joint-${parts[0]}" })
+            let at = "$home/$work/$REVIEW"
+            let joint = guests.Joint {}
+            try {
+                let tips: Vec<guests.Tip> = []
+                for p in parts { tips.push(guests.Tip { part: p.clone(), commit: guests.keep("$home/$work/$p")? }) }
+                joint = guests.join(repo, base, tips, into)
+                if review && go && joint.commit != "" { guests.show_at(repo, into, at)? }
+            } catch { guests.Trouble { words } => joint.trouble = words.clone() }
+            send(out, .Joined { work, joint, folder: inside(at, prefix), go, lane })
+        }
+        .Lend { work, repo, prefix, caller, lane, part } => {
+            let at = "$home/$work/$part"
+            try {
+                let base = guests.lend(repo, "$home/$work/$caller", work, part, at)?
+                send(out, .Copied { lane, folder: inside(at, prefix), base })
+            } catch { guests.Trouble { words } => send(out, .NoCopy { lane, words: words.clone() }) }
+        }
+        .Return { work, caller, lane, part, base, .. } => send(out, .Returned { lane, joint: guests.give_back("$home/$work/$caller", "$home/$work/$part", base) })
+        .Take { work, repo, base, commit, title, words } => send(out, .Taken { work, landing: guests.land(repo, base, commit, title, words) })
+        .Ask { url, key } => send(out, .Listed { models: guests.service_models(url, key) catch { guests.Trouble { words } => { send(out, .Listed { models: [], words: words.clone() }); return } }, words: "" })
+        .Serve { service, key, opencode } => {
+            let file = "$home/../anahtarlar/${service.id}"
+            let empty = guests.Agent { program: [], tongue: .Acp }
+            try {
+                if key != "" {
+                    std.sys.Fs.make_dir_all("$home/../anahtarlar")?
+                    guests.lock_key(file, key)?
+                }
+                let open = if !service.keyed { "" } else if key != "" { key.clone() } else { guests.open_key(file)? }
+                if opencode.len() == 0 { fail guests.Trouble { words: "opencode" } }
+                send(out, .Served { id: service.id.clone(), agent: guests.service_agent(service, opencode, env, open), words: "" })
+            } catch {
+                guests.Trouble { words } => send(out, .Served { id: service.id.clone(), agent: empty, words: words.clone() })
+                std.sys.IoError { .. } => send(out, .Served { id: service.id.clone(), agent: empty, words: "lock" })
+            }
+        }
+        .Unlock { id } => std.sys.Fs.remove("$home/../anahtarlar/$id") catch { std.sys.IoError { .. } => {} }
+        .Watch { places } => for p in places {
+            let names: Vec<str> = []
+            // A folder that cannot be read now is not an empty one.
+            let files = std.sys.Fs.list(p.folder) catch { std.sys.IoError { .. } => { send(out, .Watched { bot: p.bot.clone(), names: ["?"] }); continue } }
+            for f in files { let n = f.name.lower(); if !n.starts_with(".") && !n.starts_with("~") && !n.ends_with(".tmp") && !n.ends_with(".part") && !n.ends_with(".crdownload") { names.push(f.name.clone()) } }
+            send(out, .Watched { bot: p.bot.clone(), names })
+        }
+        .Fetch => {
+            let at = "$home/../katki/Clavent"
+            try {
+                guests.gift_source(hub, at)?
+                let folder = std.sys.Fs.resolve(at)?
+                send(out, .Fetched { folder: folder.clone(), ground: guests.ground(folder), words: "" })
+            } catch {
+                guests.Trouble { words } => send(out, .Fetched { folder: "", ground: guests.Ground {}, words: words.clone() })
+                std.sys.IoError { .. } => send(out, .Fetched { folder: "", ground: guests.Ground {}, words: at })
+            }
+        }
+        .Give { work, repo, base, commit, title, body } => {
+            let h = hub.clone()
+            if h.gh.len() == 0 { let exe = guests.find_gh(hub.usual); if exe != "" { h.gh.push(exe) } }
+            let landing = guests.Landing.Landed { commit: commit.clone(), branch: guests.gift_send(h, repo, base, commit, work, title, body) catch { guests.Trouble { words } => { send(out, .Taken { work, landing: .Refused { words: words.clone() } }); return } } }
+            send(out, .Taken { work, landing })
+        }
+        .Lay { work, lane, part, from, only } => {
+            let at = lay(run_folder(home, work), part, from, only) catch { std.sys.IoError { kind, .. } => { send(out, .NoCopy { lane, words: "$kind" }); return } }
+            send(out, .Copied { lane, folder: at })
+        }
+        .Keep { work, lane, files, text, note, only } => {
+            let made = keep_part(run_folder(home, work), files, text, note, only) catch { std.sys.IoError { kind, .. } => { send(out, .NoCopy { lane, words: "$kind" }); return } }
+            send(out, .Kept { lane, print: made.print.clone(), files: made.files.clone() })
+        }
+        // Only a picture is taken, so a program cannot have any other file brought in this way.
+        .Picture { from, to } => if (try std.sys.Fs.read(from)).ok() is .Some(b) { if is_picture(b.view_of()) { let _ = (try std.sys.Fs.copy_file(from, to)).ok() } }
+        .Tools { tr } => send(out, .Tools { ffmpeg: find_tool("ffmpeg", env) != "", speaks: windows_speaks(tr), google: std.sys.Fs.exists("$home/../anahtarlar/google") catch { std.sys.IoError { .. } => false } })
+        .Google { key } => {
+            let file = "$home/../anahtarlar/google"
+            if key == "" { std.sys.Fs.remove(file) catch { std.sys.IoError { .. } => {} }; send(out, .Google { words: "gone" }); return }
+            try {
+                guests.google_knows(key)?
+                std.sys.Fs.make_dir_all("$home/../anahtarlar")?
+                guests.lock_key(file, key)?
+                send(out, .Google { words: "" })
+            } catch {
+                guests.Trouble { words } => send(out, .Google { words: words.clone() })
+                std.sys.IoError { .. } => send(out, .Google { words: "lock" })
+            }
+        }
+        .LockLink { id, values } => for i in 0..values.len() { if values[i] != "" {
+            try { std.sys.Fs.make_dir_all("$home/../anahtarlar")?; guests.lock_key(guests.link_key_file("$home/..", id, i), values[i])? }
+            catch { guests.Trouble { .. } => send(out, .LinkTried { id: id.clone(), tools: [], words: "lock" }), std.sys.IoError { .. } => send(out, .LinkTried { id: id.clone(), tools: [], words: "lock" }) }
+        } }
+        .DropLink { id, keys } => for i in 0..keys { std.sys.Fs.remove(guests.link_key_file("$home/..", id, i)) catch { std.sys.IoError { .. } => {} } }
+        .TryLink { id } => {
+            let own = std.sys.Process.self_path() catch { _ => "" }
+            let tools = guests.link_tools([own], root_of(home), id) catch { guests.Trouble { words } => { send(out, .LinkTried { id: id.clone(), tools: [], words: words.clone() }); return } }
+            send(out, .LinkTried { id: id.clone(), tools, words: "" })
+        }
+        .Bring { address, lane, id, name } => {
+            let at = "${root_of(home)}/gelen/$id"
+            let what = guests.bring(address, at, env) catch { guests.Trouble { words } => { sweep(root_of(home), at); send(out, .Brought { lane, id: id.clone(), name: name.clone(), what: guests.Brought {}, words: words.clone() }); return } }
+            send(out, .Brought { lane, id: id.clone(), name: name.clone(), what, words: "" })
+        }
+        .TakeSkill { at, path, skill, lane, call } => {
+            let to = "${root_of(home)}/beceriler/${skill.id}"
+            let words = ""
+            try { std.sys.Fs.make_dir_all("${root_of(home)}/beceriler")?; guests.take_skill("$at/depo/$path", to)? }
+            catch { guests.Trouble { words: w } => words = w.clone(), std.sys.IoError { .. } => words = "disk" }
+            let text = if words == "" { std.sys.decode_utf8_lossy(std.sys.Fs.read("$to/SKILL.md") catch { std.sys.IoError { .. } => [] }) } else { "" }
+            // The user may take more from the same address; an agent asked for one.
+            if lane != 0 { sweep(root_of(home), at) }
+            send(out, .SkillTaken { skill: skill.clone(), words, text, lane, call: call.clone() })
+        }
+        .Sweep { at } => sweep(root_of(home), at)
+        .HubLook { leave } => { let h = hub.ready(); if leave != "" { guests.hub_leave(h, leave) }; send(out, .Hub { account: guests.hub_account(h) }) }
+        .HubRead { lane, call, args } => send(out, .HubDone { lane, call: call.clone(), words: guests.hub_read(hub.ready(), args) })
+        .HubWrite { lane, call, args, folder } => send(out, .HubDone { lane, call: call.clone(), words: guests.hub_write(hub.ready(), args, folder, "${root_of(home)}/github-$call.md") })
+        .HubClone { repo, at } => {
+            guests.hub_clone(hub.ready(), repo, at) catch { guests.Trouble { words } => { send(out, .HubCloned { at: at.clone(), words: words.clone() }); return } }
+            send(out, .HubCloned { at: std.sys.Fs.resolve(at) catch { std.sys.IoError { .. } => at.clone() }, words: "" })
+        }
+        .PhoneKeys { ids } => {
+            let keys: Vec<guests.PhoneKey> = []
+            for id in ids { keys.push(guests.PhoneKey { id: id.clone(), key: guests.open_key(phone_file(home, id)) catch { guests.Trouble { .. } => { send(out, .PhoneLost { id: id.clone() }); continue } } }) }
+            send(out, .PhoneKeys { keys })
+        }
+        .KeepPhone { id, key } => {
+            try { std.sys.Fs.make_dir_all("$home/../anahtarlar")?; guests.lock_key(phone_file(home, id), key)? }
+            catch { guests.Trouble { .. } => send(out, .PhoneLost { id: id.clone() }), std.sys.IoError { .. } => send(out, .PhoneLost { id: id.clone() }) }
+        }
+        .DropPhone { id } => std.sys.Fs.remove(phone_file(home, id)) catch { std.sys.IoError { .. } => {} }
+        .Weigh { trial, path } => {
+            let to = "${root_of(home)}/deneme"
+            let app: Vec<u8> = []
+            try {
+                std.sys.Fs.make_dir_all(to)?
+                if std.sys.Fs.stat(path)?.len <= APP_MOST { app = std.sys.Fs.read(path)?; std.sys.Fs.write("$to/$trial.apk", app.clone())? }
+            } catch { std.sys.IoError { .. } => app.clear() }
+            let sum = std.crypto.sha256(app.view_of())
+            send(out, .Weighed { trial: trial.clone(), size: app.len(), print: guests.hex_of(sum[0..32]) })
+        }
+        .Check => send(out, .Checked { health: check_computer(env, hub) })
+        .Backup => send(out, .BackedUp { path: back_up(root_of(home)) })
+        .Tidy { work, repo, parts, safe } => {
+            let gone = true
+            for p in parts { if !guests.can_drop("$home/$work/$p", safe) { return } }
+            for p in parts { if !guests.drop_copy(repo, "$home/$work/$p", guests.branch_of(work, p), safe) { gone = false } }
+            if gone {
+                guests.drop_shown(repo, "$home/$work/$REVIEW")
+                send(out, .Tidied { work })
+            }
+        }
+    }
+}
+
+const APP_MOST: u64 = 300_000_000
+
+/// A phone's name for itself is hex, which the line has checked.
+priv fn phone_file(home: str, id: str) -> str { "$home/../anahtarlar/telefon-$id" }
+
+priv fn root_of(home: str) -> str { home[0..home.rfind("/") ?? home.len()].clone() }
+
+/// Only inside the folders that hold what came from outside.
+priv fn sweep(root: str, at: str) needs { std.sys.Fs } {
+    if (!at.starts_with("$root/gelen/") && !at.starts_with("$root/beceriler/") && !at.starts_with("$root/deneme/")) || "$at/".contains("/../") || at.ends_with("/") { return }
+    std.sys.Fs.remove_tree(at) catch { std.sys.IoError { .. } => {} }
+}
+
+/// What the user set up and the log, in one file without any key. Windows' own tar writes it. "" when it did not work.
+priv fn back_up(root: str) -> str needs { std.sys.Process, std.sys.Fs, std.sys.Clock } {
+    let to = "$root/yedekler"
+    std.sys.Fs.make_dir_all(to) catch { std.sys.IoError { .. } => return "" }
+    let file = "$to/clavent-${std.time.wall_ns() / 1_000_000}.zip"
+    let argv: Vec<str> = [if std.os.target() is .Windows { "C:/Windows/System32/tar.exe" } else { "tar" }, "-a", "-cf", file.clone(), "-C", root.clone()]
+    for name in ["isler", "ekip.json", "ekipler.json", "botlar.json", "botlar", "ayarlar.json", "araclar.json", "beceriler.json", "github.json", "beceriler", "modeller.json"] { if std.sys.Fs.exists("$root/$name") catch { std.sys.IoError { .. } => false } { argv.push(name.clone()) } }
+    let cmd = std.sys.argv_command(argv)
+    cmd.stdout = .Null
+    cmd.stderr = .Null
+    let out = std.sys.run_bytes(cmd, 16) catch { std.sys.IoError { .. } => return "" }
+    if out.status is .Code(0) { file } else { "" }
+}
+
+/// By its first bytes: PNG, JPEG or WebP.
+pub fn is_picture(b: [u8]) -> bool { b.len > 12 && ((b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4e && b[3] == 0x47) || (b[0] == 0xff && b[1] == 0xd8) || (b[0] == 0x52 && b[1] == 0x49 && b[8] == 0x57 && b[9] == 0x45)) }
+
+/// Where a crew's run keeps its parts.
+pub fn run_folder(home: str, work: u64) -> str { "${home[0..home.rfind("/") ?? home.len()]}/ekipler/$work" }
+
+priv fn inside(at: str, prefix: str) -> str { if prefix == "" { at.clone() } else { "$at/${if prefix.ends_with("/") { prefix[0..prefix.len() - 1].clone() } else { prefix.clone() }}" } }
+
+priv fn send(out: std.sync.Channel<Heard>, move h: Heard) { let _ = out.try_send(move h) }

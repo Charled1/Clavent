@@ -80,7 +80,16 @@ class SiteApi(
 ) {
     private val turn = Mutex()
     private val visits = ConcurrentHashMap<String, Visit>()
-    private val cache = ConcurrentHashMap<String, SiteRows>()
+
+    private data class CacheKey(val source: SiteRecipe, val values: Map<String, String>)
+
+    private val cache = ConcurrentHashMap<CacheKey, SiteRows>()
+
+    fun releaseRows(): Int {
+        val count = cache.size
+        cache.clear()
+        return count
+    }
 
     fun list(): List<SiteRecipe> = store.all()
 
@@ -151,9 +160,9 @@ class SiteApi(
             val recipe = store.get(id) ?: return CallOutcome.NotFound
             val problems = SiteRecipeRules.checkValues(recipe, values)
             if (problems.isNotEmpty()) return CallOutcome.Invalid(problems)
-            val key = cacheKey(id, values)
+            val key = cacheKey(recipe, values)
             val last = cache[key]
-            if (last != null && now() - last.fetchedAt < recipe.freshSeconds * MS) {
+            if (last != null && recipe.status == RecipeStatus.OK && now() - last.fetchedAt in 0 until recipe.freshSeconds * MS) {
                 return CallOutcome.Rows(last.rows, last.fetchedAt, fromCache = true)
             }
             if (store.usedOn(id, today()) >= recipe.dailyCap) return CallOutcome.DailyCap(last)
@@ -245,7 +254,7 @@ class SiteApi(
         val at = now()
         val answer = SiteRows(JsonArray(rows), at)
         if (cache.size >= MAX_CACHED) cache.minByOrNull { it.value.fetchedAt }?.let { cache.remove(it.key) }
-        cache[cacheKey(recipe.id, values)] = answer
+        cache[cacheKey(recipe, values)] = answer
         store.update(recipe.id) {
             it.copy(
                 lastGood = at,
@@ -591,13 +600,20 @@ class SiteApi(
             ShapeField(field.name, field.type, (numbers + listOfNotNull(old?.min)).minOrNull(), (numbers + listOfNotNull(old?.max)).maxOrNull())
         }
 
+    // Key by the actual public source and permitted projection. Structured arguments cannot collide via & or =.
     private fun cacheKey(
-        id: String,
+        recipe: SiteRecipe,
         values: Map<String, String>,
-    ): String = id + "|" + values.toSortedMap().entries.joinToString("&") { "${it.key}=${it.value}" }
+    ) = CacheKey(
+        recipe.copy(
+            lastGood = null, sample = emptyMap(), shape = emptyList(), failures = 0,
+            lastFailure = "", repairTries = 0, lastRepairAt = null, brokenReason = "", status = RecipeStatus.OK,
+        ),
+        values.toMap(),
+    )
 
     private fun dropCache(id: String) {
-        cache.keys.removeAll { it.startsWith("$id|") }
+        cache.keys.removeAll { it.source.id == id }
     }
 
     private fun today(): Long = Instant.ofEpochMilli(now()).atZone(zone).toLocalDate().toEpochDay()

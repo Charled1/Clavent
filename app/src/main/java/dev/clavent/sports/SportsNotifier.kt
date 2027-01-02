@@ -16,8 +16,10 @@ import dev.clavent.proactive.Kinds
 import dev.clavent.proactive.ProactiveCard
 import dev.clavent.proactive.ProactiveFeed
 import dev.clavent.proactive.Route
+import dev.clavent.sports.ui.offName
 import dev.clavent.sports.ui.periodClock
 import dev.clavent.ui.nav.Destination
+import java.time.Instant
 
 /**
  * ADR-0046: posts sports alerts on "sports" (silent in quiet hours) and keeps the live score on the lock screen on
@@ -121,6 +123,10 @@ class SportsNotifier(
             }
             AlertKind.HALF_TIME -> context.getString(R.string.sports_watch_half) + " · " + score
             AlertKind.FULL_TIME -> context.getString(R.string.sports_alert_full, score)
+            AlertKind.OFF -> {
+                val word = g?.off?.let { context.getString(offName(it)) }.orEmpty()
+                context.getString(R.string.sports_alert_off, g?.home?.name, g?.away?.name, word)
+            }
             AlertKind.QUARTER_END -> context.getString(R.string.sports_alert_quarter, a.period ?: 0, score)
             AlertKind.CLOSE_FINISH -> context.getString(R.string.sports_alert_close, g?.clock.orEmpty(), score)
             AlertKind.OVERTIME -> context.getString(R.string.sports_alert_overtime, score)
@@ -168,6 +174,9 @@ class SportsWatcher(
     private companion object {
         /** A game was live when its source stopped answering. */
         const val RETRY_MS = 5 * 60_000L
+
+        /** By four in the morning last night's games are over. */
+        const val NIGHT_ENDS = 4
     }
 
     private val tables = mutableMapOf<Sport, Standings>()
@@ -180,7 +189,19 @@ class SportsWatcher(
             onDash(null)
             return SportsWatch.nextDelay(emptyList(), clock())
         }
-        val board = hub.board()
+        val today = hub.board()
+        // A game that began last night may still be on after midnight: its goals and its end belong to the user too.
+        val yesterday = hub.today().minusDays(1)
+        val hour = Instant.ofEpochMilli(clock()).atZone(hub.zone).hour
+        val late = hour < NIGHT_ENDS && hub.known(yesterday).any { it.state != GameState.POST && it.start < clock() }
+        val night = if (late) hub.board(yesterday) else null
+        val seen = today.games.map { it.leagueId to it.id }.toSet()
+        val board =
+            if (night == null) {
+                today
+            } else {
+                today.copy(games = night.games.filter { (it.leagueId to it.id) !in seen } + today.games, stale = today.stale + night.stale)
+            }
         // An old score must not ring or stay on the lock screen as if it were live; the leagues that answered go on.
         val games = board.games.filter { it.leagueId !in board.stale }
         tables.clear()

@@ -170,6 +170,7 @@ internal fun SkillImportContent(
     onImport: () -> Unit,
 ) {
     MoneyText(preview.description)
+    MoneyNote(stringResource(R.string.skill_declared, preview.declaredSource ?: sourceLabel, preview.version ?: preview.sha256.take(12), preview.permissions ?: "?"))
     Text(
         stringResource(R.string.skill_import_untrusted, sourceLabel.ifBlank { stringResource(R.string.skill_import_source_fallback) }),
         Modifier.padding(vertical = Space.sm),

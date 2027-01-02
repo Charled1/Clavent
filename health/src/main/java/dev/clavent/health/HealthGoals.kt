@@ -18,7 +18,7 @@ object GoalMath {
 
     /**
      * Water: latest weight × 35 ml, down to whole glasses (250 ml). Steps: the last 14 days' daily average (the day's
-     * highest count) plus 500, to the next 500; raised a step at a time, not jumped. Sleep: 7 hours. Null without data
+     * highest count, today left out because it is not over) plus 500, to the next 500; raised a step at a time, not jumped. Sleep: 7 hours. Null without data
      * or for other metrics.
      */
     suspend fun suggest(
@@ -30,12 +30,17 @@ object GoalMath {
         when (m) {
             HealthMetric.WATER -> repo.latest(HealthMetric.WEIGHT)?.let { Math.floor(it.reading.v1 * WATER_ML_PER_KG / 250.0) * 250.0 }
             HealthMetric.STEPS -> {
-                val days = HealthDay.byDay(repo.between(HealthMetric.STEPS, now - 14 * DAY_MS, now), zone).values
+                val days = (HealthDay.byDay(repo.between(HealthMetric.STEPS, now - 15 * DAY_MS, now), zone) - today(now, zone)).filterKeys { it >= today(now, zone).minusDays(14) }.values
                 if (days.isEmpty()) null else Math.ceil((days.average() + 500.0) / 500.0) * 500.0
             }
             HealthMetric.SLEEP -> SLEEP_MIN
             else -> null
         }
+
+    private fun today(
+        now: Long,
+        zone: ZoneId,
+    ) = HealthDay.of(now, zone)
 }
 
 fun goalTools(

@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.clavent.brain.Motion
 import dev.clavent.ui.theme.Cp
 import kotlinx.coroutines.delay
 
@@ -57,9 +58,9 @@ internal fun WorkCloud(
 private class CloudDots(private var now: WorkShape) {
     private var before = now
     private var changed = -MORPH_MS
-    private val a = FloatArray(PARTS)
-    private val b = FloatArray(PARTS)
-    private val points = Array(LIGHTS) { FloatArray(WorkForms.DOTS * 2) }
+    private val asked = DoubleArray(4)
+    private val dots = DoubleArray(CLOUD_DOTS * PARTS)
+    private val points = Array(LIGHTS) { FloatArray(CLOUD_DOTS * 2) }
     private val counts = IntArray(LIGHTS)
     private val paint =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -80,20 +81,17 @@ private class CloudDots(private var now: WorkShape) {
             // At rest there is no clock to finish the change with.
             changed = if (clock == 0L) -MORPH_MS else clock
         }
-        val left = 1 - ((clock - changed) / MORPH_MS.toFloat()).coerceIn(0f, 1f)
-        val done = 1 - left * left * left
-        val t = START + clock / SECOND
+        asked[0] = now.ordinal.toDouble()
+        asked[1] = before.ordinal.toDouble()
+        asked[2] = (clock - changed) / MORPH_MS.toDouble()
+        asked[3] = START + clock / SECOND
+        if (!Motion.draw(Motion.Picture.CLOUD, asked, dots)) return
         counts.fill(0)
-        repeat(WorkForms.DOTS) { i ->
-            WorkForms.place(now, i, t, b)
-            if (done < 1f) {
-                WorkForms.place(before, i, t, a)
-                repeat(PARTS) { b[it] = a[it] + (b[it] - a[it]) * done }
-            }
-            val light = (b[2] * LIGHTS).toInt().coerceIn(0, LIGHTS - 1)
+        repeat(CLOUD_DOTS) { i ->
+            val light = (dots[i * PARTS + 2] * LIGHTS).toInt().coerceIn(0, LIGHTS - 1)
             val at = counts[light]
-            points[light][at] = center.x + b[0] * size.width * REACH
-            points[light][at + 1] = center.y + b[1] * size.height * REACH
+            points[light][at] = center.x + dots[i * PARTS].toFloat() * size.width * REACH
+            points[light][at + 1] = center.y + dots[i * PARTS + 1].toFloat() * size.height * REACH
             counts[light] = at + 2
         }
         drawIntoCanvas { canvas ->
@@ -111,10 +109,10 @@ private const val LIGHTS = 4
 private const val MORPH_MS = 600L
 private const val QUICK_MS = 24L
 private const val SLOW_MS = 60L
-private const val SECOND = 1000f
+private const val SECOND = 1000.0
 
 /** A moment at which every form is easy to know, for the picture that stands still. */
-private const val START = 1.2f
+private const val START = 1.2
 private const val REACH = 0.46f
 private const val FAINT = 0.28f
 private const val THIN = 0.036f

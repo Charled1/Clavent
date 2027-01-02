@@ -107,7 +107,6 @@ class HomePageTest {
                 jobs = { done += "jobs" },
                 area = { done += it },
                 edit = { done += "edit" },
-                personal = { done += "personal" },
                 map = { done += "map" },
                 yes = { done += "yes " + it.id },
                 no = { done += "no " + it.id },
@@ -122,8 +121,8 @@ class HomePageTest {
         )
         for (word in listOf("Bak ve yanıtla", "Şimdi değil", "Sağlık")) screen.click(page, word)
         screen.assertTextGone(page, "Hafıza")
-        for (word in listOf("Bütün alanlar", "Hafıza", "Düzenle", "Kişisel ajan", "Atlas")) screen.click(page, word)
-        assertEquals(listOf("calendar", "jobs", "yes sugg:1", "no sugg:1", "health", "memory", "edit", "personal", "map"), done)
+        for (word in listOf("Bütün alanlar", "Hafıza", "Düzenle", "Atlas")) screen.click(page, word)
+        assertEquals(listOf("calendar", "jobs", "yes sugg:1", "no sugg:1", "health", "memory", "edit", "map"), done)
     }
 
     @Test fun `the written summary opens where it stands`() {

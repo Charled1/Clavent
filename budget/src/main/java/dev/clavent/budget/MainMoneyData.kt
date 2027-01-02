@@ -14,7 +14,7 @@ interface MainMoneyData {
     /** Only records in the calendar month beginning at [monthStart]. */
     fun month(monthStart: LocalDate): List<MainMoney.Dated>
 
-    /** Each month's net (MainMoney signs) for the months the pace looks at. */
+    /** What each month put aside ([MainMoney.monthlyNets]), for the months the pace looks at. */
     fun monthlyNets(now: YearMonth): Map<YearMonth, Long>
 
     fun goals(): List<SavingGoal>

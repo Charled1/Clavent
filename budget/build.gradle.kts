@@ -35,5 +35,7 @@ dependencies {
     implementation(libs.room.runtime)
     // FileProvider (BudgetPdf share intent).
     implementation(libs.androidx.core.ktx)
+    // The country the agent set up is kept as a small file (country/).
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
 }

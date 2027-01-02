@@ -1,0 +1,273 @@
+// SPDX-License-Identifier: MPL-2.0
+/// What a scene hands to the renderer, and the meshes that need no file.
+namespace engine.draw;
+
+/// `image` is one more than the number of the picture in the model's file, or zero for plain colour. `clear` is
+/// `SOLID`, `CUT` or `CLEAR`, and `alpha` how much of the surface covers what is behind it. `glow` is light of its own.
+@repr(C)
+pub struct Vertex {
+    at: engine.space.V3, normal: engine.space.V3, color: engine.space.V3, bones: engine.space.V4, weights: engine.space.V4,
+    uv: engine.space.V2, image: u32, clear: u32, alpha: f32, glow: engine.space.V3,
+}
+
+/// Nothing shines through.
+pub const SOLID: u32 = 0
+/// Holes where the picture is see-through, such as leaves. The edge is at half.
+pub const CUT: u32 = 1
+/// Glass and water. It shines, and casts no shadow.
+pub const CLEAR: u32 = 2
+
+@repr(C) @derive(Copy)
+pub struct Size { width: u32, height: u32 }
+
+/// One mesh to draw this frame. `tint` multiplies the vertex colours. `skinned` is what
+/// `engine.act.pose` returns for a character, and zero for a thing. `hidden` is 1 for what only casts its
+/// shadow, such as a tree in front of the camera. With an `alpha` below one the whole thing is see-through as
+/// if it were one skin, for what fades away; its shadow stays. `glow` is how bright the glowing parts of the
+/// model are, so that a lamp can be put out.
+@repr(C)
+pub struct Draw { model: engine.space.Mat4, tint: engine.space.V3, mesh: u32, skinned: u32, hidden: u32, alpha: f32, glow: f32 }
+
+/// The camera, the light's view for the shadow map, the direction towards the light, how many quads of
+/// the interface and how many `puffs` the scene wrote, and the distance at which haze hides everything. The last `fronts` things
+/// are drawn over the interface through `front`, for models in a menu. `sunlight` and `air` colour the light that
+/// comes from one side and from everywhere, one being full daylight, and `sky` what is behind it all; `engine.day`
+/// sets the three. `shine` adds to the first `lit` of the `lamps`.
+@repr(C)
+pub struct View { clip: engine.space.Mat4, shade: engine.space.Mat4, eye: engine.space.V3, light: engine.space.V3, quads: u32, haze: f32, front: engine.space.Mat4, fronts: u32, puffs: u32,
+    sunlight: engine.space.V3, air: engine.space.V3, sky: engine.space.V3, lit: u32, lamps: [Lamp; 32],
+}
+
+/// The sky by day.
+pub const SKY: engine.space.V3 = engine.space.V3 { x: 0.62, y: 0.76, z: 0.88 }
+
+/// A light with a place. It fades out towards `reach` metres. `color` may go above one. It shines where the cosine
+/// of the angle to `way` is above `edge`; below minus one that is all around. Lamps cast no shadows, so they shine
+/// through walls.
+@repr(C) @derive(Copy)
+pub struct Lamp { at: engine.space.V3, reach: f32, color: engine.space.V3, edge: f32, way: engine.space.V3 }
+
+/// The array spells this number out, as the compiler asks.
+pub const LAMPS: u64 = 32
+
+/// A lamp that shines all around, such as a candle.
+pub fn lamp(at: engine.space.V3, color: engine.space.V3, reach: f32) -> Lamp { Lamp { at, reach, color, edge: -2.0, way: engine.space.v3(0.0, -1.0, 0.0) } }
+
+/// A lamp that shines along `way` in a cone `angle` wide, in radians from side to side.
+pub fn spot(at: engine.space.V3, way: engine.space.V3, angle: f32, color: engine.space.V3, reach: f32) -> Lamp {
+    Lamp { at, reach, color, edge: (angle * 0.5).cos(), way: engine.space.unit(way) }
+}
+
+/// Lights a lamp in this picture. What it shines on is lit by the eight lamps nearest to the camera that reach it.
+/// Returns false when the picture is full of lamps.
+pub fn shine(mut v: View, l: Lamp) -> bool {
+    if v.lit.to_u64() >= LAMPS { return false }
+    v.lamps[v.lit.to_u64()] = l
+    v.lit += 1
+    true
+}
+
+/// Width of the shadow map in texels. The renderer asks for it.
+pub const SHADE_SIZE: u32 = 2048
+
+/// The built-in meshes. A game's model files are numbered from `MODELS` on.
+pub const CUBE: u32 = 0
+pub const BALL: u32 = 1
+pub const MODELS: u32 = 2
+
+fn v3(x: f32, y: f32, z: f32) -> engine.space.V3 { engine.space.v3(x, y, z) }
+
+fn corner(at: engine.space.V3, normal: engine.space.V3, color: engine.space.V3) -> Vertex {
+    let none = engine.space.v4(0.0, 0.0, 0.0, 0.0)
+    Vertex { at, normal, color, bones: none, weights: none, uv: engine.space.V2 { x: 0.0, y: 0.0 }, image: 0, clear: SOLID, alpha: 1.0, glow: v3(0.0, 0.0, 0.0) }
+}
+
+/// Writes a square as two triangles, counter-clockwise seen from the side `normal` points to.
+/// `u` cross `v` must point along `normal`; both run from the centre to an edge.
+fn square(mut out: [Vertex], at: u64, centre: engine.space.V3, u: engine.space.V3, v: engine.space.V3, color: engine.space.V3) -> u64 {
+    let normal = engine.space.unit(engine.space.cross(u, v))
+    let low = engine.space.sub(centre, v)
+    let high = engine.space.add(centre, v)
+    let a = engine.space.sub(low, u)
+    let c = engine.space.add(high, u)
+    out[at] = corner(a, normal, color)
+    out[at + 1] = corner(engine.space.add(low, u), normal, color)
+    out[at + 2] = corner(c, normal, color)
+    out[at + 3] = corner(a, normal, color)
+    out[at + 4] = corner(c, normal, color)
+    out[at + 5] = corner(engine.space.sub(high, u), normal, color)
+    at + 6
+}
+
+fn cube(mut out: [Vertex]) -> u64 {
+    let h = 0.5f32
+    let x = v3(h, 0.0, 0.0)
+    let y = v3(0.0, h, 0.0)
+    let z = v3(0.0, 0.0, h)
+    let white = v3(1.0, 1.0, 1.0)
+    let n = square(mut out, 0, x, y, z, white)
+    n = square(mut out, n, engine.space.scale(x, -1.0), z, y, white)
+    n = square(mut out, n, y, z, x, white)
+    n = square(mut out, n, engine.space.scale(y, -1.0), x, z, white)
+    n = square(mut out, n, z, x, y, white)
+    square(mut out, n, engine.space.scale(z, -1.0), y, x, white)
+}
+
+const AROUND: u64 = 20
+const RINGS: u64 = 12
+
+/// A ball one metre wide, with a darker band that shows how it rolls.
+fn ball(mut out: [Vertex]) -> u64 {
+    let n = 0u64
+    for i in 0..RINGS {
+        for k in 0..AROUND {
+            for (down, side) in [(0u64, 0u64), (1, 0), (1, 1), (0, 0), (1, 1), (0, 1)] {
+                let a = (i + down).to_f32() * 3.1415927 / RINGS.to_f32()
+                let b = (k + side).to_f32() * 6.2831855 / AROUND.to_f32()
+                let normal = v3(a.sin() * b.sin(), a.cos(), a.sin() * b.cos())
+                out[n] = corner(engine.space.scale(normal, 0.5), normal, if i == 5 || i == 6 { v3(0.55, 0.55, 0.55) } else { v3(1.0, 1.0, 1.0) })
+                n += 1
+            }
+        }
+    }
+    n
+}
+
+/// Writes built-in mesh `id` and returns its vertex count, or zero past the last one or if `out` is short.
+pub fn mesh(id: u32, mut out: [Vertex]) -> u32 {
+    if id == CUBE && out.len() >= 36 { return cube(mut out).to_u32() }
+    if id == BALL && out.len() >= RINGS * AROUND * 6 { return ball(mut out).to_u32() }
+    0
+}
+
+/// A mesh standing at `at`, turned around the up axis.
+pub fn thing(mesh: u32, at: engine.space.V3, angle: f32, size: f32) -> Draw {
+    placed(mesh, engine.space.place(at, angle, size), v3(1.0, 1.0, 1.0))
+}
+
+/// The built-in cube in one colour.
+pub fn box(at: engine.space.V3, angle: f32, size: f32, tint: engine.space.V3) -> Draw {
+    placed(CUBE, engine.space.place(at, angle, size), tint)
+}
+
+/// A mesh put anywhere by a matrix, such as `engine.body.place`.
+pub fn placed(mesh: u32, model: engine.space.Mat4, tint: engine.space.V3) -> Draw {
+    Draw { model, tint, mesh, skinned: 0, hidden: 0, alpha: 1.0, glow: 1.0 }
+}
+
+/// How the camera sees: `angle` from the bottom of the picture to its top, and how far.
+@derive(Copy)
+pub struct Lens { angle: f32, far: f32, haze: f32 }
+
+pub const NEARBY: Lens = Lens { angle: 0.95, far: 80.0, haze: 42.0 }
+
+/// The camera at `eye`, with shadows drawn within `reach` of `around`.
+pub fn view(eye: engine.space.V3, target: engine.space.V3, aspect: f32, light: engine.space.V3, around: engine.space.V3, reach: f32) -> View {
+    view_through(NEARBY, eye, target, aspect, light, around, reach)
+}
+
+/// Like `view`, for a level that needs another lens or a longer sight.
+pub fn view_through(l: Lens, eye: engine.space.V3, target: engine.space.V3, aspect: f32, light: engine.space.V3, around: engine.space.V3, reach: f32) -> View {
+    // Depth is only so fine, so a longer sight must begin a little farther from the eye.
+    let lens = engine.space.perspective(l.angle, aspect, l.far / 800.0, l.far)
+    View {
+        clip: engine.space.mul(lens, engine.space.look_at(eye, target)),
+        shade: engine.space.sun_view(around, light, reach, SHADE_SIZE.to_f32()),
+        eye, light, quads: 0, haze: l.haze, front: front(aspect), fronts: 0, puffs: 0,
+        sunlight: v3(1.0, 1.0, 1.0), air: v3(1.0, 1.0, 1.0), sky: SKY, lit: 0, lamps: [lamp(v3(0.0, 0.0, 0.0), v3(0.0, 0.0, 0.0), 0.0); 32],
+    }
+}
+
+/// Sees things that stand on the screen itself: x to the right and y up from the bottom left, in screen
+/// heights, and z towards the player, up to half a height either way.
+fn front(aspect: f32) -> engine.space.Mat4 {
+    engine.space.Mat4 {
+        a: engine.space.v4(2.0 / aspect, 0.0, 0.0, 0.0), b: engine.space.v4(0.0, 2.0, 0.0, 0.0),
+        c: engine.space.v4(0.0, 0.0, -2.0, 0.0), d: engine.space.v4(-1.0, -1.0, 0.0, 1.0),
+    }
+}
+
+/// The way from the eye through a point of the screen. `x` and `y` are in screen heights from the top left.
+pub fn through(l: Lens, eye: engine.space.V3, target: engine.space.V3, aspect: f32, x: f32, y: f32) -> engine.space.V3 {
+    let ahead = engine.space.unit(engine.space.sub(target, eye))
+    let right = engine.space.rightwards(engine.space.scale(ahead, -1.0))
+    let up = engine.space.cross(right, ahead)
+    // The angle belongs to the shorter side of the screen, as in `engine.space.perspective`.
+    let half = (l.angle * 0.5).tan() * (if aspect > 1.0 { 1.0 } else { 1.0 / aspect })
+    let across = engine.space.scale(right, (x * 2.0 - aspect) * half)
+    engine.space.unit(engine.space.add(ahead, engine.space.add(across, engine.space.scale(up, (1.0 - y * 2.0) * half))))
+}
+
+/// The place at `height` that a point of the screen shows, for choosing things by touch. Nothing when
+/// the finger is on the sky.
+pub fn ground(l: Lens, eye: engine.space.V3, target: engine.space.V3, aspect: f32, x: f32, y: f32, height: f32) -> Option<engine.space.V3> {
+    let way = through(l, eye, target, aspect, x, y)
+    if way.y.abs() < 0.0001 { return .None }
+    let far = (height - eye.y) / way.y
+    if far <= 0.0 || far > l.far { .None } else { .Some(engine.space.add(eye, engine.space.scale(way, far))) }
+}
+
+/// Where a place of the world is on the screen, in screen heights, for a sign above a thing. Nothing
+/// when it is behind the camera.
+pub fn on_screen(view: View, aspect: f32, p: engine.space.V3) -> Option<(f32, f32)> {
+    let c = engine.space.apply(view.clip, engine.space.v4(p.x, p.y, p.z, 1.0))
+    if c.w <= 0.0 { return .None }
+    .Some(((c.x / c.w * 0.5 + 0.5) * aspect, 0.5 - c.y / c.w * 0.5))
+}
+
+priv fn blank() -> Vertex { corner(v3(0.0, 0.0, 0.0), v3(0.0, 0.0, 0.0), v3(0.0, 0.0, 0.0)) }
+
+test "a picture takes 32 lamps and no more" {
+    let v = view(v3(0.0, 2.0, 5.0), v3(0.0, 0.0, 0.0), 1.0, v3(0.0, 1.0, 0.0), v3(0.0, 0.0, 0.0), 10.0)
+    for i in 0..40u32 { assert shine(mut v, lamp(v3(i.to_f32(), 1.0, 0.0), v3(1.0, 1.0, 1.0), 3.0)) == (i < 32) }
+    assert v.lit == 32 && v.lamps[31].at.x == 31.0
+    let s = spot(v3(0.0, 3.0, 0.0), v3(0.0, -2.0, 0.0), 1.0, v3(1.0, 1.0, 1.0), 4.0)
+    assert s.way.y == -1.0 && s.edge > 0.8 && s.edge < 0.9
+}
+
+test "every cube face points outwards and winds counter-clockwise" {
+    let out: Vec<Vertex> = []
+    for _ in 0..36 { out.push(blank()) }
+    assert cube(mut out) == 36
+    for t in 0..12 {
+        let i = t * 3
+        let at = out[i].at
+        let turn = engine.space.cross(engine.space.sub(out[i + 1].at, at), engine.space.sub(out[i + 2].at, at))
+        assert engine.space.dot(turn, out[i].normal) > 0.0
+        assert engine.space.dot(at, out[i].normal) > 0.0
+    }
+}
+
+test "a ball is round and looks outwards" {
+    let out: Vec<Vertex> = []
+    for _ in 0..1440 { out.push(blank()) }
+    assert mesh(BALL, mut out) == 1440
+    for t in 0..480 {
+        let i = t * 3
+        assert (engine.space.dot(out[i].at, out[i].at) - 0.25).abs() < 0.0001
+        // At the poles one of the two triangles has no surface.
+        assert engine.space.dot(engine.space.cross(engine.space.sub(out[i + 1].at, out[i].at), engine.space.sub(out[i + 2].at, out[i].at)), out[i].normal) > -0.00001
+    }
+}
+
+test "a touched place is drawn where the finger was, on wide and tall screens" {
+    let eye = v3(-3.0, 12.0, 9.0)
+    let target = v3(1.0, 0.0, -2.0)
+    for aspect in [2.0f32, 1.0, 0.5] {
+        for (x, y) in [(0.5f32, 0.5f32), (0.2, 0.9), (0.8, 0.6)] {
+            let .Some(p) = ground(NEARBY, eye, target, aspect, x * aspect, y, 0.5) else { assert false; return }
+            assert (p.y - 0.5).abs() < 0.001
+            let .Some((a, b)) = on_screen(view(eye, target, aspect, v3(0.0, 1.0, 0.0), v3(0.0, 0.0, 0.0), 5.0), aspect, p) else { assert false; return }
+            assert (a - x * aspect).abs() < 0.001 && (b - y).abs() < 0.001
+        }
+    }
+    assert ground(NEARBY, eye, v3(0.0, 40.0, 0.0), 1.0, 0.5, 0.1, 0.0) is .None
+}
+
+test "a camera straight above sees and finds places too" {
+    let eye = v3(2.0, 20.0, 3.0)
+    let target = v3(2.0, 0.0, 3.0)
+    let .Some(p) = ground(NEARBY, eye, target, 1.5, 0.3, 0.8, 0.0) else { assert false; return }
+    let .Some((x, y)) = on_screen(view(eye, target, 1.5, v3(0.0, 1.0, 0.0), target, 5.0), 1.5, p) else { assert false; return }
+    assert (x - 0.3).abs() < 0.001 && (y - 0.8).abs() < 0.001
+}

@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.futures.Drawing
 import dev.clavent.futures.Side
 import dev.clavent.ui.theme.Cp
@@ -78,7 +79,7 @@ fun MiniChart(
         val high = values.maxOrNull() ?: 1.0
         val span = max(high - low, 0.0001)
 
-        fun y(value: Double) = size.height - ((value - low) / span * size.height).toFloat()
+        fun y(value: Double) = axis(value, span, 0f, size.height, low)
         drawLine(gridColor, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), strokeWidth = 1f)
         drawLine(entryColor, Offset(0f, y(entry)), Offset(size.width, y(entry)), strokeWidth = 3f)
         // Stop and take profit differ by dash pattern as well as colour, so the levels survive colour-blindness.

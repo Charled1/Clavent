@@ -56,3 +56,7 @@ diğer tüm kurallar ve baseline akışı aynen geçerlidir.
   döngüdeki atlama sayısı, dosya adı. `@Composable` işlevler uzunluk, karmaşıklık ve parametre sayısı kurallarının dışındadır.
 - Donmuş bulgu yaklaşık 8.000'den 623'e indi. Yeni bulgu yine denetimi düşürür.
 - `style` artık birleştirme için zorunlu olan `build` işinin parçasıdır.
+
+## Ek (2027-01-02): liste bir kez büyüdü
+`main` bir süre `style` denetimi kırmızıyken birleşmişti. Kod yeniden biçimlendirildi (davranış değişmedi), 126 bulgunun 54'ü kodda düzeltildi,
+kalan 72'si proje sahibinin onayıyla bir kez listeye girdi; karşılığını yitirmiş 36 satır listeden düştü (612 → 648). Yeni bulgu yine denetimi düşürür.

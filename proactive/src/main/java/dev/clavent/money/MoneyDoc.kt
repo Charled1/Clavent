@@ -1,6 +1,7 @@
 package dev.clavent.money
 
 import dev.clavent.budget.Paydays
+import dev.clavent.country.Home
 import dev.clavent.diag.DiagLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,8 +44,8 @@ data class Fact(
 /** The numbers the agent keeps up to date. */
 @Serializable
 data class Facts(
-    /** Withholding on the fund's gain, percent. */
-    val tax: Fact = Fact(17.5),
+    /** Withholding on the fund's gain, percent; null until a source gave it, and then no gain is counted. */
+    val tax: Fact? = if (Home.now.code == "TR") Fact(17.5) else null,
     /** The fund's yearly yield before tax, percent; only used where no prices are known. */
     val yearly: Fact? = null,
     /** Yearly price rise, percent; null: the self-carrying amount is told without it. */

@@ -89,6 +89,7 @@ private fun GameLine(
         Column(Modifier.weight(1f)) {
             SideLine(g.home, g.home.teamId in followed, g.state != GameState.PRE)
             SideLine(g.away, g.away.teamId in followed, g.state != GameState.PRE)
+            Disputed(g)
             if (league != null) Text(league, style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)
         }
     }
@@ -108,6 +109,16 @@ private fun SideLine(
             Text(s.score?.toString().orEmpty(), Modifier.padding(start = Space.md), style = MaterialTheme.typography.bodyLarge, color = c.labelPrimary, fontWeight = weight)
         }
     }
+}
+
+/** Two sources give different scores: the other one's is said, not hidden. */
+@Composable
+internal fun Disputed(
+    g: Game,
+    modifier: Modifier = Modifier,
+) {
+    val (home, away) = g.otherScore ?: return
+    Text(stringResource(R.string.sports_other_source, home, away), modifier, style = MaterialTheme.typography.bodySmall, color = Cp.colors.warn)
 }
 
 /** A game being played now stands out from the lines: the score large, who scored under each side. */
@@ -235,11 +246,12 @@ internal fun clockOf(
 ): String {
     val ctx = LocalContext.current
     return when {
+        g.off != null -> stringResource(offName(checkNotNull(g.off)))
         g.state == GameState.PRE -> hourOf(hub, g.start)
         g.state == GameState.POST && g.clock.trim().lowercase() in PLAIN_ENDS -> stringResource(R.string.sports_over)
         else -> periodClock(g) { id, args -> ctx.getString(id, *args) }
     }
 }
 
-/** The sources' own words for a game that simply ended; extra time, penalties and postponements stay as they say them. */
+/** The sources' own words for a game that simply ended; extra time and penalties stay as they say them. */
 private val PLAIN_ENDS = setOf("", "ft", "final", "full time")

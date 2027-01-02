@@ -1,5 +1,6 @@
 package dev.clavent.signal
 
+import dev.clavent.budget.Money
 import dev.clavent.proactive.R
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -30,7 +31,7 @@ class MindWords(
         m: Measure?,
     ): String =
         when (m) {
-            Measure.LIRA -> s(R.string.mind_lira, whole(v))
+            Measure.LIRA -> whole(v) + "\u00A0" + Money.sign
             Measure.USDT -> s(R.string.mind_usdt, (if (v > 0) "+" else "") + decimal(v, if (abs(v) < SMALL) 1 else 0))
             Measure.MINUTES -> {
                 val t = v.roundToInt()

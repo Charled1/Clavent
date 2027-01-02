@@ -1,0 +1,300 @@
+/// Motorun beyni: gelen satırı işler, yapılacakları sırayla verir. Dosya, saat ve internet bilmez.
+/// Modeli ve araçları kabuk çalıştırır; ne zaman, hangi sırayla ve kaç kez çalışacağına burası karar verir.
+namespace beyin
+
+/// `Kes`: dosyanın sonundaki yarım satır atılır, `bayt` kadarı kalır.
+pub enum Is { Yaz { oturum: str, satir: str }, Yolla(str), Kes { oturum: str, bayt: u64 } }
+@derive(Eq) enum Asama { Bos, Model(str), Ozet(str), Arac }
+/// Modelin istediği bir iş. `istek` boşsa daha başlamadı.
+struct Cagrilan { id: str, arac: str, arg: str, yazma: bool, kaynak: str, istek: str }
+struct Tur { id: str, asama: Asama, is2: Vec<Cagrilan>, sira: Sira, adim: u64, jeton: u64, gorulen: Map<str, u64> }
+struct Olay { json: str, seq: u64 }
+struct Oturum { ad: str, yardimci: bool, olay: Vec<Olay>, abone: bool, mesaj: Map<str, str>, ileti: Vec<str>, soru: u64, boy: u64, jeton_siniri: u64, tur: Tur }
+pub struct Beyin { oturum: Vec<Oturum>, isler: Vec<Is>, istek: u64, merhaba: bool }
+
+/// Bağlam bu kadar bayta varınca özetlenir.
+const BOY: u64 = 400000
+
+pub fn yeni() -> Beyin { Beyin { oturum: [], isler: [], istek: 0, merhaba: false } }
+/// Kimliği boş tur, tur yok demektir.
+fn tur_ac(id: str) -> Tur { Tur { id: id.clone(), asama: .Bos, is2: [], sira: sira(), adim: 0, jeton: 0, gorulen: Map.new<str, u64>() } }
+fn oturum_ac(ad: str) -> Oturum { Oturum { ad: ad.clone(), yardimci: false, olay: [], abone: false, mesaj: Map.new<str, str>(), ileti: [], soru: 0, boy: 0, jeton_siniri: 0, tur: tur_ac("") } }
+fn q(s: str) -> str { std.json.encode(s) }
+fn yazi(v: std.json.Value, ad: str) -> str { if v.get_view(ad) is .Some(x) { x.as_str() ?? "" } else { "" } }
+fn sayi(v: std.json.Value, ad: str) -> u64 { if v.get_view(ad) is .Some(x) { x.as_u64() ?? 0 } else { 0 } }
+fn dogru(v: std.json.Value, ad: str) -> bool { if v.get_view(ad) is .Some(x) { x.encode() == "true" } else { false } }
+pub fn ozet(s: str) -> str { std.enc.hex_32(std.crypto.sha256(std.bytes.of_str(s))) }
+
+fn Beyin.yolla(mut b: Beyin, govde: str) { b.isler.push(.Yolla("{\"jsonrpc\":\"2.0\",$govde}")) }
+/// Önce günlüğe yazar, sonra haber verir.
+fn Beyin.ekle(mut b: Beyin, i: u64, tip: str, tur: str, veri: str) {
+    let seq = b.oturum[i].olay.len() + 1
+    let t = if tur.is_empty() { "null" } else { q(tur) }
+    let json = "{\"seq\":$seq,\"type\":\"$tip\",\"turnId\":$t,\"data\":$veri}"
+    b.isler.push(.Yaz { oturum: b.oturum[i].ad.clone(), satir: json.clone() })
+    if b.oturum[i].abone { b.olay_yolla(i, json) }
+    b.oturum[i].olay.push(Olay { json, seq })
+}
+fn Beyin.olay_yolla(mut b: Beyin, i: u64, json: str) { let ad = q(b.oturum[i].ad); b.yolla("\"method\":\"session/event\",\"params\":{\"sessionId\":$ad,\"event\":$json}") }
+fn Beyin.bul(b: Beyin, ad: str) -> Option<u64> { for i in 0..b.oturum.len() { if b.oturum[i].ad == ad { return .Some(i) } }; .None }
+fn Beyin.sor(mut b: Beyin, yontem: str, p: str) -> str { b.istek += 1; let id = "e${b.istek}"; b.yolla("\"id\":\"$id\",\"method\":\"$yontem\",\"params\":$p"); id }
+fn Beyin.tur_id(b: Beyin, i: u64) -> str { b.oturum[i].tur.id.clone() }
+
+// ---- bağlam: modele giden iletiler, günlükten yeniden kurulabilir
+fn Oturum.ileti_ekle(mut o: Oturum, s: str) { o.boy += s.len(); o.ileti.push(s.clone()) }
+fn Oturum.islenmis(mut o: Oturum, tip: str, d: std.json.Value) {
+    if tip == "turn/started" || tip == "turn/steered" { o.soru = o.ileti.len(); o.ileti_ekle("{\"role\":\"user\",\"text\":${q(yazi(d, "input"))}}") }
+    if tip == "message/completed" { let c = if d.get_view("calls") is .Some(x) { x.encode() } else { "[]" }; let h = if d.get_view("raw") is .Some(x) { ",\"raw\":${x.encode()}" } else { "" }; o.ileti_ekle("{\"role\":\"assistant\",\"text\":${q(yazi(d, "text"))},\"calls\":$c$h}") }
+    if tip == "call/ended" { o.ileti_ekle("{\"role\":\"tool\",\"callId\":${q(yazi(d, "callId"))},\"effect\":${q(yazi(d, "effect"))},\"text\":${q(yazi(d, "output"))}}") }
+    if tip == "summary" {
+        // Son soru ve ona yapılanlar özetin arkasında aynen kalır; sığmazsa yalnız sorunun kendisi.
+        let son = [ o.ileti[k].clone() for k in o.soru..o.ileti.len() ]
+        let agir = 0u64
+        for x in son { agir += x.len() }
+        if agir > BOY / 2 { son.truncate(1) }
+        o.ileti = []
+        o.boy = 0
+        o.ileti_ekle("{\"role\":\"summary\",\"text\":${q(yazi(d, "text"))}}")
+        o.soru = 1
+        // Baştaki değişti: servisin kendi hâline bağlı parçalar (düşünme izi) artık geçmez, kabuk bunları ayıklar.
+        let as = "{\"role\":\"assistant\","
+        for x in son { if x.starts_with(as) && !x.starts_with("$as\"old\"") { o.ileti_ekle("$as\"old\":true,${x[as.len()..x.len()]}") } else { o.ileti_ekle(x) } }
+    }
+}
+/// Olayı hem günlüğe hem bağlama koyar; ikisi hiç ayrışmaz.
+fn Beyin.oldu(mut b: Beyin, i: u64, tip: str, tur: str, veri: str) {
+    b.ekle(i, tip, tur, veri)
+    let v = std.json.Value.parse(veri) ?? std.json.Value.Null
+    b.oturum[i].islenmis(tip, v)
+}
+fn Beyin.cagri_bitti(mut b: Beyin, i: u64, id: str, etki: str, cikti: str, hata: str) {
+    let h = if hata.is_empty() { "" } else { ",\"error\":\"$hata\"" }
+    let tur = b.tur_id(i)
+    b.oldu(i, "call/ended", tur, "{\"callId\":${q(id)},\"effect\":${q(etki)},\"output\":${q(cikti)}$h}")
+}
+/// Açık kalan her işi kapatır: başlamış yazma belirsizdir ve asla kendiliğinden yinelenmez.
+fn Beyin.isleri_kapat(mut b: Beyin, i: u64, hata: str, haber: bool) {
+    for c in std.mem.take(mut b.oturum[i].tur.is2) {
+        if haber && !c.istek.is_empty() { b.yolla("\"method\":\"tool/cancel\",\"params\":{\"callId\":${q(c.id)}}") }
+        b.cagri_bitti(i, c.id, if c.yazma && !c.istek.is_empty() { "UNKNOWN" } else { "NO_CHANGE" }, "", hata)
+    }
+}
+
+/// Diskteki günlükten oturumu kurar, yarım kalanları kapatır.
+pub fn Beyin.yukle(mut b: Beyin, ad: str, gunluk: str) {
+    let o = oturum_ac(ad)
+    let acik = ""
+    let at = 0u64
+    while at < gunluk.len() {
+        let son = gunluk.find_from("\n", at) ?? gunluk.len()
+        if son == gunluk.len() { break }
+        let satir = gunluk[at..son].clone()
+        let e = try { std.json.Value.parse(satir)? } catch { std.json.Bad { .. } => { break } }
+        let tip = yazi(e, "type")
+        let tur = yazi(e, "turnId")
+        if e.get_view("data") is .Some(d) {
+            if tip == "session/created" { o.yardimci = dogru(d, "helper") }
+            if tip == "turn/started" { o.mesaj.insert(yazi(d, "clientMessageId"), tur.clone()); acik = tur.clone() }
+            if tip == "turn/steered" { o.mesaj.insert(yazi(d, "clientMessageId"), tur.clone()) }
+            if tip == "message/completed" { o.tur.is2 = cagrilar(d) }
+            if tip == "call/started" { let c = yazi(d, "callId"); for k in 0..o.tur.is2.len() { if o.tur.is2[k].id == c { o.tur.is2[k].istek = "?" } } }
+            if tip == "call/ended" { let c = yazi(d, "callId"); o.tur.is2.retain { x => x.id != c } }
+            o.islenmis(tip, d.to_owned())
+        }
+        if tip == "turn/ended" { acik = ""; o.tur.is2 = [] }
+        o.olay.push(Olay { json: satir.clone(), seq: o.olay.len() + 1 })
+        at = son + 1
+    }
+    if at < gunluk.len() { b.isler.push(.Kes { oturum: ad.clone(), bayt: at }) }
+    b.oturum.push(move o)
+    let i = b.oturum.len() - 1
+    if !acik.is_empty() {
+        b.oturum[i].tur.id = acik.clone()
+        b.isleri_kapat(i, "INTERRUPTED", false)
+        b.ekle(i, "turn/ended", acik, "{\"reason\":\"interrupted\",\"resumable\":true}")
+    }
+    b.oturum[i].tur = tur_ac("")
+}
+
+/// Modelin cevabındaki işler. Kaynağı yazılmamış iş kendi aracını kaynak sayar.
+fn cagrilar(d: std.json.Value) -> Vec<Cagrilan> {
+    let l: Vec<Cagrilan> = []
+    if d.get_view("calls") is .Some(.List { items }) {
+        for n in 0..items.len() {
+            let c = items[n].clone()
+            let arac = yazi(c, "tool")
+            let kaynak = yazi(c, "resource")
+            l.push(Cagrilan { id: yazi(c, "callId"), arg: if c.get_view("arguments") is .Some(a) { a.encode() } else { "{}" }, yazma: yazi(c, "class") != "read", kaynak: if kaynak.is_empty() { arac.clone() } else { kaynak }, arac, istek: "" })
+        }
+    }
+    l
+}
+
+// ---- tur
+fn Beyin.bitir(mut b: Beyin, i: u64, neden: str, ek: str) {
+    let tur = b.tur_id(i)
+    b.ekle(i, "turn/ended", tur, "{\"reason\":\"$neden\",\"steps\":${b.oturum[i].tur.adim},\"tokens\":${b.oturum[i].tur.jeton}$ek}")
+    b.oturum[i].tur = tur_ac("")
+}
+/// Bir sonraki model adımı. Adım sınırı yok: tur iş bitince ya da kullanıcı durdurunca biter.
+fn Beyin.dusun(mut b: Beyin, i: u64) {
+    if b.oturum[i].jeton_siniri > 0 && b.oturum[i].tur.jeton >= b.oturum[i].jeton_siniri { b.bitir(i, "budget", ""); return }
+    let tur = b.tur_id(i)
+    let ad = q(b.oturum[i].ad)
+    let buyuk = b.oturum[i].boy > BOY && b.oturum[i].ileti.len() > 2
+    let l = std.text.join(b.oturum[i].ileti, ",")
+    let amac = if buyuk { "summary" } else { "step" }
+    let istek = b.sor("model/request", "{\"sessionId\":$ad,\"turnId\":\"$tur\",\"purpose\":\"$amac\",\"messages\":[$l]}")
+    b.oturum[i].tur.asama = if buyuk { Asama.Ozet(istek) } else { Asama.Model(istek) }
+}
+fn Beyin.basla(mut b: Beyin, i: u64, l: Vec<str>) {
+    let tur = b.tur_id(i)
+    let ad = q(b.oturum[i].ad)
+    for id in l {
+        for k in 0..b.oturum[i].tur.is2.len() {
+            if b.oturum[i].tur.is2[k].id != id { continue }
+            let c = b.oturum[i].tur.is2[k].clone()
+            let sinif = if c.yazma { "write" } else { "read" }
+            b.ekle(i, "call/started", tur, "{\"callId\":${q(id)},\"tool\":${q(c.arac)},\"class\":\"$sinif\"}")
+            let istek = b.sor("tool/execute", "{\"sessionId\":$ad,\"turnId\":\"$tur\",\"callId\":${q(id)},\"tool\":${q(c.arac)},\"arguments\":${c.arg},\"argumentsDigest\":\"${ozet(c.arg)}\"}")
+            b.oturum[i].tur.is2[k].istek = istek
+        }
+    }
+}
+fn Beyin.model_dedi(mut b: Beyin, i: u64, v: std.json.Value) {
+    let tur = b.tur_id(i)
+    let .Some(r) = v.get_view("result") else {
+        let h = if v.get_view("error") is .Some(e) { yazi(e, "message") } else { "" }
+        b.bitir(i, "failed", ",\"message\":${q(h)}")
+        return
+    }
+    if r.get_view("usage") is .Some(u) { b.oturum[i].tur.jeton += sayi(u, "input") + sayi(u, "output") }
+    // Araçlar bitince bekleyen düzeltme bir sonraki model isteğinden önce günlüğe girer.
+    if r.get_view("steer") is .Some(d) {
+        let c = yazi(d, "clientMessageId")
+        if !c.is_empty() && !b.oturum[i].mesaj.lookup(c).is_some() {
+            b.oturum[i].mesaj.insert(c.clone(), tur.clone())
+            b.oldu(i, "turn/steered", tur, "{\"clientMessageId\":${q(c)},\"input\":${q(yazi(d, "input"))}}")
+        }
+        b.dusun(i)
+        return
+    }
+    b.oturum[i].tur.adim += 1
+    let l = cagrilar(r.to_owned())
+    let c = if r.get_view("calls") is .Some(x) { x.encode() } else { "[]" }
+    // Servisin cevabının ham hâli, bir sonraki istekte aynen geri verilsin diye.
+    let ham = if r.get_view("raw") is .Some(x) { ",\"raw\":${x.encode()}" } else { "" }
+    b.oldu(i, "message/completed", tur, "{\"role\":\"assistant\",\"text\":${q(yazi(r, "text"))},\"calls\":$c$ham}")
+    if l.is_empty() { b.bitir(i, "completed", ""); return }
+    // Birebir yinelenen iş durdurulmaz, yalnız kaçıncı olduğu söylenir: döngüyü kullanıcı görür, kararı o verir.
+    for x in l {
+        let iz = ozet("${x.arac} ${x.arg}")
+        let kac = (b.oturum[i].tur.gorulen.lookup(iz) ?? 0) + 1
+        b.oturum[i].tur.gorulen.insert(iz, kac)
+        if kac > 1 { b.ekle(i, "call/repeated", tur, "{\"callId\":${q(x.id)},\"tool\":${q(x.arac)},\"times\":$kac}") }
+    }
+    b.oturum[i].tur.is2 = l.clone()
+    b.oturum[i].tur.asama = .Arac
+    for x in l { let hazir = b.oturum[i].tur.sira.iste(x.id, x.kaynak, x.yazma); b.basla(i, hazir) }
+}
+fn Beyin.arac_dedi(mut b: Beyin, i: u64, id: str, v: std.json.Value) {
+    let etki = "FAILED"
+    let cikti = ""
+    if v.get_view("result") is .Some(r) { let e = yazi(r, "effect"); if !e.is_empty() { etki = e }; cikti = yazi(r, "output") }
+    if v.get_view("error") is .Some(e) { cikti = yazi(e, "message") }
+    b.oturum[i].tur.is2.retain { x => x.id != id }
+    b.cagri_bitti(i, id, etki, cikti, "")
+    let hazir = b.oturum[i].tur.sira.bitti(id)
+    b.basla(i, hazir)
+    if b.oturum[i].tur.is2.is_empty() { b.dusun(i) }
+}
+
+/// Telefon uykudan dönünce de çağrılır; burada bekleyen saat yoktur.
+pub fn Beyin.vurus(mut b: Beyin) {}
+pub fn Beyin.bekliyor(b: Beyin) -> bool { false }
+
+fn Beyin.durdur(mut b: Beyin, i: u64) {
+    if b.oturum[i].tur.asama is .Model(k) { b.yolla("\"method\":\"model/cancel\",\"params\":{\"requestId\":\"$k\"}") }
+    if b.oturum[i].tur.asama is .Ozet(k) { b.yolla("\"method\":\"model/cancel\",\"params\":{\"requestId\":\"$k\"}") }
+    b.isleri_kapat(i, "CANCELLED", true)
+    b.bitir(i, "cancelled", "")
+}
+
+/// Kabuktan gelen cevap: modelin sözü ya da aracın sonucu. Kapanmış turun geç cevabı düşer.
+fn Beyin.cevap(mut b: Beyin, istek: str, v: std.json.Value) {
+    for i in 0..b.oturum.len() {
+        if b.tur_id(i).is_empty() { continue }
+        let model = b.oturum[i].tur.asama == .Model(istek.clone())
+        if model { b.model_dedi(i, v); return }
+        if b.oturum[i].tur.asama == .Ozet(istek.clone()) {
+            let .Some(r) = v.get_view("result") else { b.bitir(i, "failed", ",\"message\":\"SUMMARY\""); return }
+            let tur = b.tur_id(i)
+            b.oldu(i, "summary", tur, "{\"text\":${q(yazi(r, "text"))}}")
+            b.dusun(i)
+            return
+        }
+        let id = ""
+        for c in b.oturum[i].tur.is2 { if c.istek == istek { id = c.id.clone() } }
+        if !id.is_empty() { b.arac_dedi(i, id, v); return }
+    }
+}
+
+struct Hata { kod: i64, tur: str }
+fn Beyin.isle(mut b: Beyin, m: str, p: std.json.Value) -> str fails { Hata } {
+    if m == "engine/hello" {
+        if !yazi(p, "protocol").starts_with("1.") { fail Hata { kod: -32001, tur: "PROTOCOL_MISMATCH" } }
+        b.merhaba = true
+        let l = std.text.join([ "{\"sessionId\":${q(o.ad)},\"lastSeq\":${o.olay.len()}}" for o in b.oturum ], ",")
+        return "{\"protocol\":\"1.0\",\"openSessions\":[$l]}"
+    }
+    if !b.merhaba { fail Hata { kod: -32002, tur: "NOT_READY" } }
+    let ad = yazi(p, "sessionId")
+    if m == "session/create" {
+        let var = b.bul(ad).is_some()
+        if !var {
+            b.oturum.push(oturum_ac(ad))
+            let i = b.oturum.len() - 1
+            b.oturum[i].yardimci = dogru(p, "helper")
+            b.ekle(i, "session/created", "", "{\"helper\":${b.oturum[i].yardimci}}")
+        }
+        return "{\"sessionId\":${q(ad)},\"created\":${!var}}"
+    }
+    if m == "engine/stopAll" { for i in 0..b.oturum.len() { if !b.tur_id(i).is_empty() { b.durdur(i) } }; return "{}" }
+    if m != "session/subscribe" && m != "turn/start" && m != "turn/cancel" { fail Hata { kod: -32601, tur: "METHOD_NOT_FOUND" } }
+    let .Some(i) = b.bul(ad) else { fail Hata { kod: -32004, tur: "SESSION_NOT_FOUND" } }
+    if m == "session/subscribe" {
+        b.oturum[i].abone = true
+        for k in sayi(p, "afterSeq")..b.oturum[i].olay.len() { let j = b.oturum[i].olay[k].json.clone(); b.olay_yolla(i, j) }
+        return "{\"lastSeq\":${b.oturum[i].olay.len()}}"
+    }
+    if m == "turn/start" {
+        let c = yazi(p, "clientMessageId")
+        if b.oturum[i].mesaj.lookup(c) is .Some(t) { return "{\"turnId\":\"$t\",\"duplicate\":true}" }
+        if !b.tur_id(i).is_empty() { fail Hata { kod: -32005, tur: "TURN_ACTIVE" } }
+        let id = "t${b.oturum[i].olay.len() + 1}"
+        b.oturum[i].mesaj.insert(c.clone(), id.clone())
+        b.oturum[i].jeton_siniri = sayi(p, "maxTokens")
+        b.oturum[i].tur = tur_ac(id)
+        b.oldu(i, "turn/started", id, "{\"clientMessageId\":${q(c)},\"input\":${q(yazi(p, "input"))}}")
+        return "{\"turnId\":\"$id\",\"duplicate\":false}"
+    }
+    if b.tur_id(i) != yazi(p, "turnId") { return "{\"state\":\"already_ended\"}" }
+    b.durdur(i)
+    "{\"state\":\"cancelling\"}"
+}
+
+pub fn Beyin.gelen(mut b: Beyin, satir: str) {
+    let v = try { std.json.Value.parse(satir)? } catch { std.json.Bad { .. } => { b.yolla("\"id\":null,\"error\":{\"code\":-32700,\"message\":\"PARSE_ERROR\"}"); return } }
+    let m = yazi(v, "method")
+    if m.is_empty() { b.cevap(yazi(v, "id"), v); return }
+    let p = std.json.Value.Null
+    if v.get_view("params") is .Some(x) { p = x.to_owned() }
+    let id = if v.get_view("id") is .Some(x) { x.encode() } else { "" }
+    let c = try { "\"result\":${b.isle(m, p)?}" } catch { Hata { kod, tur } => "\"error\":{\"code\":$kod,\"message\":\"$tur\",\"data\":{\"kind\":\"$tur\"}}" }
+    if !id.is_empty() { b.yolla("\"id\":$id,$c") }
+    // Cevap gittikten sonra yeni açılan tur yürür.
+    for i in 0..b.oturum.len() {
+        if b.tur_id(i).is_empty() || b.oturum[i].tur.asama != .Bos { continue }
+        b.dusun(i)
+    }
+}

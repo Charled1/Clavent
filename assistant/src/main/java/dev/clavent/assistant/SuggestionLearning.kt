@@ -13,7 +13,7 @@ enum class LearnEvent { SHOWN, USED, DISMISSED }
  * handled elsewhere). Events are kept for 14 days as a small JSON list.
  */
 object SuggestionLearning {
-    @Serializable private data class Event(val t: String, val e: LearnEvent, val d: String)
+    @Serializable private data class Event(val t: String, val e: LearnEvent, val d: String, val hour: Int? = null)
 
     private const val KEEP_DAYS = 14L
     private const val WINDOW_DAYS = 7L
@@ -34,12 +34,29 @@ object SuggestionLearning {
         type: String,
         ev: LearnEvent,
         today: LocalDate,
+        hour: Int? = null,
     ): String {
         val day = today.toString()
         val kept = load(json).filter { runCatching { !LocalDate.parse(it.d).isBefore(today.minusDays(KEEP_DAYS)) }.getOrDefault(false) }
         val dup = ev == LearnEvent.SHOWN && kept.any { it.t == type && it.e == ev && it.d == day }
-        return Json.encodeToString(LIST, if (dup) kept else kept + Event(type, ev, day))
+        return Json.encodeToString(LIST, if (dup) kept else kept + Event(type, ev, day, hour))
     }
+
+    /** Three dismissals at the same hour defer that type only until the next refresh outside that hour. */
+    fun restingAt(
+        json: String?,
+        today: LocalDate,
+        hour: Int,
+    ): Set<String> =
+        load(json).groupBy { it.t }.filterValues { events ->
+            if (!rests(events, today)) return@filterValues false
+            val recent =
+                events.drop(events.indexOfLast { it.e == LearnEvent.USED } + 1)
+                    .filter { it.e == LearnEvent.DISMISSED && it.d >= today.minusDays(WINDOW_DAYS).toString() }
+                    .takeLast(DISMISSALS)
+            val sameHour = recent.map { it.hour }.distinct().singleOrNull()
+            sameHour == null || hour == sameHour
+        }.keys
 
     /** Types resting today. */
     fun suppressed(

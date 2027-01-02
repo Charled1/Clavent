@@ -16,8 +16,13 @@ class NavPaths(
     private val config: () -> DecisionConfig,
     private val appLabel: (String?) -> String?,
     private val now: () -> Long = System::currentTimeMillis,
+    private val versionOf: ((String) -> Long?)? = null,
 ) {
     private fun sensitive(pkg: String?) = DecisionRules.sensitive(pkg, appLabel(pkg))
+
+    val demonstration = Demonstration()
+
+    fun canDemonstrate(pkg: String) = on && !sensitive(pkg) && versionOf?.invoke(pkg) != null
 
     val recorder = NavRecorder(::sensitive, now)
 
@@ -37,7 +42,15 @@ class NavPaths(
     }
 
     suspend fun endTurn(success: Boolean) {
-        val p = recorder.finish(success) ?: return
+        val recorded = recorder.finish(success) ?: return
+        val lookup = versionOf
+        val p =
+            if (lookup == null) {
+                recorded
+            } else {
+                val versions = recorded.steps.map { it.pkg ?: return }.distinct().associateWith { lookup(it) ?: return }
+                recorded.copy(steps = recorded.steps.map { it.copy(packageVersion = versions[it.pkg]) })
+            }
         if (!on) return
         val s = store()
         val all = s.all()
@@ -45,24 +58,38 @@ class NavPaths(
         if (same != null) {
             // A turn just did these steps again: a suspended route earns another trial.
             val state = if (same.state == RouteState.SUSPENDED) RouteState.TRIAL else same.state
-            s.upsert(same.copy(request = p.request, lastUsedAt = p.lastUsedAt, state = state))
+            s.upsert(same.copy(request = p.request, steps = p.steps, lastUsedAt = p.lastUsedAt, state = state))
             DiagLog.log("navpaths", "route refreshed, ${p.steps.size} steps")
             return
         }
-        s.upsert(p.copy(state = RouteState.TRIAL))
+        // A replacement after a failed replay has to be confirmed in the route list.
+        val repair = all.any { it.pkg == p.pkg && it.request == p.request && it.state == RouteState.SUSPENDED }
+        s.upsert(p.copy(state = if (repair) RouteState.SUSPENDED else RouteState.TRIAL))
         // all() is most recently used first: everything past the cap, counting the new one, goes.
         all.drop(MAX_ROUTES - 1).forEach { s.delete(it.id) }
         DiagLog.log("navpaths", "route saved, ${p.steps.size} steps")
     }
 
+    private fun current(path: NavPath): Boolean {
+        if (!on || path.steps.firstOrNull()?.pkg != path.pkg || path.state == RouteState.SUSPENDED) return false
+        val versions = mutableMapOf<String, Long>()
+        return path.steps.all { step ->
+            val pkg = step.pkg ?: return false
+            if (sensitive(pkg)) return false
+            val lookup = versionOf ?: return@all true
+            step.packageVersion != null && step.packageVersion == versions.getOrPut(pkg) { lookup(pkg) ?: return false }
+        }
+    }
+
     /** The saved routes the decision model may choose from for [message]. */
     suspend fun candidates(message: String): List<NavPath> {
         if (!on) return emptyList()
-        return store().all().filterNot { sensitive(it.pkg) || it.state == RouteState.SUSPENDED || !it.fits(message) }.take(DecisionRules.MAX_ROUTE_CANDIDATES)
+        return store().all().filter { it.fits(message) && current(it) }.take(DecisionRules.MAX_ROUTE_CANDIDATES)
     }
 
     suspend fun replay(path: NavPath): ReplayOutcome? {
         val r = replayer ?: return null
+        if (!current(path) || store().all().none { it == path }) return null
         val o = r.replay(path)
         DiagLog.log("navpaths", "replay ${o.done}/${o.total} ${o.stop}")
         val state = stateAfter(path.state, o.stop)
@@ -85,6 +112,15 @@ class NavPaths(
     suspend fun list(): List<NavPath> = store().all()
 
     suspend fun delete(id: Long) = store().delete(id)
+
+    suspend fun deleteMap(pkg: String) {
+        val s = store()
+        for (route in s.all()) {
+            if (route.steps.any { it.pkg == pkg && (it.screen != null || it.beforeScreen != null) }) {
+                s.upsert(route.copy(steps = route.steps.map { if (it.pkg == pkg) it.copy(screen = null, beforeScreen = null) else it }))
+            }
+        }
+    }
 
     suspend fun deleteAll() = store().deleteAll()
 

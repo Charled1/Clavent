@@ -12,6 +12,7 @@ enum class Route { NOTIFY, FEED, DROP }
 
 /** The detector kinds; a task card's kind is `task:<taskId>`. */
 object Kinds {
+    const val FOLLOW_UP = "follow_up"
     const val UNREAD = "unread"
     const val MISSED_CALL = "missed_call"
     const val CAMPAIGN = "campaign"
@@ -49,4 +50,6 @@ data class ProactiveCard(
     val attention: Boolean = route == Route.NOTIFY,
     val deliveryReason: String? = null,
     val campaignDismissedAt: Long? = null,
+    /** Closed by the user's own hand, not by housekeeping or muting. */
+    val passed: Boolean = false,
 )

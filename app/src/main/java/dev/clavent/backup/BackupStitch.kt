@@ -50,6 +50,7 @@ internal enum class BackupPart(
         listOf(
             "approval_grants.json",
             "agent-muted.txt",
+            "social.json",
             "tts/imports",
             "usage.json",
             "dsh-home/android/budget.json",
@@ -60,9 +61,9 @@ internal enum class BackupPart(
     CHATS(
         R.string.bak_chats,
         R.string.bak_chats_detail,
-        listOf("dsh-log", "dsh-home/sessions", "dsh-home/attachments", "chat_meta.properties", "home", "projects.json"),
+        listOf("dsh-log", "beyin-sohbet", "dsh-home/sessions", "dsh-home/attachments", "chat_meta.properties", "home", "projects.json"),
     ),
-    PLANS(R.string.bak_plans, R.string.bak_plans_detail, listOf("budget/money.json", "goals/plan.json", "opportunity/corner.json")),
+    PLANS(R.string.bak_plans, R.string.bak_plans_detail, listOf("budget/money.json", "budget/drafts.json", "country.json", "goals/plan.json", "opportunity/corner.json")),
     JOBS(
         R.string.bak_jobs,
         R.string.bak_jobs_detail,
@@ -84,6 +85,8 @@ internal enum class BackupPart(
             "dsh-home/skills",
             "dsh-home/skills-disabled",
             "dsh-home/android/subagent-templates.json",
+            "dsh-home/android/crew.json",
+            "dsh-home/android/area-settings.json",
             "skill-drafts",
             "skill-library.json",
             "legacy-skills-migrated",

@@ -58,6 +58,8 @@ import dev.clavent.chat.drawerRows
 import dev.clavent.chat.matchesQuery
 import dev.clavent.chat.shelve
 import dev.clavent.diag.DiagLog
+import dev.clavent.engine.CrewStore
+import dev.clavent.engine.StartArea
 import dev.clavent.ui.ago
 import dev.clavent.ui.home.AreaHue
 import dev.clavent.ui.home.rememberAreaLines
@@ -92,6 +94,9 @@ fun ChatDrawerContent(
     onClose: () -> Unit,
     onOpenTraces: () -> Unit = {},
     onNotebook: () -> Unit = {},
+    /** The Menü page: every place in the open, scrolling with the chats, instead of the orbit of the side drawer. */
+    page: Boolean = false,
+    onInvest: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val listingState by app.chat.history.listingState.collectAsState()
@@ -105,11 +110,13 @@ fun ChatDrawerContent(
 
     // The personal agent has its own place on top of the list.
     val main = app.chat.mainSession
+    var pending by remember { mutableStateOf(emptySet<String>()) }
     val entries = listingState?.first.orEmpty().filter { it.id != main }
+    val pendingRows = listingState?.first.orEmpty().filter { it.id in pending }.distinctBy { it.id }
     val loaded = listingState != null
     val shelves =
-        remember(listingState, projectList, main) {
-            shelve(entries, listingState?.second.orEmpty(), projectList?.map { it.slug }?.toSet())
+        remember(listingState, projectList, main, pending) {
+            shelve(entries.filterNot { it.id in pending }, listingState?.second.orEmpty(), projectList?.map { it.slug }?.toSet())
         }
     val archived = shelves.looseArchived
 
@@ -124,12 +131,15 @@ fun ChatDrawerContent(
         if (open) {
             // The chat in front is found where it belongs.
             app.chat.currentProject()?.let { openProject = it }
+            val active = app.chat.runs.value.filter { it.busy.value }.mapNotNull { it.sessionId }.toSet()
+            pending = withContext(Dispatchers.IO) { app.chat.turnInFlight.due(System.currentTimeMillis(), active) }
             refresh()
         }
     }
     val current = app.chat.currentSession()
     val runs by app.chat.runs.collectAsState()
     val currentRun by app.chat.current.collectAsState()
+    val futuresOpen by app.settings.futuresOpen.collectAsState()
     val background = remember(open, runs, currentRun) { runs.filter { it !== currentRun && it.busy.value } }
     val busyIds = background.mapNotNull { it.sessionId }.toSet()
     val now = remember(open) { System.currentTimeMillis() }
@@ -141,7 +151,7 @@ fun ChatDrawerContent(
     val searching = query.isNotBlank() || (inSearch && WindowInsets.isImeVisible)
 
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = Space.md, vertical = Space.lg)) {
-        if (!searching) {
+        val areas: @Composable () -> Unit = {
             val proactiveCards by app.proactiveFeed.cards.collectAsState()
             val unseen = remember(proactiveCards) { proactiveCards.count { !it.seen } }
             val runningTask by app.tasks.running.collectAsState()
@@ -149,22 +159,24 @@ fun ChatDrawerContent(
             val tasks by app.tasks.tasks.collectAsState()
             val goalsMenu by app.settings.goals.menu.collectAsState()
             val browserCtx = LocalContext.current
-            val places =
+            val all =
                 listOfNotNull(
                     DrawerPlace(
                         CpIcons.Candles,
                         stringResource(R.string.nav_futures),
                         AreaHue.GREEN,
-                        lines["futures"],
+                        lines["futures"] ?: stringResource(R.string.areas_futures_off).takeUnless { futuresOpen },
+                        area = StartArea.FUTURES,
                     ) {
                         onNavigate(Destination.FUTURES)
                     },
-                    DrawerPlace(CpIcons.Heart, stringResource(R.string.settings_health), AreaHue.PINK, lines["health"]) { onNavigate(Destination.HEALTH) },
+                    DrawerPlace(CpIcons.Heart, stringResource(R.string.settings_health), AreaHue.PINK, lines["health"], area = StartArea.HEALTH) { onNavigate(Destination.HEALTH) },
                     DrawerPlace(
                         CpIcons.Wallet,
                         stringResource(R.string.nav_budget),
                         AreaHue.VIOLET,
                         lines["budget"],
+                        area = StartArea.BUDGET,
                     ) { onNavigate(Destination.BUDGET) },
                     DrawerPlace(
                         CpIcons.Clock,
@@ -176,9 +188,9 @@ fun ChatDrawerContent(
                             tasks.count { it.enabled }.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.day_task_count, it, it) }
                         },
                     ) { onNavigate(Destination.AUTOMATION) },
-                    DrawerPlace(CpIcons.Ball, stringResource(R.string.sports_title), AreaHue.AMBER, lines["sports"]) { onNavigate(Destination.SPORTS) },
+                    DrawerPlace(CpIcons.Ball, stringResource(R.string.sports_title), AreaHue.AMBER, lines["sports"], later = true) { onNavigate(Destination.SPORTS) },
                     // Hedefler has its own place; the user may keep it under Proaktif instead.
-                    if (goalsMenu) DrawerPlace(CpIcons.ListChecks, stringResource(R.string.goals_title), AreaHue.GREEN, lines["goals"]) { onNavigate(Destination.GOALS) } else null,
+                    if (goalsMenu) DrawerPlace(CpIcons.ListChecks, stringResource(R.string.goals_title), AreaHue.GREEN, lines["goals"], later = true) { onNavigate(Destination.GOALS) } else null,
                 )
             val more =
                 listOfNotNull(
@@ -187,33 +199,52 @@ fun ChatDrawerContent(
                     DrawerPlace(CpIcons.List, stringResource(R.string.tile_lists), AreaHue.VIOLET) { onNavigate(Destination.CHECKLISTS) },
                     DrawerPlace(CpIcons.Notebook, stringResource(R.string.page_notes), AreaHue.AMBER, onClick = onNotebook),
                     DrawerPlace(CpIcons.Chart, stringResource(R.string.nav_traces), AreaHue.GREEN) {
-                        onClose()
+                        if (!page) onClose()
                         onOpenTraces()
                     },
                     DrawerPlace(CpIcons.Mic, stringResource(R.string.clavent_live), AreaHue.PINK) {
-                        onClose()
+                        if (!page) onClose()
                         browserCtx.startActivity(VoiceModeActivity.live(browserCtx))
                     },
                     DrawerPlace(CpIcons.Layers, stringResource(R.string.apps_title), AreaHue.GREEN) { onNavigate(Destination.APPS) },
+                    if (page) DrawerPlace(CpIcons.Wallet, stringResource(R.string.nav_invest), AreaHue.GREEN, area = StartArea.INVEST, onClick = onInvest) else null,
                     DrawerPlace(CpIcons.Bulb, stringResource(R.string.opp_title), AreaHue.AMBER) { onNavigate(Destination.OPPORTUNITY) },
+                    DrawerPlace(CpIcons.Share, stringResource(R.string.sm_title), AreaHue.PINK, lines["social"], area = StartArea.SOCIAL) { onNavigate(Destination.SOCIAL) },
                     // The in-app browser (M-2): sign in here and the agent can use those sites too.
                     DrawerPlace(CpIcons.Globe, stringResource(R.string.nav_browser), AreaHue.BLUE) {
-                        onClose()
+                        if (!page) onClose()
                         browserCtx.startActivity(BrowserActivity.intent(browserCtx, null))
                     },
                     // Once there is a project they stand above the chats, with their own way to a new one.
                     if (projects.isEmpty()) DrawerPlace(CpIcons.Plus, stringResource(R.string.projects_new), AreaHue.VIOLET) { newProject = true } else null,
                 )
-            DrawerOrbit(places, attentionCards(app).count { it.pending }, app.chat.isPersonal(currentRun)) {
-                app.chat.openMain()
-                onClose()
-            }
-            // User 2026-12-06: the tiles took the space the chats need. What is used less stays folded; the choice is kept.
-            val uiPrefs = remember { app.getSharedPreferences("settings", Context.MODE_PRIVATE) }
-            var moreOpen by remember { mutableStateOf(uiPrefs.getBoolean("drawer_more_open", false)) }
-            DrawerMore(more, moreOpen) {
-                moreOpen = it
-                uiPrefs.edit().putBoolean("drawer_more_open", it).apply()
+            if (page) {
+                val asks = attentionCards(app).count { it.pending }
+                val agent =
+                    DrawerPlace(CpIcons.Chat, stringResource(R.string.thread_personal_agent), AreaHue.VIOLET, badge = asks) {
+                        app.chat.openMain()
+                        onClose()
+                    }
+                val picked = remember(open) { CrewStore(browserCtx.filesDir).state() }
+                val (first, waiting) = menuOrder(all, picked)
+                val pc by app.pc.desk.state.collectAsState()
+                Column {
+                    AreasDoor { onNavigate(Destination.AREAS) }
+                    if (pc.pair != null) dev.clavent.ui.pc.PcDoor(pc) { onNavigate(Destination.PC) }
+                    MenuPlaces(first, waiting + more + agent)
+                }
+            } else {
+                DrawerOrbit(all, attentionCards(app).count { it.pending }, app.chat.isPersonal(currentRun)) {
+                    app.chat.openMain()
+                    onClose()
+                }
+                // User 2026-12-06: the tiles took the space the chats need. What is used less stays folded; the choice is kept.
+                val uiPrefs = remember { app.getSharedPreferences("settings", Context.MODE_PRIVATE) }
+                var moreOpen by remember { mutableStateOf(uiPrefs.getBoolean("drawer_more_open", false)) }
+                DrawerMore(more, moreOpen) {
+                    moreOpen = it
+                    uiPrefs.edit().putBoolean("drawer_more_open", it).apply()
+                }
             }
 
             // Report §4.8: a corrupt projects.json is preserved and (when possible) restored — say so once.
@@ -234,6 +265,7 @@ fun ChatDrawerContent(
                 }
             }
         }
+        if (!searching && !page) areas()
 
         val systemLabel = stringResource(R.string.history_system_chat)
         val shown =
@@ -328,7 +360,16 @@ fun ChatDrawerContent(
             }
         }
         LazyColumn(Modifier.weight(1f)) {
+            if (query.isBlank() && pendingRows.isNotEmpty()) {
+                item {
+                    Column {
+                        Text(stringResource(R.string.turn_pending_chats), style = MaterialTheme.typography.labelLarge)
+                        pendingRows.forEach { chatRow(it, false, false) }
+                    }
+                }
+            }
             if (!searching) {
+                if (page) item(key = "places", contentType = "places") { Column { areas() } }
                 // There from the start, even empty: put in later it would stand above the edge, scrolled out of sight.
                 item(key = "projects", contentType = "projects") {
                     if (projects.isNotEmpty()) {
@@ -454,7 +495,6 @@ fun ChatDrawerContent(
                     CpIcons.Sliders,
                     stringResource(R.string.tab_settings),
                     { onNavigate(Destination.SETTINGS) },
-                    Modifier.tourSpot(AppTour.Stop.SETTINGS),
                     tint = Cp.colors.labelPrimary,
                 )
             }

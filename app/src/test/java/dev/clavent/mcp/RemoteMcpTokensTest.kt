@@ -1,8 +1,6 @@
 package dev.clavent.mcp
 
 import dev.clavent.diag.ContentRedaction
-import dev.clavent.engine.AppLayerPatch
-import dev.clavent.engine.EngineEnv
 import dev.clavent.github.GithubToken
 import dev.clavent.github.GithubTokens
 import dev.clavent.settings.ProviderSecrets
@@ -67,26 +65,6 @@ class RemoteMcpTokensTest {
         assertFalse(t.has("blank"))
     }
 
-    @Test fun `key never enters the yaml`() {
-        val out =
-            AppLayerPatch.render(
-                emptyList(),
-                "http://127.0.0.1:1/mcp",
-                listOf(RemoteMcpServer("docs", "Docs", "https://a.example/mcp"), RemoteMcpServer("plain", "Plain", "https://c.example/mcp")),
-                keyed = setOf("docs"),
-            )
-        val docs = out.substringAfter("id: mcp-docs").substringBefore("- insert:")
-        assertTrue(docs.contains("Authorization: !!js \"process.env.DSH_MCP_DOCS_AUTHORIZATION\""))
-        assertFalse(out.substringAfter("id: mcp-plain").contains("headers:"))
-        assertFalse(out.contains("s3cr3t"))
-    }
-
-    @Test fun `env carries the bearer value`() {
-        val d = Files.createTempDirectory("env").toFile()
-        val e = EngineEnv.env(d, d, d, "UTC", "en", "tok", emptyMap(), mcpTokens = mapOf("docs" to "s3cr3t"))
-        assertEquals("Bearer s3cr3t", e["DSH_MCP_DOCS_AUTHORIZATION"])
-    }
-
     /** ADR-0129: the record names the GitHub sign-in; the token itself is met only in the engine's environment. */
     @Test fun `the GitHub token goes from the vault to the env and touches no file`() {
         val dir = Files.createTempDirectory("github").toFile()
@@ -97,13 +75,7 @@ class RemoteMcpTokensTest {
         assertEquals(VaultRef.GITHUB, RemoteMcpStore(dir).all().single().auth)
 
         val keys = RemoteMcpTokens(secrets).forServers(store.all())
-        val env = EngineEnv.env(dir, dir, dir, "UTC", "en", "tok", emptyMap(), mcpTokens = keys)
-        assertEquals("Bearer gho_s3cr3t", env["DSH_MCP_GITHUB_AUTHORIZATION"])
-        assertEquals(1, env.values.count { "s3cr3t" in it })
-
-        val yaml = AppLayerPatch.render(emptyList(), null, store.all(), keyed = keys.keys)
-        assertTrue(yaml, "Authorization: !!js \"process.env.DSH_MCP_GITHUB_AUTHORIZATION\"" in yaml)
-        assertFalse("s3cr3t" in yaml)
+        assertEquals(mapOf("github" to "gho_s3cr3t"), keys)
         val written = dir.walk().filter { it.isFile }.map { it.readText() }.toList()
         assertTrue(written.any { VaultRef.GITHUB in it })
         assertFalse(written.any { "s3cr3t" in it })

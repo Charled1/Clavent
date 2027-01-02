@@ -1,0 +1,61 @@
+namespace guests
+
+test "a report loses keys, addresses, folders and the user's own words" {
+    let said = "Hata: C:\\Users\\Ali Veli\\Projects\\gizli\\a.txt, sonra ali.veli+x@ornek.com.tr yazdı. sk-ant-REDACTED ve (ghp_abcdefghij0123456789) /home/ali/x; +90 532 123 45 67, 0532 123 45 67 TR12 3456 7890 1234 5678 90 \\\\sunucu\\pay, AliVeli GIZLI proje aB3dE5gH7jK9mN1pQ3sT5vW7"
+    let out = clean(said, ["AliVeli", "gizli"])
+    for bad in ["Ali", "Veli", "ali", "ornek", "sk-ant", "ghp_", "532", "3456", "sunucu", "GIZLI", "gizli", "aB3dE5"] { assert !out.contains(bad) }
+    assert out.starts_with("Hata: <path>, sonra <email> yazdı. <key> ve (<key>)") && out.contains("proje <key>")
+    let plain = "Ağ sürüm 2.1.358, 12 dosya, 14:30, a/b.kt ve https://github.com/Charled1/Clavent 1024 768; ığüşöç @param x@y 2026-12-28"
+    assert clean(plain, ["ab", ""]) == plain && personal(plain) == ""
+    assert personal("import \"C:/Windows/x\"") == "" && personal("c:/users/ali/x") == "path"
+}
+
+fn ok(f: FileDiff) -> str { gift_gate("Başlık", "Neden", [f.clone()]).0 }
+
+test "what may be sent is small, readable and nobody's secret" {
+    let one = FileDiff { path: "pc/app/screen.blood", part: "", plus: 2, lines: ["@@", " a", "+b"] }
+    assert ok(one) == ""
+    for path in [".github/workflows/x.yml", "version.properties", "policy/a.kt", "app/src/main/AndroidManifest.xml", "x/release.keystore", "LICENSE", "scripts/publish.sh"] { let f = one.clone(); f.path = path.clone(); assert ok(f) == "owner" }
+    let p = one.clone()
+    p.path = "a.png"
+    assert ok(p) == "binary"
+    let big = one.clone()
+    big.plus = 401
+    assert ok(big) == "large" && gift_gate("b", "n", [one.clone() for _ in 0..13]).0 == "large"
+    let key = one.clone()
+    key.lines.push("+ x = \"ghp_abcdefghij0123456789\"")
+    assert ok(key) == "personal"
+    // A line that goes away was public already.
+    key.lines[3] = "- mail a.b@ornek.com"
+    assert ok(key) == "" && gift_gate("b", "yaz: a.b@ornek.com", [one.clone()]).0 == "personal" && gift_gate("", "x", [one]).0 == "words"
+}
+
+test "a fix goes to the user's own copy and opens a draft, in a name without an address" {
+    provide { std.sys.Host } {
+        let base = project("katki")?
+        defer { std.sys.Fs.remove_tree(base) catch { std.sys.IoError { .. } => {} } }
+        std.sys.Fs.make_dir_all("$base/hub/Charled1")?
+        std.sys.Fs.make_dir_all("$base/hub/ayse")?
+        let _ = run("$base/proje", ["clone", "--quiet", "--bare", ".", "$base/hub/Charled1/Clavent.git"])
+        let _ = run("$base/proje", ["clone", "--quiet", "--bare", ".", "$base/hub/ayse/Clavent.git"])
+        let h = Hub { gh: [if std.os.target() is .Windows { "python" } else { "python3" }, "fake/gh.py", base.clone()], host: "$base/hub/" }
+        let at = "$base/katki/Clavent"
+        gift_source(h, at)?
+        gift_source(h, at)?
+        let from = start_point(at, false, "$base/index", whole_env([]))?
+        copy(at, from, 3, "write", "$base/k/write")?
+        set("$base/k/write/duman.txt", "bir\nİKİ\nüç\ndört\nbeş\n")?
+        let j = join(at, from, [Tip { part: "write", commit: keep("$base/k/write")? }], "clavent/3/joint")
+        let url = gift_send(h, at, from, j.commit, 3, "Düzelt: ığüşöç", "Neden \"böyle\"\nikinci satır")?
+        assert url == "https://github.com/Charled1/Clavent/pull/9"
+        let bare = "$base/hub/ayse/Clavent.git"
+        assert run(bare, ["log", "-1", "--format=%an %ae %cn %ce %s", "katki/3"]) == "ayse 77+ayse@users.noreply.github.com ayse 77+ayse@users.noreply.github.com Düzelt: ığüşöç"
+        assert run(bare, ["rev-list", "--count", "ana..katki/3"]) == "1" && run("$base/hub/Charled1/Clavent.git", ["branch", "--list", "katki/*"]) == ""
+        assert kept("$base/metin")? == "Neden \"böyle\"\nikinci satır" && kept("$base/gh.log")?.contains("\"--draft\"")
+        set("$base/acik", "")?
+        let again = (gift_send(h, at, from, j.commit, 4, "b", "n") catch { Trouble { words } => words.clone() })
+        assert again.starts_with("open: ")
+        set("$base/girissiz", "")?
+        assert gift_name(h) == "" && (gift_send(h, at, from, j.commit, 5, "b", "n") catch { Trouble { words } => words.clone() }) == "gh auth login"
+    }
+}

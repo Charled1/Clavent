@@ -1,0 +1,86 @@
+namespace trial
+
+// By hand: one real agent does the jobs of a file, line by line, on the practice window and Notepad, through the same desk
+// as the window's. Only those two programs are opened to it. Build the package, then
+// `trial <agent> <model> <jobs file> <empty folder> [no]`; `no` refuses every heavy step.
+
+priv fn say(line: str) needs { std.sys.Stdio } { std.sys.Stdio.write_out("$line\n".into_bytes().view_of()) catch { std.sys.IoError { .. } => {} } }
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks, screen.Win, std.Unsafe } { provide { screen.Com } {
+        let given = std.os.args()
+        // The agent starts this same file as its tool.
+        if given.len() > 0 && given[0] == "--tools" { return guests.serve(given[1..given.len()].to_vec()) }
+        if given.len() > 4 && given[0] == "crew" { return run_crew(given) }
+        if given.len() < 4 { return 2 }
+        let d = clavent.Desk { trusted: [given[3].clone()], folder: given[3].clone(), cli: given[0].clone(), model: given[1].clone(), picked: true, copies: false, now: (std.time.wall_ns() / 1_000_000).to_u64() }
+        for c in guests.known_clis() { if c.id == given[0] { d.seen.push(clavent.Seen { cli: c.clone(), agent: c.agent() }) } }
+        if d.seen.len() == 0 { return 2 }
+        let is = guests.ready(d.seen[0].agent, given[3])
+        say("${given[0]} ${is.version} ${is.signed_in}")
+        d.seen[0].is = is
+        d.seen[0].asked = true
+        // "http://127.0.0.1:1/v1|model" answers the small questions.
+        let small = std.sys.Env.var("CLAVENT_TRIAL_DECIDER") ?? ""
+        let cut = small.find("|") ?? 0
+        if cut > 0 {
+            d.services.push(guests.Service { id: "1", name: "small", url: small[0..cut].clone(), models: [small[cut + 1..small.len()].clone()] })
+            d.decides = "${guests.SERVICE}1|${small[cut + 1..small.len()]}"
+        }
+        let jobs = std.sys.decode_utf8_lossy(std.sys.Fs.read(given[2]) catch { std.sys.IoError { .. } => return 2 })
+        let orders = std.sync.Channel.new<clavent.Do>(0)
+        let sights = std.sync.Channel.new<clavent.See>(0)
+        let news = std.sync.Channel.new<clavent.Heard>(0)
+        let own = (std.sys.Process.self_path() catch { _ => "" }).clone()
+        scope {
+            let worker = fork { clavent.hands(orders, news, [own.clone(), "--tools"], "${given[3]}/../masa") }
+            let eyes = fork { clavent.screen_hand(sights, news) }
+            for job in jobs.lines() {
+                if job.trim() == "" { continue }
+                d.open = 0
+                d.draft = job.clone()
+                d.on(.Send)
+                let began = d.now
+                let uses: u64 = 0
+                let told: u64 = 0
+                while d.works[0].lanes[0].stand is .Working || d.works[0].lanes[0].stand is .Asking {
+                    d.now = (std.time.wall_ns() / 1_000_000).to_u64()
+                    loop {
+                        let .Some(h) = news.try_recv().ok() else { break }
+                        if h is .Uses { .. } { uses += 1 }
+                        if h is .Uses { use, .. } { say("  > ${use.tool} ${use.goal} ${use.steps.replace("\n", " ")}") }
+                        d.heard(h)
+                    }
+                    let cards: Vec<(u64, str, str)> = [(c.id, c.ask.tool.clone(), "${c.ask.summary} ${c.ask.detail}") for c in d.gate.cards]
+                    for (id, tool, what) in cards {
+                        let yes = if tool == "screen" { what.lower().starts_with("pencere") || what.starts_with("Not Defteri") } else { tool == "screen step" && given.len() < 5 }
+                        say("  ? $tool ${what.replace("\n", " | ")} -> $yes")
+                        d.on(.Allow { card: id, yes })
+                    }
+                    if d.reach.held_off { say("  the user took over"); d.on(.GoOn) }
+                    for t in std.mem.take(mut d.todo) { match t {
+                        .Hand { what } => { if what is .Reply { words, .. } { told += words.len(); let first = ""; for l in words.lines() { first = l.clone(); break }; say("  < ${clavent.short(first, 160)}") }; let _ = orders.try_send(what.clone()) }
+                        .See { what } => { let _ = sights.try_send(what.clone()) }
+                        .Save { note, .. } => if note.kind == "did" { say("  . ${note.a} ${clavent.short(note.b, 150)}") }
+                        _ => {}
+                    } }
+                    std.time.sleep(std.time.millis(20))
+                }
+                let last = ""
+                for s in d.works[0].talk { if s.lane != 0 { last = s.text.clone() } }
+                say("= ${guests.name(d.works[0].lanes[0].how)} ${(d.now - began) / 1000}s calls $uses told $told read ${d.works[0].lanes[0].read} wrote ${d.works[0].lanes[0].wrote} | ${clavent.short(last.replace("\n", " "), 400)}")
+                let _ = std.mem.take(mut d.todo)
+                for _ in 0..1 { let _ = sights.try_send(.Free) }
+            }
+            let _ = orders.try_send(.Leave)
+            orders.close()
+            sights.close()
+            worker.join_ok()
+            eyes.join_ok()
+        }
+        orders.release()
+        sights.release()
+        news.release()
+        0
+    } }
+}

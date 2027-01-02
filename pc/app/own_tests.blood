@@ -1,0 +1,64 @@
+namespace clavent
+
+test "a service is added without code, and its key is nowhere but on its way to the lock" {
+    let d = Desk { now: 1000, folder: "C:/proje" }
+    for c in guests.known_clis() { d.seen.push(Seen { cli: c.clone(), agent: guests.Agent { program: [c.program.clone()], tongue: c.tongue() } }) }
+    let key = "gizli-anahtar-123456"
+    d.on(.Show { page: .Models })
+    d.on(.AddOwn)
+    d.on(.OwnUrl { name: "", url: "http://api.ornek.com/v1" })
+    d.on(.OwnName { text: "Benim servisim" })
+    assert !d.can_find()
+    seen_well(App { desk: d.clone(), trust: guests.Trust { file: "" } })
+    d.on(.OwnUrl { name: "", url: "https://api.ornek.com/v1/" })
+    d.on(.KeyTaken { text: "anahtar değil bu" })
+    if d.own is .Some(f) { assert f.key == "" }
+    d.on(.KeyTaken { text: " $key\n" })
+    d.on(.FindOwn)
+    d.on(.FindOwn)
+    let asks: u64 = 0
+    for t in std.mem.take(mut d.todo) { if t is .Errand { what } { if what is .Ask { key: k, .. } { asks += 1; assert k == key } } }
+    assert asks == 1
+    d.heard(.Listed { models: [], words: "401" })
+    if d.own is .Some(f) { assert own_trouble(d, f.trouble).contains("kabul etmedi") }
+    d.on(.FindOwn)
+    let many: Vec<str> = ["model-$i" for i in 0..300]
+    d.heard(.Listed { models: many, words: "" })
+    d.on(.OwnFilter { text: "299" })
+    d.on(.OwnModel { id: "model-299" })
+    seen_well(App { desk: d.clone(), trust: guests.Trust { file: "" } })
+    d.todo.clear()
+    d.on(.KeepOwn)
+    let serves: u64 = 0
+    for t in std.mem.take(mut d.todo) { match t {
+        .Errand { what } => if what is .Serve { service, key: k, opencode } { serves += 1; assert k == key && service.keyed && service.models == ["model-299"] && service.url == "https://api.ornek.com/v1" && opencode == ["opencode"] }
+        _ => {}
+    } }
+    assert serves == 1 && d.services.len() == 1 && !std.json.encode<Vec<guests.Service>>(d.services).contains("gizli") && d.own is .None
+    let id = d.services[0].id.clone()
+    let cli = "${guests.SERVICE}$id"
+    d.heard(.Served { id: id.clone(), agent: guests.Agent { program: ["opencode"], tongue: .Acp }, words: "" })
+    d.heard(.Ready { id: cli.clone(), is: guests.Ready { version: "1", signed_in: true }, models: [guests.Model { id: "clavent-$id/model-299", name: "model-299" }] })
+    d.trusted = ["C:/proje"]
+    d.copies = false
+    d.on(.Pick { cli: cli.clone() })
+    d.on(.Write { text: "İş" })
+    d.todo.clear()
+    d.on(.Send)
+    let opens: u64 = 0
+    for t in std.mem.take(mut d.todo) { match t {
+        .Hand { what } => if what is .Open { agent, .. } { opens += 1; assert agent.program == ["opencode"] }
+        .Save { note, .. } => assert !std.json.encode<Note>(note).contains("gizli")
+        _ => {}
+    } }
+    assert opens == 1 && d.name_of(cli) == "Benim servisim"
+    // Not while it works; then it goes with its key.
+    d.on(.DropOwn { cli: cli.clone() })
+    assert d.services.len() == 1
+    d.heard(.Event { lane: d.works[0].lanes[0].id, event: .Ended { how: .Done, text: "" } })
+    d.todo.clear()
+    d.on(.DropOwn { cli: cli.clone() })
+    let gone = false
+    for t in d.todo { if t is .Errand { what } { if what is .Unlock { id: i } { gone = i == id } } }
+    assert gone && d.services.len() == 0 && d.seen_of(cli) is .None && d.cli == ""
+}

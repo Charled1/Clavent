@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** PLAN item 9: a dsh engine that cannot start says so in the chat, naming Clavent, not Claude Code. */
+/** The chat explains how to recover from a failed delivery. */
 class ChatStringsTest {
     private val files = listOf("values", "values-tr").map { File("src/main/res/$it/strings_chat.xml").readText() }
 
@@ -36,11 +36,11 @@ class ChatStringsTest {
     }
 
     @Test
-    fun `dsh start failure has its own text with the reason in both languages`() {
+    fun `send failure tells the user how to retry in both languages`() {
         files.forEach { xml ->
             val line = xml.lines().first { it.contains("name=\"chat_dsh_start_failed\"") }
             assertTrue(line, line.contains("%1\$s"))
-            assertTrue(line, line.contains("Clavent"))
+            assertTrue(line, "retry" in line || "yeniden" in line.lowercase())
             assertFalse(line, line.contains("Claude Code"))
         }
     }

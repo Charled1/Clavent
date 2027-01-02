@@ -1,9 +1,12 @@
 package dev.clavent.policy
 
 import dev.clavent.engine.ApprovalRequest
+import dev.clavent.ui.ApprovalLook
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -288,6 +291,22 @@ class DshApprovalsTest {
         val d = dsh(approvals, timeoutMs = 50L)
         assertFalse(decide(d, req("bash", "command" to "ls")))
         assertTrue(auditLines.last().contains("DENY"))
+    }
+
+    @Test fun `a chat's question outlives the limit and takes the late yes`() =
+        runBlocking {
+            val late = CompletableDeferred<Boolean>()
+            val d = dsh(RecordingApprovals().apply { hang = late }, timeoutMs = 50L)
+            val answer = async(TaskCalls.Patient()) { d.decide(req("bash", "command" to "ls")) }
+            delay(300)
+            assertTrue(answer.isActive)
+            late.complete(true)
+            assertTrue(answer.await())
+        }
+
+    @Test fun `what holds the screen or a price keeps its minute`() {
+        listOf("screen_tap", "screen_type", "app_open", "futures_order", "phone_unlock").forEach { assertFalse(it, ApprovalLook.keeps(it)) }
+        listOf("bash", "sms_send", "notif_reply", "file_write", "calendar_add", "web_fetch").forEach { assertTrue(it, ApprovalLook.keeps(it)) }
     }
 
     @Test fun approvalErrorAnswersRejected() {

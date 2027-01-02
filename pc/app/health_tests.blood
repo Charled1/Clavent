@@ -1,0 +1,79 @@
+namespace clavent
+
+// What the page of checks says, and what sleep, a full disk and a lost sign-in do to jobs (PLAN-PC 16).
+
+test "a look asks every installed program once, and the computer" {
+    let d = alone()
+    d.seen.push(Seen { cli: guests.Cli { id: "grok", name: "Grok Build", program: "grok" }, agent: guests.Agent { program: [], tongue: .Acp }, asked: true })
+    d.todo.clear()
+    d.on(.Tab { tab: .Check })
+    assert d.todo.len() == 2 && d.todo[0] is .Away { .. } && d.todo[1] is .Look { .. }
+    d.on(.CheckUp)
+    assert d.todo.len() == 2
+    d.heard(.Checked { health: Health { known: true, git: "2.50.1", net: true } })
+    assert !d.health.busy && d.health.git == "2.50.1"
+    d.on(.CheckUp)
+    assert d.todo.len() == 4
+}
+
+test "the report names programs, and neither the person nor the folder" {
+    let d = alone()
+    d.user = "ayse"
+    d.home = "C:/Users/ayse/AppData/Local/Clavent"
+    d.seen[0].is.version = "2.1.0"
+    d.windows = "10.0.19045"
+    d.free_mb = .Some(1536)
+    d.heard(.Checked { health: Health { known: true, git: "2.50.1" } })
+    let said = d.health_text()
+    assert said.contains("Claude Code: 2.1.0") && said.contains("git: 2.50.1") && said.contains("gh: yok") && said.contains("İnternet: yok") && said.contains("1.5 GB")
+    assert !said.contains("ayse") && !said.contains("C:/")
+}
+
+test "little room is told, and not knowing is not little" {
+    let d = alone()
+    assert !d.little_room()
+    d.free_mb = .Some(2047)
+    assert d.little_room()
+    d.free_mb = .Some(2048)
+    assert !d.little_room()
+}
+
+test "after a sleep a program is not called silent, without one it is" {
+    let d = alone()
+    let _ = starts_job(mut d, "Duman ekle")
+    for _ in 0..100 { d.clock(d.now + 2_000) }
+    assert d.works[0].lanes[0].quiet(d.now) >= 3
+    d.clock(d.now + 8 * 3_600_000)
+    assert d.works[0].lanes[0].quiet(d.now) == 0
+    assert d.works[0].lanes[0].stand is .Working
+}
+
+test "a sign-in lost during a job is asked again, so the page can offer it" {
+    let d = alone()
+    let lane = starts_job(mut d, "Duman ekle")
+    d.todo.clear()
+    d.heard(.Event { lane, event: .Ended { how: .SignedOut, text: "" } })
+    let asked = false
+    for t in d.todo { if t is .Look { cli } { asked = cli == "claude" } }
+    assert asked
+}
+
+test "the week counts a job once and leaves old ones out" {
+    let d = alone()
+    let lane = starts_job(mut d, "Bir")
+    d.heard(.Event { lane, event: .Used { read: 1000, wrote: 200, cost: "" } })
+    d.heard(.Event { lane, event: .Ended { how: .Done, text: "" } })
+    let second = starts_job(mut d, "İki")
+    d.heard(.Event { lane: second, event: .Used { read: 10, wrote: 5, cost: "" } })
+    let w = d.week()
+    assert w.len() == 1 && w[0].jobs == 2 && w[0].read == 1010 && w[0].wrote == 205
+    d.now += 8 * DAY_MS
+    assert d.week().len() == 0
+}
+
+test "asking a program again does not take its newer version away" {
+    let d = alone()
+    d.heard(.Newest { id: "claude", version: "9.0.0" })
+    d.heard(.Newest { id: "claude", version: "" })
+    assert d.seen[0].newest == "9.0.0"
+}

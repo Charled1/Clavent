@@ -2,7 +2,6 @@ package dev.clavent.ui.settings
 
 import dev.clavent.R
 import dev.clavent.apivault.ApiStatus
-import dev.clavent.engine.AgentLimits
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.ScreenshotTestApplication
@@ -45,15 +44,12 @@ class RightsInteractionTest {
         assertEquals(KeysStanding(ready = 2, missing = 1, trouble = 1, pending = 0), keysStanding(state))
     }
 
-    @Test fun limitsStayFoldedAndSayHowManyWereMoved() {
+    @Test fun stepPolicyAndBrowserIdleAreVisible() {
         val harness = ComposeRenderHarness()
         try {
-            val limits = AgentLimits().let { it.copy(phoneToolTurnLimit = it.phoneToolTurnLimit + 1) }
-            val activity = harness.render { ClaventTheme(AppSettings.Theme.DARK) { AgentLimitsContent(limits, {}, {}) } }
-            harness.assertTextShown(activity, activity.resources.getQuantityString(R.plurals.rights_limits_moved, 1, 1))
-            harness.assertTextGone(activity, activity.getString(R.string.agent_limit_phone_turn))
-            harness.click(activity, activity.getString(R.string.agent_limits_phone_section))
-            harness.assertTextShown(activity, activity.getString(R.string.agent_limit_phone_turn))
+            val activity = harness.render { ClaventTheme(AppSettings.Theme.DARK) { AgentLimitsContent(5, {}) } }
+            harness.assertTextShown(activity, activity.getString(R.string.steps_free))
+            harness.assertTextShown(activity, activity.getString(R.string.agent_limit_browser_idle))
         } finally {
             harness.dispose()
         }

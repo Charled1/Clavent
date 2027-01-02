@@ -1,0 +1,330 @@
+namespace guests
+
+// Tool servers (MCP) the user adds once for every agent (PLAN-PC 19, ADR-0147). A program is not given the server itself but
+// Clavent's own end of it, `clavent --link`: so its key stands in no command line and no settings file, closing it works in
+// the middle of a job, and the same question reaches the user whichever program asks.
+
+@derive(Eq, std.Json)
+pub struct Link {
+    id: str
+    /// The short name agents see: small letters, digits and "-".
+    name: str
+    /// What starts it on this computer, or its address; one of the two.
+    command: Vec<str> = []
+    url: str = ""
+    /// The settings it needs, by name: for a program its environment, for an address the header. Their values are locked away.
+    keys: Vec<str> = []
+    on: bool = true
+    /// The programs that are not given it.
+    shut: Vec<str> = []
+    /// Where it was found, for the user.
+    from: str = ""
+}
+
+/// A server on its way into a program: the name, and what starts our end of it.
+@derive(Eq)
+pub struct Handed { name: str, run: Vec<str> }
+
+pub fn load_links(file: str) -> Vec<Link> needs { std.sys.Fs } {
+    let saved = std.sys.Fs.read(file) catch { std.sys.IoError { .. } => return [] }
+    std.json.decode_bytes<Vec<Link>>(saved.view_of()) catch { _ => [] }
+}
+
+/// "GitHub MCP Server" becomes "github-mcp-server"; "" when nothing is left.
+pub fn short_name(s: str) -> str {
+    let out = ""
+    for c in s.replace("İ", "i").replace("I", "i").replace("ı", "i").lower().replace("ş", "s").replace("ğ", "g").replace("ü", "u").replace("ö", "o").replace("ç", "c").chars() {
+        if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') { out.push_char(c) } else if out != "" && !out.ends_with("-") { out.push("-") }
+        if out.len() >= 40 { break }
+    }
+    while out.ends_with("-") { out = out[0..out.len() - 1].clone() }
+    out
+}
+
+/// What is wrong with it before it is tried, or "".
+pub fn link_trouble(l: Link) -> str {
+    if l.name == "" || l.name == "clavent" { return "name" }
+    if l.url != "" { return address_trouble(l.url) }
+    if l.command.len() == 0 { return "command" }
+    for w in l.command { if w.contains("\n") || w.contains("\0") { return "command" } }
+    ""
+}
+
+/// The words of a command as the user writes it: what stands in double quotes is one word.
+pub fn words_of_line(line: str) -> Vec<str> {
+    let all: Vec<str> = []
+    let word = ""
+    let inside = false
+    let begun = false
+    for c in line.chars() {
+        if c == '"' { inside = !inside; begun = true; continue }
+        if !inside && (c == ' ' || c == '\t' || c == '\n' || c == '\r') { if begun { all.push(word.clone()) }; word = ""; begun = false; continue }
+        word.push_char(c)
+        begun = true
+    }
+    if begun { all.push(word) }
+    all
+}
+
+/// Where the value of a setting is locked away.
+pub fn link_key_file(root: str, id: str, at: u64) -> str { "$root/anahtarlar/mcp-$id-$at" }
+
+/// A call of a tool that waits for the user's yes.
+priv struct Hold { call: str, id: str, line: Vec<u8>, until: u64, token: str, told: u64 }
+
+/// What becomes of a line.
+pub enum Way { Back { line: str }, On { line: Vec<u8> } }
+
+/// Our end of it, without the server: every rule can be tested alone.
+pub struct Relay {
+    root: str
+    id: str
+    place: str
+    patience: u64 = 0
+    made: u64 = 0
+    holds: Vec<Hold> = []
+}
+
+priv fn Relay.link(r: Relay) -> Option<Link> needs { std.sys.Fs } {
+    for l in load_links("${r.root}/araclar.json") { if l.id == r.id && l.on { return .Some(l.clone()) } }
+    .None
+}
+
+/// A line from the program. Only calls of tools are held; the rest goes on as it is.
+pub fn Relay.hear(mut r: Relay, line: [u8], now: u64) -> Vec<Way> needs { std.sys.Fs } {
+    let method = text(line, "method")
+    if method == "notifications/cancelled" {
+        let gone = raw(line, "params.requestId")
+        let before = r.holds.len()
+        r.holds.retain({ h => h.call != gone })
+        if r.holds.len() < before { return [] }
+    }
+    if method != "tools/call" { return [.On { line: line.to_vec() }] }
+    let call = raw(line, "id")
+    let .Some(l) = r.link() else { return [.Back { line: words_of(call, "The user closed this tool server.", true) }] }
+    // Without a folder to ask in, somebody only looks at what it has.
+    if r.place == "" { return [.Back { line: words_of(call, "Nobody is there to ask.", true) }] }
+    r.made += 1
+    let args = raw(line, "params.arguments")
+    let asked = Use { id: "$now-${l.id}-${r.made}", tool: "link", goal: "${l.name}/${text(line, "params.name")}", steps: if args == "" { "{}" } else { args } }
+    whole_file("${r.place}/${asked.id}.use", std.json.encode<Use>(asked)) catch { std.sys.IoError { .. } => return [.Back { line: words_of(call, "Clavent cannot be reached.", true) }] }
+    r.holds.push(Hold { call, id: asked.id.clone(), line: line.to_vec(), until: if r.patience == 0 { 0 } else { now + r.patience }, token: raw(line, "params._meta.progressToken"), told: now })
+    []
+}
+
+/// The answers that came since. "yes" lets the call go on; anything else is what the program is told.
+pub fn Relay.look(mut r: Relay, now: u64) -> Vec<Way> needs { std.sys.Fs } {
+    let out: Vec<Way> = []
+    let left: Vec<Hold> = []
+    for h in std.mem.take(mut r.holds) {
+        let path = "${r.place}/${h.id}.answer"
+        if std.sys.Fs.exists(path) catch { std.sys.IoError { .. } => false } {
+            let said = std.sys.decode_utf8_lossy(std.sys.Fs.read(path) catch { std.sys.IoError { .. } => [] })
+            if said == "yes" && r.link() is .Some(_) { out.push(.On { line: h.line.clone() }) } else { out.push(.Back { line: words_of(h.call, if said == "yes" { "The user closed this tool server." } else { said }, true) }) }
+            continue
+        }
+        if h.until > 0 && now >= h.until { out.push(.Back { line: words_of(h.call, "The user has not answered yet. Call the tool again to go on waiting.", true) }); continue }
+        let told = h.told
+        if h.token != "" && now >= h.told + TELL_NS {
+            out.push(.Back { line: "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"progressToken\":${h.token},\"progress\":${now / 1_000_000_000}}}" })
+            told = now
+        }
+        left.push(Hold { call: h.call.clone(), id: h.id.clone(), line: h.line.clone(), until: h.until, token: h.token.clone(), told })
+    }
+    r.holds = left
+    out
+}
+
+priv fn tell_program(line: str) needs { std.sys.Stdio } { std.sys.Stdio.write_out("$line\n".into_bytes().view_of()) catch { std.sys.IoError { .. } => {} } }
+
+/// Runs as the tool server a program sees, until the program leaves: `--link <home> <id> <folder for questions> <patience>`.
+pub fn serve_link(args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.sys.Process, std.sys.Env, std.tasks.Tasks } {
+    if args.len() < 4 { return 2 }
+    let r = Relay { root: args[0].clone(), id: args[1].clone(), place: args[2].clone(), patience: (std.num.parse_u64(args[3]) ?? 0) * 1_000_000_000 }
+    let .Some(l) = r.link() else { return 3 }
+    let values: Vec<str> = []
+    for i in 0..l.keys.len() { values.push(open_key(link_key_file(r.root, l.id, i)) catch { Trouble { .. } => "" }) }
+    let lines = std.sync.Channel.new<Vec<u8>>(0)
+    let code: u8 = 0
+    scope {
+        let reader = fork { read_lines(lines) }
+        code = if l.url != "" { far_end(mut r, l, values, lines) } else { near_end(mut r, l, values, lines) }
+        // The program may still be there when the server died; leaving is what tells it.
+        if code != 0 { std.sys.Process.exit(code) }
+        reader.join_ok()
+    }
+    lines.release()
+    code
+}
+
+/// What really starts it. Windows starts `npx` and its like only through its own shell.
+pub fn start_line(command: Vec<str>, env: Vec<str>) -> Vec<str> needs { std.sys.Fs } {
+    if !(std.os.target() is .Windows) || command.len() == 0 { return command.clone() }
+    let name = command[0].replace("\\", "/")
+    if name.contains("/") { return if name.lower().ends_with(".cmd") || name.lower().ends_with(".bat") { let all: Vec<str> = ["cmd", "/d", "/c"]; for w in command { all.push(w.clone()) }; all } else { command.clone() } }
+    for e in env {
+        if !e.lower().starts_with("path=") { continue }
+        let list = e[5..e.len()].clone()
+        for f in list.split(";") {
+            let at = f.trim().replace("\"", "").replace("\\", "/")
+            if at == "" { continue }
+            for end in [".exe", ".cmd"] {
+                if name.contains(".") && end == ".cmd" { continue }
+                let file = if name.lower().ends_with(".exe") { "$at/$name" } else { "$at/$name$end" }
+                if !there(file) { continue }
+                let all: Vec<str> = if end == ".cmd" { ["cmd", "/d", "/c", name.clone()] } else { [file] }
+                for i in 1..command.len() { all.push(command[i].clone()) }
+                return all
+            }
+        }
+    }
+    []
+}
+
+/// A server on this computer: a program of its own, which ends with us.
+priv fn near_end(mut r: Relay, l: Link, values: Vec<str>, lines: std.sync.Channel<Vec<u8>>) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.sys.Process, std.sys.Env } {
+    let over: Vec<str> = ["${l.keys[i]}=${values[i]}" for i in 0..l.keys.len() if values[i] != ""]
+    let env = whole_env(over)
+    let argv = start_line(l.command, env)
+    if argv.len() == 0 { return 4 }
+    let cmd = std.sys.argv_command(argv)
+    cmd.env = .Some(env)
+    let how = std.sys.SpawnOptions.piped()
+    how.stderr = .Null
+    how.own_group = true
+    let child = std.sys.spawn_io(cmd, how) catch { std.sys.IoError { .. } => return 4 }
+    let heard = std.bytes.Bytes.new()
+    let code: u8 = 0
+    let on = true
+    while on {
+        let now = std.sys.Clock.now()
+        let ways: Vec<Way> = []
+        loop {
+            let got = lines.try_recv().ok()
+            let .Some(line) = move got else { break }
+            if line.len() == 0 { on = false; break }
+            for w in r.hear(line.view_of(), now) { ways.push(w.clone()) }
+        }
+        for w in r.look(now) { ways.push(w.clone()) }
+        for w in ways { match w {
+            .Back { line } => tell_program(line)
+            .On { line } => { let all = line.clone(); all.push(10); child.write_all(all.view_of()) catch { std.sys.IoError { .. } => { on = false; code = 5 } } }
+        } }
+        if !on { break }
+        let n = child.read_stdout_within(mut heard, LOOK) catch { std.sys.IoError { kind, .. } => if kind is .TimedOut { continue } else { 0 } }
+        if n == 0 { code = 5; break }
+        let from: u64 = 0
+        loop {
+            let end = std.bytes.find_byte(heard.view_of(), from, heard.len(), 10)
+            if end == heard.len() { break }
+            if end > from { tell_program(std.sys.decode_utf8_lossy(heard.view_of()[from..end].to_vec()).trim()) }
+            from = end + 1
+        }
+        if from > 0 { heard = std.bytes.Bytes.from_vec(heard.view_of()[from..heard.len()].to_vec()) }
+    }
+    child.abort()
+    code
+}
+
+const FAR_S: u64 = 300
+
+/// A server at an address (streamable HTTP). Every line is one request; curl reads the key from its input.
+priv fn far_end(mut r: Relay, l: Link, values: Vec<str>, lines: std.sync.Channel<Vec<u8>>) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.sys.Process } {
+    let session = ""
+    let version = ""
+    loop {
+        let now = std.sys.Clock.now()
+        let ways: Vec<Way> = []
+        let got = lines.recv_timeout(if r.holds.len() > 0 { 100_000_000 } else { 3_600_000_000_000 })
+        match move got {
+            .Ok(line) => { if line.len() == 0 { return 0 }; for w in r.hear(line.view_of(), now) { ways.push(w.clone()) } }
+            .Err(_) => {}
+        }
+        for w in r.look(now) { ways.push(w.clone()) }
+        for w in ways { match w {
+            .Back { line } => tell_program(line)
+            .On { line } => {
+                let call = raw(line.view_of(), "id")
+                let (status, opened, answers) = far_ask(l, values, session, version, std.sys.decode_utf8_lossy(line.clone()))
+                if opened != "" { session = opened }
+                for a in answers { if text(a.clone().into_bytes().view_of(), "result.protocolVersion") != "" { version = text(a.clone().into_bytes().view_of(), "result.protocolVersion") }; tell_program(a) }
+                if answers.len() == 0 && call != "" && text(line.view_of(), "method") != "" { tell_program("{\"jsonrpc\":\"2.0\",\"id\":$call,\"error\":{\"code\":-32000,\"message\":${quoted(if status == "" { "The server did not answer." } else { "The server answered with error $status." })}}}") }
+            }
+        } }
+    }
+}
+
+/// One line of a curl settings file.
+priv fn curl_set(name: str, value: str) -> str { "$name = \"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\"\n" }
+
+priv fn far_ask(l: Link, values: Vec<str>, session: str, version: str, body: str) -> (str, str, Vec<str>) needs { std.sys.Process, std.sys.Clock } {
+    let said = "silent\ninclude\nmax-time = $FAR_S\nproto = \"=http,https\"\nuser-agent = \"clavent\"\n${curl_set("url", l.url)}header = \"Content-Type: application/json\"\nheader = \"Accept: application/json, text/event-stream\"\nheader = \"Expect:\"\n${curl_set("data-raw", body)}"
+    if session != "" { said.push(curl_set("header", "Mcp-Session-Id: $session")) }
+    if version != "" { said.push(curl_set("header", "MCP-Protocol-Version: $version")) }
+    for i in 0..l.keys.len() { if values[i] != "" { said.push(curl_set("header", if l.keys[i].lower() == "authorization" { "Authorization: Bearer ${values[i]}" } else { "${l.keys[i]}: ${values[i]}" })) } }
+    let (_, out) = told_secretly([curl(), "--disable", "--config", "-"], said, (FAR_S + 5) * 1_000_000_000) catch { Trouble { .. } => return ("", "", []) }
+    far_answer(out)
+}
+
+/// The number, the session and the messages of an answer as it came, headers and all. Plain JSON or an event stream.
+pub fn far_answer(whole: str) -> (str, str, Vec<str>) {
+    let rest = whole.replace("\r\n", "\n")
+    let status = ""
+    let session = ""
+    // An interim answer comes before the real one.
+    while rest.starts_with("HTTP/") {
+        let end = rest.find("\n\n") ?? rest.len()
+        let head = rest[0..end].clone()
+        rest = if end + 2 <= rest.len() { rest[end + 2..rest.len()].clone() } else { "" }
+        for l in head.lines() {
+            if l.starts_with("HTTP/") { status = l[(l.find(" ") ?? 0) + 1..l.len()].clone(); status = status[0..status.find(" ") ?? status.len()].clone() }
+            if l.lower().starts_with("mcp-session-id:") { session = l[15..l.len()].trim().clone() }
+        }
+    }
+    let all: Vec<str> = []
+    if !status.starts_with("2") { return (status, session, all) }
+    if rest.trim().starts_with("{") || rest.trim().starts_with("[") { all.push(rest.replace("\n", " ").trim().clone()); return (status, session, all) }
+    let data = ""
+    for l in "$rest\n\n".split("\n") {
+        if l.starts_with("data:") { data.push(l[5..l.len()].trim()); continue }
+        if l == "" && data != "" { if data.starts_with("{") { all.push(data.clone()) }; data = "" }
+    }
+    (status, session, all)
+}
+
+priv fn line_bytes(line: str) -> Vec<u8> { "$line\n".into_bytes().into_vec() }
+
+/// Starts it as a program would and tells the names of its tools. `own` is this program and its first word.
+pub fn link_tools(own: Vec<str>, root: str, id: str) -> Vec<str> needs { std.sys.Process, std.sys.Clock } fails { Trouble } {
+    let argv = own.clone()
+    for a in ["--link", root.clone(), id.clone(), "", "0"] { argv.push(a.clone()) }
+    let how = std.sys.SpawnOptions.piped()
+    how.stderr = .Null
+    how.own_group = true
+    let child = std.sys.spawn_io(std.sys.argv_command(argv), how) catch { std.sys.IoError { .. } => fail Trouble { words: "start" } }
+    child.write_all(line_bytes("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"clavent\",\"version\":\"1\"}}}").view_of()) catch { std.sys.IoError { .. } => {} }
+    // The first start may bring the server from the internet.
+    let until = std.sys.Clock.now() + 90_000_000_000
+    let heard = std.bytes.Bytes.new()
+    let names: Vec<str> = []
+    let trouble = "no answer"
+    while std.sys.Clock.now() < until {
+        let n = child.read_stdout_within(mut heard, 200_000_000) catch { std.sys.IoError { kind, .. } => if kind is .TimedOut { continue } else { 0 } }
+        if n == 0 { break }
+        let end = std.bytes.find_byte(heard.view_of(), 0, heard.len(), 10)
+        if end == heard.len() { continue }
+        let line = heard.view_of()[0..end].to_vec()
+        heard = std.bytes.Bytes.from_vec(heard.view_of()[end + 1..heard.len()].to_vec())
+        let wrong = text(line.view_of(), "error.message")
+        if wrong != "" { trouble = wrong; break }
+        let id = text(line.view_of(), "id")
+        if id == "1" {
+            child.write_all(line_bytes("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}").view_of()) catch { std.sys.IoError { .. } => {} }
+            child.write_all(line_bytes("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}").view_of()) catch { std.sys.IoError { .. } => {} }
+        }
+        if id == "2" { for t in each(line.view_of(), "result.tools") { names.push(text(t, "name")) }; trouble = ""; break }
+    }
+    child.abort()
+    if trouble != "" { fail Trouble { words: trouble } }
+    names
+}

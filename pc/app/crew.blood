@@ -1,0 +1,243 @@
+namespace clavent
+
+// The user's own agents: who they are, who gets a job another agent hands on, and the same job given to several.
+
+/// A helper's copy and lane are named after it; so are the versions of a race.
+const HELPERS_MOST: u64 = 4
+const WORDS_MOST: u64 = 40_000
+
+/// Somebody who can take a job: an installed program as it is, or one of the user's agents ("@" and its id).
+pub struct Who { cli: str = "", model: str = "", name: str = "", look: str = "", job: str = "", mate: bool = false }
+
+/// A job nobody fits, waiting for the user.
+pub struct Want { lane: u64, give: guests.Give }
+
+pub fn is_version(part: str) -> bool { part.starts_with("v") }
+
+pub fn Desk.who(d: Desk, id: str) -> Who {
+    if id.starts_with("@") {
+        for m in d.team.mates { if "@${m.id}" == id { return Who { cli: m.cli.clone(), model: m.model.clone(), name: m.name.clone(), look: if m.look == "" { m.cli.clone() } else { m.look.clone() }, job: m.job.clone(), mate: true } } }
+        return Who {}
+    }
+    if id == MAKER { return Who { cli: id.clone(), name: "Clavent", look: id.clone() } }
+    Who { cli: id.clone(), name: d.name_of(id), look: id.clone() }
+}
+
+/// Signed in, and not being updated.
+pub fn Desk.able(d: Desk, id: str) -> bool {
+    let .Some(i) = d.seen_of(d.who(id).cli) else { return false }
+    d.seen[i].is.signed_in && !d.seen[i].updating
+}
+
+/// Everybody who can take a job now, the user's own agents first.
+pub fn Desk.hands_on(d: Desk) -> Vec<str> {
+    let all: Vec<str> = []
+    for m in d.team.mates { if d.able("@${m.id}") { all.push("@${m.id}") } }
+    for s in d.seen { if s.is.signed_in { all.push(s.cli.id.clone()) } }
+    all
+}
+
+pub fn Desk.lane_name(d: Desk, l: Lane) -> str { if l.cli == MAKER { "Clavent" } else if l.mate == "" { d.name_of(l.cli) } else { l.mate.clone() } }
+
+pub fn Desk.lane_look(d: Desk, l: Lane) -> str {
+    for b in d.bots { if l.mate != "" && b.name == l.mate && b.look != "" { return b.look.clone() } }
+    for m in d.team.mates { if l.mate != "" && m.name == l.mate && m.look != "" { return m.look.clone() } }
+    l.cli.clone()
+}
+
+/// What one of the user's agents is told about itself before its job.
+pub fn Desk.role(d: Desk, mate: str) -> str {
+    for m in d.team.mates { if mate != "" && m.name == mate && m.job.trim() != "" { return "You are ${m.name}. What you are here for: ${m.job.trim()}\n\n" } }
+    ""
+}
+
+/// A running agent hands on a job.
+fn Desk.gives(mut d: Desk, lane: u64, g: guests.Give) {
+    let .Some((i, j)) = d.lane_at(lane) else { return }
+    if !(d.works[i].lanes[j].stand is .Working || d.works[i].lanes[j].stand is .Asking) { return }
+    let now: u64 = 0
+    for l in d.works[i].lanes { if l.from == lane && (l.stand is .Working || l.stand is .Asking) { now += 1 } }
+    if now >= HELPERS_MOST { d.reply(lane, g.id, "$now agents already work for you. Wait for one of them to finish, or do this yourself."); return }
+    let rule = d.team.rule.clone()
+    if rule == "main" && g.agent == "helper" { d.help(i, j, g); return }
+    let away = ""
+    if d.team.fit(g.agent, g.job) is .Some(k) {
+        let id = "@${d.team.mates[k].id}"
+        if d.able(id) {
+            let named = d.team.mates[k].name.trim().lower() == g.agent.trim().lower()
+            d.hand_over(i, j, id, g, if named { "named" } else { "words" })
+            return
+        }
+        away = d.team.mates[k].name.clone()
+    }
+    if rule == "helper" { d.help(i, j, g); return }
+    if rule == "main" {
+        d.note(i, Note { at: d.now, kind: "give", lane, b: g.job.clone(), c: "main" })
+        d.reply(lane, g.id, "${if away == "" { "None of the user's agents fits." } else { "$away cannot work now." }} Do it yourself, or call give_to_agent again with agent \"helper\".")
+        return
+    }
+    if d.full { d.help(i, j, g); return }
+    d.wants.push(Want { lane, give: g.clone() })
+    d.note(i, Note { at: d.now, kind: "asks", lane, a: g.job.clone(), b: g.brief.clone() })
+    d.todo.push(.Down)
+}
+
+/// A helper of the same kind as the one who asks.
+priv fn Desk.help(mut d: Desk, i: u64, j: u64, g: guests.Give) {
+    let id = d.works[i].lanes[j].cli.clone()
+    d.hand_over(i, j, id, g, "helper")
+}
+
+priv fn Desk.hand_over(mut d: Desk, i: u64, j: u64, id: str, g: guests.Give, why: str) {
+    let who = d.who(id)
+    let from = d.works[i].lanes[j].id
+    let model = if who.mate { who.model.clone() } else { d.works[i].lanes[j].model.clone() }
+    let whole = d.works[i].lanes[j].part == "" || d.works[i].repo == ""
+    let lane = d.fresh()
+    d.note(i, Note { at: d.now, kind: "give", lane: from, a: who.name.clone(), b: g.job.clone(), c: why.clone() })
+    d.note(i, Note { at: d.now, kind: "lane", lane, a: who.cli.clone(), b: model, c: if whole { d.works[i].lanes[j].folder.clone() } else { "" }, part: "h$lane", who: if who.mate { who.name.clone() } else { "" }, from })
+    let .Some(k) = d.works[i].lane(lane) else { return }
+    d.works[i].lanes[k].call = g.id.clone()
+    d.works[i].lanes[k].brief = "${d.role(if who.mate { who.name } else { "" })}${g.brief}\n\n---\nAnother agent gave you this job and reads your last message; end with everything it needs to know. Leave changes in the files: do not commit, push or switch branches."
+    if whole { let brief = d.works[i].lanes[k].brief.clone(); d.begin(i, k, brief); return }
+    let w: view Work = d.works[i]
+    let what = Errand.Lend { work: w.id, repo: w.repo.clone(), prefix: w.prefix.clone(), caller: w.lanes[j].part.clone(), lane, part: "h$lane" }
+    d.todo.push(.Errand { what })
+}
+
+fn Desk.reply(mut d: Desk, lane: u64, id: str, words: str) { d.todo.push(.Hand { what: .Reply { lane, id: id.clone(), words: words.clone() } }) }
+
+/// The user said who does the job nobody fits: "" is the one who asked.
+fn Desk.hand(mut d: Desk, call: str, to: str) {
+    let at = d.wants.len()
+    for k in 0..d.wants.len() { if d.wants[k].give.id == call { at = k } }
+    if at == d.wants.len() || (to != "" && to != "helper" && !d.able(to)) { return }
+    let .Some(w) = (try d.wants.remove(at)).ok() else { return }
+    let .Some((i, j)) = d.lane_at(w.lane) else { return }
+    let more = false
+    for o in d.wants { if o.lane == w.lane { more = true } }
+    for c in d.gate.cards { if c.job == w.lane { more = true } }
+    if !more { d.note(i, Note { at: d.now, kind: "answer", lane: w.lane, a: to.clone() }) }
+    if to == "" {
+        d.note(i, Note { at: d.now, kind: "give", lane: w.lane, b: w.give.job.clone(), c: "self" })
+        d.reply(w.lane, w.give.id, "The user says: do this yourself.")
+    } else if to == "helper" { d.help(i, j, w.give) }
+    else { d.hand_over(i, j, to, w.give, "user") }
+}
+
+/// A helper came to its end: its change goes to its caller first, then its words.
+fn Desk.helped(mut d: Desk, i: u64, j: u64) {
+    let l: view Lane = d.works[i].lanes[j]
+    if l.call == "" { return }
+    let w: view Work = d.works[i]
+    let .Some(k) = w.lane(l.from) else { return }
+    if l.base == "" || !(w.lanes[k].stand is .Working || w.lanes[k].stand is .Asking) { d.report(i, j, .None); return }
+    let what = Errand.Return { work: w.id, repo: w.repo.clone(), caller: w.lanes[k].part.clone(), lane: l.id, part: l.part.clone(), base: l.base.clone() }
+    d.works[i].lanes[j].doing = d.t("Sonucu geri veriyor", "Handing its result back")
+    d.todo.push(.Errand { what })
+}
+
+/// Tells the caller how it went.
+fn Desk.report(mut d: Desk, i: u64, j: u64, joint: Option<guests.Joint>) {
+    let l: view Lane = d.works[i].lanes[j]
+    let last = ""
+    for s in d.works[i].talk { if s.lane == l.id { last = s.text.clone() } }
+    let out = if l.stand is .Ended && l.how is .Done { "${d.lane_name(l)} finished.\n\n${cut(last, WORDS_MOST)}" } else { "${d.lane_name(l)} did not finish (${guests.name(l.how)}).\n\n${cut(last, WORDS_MOST)}" }
+    let safe = ""
+    if joint is .Some(t) {
+        let list = ""
+        for f in t.files { list.push("\n${f.path} (+${f.plus} -${f.minus})") }
+        if t.commit != "" { out.push("\n\n---\nIts changes are in your folder now:$list") }
+        else if t.trouble != "" || t.clash.len() > 0 {
+            let diff = ""
+            for f in t.files { diff.push("\n== ${f.path}\n${std.text.join(f.lines, "\n")}") }
+            out.push("\n\n---\nIts changes were NOT put into your folder, because ${if t.clash.len() > 0 { "you changed the same places" } else { t.trouble.clone() }}. Put in by hand what is right:${cut(diff, WORDS_MOST)}")
+        }
+        if (t.commit != "" || t.files.len() == 0) && t.tips.len() > 0 { safe = t.tips[0].commit.clone() }
+    }
+    let (from, call, lane) = (l.from, l.call.clone(), l.id)
+    d.works[i].lanes[j].call = ""
+    d.note(i, Note { at: d.now, kind: "back", lane, a: safe })
+    d.reply(from, call, out)
+}
+
+/// Whoever still works for it stops, and its open wishes are gone.
+fn Desk.leave(mut d: Desk, i: u64, lane: u64) {
+    d.wants.retain({ w => w.lane != lane })
+    for l in d.works[i].lanes { if l.from == lane && (l.stand is .Working || l.stand is .Asking) { d.todo.push(.Hand { what: .Tell { lane: l.id, order: .Stop } }) } }
+}
+
+/// One of a race's results becomes the work's own.
+fn Desk.choose(mut d: Desk, lane: u64) {
+    let .Some((i, j)) = d.lane_at(lane) else { return }
+    let .Some(t) = d.works[i].lanes[j].joint else { return }
+    let part = d.works[i].lanes[j].part.clone()
+    d.works[i].joint = .Some(t.clone())
+    d.works[i].only = part
+    d.works[i].refused = ""
+    d.works[i].clash.clear()
+    d.file = ""
+    d.todo.push(.Down)
+}
+
+// Making and changing the agents.
+
+fn Desk.edit(mut d: Desk, id: str) {
+    d.page = .Team
+    for m in d.team.mates { if m.id == id { d.form = .Some(m.clone()); return } }
+    let cli = ""
+    for s in d.seen { if s.is.signed_in && cli == "" { cli = s.cli.id.clone() } }
+    d.form = .Some(guests.Mate { id: "", name: "", cli })
+}
+
+/// Names tell them apart, so two cannot share one; the second Ada is "Ada 2".
+priv fn Desk.free_name(d: Desk, wanted: str, id: str) -> str {
+    let n: u64 = 1
+    loop {
+        let name = if n == 1 { wanted.trim().clone() } else { "${wanted.trim()} $n" }
+        let used = among_names(name)
+        for m in d.team.mates { if m.id != id && m.name.lower() == name.lower() { used = true } }
+        if !used { return name }
+        n += 1
+    }
+}
+
+/// Words the tool itself uses.
+priv fn among_names(name: str) -> bool { let n = name.lower(); n == "none" || n == "helper" }
+
+pub fn Desk.can_keep(d: Desk) -> bool { if d.form is .Some(m) { m.name.trim() != "" && m.cli != "" } else { false } }
+
+fn Desk.keep_mate(mut d: Desk) {
+    if !d.can_keep() { return }
+    let .Some(f) = d.form else { return }
+    let m = f.clone()
+    m.name = d.free_name(m.name, m.id)
+    m.job = m.job.trim().clone()
+    let at = d.team.mates.len()
+    for i in 0..d.team.mates.len() { if d.team.mates[i].id == m.id { at = i } }
+    if at < d.team.mates.len() { d.team.mates[at] = m } else { m.id = "${d.fresh()}"; d.team.mates.push(m) }
+    d.form = .None
+    d.todo.push(.Team)
+}
+
+fn Desk.drop_mate(mut d: Desk, id: str) {
+    let who = "@$id"
+    d.team.mates.retain({ m => m.id != id })
+    d.chosen.retain({ c => c.1 != who })
+    d.racers.retain({ r => r != who })
+    if d.cli == who { d.cli = ""; d.picked = false; for s in d.seen { if s.is.signed_in && d.cli == "" { d.cli = s.cli.id.clone() } } }
+    d.form = .None
+    d.todo.push(.Team)
+}
+
+/// Another one with the same model, for work that is shared out.
+fn Desk.twin(mut d: Desk, id: str) {
+    for m in d.team.mates { if m.id == id {
+        let n = m.clone()
+        n.id = "${d.fresh()}"
+        n.name = d.free_name(m.name, n.id)
+        d.team.mates.push(n)
+        d.todo.push(.Team)
+        return
+    } }
+}

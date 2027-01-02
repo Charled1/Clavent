@@ -1,0 +1,1 @@
+Package { name: "cc", entry: "cc.main", caps: [.Env, .Fs, .Stdio, .Process, .Clock] }

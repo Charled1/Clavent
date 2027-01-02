@@ -120,7 +120,9 @@ object WaterPlan {
             val glasses = (total / HealthToday.GLASS_ML).toInt()
             val usual = usual(rows, day, zone)
             val target = usual ?: goalMl?.let { (it / HealthToday.GLASS_ML).toInt() } ?: DEFAULT_GLASSES
-            return WaterAsk.Day(late, glasses, usual, target).takeIf { late !in memory.answered && target - glasses >= SHORT_BY }
+            return WaterAsk.Day(late, glasses, usual, target)
+                // Whoever reached the goal they set themselves is not asked for more, however much they usually drink.
+                .takeIf { late !in memory.answered && target - glasses >= SHORT_BY && (goalMl == null || total < goalMl) }
         }
         if (now < memory.restUntil || (goalMl != null && total >= goalMl)) return null
         return times(rows, day, zone, evening).map { at(day, it, zone) }

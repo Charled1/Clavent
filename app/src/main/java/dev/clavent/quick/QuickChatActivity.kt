@@ -63,9 +63,7 @@ class QuickChatActivity : ComponentActivity() {
         val honoredPrompt = EntryIntents.quickPrompt(internalEntry, intent.getStringExtra(EXTRA_PROMPT))
         // A prompt from another screen (Budget's receipt/voice buttons) goes in as typed; selected text gets quotes.
         val initial = honoredPrompt ?: selected?.let { "«$it»\n\n" } ?: ""
-        if (opensFreshChat(honoredPrompt, app.chat.items.value.isNotEmpty(), savedInstanceState != null)) {
-            app.chat.newChat()
-        }
+        if (savedInstanceState == null) app.chat.openMain()
         val shared = sharedUris(intent)
         val context = EntryIntents.quickContext(internalEntry, intent.getStringExtra(EXTRA_CONTEXT))
         // The launcher shortcut "Sesli sor" cannot carry a boolean extra, so it uses its own action.

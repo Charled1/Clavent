@@ -83,6 +83,9 @@ class DecisionHub(
         return ScreenVerdict(DecisionRules.hidden(nodes, relevance), flags)
     }
 
+    /** The second screen's chain may settle a doubt inside a series of steps. */
+    fun chainOn(): Boolean = config().on(Decision.CHAIN)
+
     /** Index into [nodes] of the clickable element [description] names, or null when the model is not sure. */
     override suspend fun describedTarget(
         pkg: String?,

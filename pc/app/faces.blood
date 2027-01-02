@@ -1,0 +1,143 @@
+namespace clavent
+
+/// How one agent looks. `gear` is what it wears, by name; `head` is one of four face shapes. No maker's sign is used.
+pub struct Face { coat: u32, skin: u8, gear: str, head: u8 }
+
+@derive(Copy, Eq) pub enum Mood { Awake, Asleep, Asking }
+
+const INK: u32 = 0x11152a
+const EYE: u32 = 0xe6cf86
+const BONE: u32 = 0xe4e0d5
+const WING: u32 = 0xd3cdbf
+const SKINS: [u32; 4] = [0xe4e0d5, 0x98a3bd, 0xcfae8b, 0x5f6a86]
+/// Worn under the head.
+const LOW: [str; 6] = ["collar", "zip", "tie", "stethoscope", "scarf", "whistle"]
+
+/// The agents the list knows; any other gets a quiet one of its own.
+pub fn face_of(id: str) -> Face {
+    match id {
+        "claude" => Face { coat: 0xcf8a70, skin: 0, gear: "hood", head: 0 }
+        "codex" => Face { coat: 0x8bacc7, skin: 1, gear: "phones zip", head: 2 }
+        "antigravity" => Face { coat: 0x6bab98, skin: 2, gear: "goggles zip", head: 1 }
+        "opencode" => Face { coat: 0xc9a35c, skin: 1, gear: "bucket zip", head: 0 }
+        "copilot" => Face { coat: 0x98a3bd, skin: 3, gear: "back zip", head: 3 }
+        "grok" => Face { coat: 0x6d7697, skin: 0, gear: "beanie zip", head: 2 }
+        "clavent" => Face { coat: 0xd3cdbf, skin: 3, gear: "cap collar", head: 3 }
+        _ => Face { coat: 0x8a93bb, skin: 2, gear: "zip", head: 1 }
+    }
+}
+
+/// `w` pixels wide; the height follows the drawing, 120 by 138.
+pub fn draw_face(f: Face, mood: Mood, w: u64) -> Sheet {
+    let s = Sheet.new(w, face_height(w), w.to_f32() / 120.0, 0.0, 4.0)
+    let skin = SKINS[f.skin.to_u64()]
+    let hood = f.gear == "hood"
+    let gear = f.gear.split(" ")
+    s.fill(shape("M4 134Q4 88 38 82H82Q116 88 116 134Z"), f.coat, 1.0)
+    s.fill(shape("M82 82Q116 88 116 134H94Q96 100 82 82Z"), INK, 0.2)
+    s.fill(round_box(48.0, 68.0, 24.0, 18.0, 0.0), 0x2a3146, 1.0)
+    for g in gear { if low(g) { wear(mut s, g, f.coat) } }
+    if hood {
+        s.fill(shape("M17 88Q8 4 60 3Q112 4 103 88Q82 78 60 78Q38 78 17 88Z"), f.coat, 1.0)
+        s.fill(shape("M27 82Q18 14 60 13Q102 14 93 82Q78 74 60 74Q42 74 27 82Z"), INK, 0.38)
+    }
+    let corner: [f32; 4] = [25.0, 29.0, 15.0, 27.0]
+    s.fill(round_box(29.0, 18.0, 62.0, 58.0, corner[f.head.to_u64()]), skin, 1.0)
+    s.fill(shape("M74 20Q91 24 91 44V52Q91 72 74 75.5Q84 62 84 47Q84 32 74 20Z"), INK, 0.16)
+    if !hood {
+        s.fill(round_box(24.0, 41.0, 8.0, 19.0, 4.0), skin, 1.0)
+        s.fill(round_box(88.0, 41.0, 8.0, 19.0, 4.0), skin, 1.0)
+    }
+    s.fill(round_box(35.0, 36.0, 50.0, 28.0, if f.head == 2 { 7.0 } else { 14.0 }), INK, 1.0)
+    eyes(mut s, f.head, mood)
+    for g in gear { if !low(g) { wear(mut s, g, f.coat) } }
+    s
+}
+
+pub fn face_height(w: u64) -> u64 { w * 138 / 120 }
+
+priv fn low(gear: str) -> bool {
+    for g in LOW { if g == gear { return true } }
+    false
+}
+
+priv fn eyes(mut s: Sheet, head: u8, mood: Mood) {
+    if mood is .Asleep { s.line(shape("M45 52H55M65 52H75"), EYE, 4.0, true, 0.7); return }
+    match head {
+        0 => {
+            // A raised brow: one eye narrows.
+            let asking = mood is .Asking
+            s.fill(round_box(47.5, if asking { 46.0 } else { 42.5 }, 6.0, if asking { 8.0 } else { 15.0 }, 3.0), EYE, 1.0)
+            s.fill(round_box(66.5, 42.5, 6.0, 15.0, 3.0), EYE, 1.0)
+        }
+        1 => { s.fill(circle(50.0, 50.0, 5.5), EYE, 1.0); s.fill(circle(70.0, 50.0, 5.5), EYE, 1.0) }
+        2 => s.fill(round_box(43.0, 47.0, 34.0, 6.0, 3.0), EYE, 1.0)
+        _ => { s.fill(round_box(43.0, 47.0, 12.0, 6.0, 3.0), EYE, 1.0); s.fill(round_box(65.0, 47.0, 12.0, 6.0, 3.0), EYE, 1.0) }
+    }
+}
+
+/// What an agent wears says what it does.
+priv fn wear(mut s: Sheet, gear: str, coat: u32) {
+    match gear {
+        "cap" => { s.fill(shape("M29 41Q28 12 60 12Q92 12 91 41Z"), coat, 1.0); s.fill(shape("M29 36H88Q106 36 109 45H29Z"), INK, 1.0) }
+        "back" => { s.fill(shape("M29 41Q28 12 60 12Q92 12 91 41Z"), coat, 1.0); s.fill(shape("M8 45Q12 35 32 36V45Z"), INK, 1.0) }
+        "phones" => {
+            s.line(shape("M27 46Q26 9 60 9Q94 9 93 46"), INK, 7.0, false, 1.0)
+            s.fill(round_box(17.0, 38.0, 15.0, 28.0, 7.5), coat, 1.0)
+            s.fill(round_box(88.0, 38.0, 15.0, 28.0, 7.5), coat, 1.0)
+        }
+        "mic" => { s.line(shape("M24 62Q26 78 45 76"), INK, 4.0, false, 1.0); s.fill(circle(47.0, 75.5, 5.0), EYE, 1.0) }
+        "glasses" => {
+            s.line(round_box(33.0, 35.0, 26.0, 29.0, 11.0), BONE, 4.0, true, 1.0)
+            s.line(round_box(61.0, 35.0, 26.0, 29.0, 11.0), BONE, 4.0, true, 1.0)
+        }
+        "goggles" => {
+            s.line(shape("M29 32H91"), INK, 9.0, false, 1.0)
+            s.fill(round_box(38.0, 15.0, 44.0, 21.0, 10.0), coat, 1.0)
+            s.line(round_box(38.0, 15.0, 44.0, 21.0, 10.0), INK, 4.0, true, 1.0)
+            s.line(shape("M47 29L55 20"), 0xffffff, 3.5, true, 1.0)
+        }
+        "beret" => { s.fill(shape("M24 31Q20 7 56 8Q98 9 100 25Q100 35 60 33Z"), coat, 1.0); s.line(shape("M60 9L64 2"), coat, 5.0, true, 1.0) }
+        "helmet" => {
+            s.fill(shape("M25 44Q24 10 60 10Q96 10 95 44Z"), coat, 1.0)
+            s.fill(shape("M53 11H67V44H53Z"), BONE, 1.0)
+            s.fill(shape("M20 41H100V48H20Z"), INK, 1.0)
+        }
+        "beanie" => { s.fill(shape("M29 36Q28 6 60 6Q92 6 91 36Z"), coat, 1.0); s.fill(round_box(26.0, 27.0, 68.0, 13.0, 6.5), BONE, 1.0) }
+        "monocle" => { s.line(circle(69.0, 50.0, 14.0), EYE, 4.5, true, 1.0); s.line(shape("M80 60Q92 70 88 92"), EYE, 2.5, false, 1.0) }
+        "scarf" => { s.fill(shape("M32 74H88Q92 90 60 91Q28 92 32 74Z"), EYE, 1.0); s.fill(shape("M72 86L84 118L68 116L64 88Z"), EYE, 1.0) }
+        "tie" => { s.fill(shape("M46 80L60 92L74 80L78 84L62 100H58L42 84Z"), BONE, 1.0); s.fill(shape("M55 93H65L68 122L60 131L52 122Z"), INK, 1.0) }
+        "stethoscope" => { s.line(shape("M40 82Q36 112 56 113Q76 114 74 100V82"), BONE, 4.5, false, 1.0); s.fill(circle(74.0, 104.0, 7.0), BONE, 1.0) }
+        "pencil" => { s.line(shape("M84 34L106 20"), EYE, 7.0, false, 1.0); s.line(shape("M106 20L113 15.5"), BONE, 5.0, false, 1.0) }
+        "shade" => s.fill(shape("M27 34H93L103 46H17Z"), coat, 1.0)
+        "bucket" => {
+            s.fill(shape("M36 12H84L92 36H28Z"), coat, 1.0)
+            s.fill(shape("M16 42L28 32H92L104 42Z"), coat, 1.0)
+            s.line(shape("M29 32H91"), INK, 4.0, false, 1.0)
+        }
+        "bolt" => s.fill(shape("M64 -2L42 24H57L52 40L78 14H62Z"), EYE, 1.0)
+        "collar" => s.fill(shape("M42 78L60 100L78 78L88 84L70 114L60 100L50 114L32 84Z"), INK, 1.0)
+        "zip" => s.line(shape("M60 86V132"), INK, 4.0, false, 1.0)
+        "whistle" => { s.line(shape("M44 80L60 106L76 80"), BONE, 3.5, false, 1.0); s.fill(round_box(52.0, 104.0, 18.0, 11.0, 5.5), BONE, 1.0) }
+        "band" => s.line(shape("M29 34H91"), coat, 10.0, false, 1.0)
+        _ => {}
+    }
+}
+
+const WINGS: str = "M130 190C96 176 40 150 4 78C0 116 4 140 14 160C6 158 -2 154 -10 148C-8 182 4 206 22 222C14 222 6 220 -2 216C4 250 26 276 60 290Z"
+const FEATHERS: str = "M110 206C84 196 54 180 32 152M96 236C74 230 52 220 36 204M80 262C64 258 48 252 36 242"
+
+/// Clavent's own sign: the winged telephone, 164 by 136.
+pub fn draw_mark(w: u64) -> Sheet {
+    let s = Sheet.new(w, w * 136 / 164, w.to_f32() / 164.0, -18.0, 10.0)
+    let sides: [(f32, f32); 2] = [(27.0, 0.46), (173.0, -0.46)]
+    for (x, m) in sides {
+        s.fill(shape(WINGS).at(x, -41.0, m, 0.46), WING, 1.0)
+        s.line(shape(FEATHERS).at(x, -41.0, m, 0.46), 0x7d83a0, 3.2, true, 1.0)
+    }
+    s.fill(round_box(42.0, 38.0, 116.0, 84.0, 40.0), WING, 1.0)
+    s.fill(round_box(52.0, 48.0, 96.0, 64.0, 31.0), INK, 1.0)
+    s.fill(round_box(76.0, 61.0, 12.0, 38.0, 6.0), EYE, 1.0)
+    s.fill(round_box(112.0, 61.0, 12.0, 38.0, 6.0), EYE, 1.0)
+    s
+}

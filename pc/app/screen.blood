@@ -1,0 +1,535 @@
+namespace clavent
+
+pub struct Pic { id: str, mood: Mood, big: ui.ImageId, small: ui.ImageId }
+
+/// The desk and its pictures: all that a frame needs.
+pub struct App { desk: Desk, pics: Vec<Pic> = [], mark: ui.ImageId = ui.ImageId.none(), small: Vec<Shot> = [], code: str = "", square: ui.ImageId = ui.ImageId.none(), trust: guests.Trust, told_last: u64 = 0, awake: bool = false }
+
+/// A scene's picture.
+pub struct Shot { work: u64, scene: u64, id: ui.ImageId }
+
+const MENU: f32 = 186.0
+const TALK: f32 = 352.0
+
+fn App.pic(a: App, id: str, mood: Mood, big: bool) -> ui.ImageId {
+    for p in a.pics { if p.id == id && p.mood == mood { return if big { p.big } else { p.small } } }
+    for p in a.pics { if p.id == "other" && p.mood == mood { return if big { p.big } else { p.small } } }
+    ui.ImageId.none()
+}
+
+fn mood_of(l: Lane) -> Mood { match l.stand { .Working => .Awake, .Asking => .Asking, .Ended => if l.how is .Done { .Awake } else { .Asleep }, .Half | .Waiting => .Asleep } }
+
+pub fn stand_text(d: Desk, l: Lane) -> str {
+    match l.stand {
+        .Working => if l.doing == "" { d.t("Başlıyor", "Starting") } else { l.doing.clone() }
+        .Asking => d.t("Bir sorusu var", "Has a question")
+        .Waiting => if l.lacks == "" { d.t("Sırasını bekliyor", "Waits for its turn") } else if d.installing { d.t("FFmpeg kuruluyor", "FFmpeg is being installed") } else { d.t("FFmpeg eksik", "FFmpeg is missing") }
+        .Half => d.t("Yarım kaldı", "Cut off")
+        .Ended => match l.how {
+            .Done => d.t("Bitti", "Done")
+            .Stopped => d.t("Durduruldu", "Stopped")
+            .Failed => d.t("Olmadı", "Failed")
+            .Limit => d.t("Planın sınırı doldu", "Your plan's limit is reached")
+            .SignedOut => d.t("Giriş yapılmamış", "Not signed in")
+            .Key => d.t("Anahtardan para düşecekti, durdurdum", "It was about to spend your key, so I stopped it")
+        }
+    }
+}
+
+fn time_of(d: Desk, l: Lane) -> u64 {
+    l.spent + if l.stand is .Working || l.stand is .Asking { d.now - std.num.min<u64>(d.now, l.began) } else { 0 }
+}
+
+pub fn draw(a: App, mut v: ui.View<Msg>) {
+    let size = v.vp()
+    let talk = if size.w > 1500.0 { 430.0 } else { TALK }
+    let deep = v.style(ui.Style { bg: .Some(rgb(DEEP)) })
+    v.row("all", ui.Box { h: .Fill, style: deep }) { mut v =>
+        menu(a, mut v)
+        chat(a, mut v, talk)
+        stage(a, mut v, size.w - MENU - talk)
+    }
+    v.key(ui.KeyIn.Char { ch: '1' }, ui.Mods { cmd: true }, .Show { page: .Crew })
+    v.key(ui.KeyIn.Char { ch: '2' }, ui.Mods { cmd: true }, .Show { page: .Team })
+    v.key(ui.KeyIn.Char { ch: '3' }, ui.Mods { cmd: true }, .Show { page: .Works })
+    v.key(ui.KeyIn.Char { ch: '4' }, ui.Mods { cmd: true }, .Show { page: .Models })
+    v.key(ui.KeyIn.Char { ch: '5' }, ui.Mods { cmd: true }, .Show { page: .Record })
+    v.key(ui.KeyIn.Char { ch: ',' }, ui.Mods { cmd: true }, .Show { page: .Settings })
+}
+
+priv fn menu(a: App, mut v: ui.View<Msg>) {
+    let d: view Desk = a.desk
+    let side = v.style(panel(BG, 0.0, 12.0, 12.0))
+    v.col("menu", ui.Box { w: .Fixed(MENU), h: .Fill, gap: 3.0, style: side }) { mut v =>
+        v.row("name", ui.Box { h: .Fixed(44.0), align: .Center, gap: 9.0, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+            v.image("m", ui.Size { w: 34.0, h: 28.0 }, a.mark)
+            words(mut v, "t", "Clavent", 15.0, TITLE, BONE)
+        }
+        let asks = d.gate.cards.len() + d.wants.len() + d.plans_wait()
+        link(mut v, "crew", d.t("Ekipler", "Crews"), d.page is .Crew, 0, .Show { page: .Crew })
+        link(mut v, "team", d.t("Ekibim", "My agents"), d.page is .Team, 0, .Show { page: .Team })
+        link(mut v, "works", d.t("İşler", "Jobs"), d.page is .Works, asks, .Show { page: .Works })
+        link(mut v, "bots", d.t("Botlarım", "My bots"), d.page is .Bots, d.missed(), .Show { page: .Bots })
+        link(mut v, "models", d.t("Modeller", "Models"), d.page is .Models, 0, .Show { page: .Models })
+        link(mut v, "record", d.t("Kayıt", "Log"), d.page is .Record, 0, .Show { page: .Record })
+        let folders = d.folders()
+        if folders.len() > 0 { small(mut v, "s1", d.t("Projeler", "Projects")) }
+        // The buttons at the foot stay in sight in a low window too.
+        let fits = (std.num.max<f32>(v.vp().h - 578.0, 39.0) / 39.0).to_u64()
+        for i in 0..std.num.min<u64>(folders.len(), fits) {
+            v.col_ix(i, ui.Box {}) { mut v => link(mut v, "f", last_part(folders[i]), d.folder == folders[i], 0, .Folder { path: folders[i].clone() }) }
+        }
+        link(mut v, "set", d.t("Ayarlar", "Settings"), d.page is .Settings, 0, .Show { page: .Settings })
+        v.space()
+        if d.free_mb is .Some(mb) { if d.little_room() { small(mut v, "low", d.t("Diskte ${room_text(mb)} kaldı", "${room_text(mb)} left on the disk")) } }
+        updates(d, mut v)
+        link(mut v, "coffee", d.t("Kahve ısmarla", "Buy a coffee"), d.page is .Coffee, 0, .Show { page: .Coffee })
+        link(mut v, "bug", d.t("Hata bildir", "Report a bug"), d.page is .Bug, 0, .Show { page: .Bug })
+        link(mut v, "fix", d.t("Düzelt, PR gönder", "Fix it, send a PR"), d.page is .Fix, 0, .Show { page: .Fix })
+    }
+}
+
+/// At the foot of the menu: one press updates everything that has something newer.
+priv fn updates(d: Desk, mut v: ui.View<Msg>) {
+    let can: Vec<u64> = [i for i in 0..d.seen.len() if d.can_update(i)]
+    let now = false
+    for s in d.seen { if s.updating { now = true } }
+    if now { small(mut v, "up", d.t("Güncelleniyor", "Updating")); return }
+    if can.len() == 0 { return }
+    small(mut v, "up", if can.len() == 1 { d.t("${d.seen[can[0]].cli.name} için yeni sürüm var", "${d.seen[can[0]].cli.name} has a new version") } else { d.t("${can.len()} programın yeni sürümü var", "${can.len()} programs have a new version") })
+    pill(mut v, "upb", d.t("Güncelle", "Update"), true, true, .Update { cli: "" })
+}
+
+priv fn small(mut v: ui.View<Msg>, key: str, text: str) {
+    v.col(key, ui.Box { pad: ui.Insets { left: 12.0, top: 12.0, right: 12.0, bottom: 2.0, specified: true } }) { mut v => words(mut v, "t", text, 13.0, READ, DIM) }
+}
+
+priv fn link(mut v: ui.View<Msg>, key: str, text: str, on: bool, count: u64, move msg: Msg) {
+    let s = v.style(ui.Style { radius: 12.0, pad: ui.Insets.xy(12.0, 0.0), bg: if on { .Some(rgb(CHOSEN)) } else { .None }, hover_bg: .Some(rgb(if on { CHOSEN } else { CARD })) })
+    v.row(key, ui.Box { h: .Fixed(36.0), align: .Center, style: s }) { mut v =>
+        words(mut v, "t", text, 15.0, FIRM, if on { BONE } else { DIM })
+        if count > 0 {
+            v.space()
+            let n = v.style(panel(EYE, 10.0, 8.0, 1.0))
+            v.row("n", ui.Box { w: .Hug, style: n }) { mut v => words(mut v, "c", "$count", 13.0, FIRM, INK) }
+        }
+    }
+    v.on_click(msg)
+}
+
+pub fn last_part(path: str) -> str {
+    let all = path.replace("\\", "/").split("/")
+    let last = ""
+    for p in all { if p != "" { last = p.clone() } }
+    last
+}
+
+// The talk.
+
+priv fn chat(a: App, mut v: ui.View<Msg>, wide: f32) {
+    let d: view Desk = a.desk
+    let s = v.style(ui.Style { bg: .Some(rgb(DEEP)), pad: ui.Insets.xy(20.0, 18.0) })
+    v.col("chat", ui.Box { w: .Fixed(wide), h: .Fill, gap: 12.0, style: s }) { mut v =>
+        let at = d.work_at(d.open)
+        v.row("head", ui.Box { gap: 10.0, align: .Center }) { mut v =>
+            words(mut v, "t", if at is .Some(i) { d.works[i].title.clone() } else { d.t("Yeni iş", "New job") }, 16.0, BOLD, BONE)
+        }
+        v.scroll("talk", ui.Box { h: .Fill, gap: 12.0 }) { mut v =>
+            if at is .Some(i) { talk(a, mut v, d.works[i], wide - 40.0) } else { hello(d, mut v) }
+        }
+        if d.asking { trust_card(d, mut v) }
+        if d.open == 0 { start_card(d, mut v) }
+        composer(d, mut v)
+    }
+}
+
+priv fn hello(d: Desk, mut v: ui.View<Msg>) {
+    words(mut v, "a", d.t("Ne istediğini yaz. Seçtiğin ajan kendi programıyla, kendi hesabınla çalışır.", "Write what you want. The agent you choose works in its own program, with your own account."), 15.0, READ, BONE)
+    if d.crew_of(d.crew) is .Some(c) { if !c.project { words(mut v, "b", d.t("${c.name} ekibi her işi kendi klasöründe yapar.", "The ${c.name} crew does every job in folders of its own."), 14.0, READ, DIM); return } }
+    if d.folder == "" {
+        words(mut v, "b", d.t("Önce işin yapılacağı klasörü seç.", "First choose the folder to work in."), 15.0, READ, BONE)
+        pill(mut v, "c", d.t("Klasör seç", "Choose a folder"), true, true, .Choose)
+    } else {
+        words(mut v, "b", "${d.t("Klasör", "Folder")}: ${d.folder}", 14.0, READ, DIM)
+        pill(mut v, "c", d.t("Klasörü değiştir", "Change the folder"), false, true, .Choose)
+    }
+}
+
+priv fn talk(a: App, mut v: ui.View<Msg>, w: Work, room: f32) {
+    let d: view Desk = a.desk
+    for i in 0..w.talk.len() {
+        let s: view Said = w.talk[i]
+        if s.lane == 0 {
+            v.row_ix(i, ui.Box { justify: .End }) { mut v =>
+                let me = v.style(panel(CHOSEN, 16.0, 14.0, 10.0))
+                v.col("me", ui.Box { w: .Hug, max_w: room * 0.88, style: me }) { mut v => words(mut v, "t", s.text, 15.0, READ, BONE) }
+            }
+        } else {
+            v.col_ix(i, ui.Box { max_w: room * 0.96 }) { mut v =>
+                if w.lanes.len() > 1 { if w.lane(s.lane) is .Some(j) { words(mut v, "who", lane_label(d, w, w.lanes[j]), 13.0, FIRM, EYE) } }
+                words(mut v, "t", (if w.crew is .Some(_) { script_told(d, s.text) } else if w.bot == "" { s.text.clone() } else { told(s.text) }).replace("**", "").replace("`", ""), 15.0, READ, BONE)
+            }
+        }
+    }
+    for j in 0..w.lanes.len() {
+        let l: view Lane = w.lanes[j]
+        v.col("lane${l.id}", ui.Box { gap: 8.0 }) { mut v =>
+            v.row("w", ui.Box { gap: 10.0, align: .Center }) { mut v =>
+                v.image("p", ui.Size { w: 34.0, h: 39.0 }, a.pic(d.lane_look(l), mood_of(l), false))
+                v.col("t", ui.Box { w: .Fill }) { mut v =>
+                    words(mut v, "n", lane_label(d, w, l), 14.5, BOLD, BONE)
+                    words(mut v, "s", stand_text(d, l), 14.0, READ, DIM)
+                }
+                words(mut v, "m", span_text(time_of(d, l), d.tr), 13.5, READ, DIM)
+            }
+            if l.from == 0 && (l.stand is .Half || (l.stand is .Ended && !(l.how is .Done))) {
+                pill(mut v, "go", d.t("Sürdür", "Go on"), true, true, .Go { lane: l.id })
+            }
+        }
+        need_card(d, mut v, w, l)
+        for c in d.gate.cards { if c.job == l.id { question(d, mut v, c) } }
+        for q in d.quests { if q.lane == l.id { quest_card(d, mut v, q, room) } }
+        for o in d.wants { if o.lane == l.id { want_card(d, mut v, l, o.give, room) } }
+    }
+    plan_card(d, mut v, w)
+    crew_end(d, mut v, w)
+    result_card(d, mut v, w)
+}
+
+priv fn question(d: Desk, mut v: ui.View<Msg>, c: guests.Card) {
+    let box = v.style(panel(CARD, 18.0, 16.0, 15.0))
+    v.col("card${c.id}", ui.Box { gap: 8.0, style: box }) { mut v =>
+        words(mut v, "h", card_head(d, c), 16.5, BOLD, BONE)
+        words(mut v, "p", card_note(d, c), 14.5, READ, DIM)
+        if outside(c.folder, c.ask.paths) { words(mut v, "out", d.t("Bu klasörün dışına çıkıyor.", "This reaches outside the folder."), 14.5, FIRM, BAD) }
+        let code = v.style(panel(DEEP, 10.0, 11.0, 9.0))
+        v.col("c", ui.Box { style: code }) { mut v => words(mut v, "t", asked(c.ask, c.folder), 13.5, ui.FACE_MONO, BONE) }
+        v.row("b", ui.Box { gap: 8.0, pad: ui.Insets { left: 0.0, top: 5.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+            pill(mut v, "y", card_yes(d, c), true, true, .Allow { card: c.id, yes: true })
+            pill(mut v, "n", d.t("İzin verme", "Don't allow"), false, true, .Allow { card: c.id, yes: false })
+        }
+    }
+}
+
+/// The same words in the window and on the phone.
+pub fn card_head(d: Desk, c: guests.Card) -> str {
+    let eye = c.ask.id.starts_with(SCREEN)
+    let whole = c.ask.tool == "screen" || c.ask.tool == "link"
+    let tool = c.ask.id.starts_with(LINK)
+    let grows = c.ask.id.starts_with(GROW)
+    let hub = c.ask.id.starts_with(HUB)
+    if hub { d.t("${c.agent}, GitHub’da bunu yapsın mı?", "May ${c.agent} do this on GitHub?") } else if tool { if whole { d.t("${c.agent}, ${c.ask.summary} aracını kullansın mı?", "May ${c.agent} use ${c.ask.summary}?") } else { d.t("${c.agent} bu araçla bunu yapsın mı?", "May ${c.agent} do this with your tool?") } } else if grows { if c.ask.tool == "add_skill" { d.t("${c.ask.summary} becerisi eklensin mi?", "Add the skill ${c.ask.summary}?") } else { d.t("${c.ask.summary} araç sunucusu eklensin mi?", "Add the tool server ${c.ask.summary}?") } } else if eye { if whole { d.t("${c.agent} bu programı kullansın mı?", "May ${c.agent} use this program?") } else { d.t("${c.agent} ekranında bunu yapsın mı?", "May ${c.agent} do this on your screen?") } } else if c.ask.command != "" { d.t("${c.agent} bir komut çalıştırsın mı?", "May ${c.agent} run a command?") } else { d.t("${c.agent} bunu yapsın mı?", "May ${c.agent} do this?") }
+}
+
+pub fn card_note(d: Desk, c: guests.Card) -> str {
+    let eye = c.ask.id.starts_with(SCREEN)
+    let whole = c.ask.tool == "screen" || c.ask.tool == "link"
+    let tool = c.ask.id.starts_with(LINK)
+    let grows = c.ask.id.starts_with(GROW)
+    let hub = c.ask.id.starts_with(HUB)
+    if hub { d.t("Senin hesabınla yapılır. Yalnız bu kez.", "It is done with your account. Only this once.") } else if tool { if whole { d.t("Bu iş bitene kadar. Gönderen, silen ya da para harcayan araçlar her seferinde sorulur.", "Until this job ends. Tools that send, delete or spend are asked every time.") } else { d.t("Yalnız bu kez.", "Only this once.") } } else if grows { d.t("${c.agent} istiyor. Bütün ajanlar kullanabilir, Ayarlar’dan silebilirsin.", "${c.agent} wants it. Every agent will have it; you can delete it in Settings.") } else if eye { if whole { d.t("Bu iş bitene kadar penceresini okur, dokunur ve yazar. Parola alanları kapalı kalır.", "Until this job ends it reads, taps and types there. Password fields stay closed.") } else { d.t("Yalnız bu adım için.", "Only for this step.") } } else if c.folder.replace("\\", "/").contains("/kopyalar/") { d.t("Kendi kopyasında", "In its own copy") } else { "${d.t("Klasör", "Folder")}: ${last_part(c.folder)}" }
+}
+
+pub fn card_yes(d: Desk, c: guests.Card) -> str {
+    let eye = c.ask.id.starts_with(SCREEN)
+    let whole = c.ask.tool == "screen" || c.ask.tool == "link"
+    let tool = c.ask.id.starts_with(LINK)
+    let grows = c.ask.id.starts_with(GROW)
+    if grows { d.t("Ekle", "Add") } else if (eye || tool) && whole { d.t("Bu iş için izin ver", "Allow for this job") } else { d.t("Bir kez izin ver", "Allow once") }
+}
+
+/// What the user says yes to. A command is never shortened, and every file is named.
+pub fn asked(a: guests.Ask, folder: str = "") -> str {
+    if a.command != "" { return a.command.clone() }
+    let all = ""
+    for p in a.paths { all.push("${near(folder, p)}\n") }
+    if a.paths.len() == 0 && a.summary != "" { all.push("${a.summary}\n") }
+    if a.detail.trim() != a.summary.trim() { all.push(cut(a.detail, 1500)) }
+    all.trim().clone()
+}
+
+/// A whole path that does not start with the folder, or one that climbs out of it. Windows reads no case in names.
+pub fn outside(folder: str, paths: Vec<str>) -> bool {
+    let home = "${folder.replace("\\", "/").lower()}/"
+    for p in paths {
+        let path = p.replace("\\", "/").lower()
+        let whole = path.starts_with("/") || path.contains(":")
+        if (whole && !"$path/".starts_with(home)) || "/$path/".contains("/../") { return true }
+    }
+    false
+}
+
+/// Keeps line ends; says when there is more.
+pub fn cut(s: str, most: u64) -> str { if s.len() <= most { s.clone() } else { "${s[0..s.floor_char_boundary(most)]}…" } }
+
+priv fn trust_card(d: Desk, mut v: ui.View<Msg>) {
+    let box = v.style(panel(CARD, 18.0, 16.0, 15.0))
+    v.col("trust", ui.Box { gap: 8.0, style: box }) { mut v =>
+        words(mut v, "h", d.t("Bu klasöre güveniyor musun?", "Do you trust this folder?"), 16.5, BOLD, BONE)
+        words(mut v, "f", d.folder, 14.0, READ, DIM)
+        words(mut v, "p", d.t("Ajanlar klasörün kendi ayarlarını sormadan çalıştırır. Yalnız bildiğin projelere evet de.", "Agents run a folder's own settings without asking. Say yes only to projects you know."), 14.5, READ, DIM)
+        v.row("b", ui.Box { gap: 8.0, pad: ui.Insets { left: 0.0, top: 5.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+            pill(mut v, "y", d.t("Güveniyorum", "I trust it"), true, true, .Trust { yes: true })
+            pill(mut v, "n", d.t("Vazgeç", "Cancel"), false, true, .Trust { yes: false })
+        }
+    }
+}
+
+/// A switch with its words, so nobody takes it for a second send button.
+priv fn plan_switch(d: Desk, mut v: ui.View<Msg>) {
+    let on = d.plan_first
+    let press = v.style(ui.Style { hover_bg: .Some(rgb(CARD)), radius: 12.0, pad: ui.Insets.xy(6.0, 5.0) })
+    v.row("first", ui.Box { gap: 10.0, align: .Center, style: press }) { mut v =>
+        let track = v.style(ui.Style { bg: .Some(rgb(if on { EYE } else { LINE })), radius: 10.0, pad: ui.Insets.xy(3.0, 3.0) })
+        let knob = v.style(ui.Style { bg: .Some(rgb(if on { INK } else { BONE })), radius: 7.0 })
+        v.row("track", ui.Box { w: .Fixed(36.0), h: .Fixed(20.0), align: .Center, style: track }) { mut v =>
+            if on { v.space() }
+            v.col("knob", ui.Box { w: .Fixed(14.0), h: .Fixed(14.0), style: knob }) { mut v => }
+        }
+        v.col("t", ui.Box { w: .Fill }) { mut v =>
+            words(mut v, "a", d.t("Önce plan yap", "Plan first"), 14.0, FIRM, BONE)
+            if on { words(mut v, "b", d.t("Sen onaylamadan iş başlamaz.", "Nothing begins before you agree."), 13.0, READ, DIM) }
+        }
+    }
+    v.on_click(.PlanFirst { yes: !on })
+}
+
+priv fn composer(d: Desk, mut v: ui.View<Msg>) {
+    if d.full { words(mut v, "full", d.t("Tam onay açık: yalnız ödeme sorulur.", "Full approval is on: only money is asked about."), 13.5, READ, EYE) }
+    if d.looks_big() { v.row("big", ui.Box { gap: 8.0, align: .Center }) { mut v => v.col("t", ui.Box { w: .Fill }) { mut v => words(mut v, "t", d.t("Büyük bir iş. Önce planlayayım mı?", "A big job. Plan it first?"), 14.0, READ, DIM) }; pill(mut v, "y", d.t("Planla", "Plan first"), false, true, .PlanFirst { yes: true }) } }
+    if d.open == 0 { plan_switch(d, mut v) }
+    if d.unsaved { words(mut v, "unsaved", d.t("Kayıt yazılamadı; diskte yer var mı?", "The record could not be written; is the disk full?"), 14.0, READ, BAD) }
+    let box = v.style(ui.Style { bg: .Some(rgb(CARD)), radius: 20.0, border_w: 1.5, border: .Some(rgb(0x46517f)), pad: ui.Insets.xy(12.0, 10.0) })
+    v.col("compose", ui.Box { gap: 8.0, style: box }) { mut v =>
+        let plain = v.style(ui.Style { font: font(15.0, READ), color: .Some(rgb(if d.draft == "" { DIM } else { BONE })), bg: .Some(rgb(CARD)), pad: ui.Insets.xy(2.0, 0.0) })
+        let hint = if d.open == 0 { d.t("Ne yapılsın?", "What should be done?") } else { d.t("Bir şey ekle", "Add something") }
+        v.field("draft", hint, d.draft, ui.FieldSpec { style: plain }, { move s => Msg.Write { text: s } })
+        v.on_key(.Enter, ui.Mods {}, .Send)
+        v.row("r", ui.Box { align: .Center, gap: 7.0 }) { mut v =>
+            if d.open != 0 && d.work_at(d.open) is .Some(i) {
+                let w: view Work = d.works[i]
+                let mains: Vec<u64> = [k for k in 0..w.lanes.len() if w.lanes[k].from == 0 && w.lanes[k].part != PLAN && w.lanes[k].cli != MAKER]
+                if mains.len() > 1 && d.target(i) is .Some(j) {
+                    let next = mains[0]
+                    for k in mains { if k > j { next = k; break } }
+                    // A press hands the words to the next one.
+                    let tag = v.style(ui.Style { bg: .Some(rgb(CHOSEN)), hover_bg: .Some(rgb(LINE)), radius: 13.0, pad: ui.Insets.xy(11.0, 4.0) })
+                    v.row("to", ui.Box { w: .Hug, style: tag }) { mut v => words(mut v, "t", "${d.t("Kime", "To")}: ${lane_label(d, w, w.lanes[j])}", 13.5, READ, BONE) }
+                    v.on_click(.To { lane: w.lanes[next].id })
+                }
+            }
+            if d.open == 0 && !d.split && !d.race && d.crew == "" && d.cli != "" {
+                // Who does it is said, not offered: the choice is on the right.
+                let who = if d.model == "" { d.who(d.cli).name } else { "${d.name_of(d.cli)}, ${d.model}" }
+                v.col("who", ui.Box { w: .Hug, pad: ui.Insets.xy(2.0, 0.0) }) { mut v => words(mut v, "t", "${d.t("Yapacak", "By")}: $who", 13.5, READ, DIM) }
+            }
+            v.space()
+            let ready = d.can_send()
+            let go = v.style(ui.Style { bg: .Some(rgb(EYE)), hover_bg: .Some(rgb(0xf0dca0)), radius: 18.0, pad: ui.Insets.xy(15.0, 0.0), opacity: if ready { 1.0 } else { 0.45 } })
+            v.row("send", ui.Box { w: .Hug, h: .Fixed(36.0), align: .Center, style: go }) { mut v => words(mut v, "t", d.t("Gönder", "Send"), 14.0, FIRM, INK) }
+            if ready { v.on_click(.Send) }
+        }
+    }
+}
+
+// The stage.
+
+priv fn stage(a: App, mut v: ui.View<Msg>, wide: f32) {
+    let d: view Desk = a.desk
+    let s = v.style(ui.Style { bg: .Some(rgb(BG)) })
+    v.col("stage", ui.Box { h: .Fill, style: s }) { mut v =>
+        v.row("top", ui.Box { h: .Fixed(58.0), align: .Center, pad: ui.Insets.xy(18.0, 0.0), gap: 8.0 }) { mut v =>
+            words(mut v, "t", match d.page { .Crew => d.t("Kim yapsın?", "Who should do it?"), .Team => d.t("Ekibini kur", "Your agents"), .Works => d.t("Sahne", "Stage"), .Models => d.t("Modeller", "Models"), .Record => d.t("Kayıt", "Log"), .Settings => d.t("Ayarlar", "Settings"), .Bots => d.t("Botlarım", "My bots"), .Coffee => d.t("Kahve ısmarla", "Buy a coffee"), .Bug => d.t("Hata bildir", "Report a bug"), .Fix => d.t("Düzelt, PR gönder", "Fix it, send a PR") }, 18.0, TITLE, BONE)
+            if d.page is .Works && d.work_at(d.open) is .Some(i) { if d.works[i].repo != "" {
+                chip(mut v, "stage", d.t("Ajanlar", "Agents"), !d.changes, ui.ImageId.none(), .Changes { yes: false })
+                chip(mut v, "diff", d.t("Değişiklikler", "Changes"), d.changes, ui.ImageId.none(), .Changes { yes: true })
+            } }
+            v.space()
+            if d.reach.held_off { pill(mut v, "on", d.t("Ekran sende, sürdür", "You have the screen, go on"), true, true, .GoOn) }
+            if d.busy() > 0 { pill(mut v, "stop", d.t("Hepsini durdur", "Stop everything"), false, true, .StopAll) }
+        }
+        let room = wide - 36.0
+        v.scroll("body", ui.Box { h: .Fill, gap: 14.0, pad: ui.Insets { left: 18.0, top: 0.0, right: 18.0, bottom: 18.0, specified: true } }) { mut v =>
+            match d.page {
+                .Crew => if d.crew_form is .Some(c) { crew_form(a, mut v, room, c) } else { who(a, mut v, room) }
+                .Team => team_page(a, mut v, room)
+                .Works => if d.work_at(d.open) is .Some(i) { if d.changes && d.works[i].repo != "" { changes(a, mut v, d.works[i]) } else { screen_stage(d, mut v, d.works[i], room); plan_part(d, mut v, d.works[i]); scenes_part(a, mut v, d.works[i], room); lanes(a, mut v, d.works[i], room) } } else { works(a, mut v) }
+                .Models => { own_part(a, mut v, room); if d.own is .None { programs(a, mut v) } }
+                .Settings => settings_page(a, mut v, room)
+                .Record => record(d, mut v)
+                .Bots => bots_page(a, mut v, room)
+                .Coffee => coffee_page(a, mut v)
+                .Bug => bug_page(d, mut v)
+                .Fix => fix_page(d, mut v)
+            }
+        }
+    }
+}
+
+/// The agents that can take a job now, large, and the models of the chosen one.
+priv fn who(a: App, mut v: ui.View<Msg>, room: f32) {
+    let d: view Desk = a.desk
+    let ready = d.hands_on()
+    if ready.len() == 0 {
+        let waiting = false
+        for s in d.seen { if !s.asked { waiting = true } }
+        words(mut v, "none", if waiting { d.t("Kurulu programlara bakıyorum.", "Looking at your installed programs.") } else { d.t("Giriş yapılmış bir ajan bulamadım. Modeller sayfası ne yapacağını söyler.", "I found no signed-in agent. The Models page tells what to do.") }, 15.0, READ, DIM)
+        return
+    }
+    v.row("how", ui.Box { gap: 7.0 }) { mut v =>
+        chip(mut v, "one", d.t("Tek ajan", "One agent"), !d.split && !d.race && d.crew == "", ui.ImageId.none(), .Split { yes: false })
+        chip(mut v, "split", d.t("Kodu dağıt", "Split the code"), d.split, ui.ImageId.none(), .Split { yes: true })
+        chip(mut v, "race", d.t("Yarıştır", "Race"), d.race, ui.ImageId.none(), .Race { yes: true })
+    }
+    if d.split { split_parts(a, mut v, room); return }
+    if !d.race { crew_chips(d, mut v, room) }
+    if d.crew_of(d.crew) is .Some(c) { crew_page(a, mut v, room, c); return }
+    if d.race { words(mut v, "ra", d.t("Aynı işi iki, üç ya da dört ajan ayrı kopyalarda yapar, sonuçları yan yana görüp birini seçersin. Her biri ayrı kullanım harcar.", "Two, three or four agents do the same job in separate copies; you see the results side by side and choose one. Each uses your plan."), 15.0, READ, DIM) }
+    let across: u64 = if room > 900.0 { 4 } else { 3 }
+    let w = (room - 12.0 * (across - 1).to_f32()) / across.to_f32()
+    let n: u64 = 0
+    while n < ready.len() {
+        v.row_ix(n, ui.Box { gap: 12.0 }) { mut v =>
+            for i in n..std.num.min<u64>(n + across, ready.len()) {
+                let id = ready[i].clone()
+                let who = d.who(id)
+                let on = if d.race { d.racers.contains(id) } else { d.cli == id }
+                let under = if who.mate { "${d.name_of(who.cli)}, ${model_name(d, who.cli, who.model)}" } else if d.seen_of(id) is .Some(k) { d.seen[k].is.version.clone() } else { "" }
+                let card = v.style(ui.Style { radius: 18.0, bg: .Some(rgb(if on { CARD } else { DEEP })), hover_bg: .Some(rgb(CARD)), border_w: 2.0, border: .Some(rgb(if on { EYE } else { DEEP })), pad: ui.Insets { left: 14.0, top: 14.0, right: 14.0, bottom: 14.0, specified: true } })
+                v.col(id, ui.Box { w: .Fixed(w), align: .Center, gap: 6.0, style: card }) { mut v =>
+                    v.image("p", ui.Size { w: 104.0, h: 120.0 }, a.pic(who.look, if on { .Awake } else { .Asleep }, true))
+                    words(mut v, "n", who.name, 16.0, BOLD, BONE)
+                    words(mut v, "v", under, 13.0, READ, DIM)
+                }
+                if d.race { v.on_click(.Racer { who: id }) } else { v.on_click(.Pick { cli: id }) }
+            }
+        }
+        n += across
+    }
+    if d.race { return }
+    words(mut v, "ch", d.t("Nerede çalışsın", "Where it works"), 15.0, BOLD, BONE)
+    v.row("cp", ui.Box { gap: 7.0 }) { mut v =>
+        chip(mut v, "copy", d.t("Kendi kopyasında", "In its own copy"), d.copies, ui.ImageId.none(), .Copies { yes: true })
+        chip(mut v, "here", d.t("Doğrudan klasörde", "Right in the folder"), !d.copies, ui.ImageId.none(), .Copies { yes: false })
+    }
+    words(mut v, "ca", if d.copies { d.t("Git projesinde değişiklikler sen onaylayınca koduna girer. Git yoksa klasörde çalışır.", "In a git project the changes enter your code when you say yes. Without git it works in the folder.") } else { d.t("Dosyaların çalışırken değişir.", "Your files change while it works.") }, 14.0, READ, DIM)
+    let .Some(at) = d.seen_of(d.cli) else { return }
+    let all: view Vec<guests.Model> = d.seen[at].models
+    if all.len() == 0 { return }
+    words(mut v, "mh", d.t("Modeli", "Model"), 15.0, BOLD, BONE)
+    model_chips(d, mut v, room, d.cli, d.model, { id => Msg.Model { id: id.clone() } })
+}
+
+priv fn lanes(a: App, mut v: ui.View<Msg>, w: Work, room: f32) {
+    let d: view Desk = a.desk
+    let across = std.num.min<u64>(std.num.max<u64>(w.lanes.len(), 1), if room > 1000.0 { 4 } else { 3 })
+    let wide = std.num.min<f32>((room - 12.0 * (across - 1).to_f32()) / across.to_f32(), 360.0)
+    let n: u64 = 0
+    while n < w.lanes.len() {
+        v.row_ix(n, ui.Box { gap: 12.0 }) { mut v =>
+            for i in n..std.num.min<u64>(n + across, w.lanes.len()) { lane(a, mut v, w, w.lanes[i], wide) }
+        }
+        n += across
+    }
+}
+
+priv fn lane(a: App, mut v: ui.View<Msg>, w: Work, l: Lane, wide: f32) {
+    let d: view Desk = a.desk
+    let asking = l.stand is .Asking
+    let rest = l.stand is .Half || (l.stand is .Ended && !(l.how is .Done))
+    v.col("l${l.id}", ui.Box { w: .Fixed(wide) }) { mut v =>
+        let clip = v.style(ui.Style { clip_children: true })
+        v.stack("pic", ui.Box { h: .Fixed(206.0), style: clip }) { mut v =>
+            v.row("sun", ui.Box { h: .Fill, justify: .Center, pad: ui.Insets { left: 0.0, top: 32.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+                let disc = v.style(ui.Style { bg: .Some(rgb(if asking { EYE } else if rest { LINE } else { SUN })), corners: .Circle })
+                v.rect("d", ui.Box { w: .Fixed(184.0), h: .Fixed(184.0), style: disc })
+            }
+            v.row("face", ui.Box { h: .Fill, justify: .Center, pad: ui.Insets { left: 0.0, top: 6.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+                v.image("p", ui.Size { w: 174.0, h: 200.0 }, a.pic(d.lane_look(l), mood_of(l), true))
+            }
+        }
+        let box = v.style(ui.Style { bg: .Some(rgb(DEEP)), radius: 18.0, pad: ui.Insets.all(14.0), border_w: 2.5, border: .Some(rgb(if asking { EYE } else { DEEP })) })
+        v.col("box", ui.Box { gap: 8.0, style: box }) { mut v =>
+            v.row("n", ui.Box { gap: 7.0, align: .Center }) { mut v =>
+                words(mut v, "a", d.lane_name(l), 16.5, BOLD, BONE)
+                words(mut v, "m", l.model, 13.0, FIRM, DIM)
+            }
+            if w.lane(l.id) is .Some(at) { if w.part_of(at) is .Some(p) { words(mut v, "pn", p.name, 14.5, FIRM, EYE) } }
+            words(mut v, "s", stand_text(d, l), 14.5, FIRM, if rest { BAD } else { BONE })
+            let next = d.advice(w, l)
+            if next != "" { words(mut v, "nx", next, 14.0, READ, BONE) }
+            let quiet = l.quiet(d.now)
+            if quiet > 0 { words(mut v, "q", if w.crew is .Some(_) { d.t("$quiet dakikadır ses yok. Durdurursan ötekiler onsuz sürer.", "No sign for $quiet minutes. If you stop it, the others go on without it.") } else { d.t("$quiet dakikadır ses yok. Bekleyebilir ya da durdurabilirsin.", "No sign for $quiet minutes. You can wait or stop it.") }, 14.0, READ, EYE) }
+            for i in 0..l.log.len() { v.col_ix(i, ui.Box {}) { mut v => words(mut v, "t", l.log[i], 14.0, READ, if i + 1 < l.log.len() || l.stand is .Ended { GOOD } else { DIM }) } }
+            if is_version(l.part) { race_result(d, mut v, w, l) }
+            if w.lane(l.id) is .Some(at) { if w.part_of(at) is .Some(p) { crew_lane(d, mut v, w, l, p) } }
+            let line = v.style(ui.Style { bg: .Some(rgb(LINE)) })
+            v.rect("line", ui.Box { h: .Fixed(1.0), style: line })
+            words(mut v, "f", if l.from != 0 && w.repo == "" { last_part(l.folder) } else if w.folders_own() { d.t("Kendi klasöründe", "In its own folder") } else if l.part == REVIEW || l.part == PLAN { d.t("Yalnız okur", "Only reads") } else if l.part != "" { d.t("Kendi kopyasında", "In its own copy") } else { last_part(l.folder) }, 13.5, BOLD, BONE)
+            words(mut v, "u", if l.cli == MAKER { span_text(time_of(d, l), d.tr) } else { "${span_text(time_of(d, l), d.tr)}, ${d.t("${thousands(l.read)} okudu, ${thousands(l.wrote)} yazdı", "read ${thousands(l.read)}, wrote ${thousands(l.wrote)}")}" }, 13.5, READ, DIM)
+            if l.stand is .Working || asking { pill(mut v, "stop", d.t("Durdur", "Stop"), false, true, .Stop { lane: l.id }) }
+        }
+    }
+}
+
+priv fn works(a: App, mut v: ui.View<Msg>) {
+    let d: view Desk = a.desk
+    if d.works.len() == 0 { words(mut v, "none", d.t("Henüz iş yok. Ekipler sayfasından ilkini ver.", "No jobs yet. Give the first one on the Crews page."), 15.0, READ, DIM) }
+    for w in d.works {
+        let row = v.style(ui.Style { bg: .Some(rgb(DEEP)), hover_bg: .Some(rgb(CARD)), radius: 18.0, pad: ui.Insets.xy(14.0, 11.0) })
+        v.row("w${w.id}", ui.Box { gap: 12.0, align: .Center, style: row }) { mut v =>
+            if w.lanes.len() > 0 { v.image("p", ui.Size { w: 42.0, h: 48.0 }, a.pic(d.lane_look(w.lanes[w.front()]), mood_of(w.lanes[w.front()]), false)) }
+            v.col("t", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                words(mut v, "n", w.title, 15.5, BOLD, BONE)
+                words(mut v, "s", "${if w.crew is .Some(c) { c.name.clone() } else { last_part(w.folder) }}, ${if w.dropped { d.t("Plandan vazgeçildi", "The plan was dropped") } else if w.planning() && d.plans_wait() > 0 && w.plan is .Some(_) { d.t("Planı onayını bekliyor", "Its plan waits for you") } else if w.lanes.len() > 0 { stand_text(d, w.lanes[w.front()]) } else { "" }}", 14.0, READ, DIM)
+            }
+        }
+        v.on_click(.Open { work: w.id })
+    }
+}
+
+priv fn programs(a: App, mut v: ui.View<Msg>) {
+    let d: view Desk = a.desk
+    words(mut v, "p", d.t("Kendi programı olan ajanlar. Kurulumu üreticinin kendi komutu yapar, girişi o programda sen yaparsın. Kullanım kendi planından düşer.", "Agents with a program of their own. The maker's own command installs it and you sign in there. Use counts on your own plan."), 15.0, READ, DIM)
+    for i in 0..d.seen.len() {
+        let s: view Seen = d.seen[i]
+        let there = s.is.version != ""
+        let row = v.style(panel(DEEP, 18.0, 14.0, 11.0))
+        v.row(s.cli.id, ui.Box { gap: 12.0, align: .Center, style: row }) { mut v =>
+            v.image("p", ui.Size { w: 42.0, h: 48.0 }, a.pic(s.cli.id, if s.is.signed_in { .Awake } else { .Asleep }, false))
+            v.col("t", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                words(mut v, "n", s.cli.name, 15.5, BOLD, BONE)
+                words(mut v, "s", if !s.asked { d.t("Bakıyorum", "Looking") } else if s.is.signed_in { s.is.version.clone() } else if there { "${s.is.version}. ${d.t("Giriş komutu", "Sign-in command")}: ${s.cli.login}" } else if s.cli.install != "" { "${d.t("Kurulum komutu", "Install command")}: ${s.cli.install}" } else { if s.cli.id.starts_with(guests.SERVICE) { own_trouble(d, s.trouble) } else { "${d.t("Kurulum sayfası", "How to install")}: ${s.cli.page}" } }, 14.0, READ, DIM)
+                if s.setting { words(mut v, "u", d.t("Açılan pencerede sürüyor. Bitince kendiliğinden bakarım.", "Going on in the window that opened. I look again when it closes."), 14.0, READ, EYE) }
+                else if s.tried && !s.is.signed_in { words(mut v, "u", if there { d.t("Giriş tamamlanmadı.", "The sign-in did not finish.") } else { d.t("Kurulum bulunamadı. Kurulum sayfası: ${s.cli.page}", "It was not found after installing. How to install: ${s.cli.page}") }, 14.0, READ, BAD) }
+                else if s.updating { words(mut v, "u", d.t("Güncelleniyor", "Updating"), 14.0, READ, EYE) }
+                else if d.has_newer(i) {
+                    words(mut v, "u", if s.failed { d.t("Güncellenemedi, sürüm ${s.newest} bekliyor", "The update failed; version ${s.newest} is waiting") } else if d.can_update(i) { d.t("Yeni sürüm: ${s.newest}", "New version: ${s.newest}") } else { d.t("Yeni sürüm: ${s.newest}. İşi bitince güncellenir.", "New version: ${s.newest}. You can update when it has finished.") }, 14.0, READ, if s.failed { BAD } else { EYE })
+                }
+            }
+            if d.can_update(i) { pill(mut v, "up", d.t("Güncelle", "Update"), true, true, .Update { cli: s.cli.id.clone() }) }
+            if s.cli.id.starts_with(guests.SERVICE) { pill(mut v, "drop", d.t("Sil", "Delete"), false, !d.works_now(s.cli.id), .DropOwn { cli: s.cli.id.clone() }) }
+            if d.can_set_up(i) { pill(mut v, "set", if there { d.t("Giriş yap", "Sign in") } else { d.t("Kur", "Install") }, true, true, .Setup { cli: s.cli.id.clone() }) }
+            if s.asked {
+                let tag = v.style(panel(if s.is.signed_in { CHOSEN } else { DEEP }, 14.0, 12.0, 5.0))
+                v.row("e", ui.Box { w: .Hug, style: tag }) { mut v => words(mut v, "t", if s.is.signed_in { d.t("Hazır", "Ready") } else if there { d.t("Giriş yok", "Not signed in") } else { d.t("Kurulu değil", "Not installed") }, 14.0, FIRM, if s.is.signed_in { GOOD } else { DIM }) }
+            }
+        }
+    }
+}
+
+/// What each agent did, the newest work first.
+priv fn record(d: Desk, mut v: ui.View<Msg>) {
+    if d.works.len() == 0 { words(mut v, "none", d.t("Kayıt boş.", "The log is empty."), 15.0, READ, DIM) }
+    for w in d.works { for l in w.lanes {
+        let row = v.style(panel(DEEP, 18.0, 14.0, 11.0))
+        v.col("r${l.id}", ui.Box { gap: 3.0, style: row }) { mut v =>
+            words(mut v, "n", "${lane_label(d, w, l)}${if l.model == "" { "" } else { ", ${l.model}" }}", 15.5, BOLD, BONE)
+            words(mut v, "w", w.title, 14.5, READ, BONE)
+            words(mut v, "s", "${stand_text(d, l)}, ${span_text(time_of(d, l), d.tr)}", 14.0, READ, DIM)
+            words(mut v, "f", l.folder, 13.5, READ, DIM)
+        }
+    }
+        for k in 0..w.gave.len() { gave_row(d, mut v, w, w.gave[k], "g${w.id}-$k") }
+    }
+}

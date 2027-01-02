@@ -49,7 +49,7 @@ try {
 } finally {
     $zip.Dispose()
 }
-foreach ($lib in @("libclavent_forge.so", "libjnidispatch.so", "libnode.so", "libdshengine.so")) {
+foreach ($lib in @("libclavent_forge.so", "libjnidispatch.so", "libbeyin.so", "libclavent_brain.so")) {
     if ($entries -notcontains "lib/arm64-v8a/$lib") { throw "$apk lacks lib/arm64-v8a/$lib; refusing to ship it." }
 }
 $destDir = "dist"

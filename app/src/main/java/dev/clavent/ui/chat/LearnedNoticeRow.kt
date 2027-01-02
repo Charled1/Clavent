@@ -63,6 +63,9 @@ internal fun LearnedNoticeRow(
             style = MaterialTheme.typography.bodySmall,
             color = Cp.colors.labelSecondary,
         )
+        if (change) {
+            Text(stringResource(R.string.memory_change_review), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary)
+        }
         FlowRow(
             Modifier.padding(top = Space.xs),
             horizontalArrangement = Arrangement.spacedBy(Space.sm),

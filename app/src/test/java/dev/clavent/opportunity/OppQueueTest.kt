@@ -2,8 +2,6 @@ package dev.clavent.opportunity
 
 import android.app.Application
 import dev.clavent.chat.StreamEvent
-import dev.clavent.engine.AgentLimits
-import dev.clavent.goals.GoalTalk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -37,13 +35,6 @@ class OppQueueTest {
         assertEquals(0, pages.count("ab12"))
         fetch("auto_opp-ab12_0f")
         assertTrue(pages.proves("ab12", "https://forum.example/a", "Hazır bir form var mı"))
-    }
-
-    @Test
-    fun `a look has the corner's own step limit, never more than the user's`() {
-        val user = AgentLimits()
-        assertEquals(minOf(user.stepLimit, OppWork.CALLS), GoalTalk.limits(LOOK + "ab12", user).stepLimit)
-        assertEquals(user, GoalTalk.limits("auto-1", user))
     }
 
     @Test

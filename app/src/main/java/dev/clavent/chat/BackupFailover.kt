@@ -2,10 +2,12 @@ package dev.clavent.chat
 
 import dev.clavent.diag.DiagLog
 import dev.clavent.engine.DshRoute
+import dev.clavent.engine.FailoverBlock
 import dev.clavent.engine.FailoverDecision
 import dev.clavent.engine.FailoverFacts
 import dev.clavent.engine.FailoverReason
 import dev.clavent.engine.decideFailover
+import dev.clavent.engine.mayReadOn
 import dev.clavent.engine.nextBackup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +30,10 @@ class BackupFailoverSource(
         to: DshRoute,
         reason: FailoverReason,
     ) -> Unit = { _, _, _ -> },
+    /** The chat holds health or money records, so only models of the same company may read it on. */
+    val privateData: () -> Boolean = { false },
+    /** Told when a backup stood ready but the records kept the turn where it was. */
+    val onKept: () -> Unit = {},
 )
 
 /** Maps the chat's provider classification onto the engine's failover reasons; the rest is not model-side retryable. */
@@ -120,6 +126,7 @@ internal class BackupFailoverRunner(
         onExhausted: () -> Unit,
     ): Boolean {
         val starter = starterOf()
+        val kept = source.privateData() && starter != null && nextCandidate(source, starter) == null && nextCandidate(source, starter, all = true) != null
         val facts =
             FailoverFacts(
                 reason = reason,
@@ -127,10 +134,13 @@ internal class BackupFailoverRunner(
                 toolError = toolError,
                 toolAlreadyRan = toolRan,
                 producedOutput = producedOutput,
+                privateData = kept,
             )
+        val decision = decideFailover(facts)
+        if (decision == FailoverDecision.Blocked(FailoverBlock.PRIVATE_DATA)) source.onKept()
         val started =
             starter != null &&
-                decideFailover(facts) is FailoverDecision.Retry &&
+                decision is FailoverDecision.Retry &&
                 nextCandidate(source, starter) != null
         if (started) {
             starter.route?.let { route -> synchronized(tried) { tried += route } }
@@ -143,10 +153,11 @@ internal class BackupFailoverRunner(
     private fun nextCandidate(
         source: BackupFailoverSource,
         starter: FailoverStarter,
+        all: Boolean = false,
     ): DshRoute? =
         nextBackup(
             starter.route,
-            source.backups(),
+            mayReadOn(starter.route, source.backups(), !all && source.privateData()),
             synchronized(tried) { tried.toSet() },
             source.usable,
         )

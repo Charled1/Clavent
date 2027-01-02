@@ -1,0 +1,254 @@
+namespace clavent
+
+test "a filled box covers exactly its pixels" {
+    let s = Sheet.new(8, 8, 2.0, 0.0, 0.0)
+    s.fill(round_box(1.0, 1.0, 2.0, 2.0, 0.0), 0xff0000, 1.0)
+    let p = s.pixels()
+    assert p[(3 * 8 + 3) * 4] == 255
+    assert p[(3 * 8 + 3) * 4 + 3] == 255
+    assert p[(1 * 8 + 1) * 4 + 3] == 0
+    assert p[(6 * 8 + 6) * 4 + 3] == 0
+}
+
+test "numbers without a space between them are read apart" {
+    let s = shape("M6-2L4.5 20H9V3Z")
+    assert s.lines.len() == 1
+    assert s.lines[0][0].y == -2.0
+    assert s.lines[0][1].x == 4.5
+    assert s.lines[0][2].x == 9.0
+    assert s.lines[0][4].x == 6.0
+}
+
+test "every known agent and every mood has a picture" {
+    for id in ["claude", "codex", "antigravity", "opencode", "copilot", "grok", "clavent", "other"] {
+        for mood in [Mood.Awake, Mood.Asleep, Mood.Asking] {
+            let p = draw_face(face_of(id), mood, 60).pixels()
+            let seen: u64 = 0
+            for i in 0..p.len() / 4 { if p[i * 4 + 3] > 200 { seen += 1 } }
+            assert seen > 1800
+        }
+    }
+}
+
+/// Run by hand to look at them: writes raw pixels where FACES says.
+test "faces to look at" {
+    provide { std.sys.Host } {
+        let .Some(to) = std.sys.Env.var("FACES") else { return }
+        for id in ["claude", "codex", "antigravity", "opencode", "copilot", "grok", "clavent", "other"] {
+            std.sys.Fs.write("$to/$id.raw", draw_face(face_of(id), if id == "codex" { Mood.Asleep } else { Mood.Asking }, 240).pixels())?
+        }
+        std.sys.Fs.write("$to/mark.raw", draw_mark(240).pixels())?
+    }
+}
+
+priv fn desk() -> Desk {
+    let d = Desk { now: 1000, folder: "C:/proje", trusted: ["C:/proje"], copies: false }
+    for c in guests.known_clis() { d.seen.push(Seen { cli: c.clone(), agent: guests.Agent { program: [c.program.clone()], tongue: c.tongue() } }) }
+    d.heard(.Ready { id: "codex", is: guests.Ready { version: "1", signed_in: true, how: "chatgpt" }, models: [] })
+    d
+}
+
+/// Takes what the desk wants done: the orders, and the log of each work.
+priv fn taken(mut d: Desk, mut log: str) -> Vec<Do> {
+    let orders: Vec<Do> = []
+    for t in std.mem.take(mut d.todo) {
+        match t {
+            .Hand { what } => orders.push(what.clone())
+            .Save { note, .. } => log = "$log${std.text.from_utf8_lossy(note_line(note).view_of())}"
+            _ => {}
+        }
+    }
+    orders
+}
+
+priv fn say(mut d: Desk, text: str) { d.on(.Write { text: text.clone() }); d.on(.Send) }
+
+test "a job starts only in a trusted folder, with the chosen agent" {
+    let d = desk()
+    let log = ""
+    d.trusted = []
+    say(mut d, "Testleri yaz")
+    assert d.asking && d.works.len() == 0
+    assert taken(mut d, mut log).len() == 0
+    d.on(.Trust { yes: false })
+    assert !d.asking && d.works.len() == 0
+    d.on(.Send)
+    d.on(.Trust { yes: true })
+    let orders = taken(mut d, mut log)
+    assert orders.len() == 1
+    assert orders[0] is .Open { .. }
+    if orders[0] is .Open { agent, start, .. } { assert agent.program[0] == "codex"; assert start.brief == "Testleri yaz"; assert start.folder == "C:/proje" }
+    assert d.works.len() == 1 && d.draft == "" && d.busy() == 1
+}
+
+test "a question waits for the user, and no answer reaches the program twice" {
+    let d = desk()
+    let log = ""
+    say(mut d, "iş")
+    let lane = d.works[0].lanes[0].id
+    let _ = taken(mut d, mut log)
+    d.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: "q1", tool: "Bash", summary: "ls", detail: "ls", command: "ls" } } })
+    assert taken(mut d, mut log).len() == 0
+    assert d.works[0].lanes[0].stand is .Asking
+    let card = d.gate.cards[0].id
+    d.on(.Allow { card, yes: false })
+    d.on(.Allow { card, yes: true })
+    let orders = taken(mut d, mut log)
+    assert orders.len() == 1
+    if orders[0] is .Tell { order, .. } { assert order is .Answer { allow: false, .. } } else { assert false }
+    assert d.works[0].lanes[0].stand is .Working
+}
+
+test "a work that was cut off comes back from its log and goes on in the same session" {
+    let d = desk()
+    let log = ""
+    say(mut d, "Uzun iş\nikinci satır")
+    let lane = d.works[0].lanes[0].id
+    d.heard(.Event { lane, event: .Started { session: "s-7", model: "m" } })
+    d.heard(.Event { lane, event: .Said { text: "Başladım \"şöyle\"", partial: false } })
+    d.now = 61000
+    d.heard(.Event { lane, event: .Did { tool: "Edit", summary: "a.txt" } })
+    let _ = taken(mut d, mut log)
+    let .Some(back) = read_work(d.works[0].id, "$log{\"at\":5,\"kind\":\"sa") else { assert false; return }
+    assert back.title == "Uzun iş" && back.folder == "C:/proje"
+    assert back.talk.len() == 2 && back.talk[1].text == "Başladım \"şöyle\""
+    assert back.lanes[0].stand is .Half
+    assert back.lanes[0].session == "s-7" && back.lanes[0].log[0] == "a.txt"
+    assert back.lanes[0].spent == 60000
+    let n = desk()
+    n.works.push(back.clone())
+    n.on(.Go { lane })
+    let orders = taken(mut n, mut log)
+    if orders[0] is .Open { start, .. } { assert start.resume == "s-7" } else { assert false }
+    assert n.works[0].lanes[0].stand is .Working
+}
+
+test "the end closes the open question, and more words open the same session again" {
+    let d = desk()
+    let log = ""
+    say(mut d, "iş")
+    let lane = d.works[0].lanes[0].id
+    d.heard(.Event { lane, event: .Started { session: "s-1", model: "" } })
+    d.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: "q", tool: "Bash", summary: "ls", detail: "ls" } } })
+    d.heard(.Event { lane, event: .Ended { how: .Stopped, text: "" } })
+    assert d.gate.cards.len() == 0 && d.busy() == 0
+    let _ = taken(mut d, mut log)
+    say(mut d, "bir de şunu")
+    let orders = taken(mut d, mut log)
+    assert orders.len() == 1
+    if orders[0] is .Open { start, .. } { assert start.resume == "s-1" && start.brief == "bir de şunu" } else { assert false }
+    say(mut d, "ve bunu")
+    let more = taken(mut d, mut log)
+    if more[0] is .Tell { order, .. } { assert order is .Say { .. } } else { assert false }
+}
+
+test "chips start a new line when they do not fit" {
+    assert lines_of([50.0, 50.0, 50.0], 10.0, 115.0) == [[0u64, 1], [2u64]]
+    assert lines_of([500.0], 10.0, 100.0) == [[0u64]]
+}
+
+test "every page draws in both languages, and its buttons work" {
+    let a = App { desk: desk(), trust: guests.Trust { file: "" } }
+    say(mut a.desk, "iş")
+    let lane = a.desk.works[0].lanes[0].id
+    a.desk.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: "q", tool: "Bash", summary: "ls", detail: "ls", command: "ls" } } })
+    for tr in [true, false] {
+        a.desk.tr = tr
+        for page in [Page.Crew, Page.Works, Page.Models, Page.Record] {
+            a.desk.page = page
+            let w = ui.Scene.open<Msg>(64, 1240.0, 740.0)
+            let sh = ui.FakeShell {}
+            let _ = w.step_with(a, mut sh, ui.OutlineText {}, draw)
+        }
+    }
+    let w = ui.Scene.open<Msg>(64, 1240.0, 740.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(a, mut sh, ui.OutlineText {}, draw)
+    w.input_with(mut a, .Activate { id: ui.key("all").child("menu").child("models") }, draw, { mut a, move m, move cmds => a.desk.on(m); move cmds })
+    assert a.desk.page is .Models
+}
+
+test "the talk can be moved to its end" {
+    let a = App { desk: desk(), trust: guests.Trust { file: "" } }
+    say(mut a.desk, "iş")
+    let lane = a.desk.works[0].lanes[0].id
+    for i in 0..60 { a.desk.heard(.Event { lane, event: .Said { text: "söz $i", partial: false } }) }
+    let w = ui.Scene.open<Msg>(64, 1240.0, 740.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(a, mut sh, ui.OutlineText {}, draw)
+    let end = ui.key("all").child("chat").child("talk")
+    w.input_with(mut a, .Activate { id: ui.key("all").child("menu").child("works") }, draw, { mut a, move m, move cmds => cmds.animate(end, .Scroll, 1000000.0, motion.SNAP); move cmds })
+    let _ = w.step_with(a, mut sh, ui.OutlineText {}, draw)
+    assert w.scroll_of(end) > 500.0 && w.scroll_of(end) < 5000.0
+}
+
+test "the update button comes with a newer version, and never under a running job" {
+    let d = desk()
+    let log = ""
+    let .Some(i) = d.seen_of("codex") else { assert false; return }
+    d.heard(.Ready { id: "codex", is: guests.Ready { version: "codex-cli 0.180.0", signed_in: true, how: "chatgpt" }, models: [] })
+    d.heard(.Newest { id: "codex", version: "0.180.0" })
+    assert !d.can_update(i)
+    d.heard(.Newest { id: "codex", version: "0.181.0" })
+    assert d.can_update(i)
+    say(mut d, "iş")
+    d.on(.Update { cli: "codex" })
+    assert !d.can_update(i) && !d.seen[i].updating
+    d.heard(.Event { lane: d.works[0].lanes[0].id, event: .Ended { how: .Done, text: "" } })
+    d.todo.clear()
+    d.on(.Update { cli: "" })
+    d.on(.Update { cli: "" })
+    assert d.todo.len() == 1 && d.seen[i].updating
+    d.page = .Crew
+    d.open = 0
+    d.draft = "başka iş"
+    assert !d.can_send()
+    d.heard(.Updated { id: "codex", well: false })
+    assert d.seen[i].failed && d.can_update(i) && d.can_send()
+}
+
+test "the first ready program in the list is offered, whichever answers first" {
+    let d = Desk {}
+    for c in guests.known_clis() { d.seen.push(Seen { cli: c.clone(), agent: guests.Agent { tongue: .Acp, program: ["x"] } }) }
+    let ready = guests.Ready { version: "1.0", signed_in: true, how: "" }
+    d.heard(.Ready { id: "codex", is: ready.clone(), models: [] })
+    assert d.cli == "codex"
+    d.heard(.Ready { id: "claude", is: ready.clone(), models: [] })
+    assert d.cli == "claude"
+    d.heard(.Ready { id: "opencode", is: ready.clone(), models: [] })
+    assert d.cli == "claude"
+    d.on(.Pick { cli: "opencode" })
+    d.heard(.Ready { id: "claude", is: ready, models: [] })
+    assert d.cli == "opencode"
+}
+
+test "the question card names every file, shows the whole command and warns outside the folder" {
+    let file = guests.Ask { id: "1", tool: "edit", summary: "C:/disari/a.txt", detail: "yaz\n", command: "", paths: ["C:/disari/a.txt", "b.txt"] }
+    assert asked(file) == "C:/disari/a.txt\nb.txt\nyaz"
+    let long = "echo ${"x".repeat(3000)}; son"
+    assert asked(guests.Ask { id: "2", tool: "execute", summary: "echo", detail: "", command: long.clone(), paths: [] }) == long
+    assert asked(guests.Ask { id: "3", tool: "fetch", summary: "sayfa aç", detail: "sayfa aç", command: "", paths: [] }) == "sayfa aç"
+    assert outside("C:\\Proje", ["c:/proje/a.txt", "D:/x"])
+    assert outside("C:/proje", ["C:/proje2/a.txt"])
+    assert outside("C:/proje", ["C:/proje/../gizli"]) && outside("C:/proje", ["/etc/x"])
+    assert !outside("C:/proje", ["c:\\Proje\\a.txt", "alt/b.txt"]) && !outside("C:/proje", [])
+}
+
+test "a missing program is installed and then signed in to, one press each" {
+    let d = desk()
+    let .Some(i) = d.seen_of("grok") else { assert false; return }
+    assert !d.can_set_up(i)
+    d.heard(.Ready { id: "grok", is: guests.Ready {}, models: [] })
+    d.todo.clear()
+    d.on(.Setup { cli: "grok" })
+    d.on(.Setup { cli: "grok" })
+    assert d.todo.len() == 1 && d.seen[i].setting && d.waits()
+    d.heard(.Found { id: "grok", program: "C:/grok.exe" })
+    d.heard(.Ready { id: "grok", is: guests.Ready { version: "1.0" }, models: [] })
+    assert d.seen[i].agent.program == ["C:/grok.exe"] && !d.seen[i].setting && d.can_set_up(i)
+    d.on(.Setup { cli: "grok" })
+    d.heard(.Ready { id: "grok", is: guests.Ready { version: "1.0" }, models: [] })
+    assert d.seen[i].tried
+    d.heard(.Ready { id: "grok", is: guests.Ready { version: "1.0", signed_in: true }, models: [] })
+    assert !d.can_set_up(i) && !d.seen[i].tried
+}

@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyHeadline
-import dev.clavent.engine.AgentLimits
 import dev.clavent.notify.NotificationChannels
 import dev.clavent.policy.GrantRecord
 import dev.clavent.policy.GrantSpan
@@ -89,7 +88,7 @@ class SettingsStitchScreenshotTest {
     fun limits() {
         captureRoboImage(File("src/test/screenshots/settings-limits.png")) {
             Frame {
-                AgentLimitsContent(AgentLimits(), {}, {})
+                AgentLimitsContent(5, {})
             }
         }
     }

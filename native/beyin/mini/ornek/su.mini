@@ -1,0 +1,12 @@
+let bardak = 0
+let hedef = 8
+function ekle() { bardak += 1 }
+function geri() { if (bardak > 0) { bardak -= 1 } }
+function view() {
+  title("Su sayacı")
+  big(bardak + " bardak")
+  bar(bardak, hedef)
+  if (bardak >= hedef) { text("Bugünlük tamam") } else { text((hedef - bardak) + " bardak kaldı") }
+  button("Bir bardak ekle", ekle)
+  button("Geri al", geri)
+}

@@ -28,7 +28,7 @@ class AccountSync(
             mutex.withLock {
                 val now = clock()
                 if (!userConfirmed) {
-                    val zone = TradingDay.ZONE
+                    val zone = TradingDay.zone
                     val midnight =
                         Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
                             .atStartOfDay(zone).toInstant().toEpochMilli()
@@ -385,7 +385,10 @@ class AccountSync(
         val closedAtLoss =
             journal.firstOrNull { it.event == JournalEvent.LOSS_LIMIT && TradingDay.dayOf(it.at) == today }?.let { line ->
                 val lost = line.equity
-                if (lost == null || baselineMissing) 100.0 else (dayStart!! - lost) / dayStart * 100.0
+                // Money moved after the limit was hit moves the start of the day; the loss must move along or the day reopens.
+                val since = moved.filter { it.time > line.at }.sumOf { it.income }
+                val then = dayStart?.minus(since)
+                if (lost == null || baselineMissing || then == null || then <= 0.0) 100.0 else (then - lost) / then * 100.0
             }
         val dayClosed = closedAtLoss != null && closedAtLoss + LOSS_NOISE_PCT >= currentRules.h4DailyLossPct
         val dailyLossBlocked = baselineMissing || dayClosed || lossLimitReached

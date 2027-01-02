@@ -140,14 +140,16 @@ class ChatSession(
         MutableStateFlow(
             ChatRun(this, prefs.getString("session", null)).also { r ->
                 runList.value = listOf(r)
-                r.sessionId?.let { id -> scope.launch { r.loadTranscript(id) } }
             },
         )
     val current: StateFlow<ChatRun> = currentRun
 
-    /** The personal agent's chat. Only a chat begun as the personal agent becomes it; an ordinary chat never does. */
+    /** The one chat everything is said in. Only a chat begun as it becomes it; an ordinary chat never does. */
     var mainSession: String? = prefs.getString("main-thread", null)
         internal set
+
+    /** Nothing is open but the home page. */
+    fun isHome(run: ChatRun): Boolean = run.home && run.items.value.isEmpty()
 
     fun isPersonal(run: ChatRun): Boolean = run.personal || (run.sessionId != null && run.sessionId == mainSession)
 
@@ -231,6 +233,10 @@ class ChatSession(
     internal val endsOut = MutableSharedFlow<TurnEnd>(extraBufferCapacity = 8)
     val ends: SharedFlow<TurnEnd> = endsOut
 
+    /** How far the turn is and what it repeats, as the chat on screen has it. */
+    val pace: StateFlow<StreamEvent.Pace?> =
+        currentRun.flatMapLatest { it.pace }.stateIn(scope, SharingStarted.Eagerly, null)
+
     /** The todo list progress of a working chat (current or background), for the bubble. */
     val steps: StateFlow<StreamEvent.Steps?> =
         runList.flatMapLatest { list ->
@@ -248,6 +254,8 @@ class ChatSession(
     @Volatile var quick = false
 
     /** [route] with its short thinking, as the model knows it. */
+    internal var bridgeSample: suspend (String, String) -> String? = { _, _ -> null }
+    internal var advise: suspend (String, DshRoute, Boolean, Boolean) -> dev.clavent.engine.ModelChoice? = { _, _, _, _ -> null }
     var quickRoute: (DshRoute) -> DshRoute = { it }
 
     fun send(
@@ -256,6 +264,8 @@ class ChatSession(
         attachments: List<String> = emptyList(),
         speak: Boolean = false,
     ) {
+        // One chat (user 2026-12-31): what is asked from the home page is said there, not in a new chat each time.
+        leaveHome()
         // E13: the first send after the user turned plan mode on enters it with the engine's /plan command.
         val armed = _planArmed.value && !planMode.value
         // An engine command ("/compact") must stay first; the prefix goes in front of plain messages only.
@@ -266,6 +276,11 @@ class ChatSession(
             chatRecall.deliver(text, armed, images, attachments, speak)
         }
         // Both helpers below apply the same plan wrapping and prefix rules as this send did before.
+    }
+
+    /** What the last question was waiting for is there now: it goes on by itself, once, in the chat it was asked in. */
+    fun goOn(prompt: String) {
+        if (!busy.value) currentRun.value.send(resumePrompt(prompt), emptyList(), emptyList(), speak = false, goesOn = true)
     }
 
     /** E13: what one of the open chat's jobs printed last; null when the engine cannot say. */
@@ -285,7 +300,7 @@ class ChatSession(
             _planArmed.value = !planMode.value
         } else {
             _planArmed.value = false
-            if (planMode.value) currentRun.value.send("/plan off", emptyList(), emptyList(), false)
+            if (planMode.value) currentRun.value.send(PlanPrompt.OFF, emptyList(), emptyList(), false)
         }
     }
 
@@ -346,12 +361,31 @@ class ChatSession(
         if (prewarm) run.prewarm()
     }
 
+    /** From the home page into the one chat, with the model that was picked there; anywhere else it does nothing. */
+    fun leaveHome() {
+        val from = currentRun.value
+        if (!from.home) return
+        val picked = from.routeFlow.value
+        openMain(prewarm = false)
+        currentRun.value.let { if (it.routeFlow.value != picked) it.setRoute(picked) }
+    }
+
+    /** The home page. The one chat goes on where it is; its own model stands here too. */
+    fun goHome(prewarm: Boolean = true) {
+        if (isHome(currentRun.value)) return
+        val route = runList.value.firstOrNull(::isPersonal)?.routeFlow?.value ?: mainSession?.let(sessionRoute)
+        val run = ChatRun(this, null, home = true)
+        run.setRoute(route)
+        switchTo(run)
+        if (prewarm) run.prewarm()
+    }
+
     internal val threadTimes = context.getSharedPreferences("thread-times", Context.MODE_PRIVATE)
 
     fun turnTime(id: String): Long = threadTimes.getLong(id, 0L)
 
     /**
-     * Opens an empty chat. A busy chat keeps running in the background; an idle one is closed. The new chat's engine
+     * Opens an empty chat beside the one chat; only the user's own "new chat" does this. A busy chat keeps running in the background; an idle one is closed. The new chat's engine
      * starts right away except during activity launch, where it waits for the first frame.
      */
     fun newChat(prewarm: Boolean = true) {
@@ -367,7 +401,7 @@ class ChatSession(
             prefs.edit().remove("main-thread").apply()
         }
         runList.value.firstOrNull { it.sessionId == id }?.let { run ->
-            if (run === currentRun.value) newChat()
+            if (run === currentRun.value) goHome()
             run.end()
             run.release()
             runList.update { list -> list.filter { it !== run } }
@@ -443,8 +477,15 @@ class ChatSession(
                 }
             dshHistory.copyPrefix(sourceId, child, forked.inherited, forked.closers)
             sessionRoute(sourceId)?.let { rememberSessionRoute(child, it) }
+            // The one chat stays one: its edited copy takes its place, and the old one joins the other chats.
+            val main = isPersonal(source)
             history.rename(child, branchTitle(history.name(sourceId), source.title) { context.getString(R.string.chat_branch_name, it) })
-            val run = ChatRun(this@ChatSession, child, knownDsh = true)
+            val run = ChatRun(this@ChatSession, child, knownDsh = true, personal = main)
+            if (main) {
+                source.personal = false
+                mainSession = child
+                prefs.edit().putString("main-thread", child).apply()
+            }
             withContext(Dispatchers.Main) { switchTo(run) }
             if (old != null && old != text) edits.edit().putString(child, EditMarks.encode(EditMarks.Edit(text, old))).apply()
             if (forked.inherited > 0) run.loadTranscript(child)
@@ -564,6 +605,9 @@ class ChatSession(
 
     var visionRoute: () -> DshRoute? = { null } // ROADMAP 3b-2; set by the app
 
+    /** Whether a model sees pictures; null = not known. */
+    var sees: (DshRoute) -> Boolean? = { null }
+
     /** Learning-memory auto recall/extraction (öğrenen hafıza), wired by the app; null = off. */
     var memoryAuto: MemoryAuto? = null
 
@@ -625,6 +669,12 @@ class ChatSession(
 
     /** A credential-gated first pick (withBackup): the primary was blocked, so the reason kind is AUTH. */
     internal val recordGateFailover = failoverRecorder.recordGateFailover
+
+    init {
+        // Recovery checks that this chat is still selected before resuming its read.
+        val initial = currentRun.value
+        initial.sessionId?.let { id -> scope.launch { initial.loadTranscript(id) } }
+    }
 }
 
 /** P0-05: a turn parked after an engine loss; [sessionId] is the chat's engine session, kept across restarts. */

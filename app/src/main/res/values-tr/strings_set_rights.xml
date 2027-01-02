@@ -13,17 +13,6 @@
     <string name="rights_fixed_lock">Bunları komutla değiştirmem.</string>
     <string name="rights_fixed_wipe">Komutla uygulama kaldırmam, telefonu sıfırlamam.</string>
     <string name="rights_rotate">Yenile</string>
-    <string name="rights_steps">Bir yanıtta en fazla %1$s atıyorum.</string>
-    <plurals name="rights_word_steps">
-        <item quantity="one">%1$d adım</item>
-        <item quantity="other">%1$d adım</item>
-    </plurals>
-    <string name="rights_limits_why">Aynı işi üst üste denersem bu sınırlarda dururum.</string>
-    <string name="rights_limits_default">Hepsi varsayılan</string>
-    <plurals name="rights_limits_moved">
-        <item quantity="one">%1$d sınırı değiştirdin</item>
-        <item quantity="other">%1$d sınırı değiştirdin</item>
-    </plurals>
     <plurals name="rights_keys_ready">
         <item quantity="one">%1$d servisi kullanabiliyorum.</item>
         <item quantity="other">%1$d servisi kullanabiliyorum.</item>

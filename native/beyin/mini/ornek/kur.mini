@@ -1,0 +1,10 @@
+let lira = 500
+let kur = 50
+function degis(n) { lira = max(0, lira + n) }
+function view() {
+  title("Döviz")
+  text(lira + " ₺")
+  big(round(lira / kur, 2) + " €")
+  button("100 ₺ artır", degis, 100)
+  button("100 ₺ azalt", degis, -100)
+}

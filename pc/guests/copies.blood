@@ -1,0 +1,306 @@
+namespace guests
+
+// Every agent that writes works in a copy of its own: a git worktree on a branch of its own (PLAN-PC 7). What they wrote is
+// joined beside the user's folder, shown, and lands there as one commit only after a yes. Nothing is ever pushed.
+
+const GIT_NS: u64 = 600_000_000_000
+const GIT_MOST: u64 = 64_000_000
+
+/// What git said when it did not do it.
+pub struct Trouble { words: str }
+
+/// The folder the user chose, as git sees it.
+@derive(Eq)
+pub struct Ground {
+    /// "" when the folder is not in a git project, or has no commit yet.
+    repo: str = ""
+    /// Where the folder is inside the project; "" or "app/".
+    prefix: str = ""
+    /// How many files hold changes nobody committed.
+    unsaved: u64 = 0
+}
+
+/// One part's copy, and what it holds.
+pub struct Tip { part: str, commit: str }
+
+@derive(Eq)
+pub struct FileDiff {
+    path: str
+    /// The part that changed it.
+    part: str
+    plus: u64 = 0
+    minus: u64 = 0
+    /// Without git's own heading. The first letter tells: ' ', '+', '-', '@'.
+    lines: Vec<str> = []
+}
+
+/// A file that two sides changed in the same place.
+@derive(Eq)
+pub struct Clash { path: str, one: str, two: str, lines: Vec<str> }
+
+/// What the parts wrote, together.
+pub struct Joint {
+    commit: str = ""
+    tips: Vec<Tip> = []
+    files: Vec<FileDiff> = []
+    clash: Vec<Clash> = []
+    trouble: str = ""
+}
+
+pub enum Landing {
+    /// One commit on the user's open branch.
+    Landed { commit: str, branch: str }
+    /// It is all there already.
+    Already
+    /// The user changed the same places in the meantime. Nothing was touched.
+    Clash { clash: Vec<Clash> }
+    /// Git did not do it. Nothing was touched.
+    Refused { words: str }
+}
+
+priv struct Git { good: bool, code: i64, out: Vec<u8>, err: str }
+
+/// A project's hooks do not run for copies nobody asked for; for the user's own commit `hooks` lets them.
+priv fn git_raw(folder: str, args: Vec<str>, env: Vec<str> = [], hooks: bool = false) -> Git needs { std.sys.Process } {
+    let argv: Vec<str> = ["git", "-C", folder.clone(), "-c", "core.quotepath=false", "-c", "core.longpaths=true", "-c", "core.safecrlf=false"]
+    if !hooks { argv.push("-c"); argv.push("core.hooksPath=/dev/null") }
+    for a in args { argv.push(a.clone()) }
+    let cmd = std.sys.argv_command(argv)
+    cmd.stdout = .Capture
+    cmd.stderr = .Capture
+    cmd.timeout_ns = GIT_NS
+    if env.len() > 0 { cmd.env = .Some(env.clone()) }
+    let out = std.sys.run_bytes(cmd, GIT_MOST) catch { std.sys.IoError { .. } => return Git { good: false, code: -1, out: [], err: "git" } }
+    let code: i64 = match out.status { .Code(c) => c.to_i64(), _ => -1 }
+    Git { good: code == 0, code, out: out.stdout.clone(), err: std.sys.decode_utf8_lossy(out.stderr.clone()).trim().clone() }
+}
+
+/// What it printed, without the line end.
+fn git(folder: str, args: Vec<str>, env: Vec<str> = []) -> str needs { std.sys.Process } fails { Trouble } {
+    let g = git_raw(folder, args, env)
+    if !g.good { fail Trouble { words: if g.err == "" { "git ${args[0]}" } else { g.err.clone() } } }
+    std.sys.decode_utf8_lossy(g.out.clone()).trim().clone()
+}
+
+pub fn ground(folder: str) -> Ground needs { std.sys.Process } {
+    let g = Ground {}
+    try {
+        g.repo = git(folder, ["rev-parse", "--show-toplevel"])?
+        g.prefix = git(folder, ["rev-parse", "--show-prefix"])?
+        let _ = git(folder, ["rev-parse", "--verify", "HEAD^{commit}"])?
+        let lines = git(g.repo, ["status", "--porcelain", "--untracked-files=all"])?
+        for l in lines.lines() { if l.trim() != "" { g.unsaved += 1 } }
+    } catch { Trouble { .. } => return Ground {} }
+    g
+}
+
+/// A commit only Clavent sees, in Clavent's name.
+priv fn aside(at: str, tree: str, parent: str) -> str needs { std.sys.Process } fails { Trouble } {
+    git(at, ["-c", "user.name=Clavent", "-c", "user.email=clavent@localhost", "commit-tree", tree.clone(), "-p", parent.clone(), "-m", "Clavent"])?
+}
+
+/// What the copies start from: the last commit, or one beside it that also holds the unsaved changes. The user's folder,
+/// index and branch stay as they are. `env` is the whole environment, because git reads the user's own settings through it.
+pub fn start_point(repo: str, unsaved: bool, scratch: str, env: Vec<str>) -> str needs { std.sys.Process, std.sys.Fs } fails { Trouble } {
+    let head = git(repo, ["rev-parse", "HEAD"])?
+    if !unsaved { return head }
+    let index = git(repo, ["rev-parse", "--path-format=absolute", "--git-path", "index"])?
+    let apart = env.clone()
+    apart.push("GIT_INDEX_FILE=$scratch")
+    // With the real index to begin from, git reads only the files that changed.
+    try { std.sys.Fs.write(scratch, std.sys.Fs.read(index)?)? } catch { std.sys.IoError { .. } => fail Trouble { words: "The index could not be copied." } }
+    defer { std.sys.Fs.remove(scratch) catch { std.sys.IoError { .. } => {} } }
+    let _ = git(repo, ["add", "--all"], apart)?
+    let tree = git(repo, ["write-tree"], apart)?
+    aside(repo, tree, head)?
+}
+
+pub fn branch_of(work: u64, part: str) -> str { "clavent/$work/$part" }
+
+/// A folder and a branch of its own. What an earlier try left is used again.
+pub fn copy(repo: str, base: str, work: u64, part: str, at: str) needs { std.sys.Process, std.sys.Fs } fails { Trouble } {
+    if there(at) { return }
+    let branch = branch_of(work, part)
+    if git_raw(repo, ["rev-parse", "--verify", "--quiet", "refs/heads/$branch"]).good {
+        let _ = git(repo, ["worktree", "add", "--quiet", at.clone(), branch.clone()])?
+        return
+    }
+    let _ = git(repo, ["worktree", "add", "--quiet", "-b", branch.clone(), at.clone(), base.clone()])?
+}
+
+fn there(path: str) -> bool needs { std.sys.Fs } { std.sys.Fs.exists(path) catch { std.sys.IoError { .. } => false } }
+
+/// Everything the copy holds now, as a commit on its own branch. The agent may have made commits itself.
+pub fn keep(at: str) -> str needs { std.sys.Process } fails { Trouble } {
+    let _ = git(at, ["add", "--all"])?
+    let tree = git(at, ["write-tree"])?
+    let head = git(at, ["rev-parse", "HEAD"])?
+    if git(at, ["rev-parse", "HEAD^{tree}"])? == tree { return head }
+    let commit = aside(at, tree, head)?
+    let _ = git(at, ["update-ref", "HEAD", commit.clone()])?
+    commit
+}
+
+/// Joins two sides that began at `base`: the tree, or the places where they differ.
+priv fn merged(repo: str, base: str, one: str, two: str, names: (str, str)) -> (str, Vec<Clash>) needs { std.sys.Process } fails { Trouble } {
+    let g = git_raw(repo, ["merge-tree", "--write-tree", "-z", "--name-only", "--merge-base=$base", one.clone(), two.clone()])
+    if g.code != 0 && g.code != 1 { fail Trouble { words: g.err.clone() } }
+    let parts = std.sys.decode_utf8_lossy(g.out.clone()).split("\0")
+    let tree = parts[0].trim().clone()
+    let clash: Vec<Clash> = []
+    if g.code == 1 {
+        let i: u64 = 1
+        while i < parts.len() && parts[i] != "" {
+            let whole = git_raw(repo, ["show", "$tree:${parts[i]}"])
+            clash.push(Clash { path: parts[i].clone(), one: names.0.clone(), two: names.1.clone(), lines: clash_lines(std.sys.decode_utf8_lossy(whole.out.clone())) })
+            i += 1
+        }
+        if clash.len() == 0 { fail Trouble { words: "git merge-tree" } }
+    }
+    (tree, clash)
+}
+
+/// Only the places in question: '<' for the first side's lines, '>' for the second's. Empty when one side deleted the file.
+pub fn clash_lines(whole: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let side = ""
+    for l in whole.lines() {
+        if l.starts_with("<<<<<<< ") { side = "<" }
+        else if l.starts_with(">>>>>>> ") { side = "" }
+        else if side == "<" && l == "=======" { side = ">" }
+        else if side != "" { out.push("$side$l") }
+    }
+    out
+}
+
+/// Puts the parts together beside the user's folder. `into` is a branch that keeps the result.
+pub fn join(repo: str, base: str, tips: Vec<Tip>, into: str) -> Joint needs { std.sys.Process } {
+    let j = Joint { tips: tips.clone() }
+    try {
+        let sum = base.clone()
+        let before = ""
+        for t in tips {
+            let (tree, clash) = merged(repo, base, sum, t.commit, (before.clone(), t.part.clone()))?
+            if clash.len() > 0 { j.clash = clash.clone(); return j }
+            sum = aside(repo, tree, base)?
+            before = t.part.clone()
+        }
+        let _ = git(repo, ["update-ref", "refs/heads/$into", sum.clone()])?
+        j.files = files_between(repo, base, sum)?
+        for t in tips {
+            let names = git(repo, ["diff", "--name-only", "--no-renames", "-z", base.clone(), t.commit.clone()])?.split("\0")
+            for i in 0..j.files.len() { if j.files[i].part == "" && names.contains(j.files[i].path) { j.files[i].part = t.part.clone() } }
+        }
+        j.commit = sum
+    } catch { Trouble { words } => j.trouble = words.clone() }
+    j
+}
+
+priv fn files_between(repo: str, from: str, to: str) -> Vec<FileDiff> needs { std.sys.Process } fails { Trouble } {
+    let g = git_raw(repo, ["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--src-prefix=a/", "--dst-prefix=b/", from.clone(), to.clone()])
+    if !g.good { fail Trouble { words: g.err.clone() } }
+    diff_files(std.sys.decode_utf8_lossy(g.out.clone()))
+}
+
+/// A helper's copy begins at what the one who called it has now.
+pub fn lend(repo: str, caller: str, work: u64, part: str, at: str) -> str needs { std.sys.Process, std.sys.Fs } fails { Trouble } {
+    let base = keep(caller)?
+    copy(repo, base, work, part, at)?
+    base
+}
+
+/// Puts what the helper changed since `base` into its caller's copy. At a clash nothing is touched.
+pub fn give_back(caller: str, helper: str, base: str) -> Joint needs { std.sys.Process } {
+    let j = Joint {}
+    try {
+        let two = keep(helper)?
+        j.tips = [Tip { part: "", commit: two.clone() }]
+        if two == base { return j }
+        j.files = files_between(helper, base, two)?
+        let one = keep(caller)?
+        let (tree, clash) = merged(caller, base, one, two, ("", ""))?
+        j.clash = clash.clone()
+        if clash.len() > 0 { return j }
+        let sum = aside(caller, tree, one)?
+        let _ = git(caller, ["merge", "--ff-only", "--quiet", sum.clone()])?
+        j.commit = sum
+    } catch { Trouble { words } => j.trouble = words.clone() }
+    j
+}
+
+/// Takes `git diff` apart, one entry for each file.
+pub fn diff_files(whole: str) -> Vec<FileDiff> {
+    let all: Vec<FileDiff> = []
+    let head = true
+    for l in whole.lines() {
+        if l.starts_with("diff --git ") {
+            // Without renames both names are the same: "a/x b/x".
+            let both = l[11..l.len()].clone()
+            let half = (both.len() - 1) / 2
+            let name = unquoted(both[0..both.floor_char_boundary(half)].clone())
+            all.push(FileDiff { path: if name.starts_with("a/") { name[2..name.len()].clone() } else { name }, part: "" })
+            head = true
+            continue
+        }
+        if all.len() == 0 { continue }
+        let i = all.len() - 1
+        if l.starts_with("@@") { head = false }
+        if head {
+            if l.starts_with("Binary files ") || l.starts_with("new file") || l.starts_with("deleted file") || l.starts_with("old mode") || l.starts_with("new mode") { all[i].lines.push("@$l") }
+            continue
+        }
+        if l.starts_with("+") { all[i].plus += 1 }
+        if l.starts_with("-") { all[i].minus += 1 }
+        all[i].lines.push(l.clone())
+    }
+    all
+}
+
+/// A name git wrote in quotes, because it holds a quote, a tab or the like, is shown without them.
+priv fn unquoted(s: str) -> str { if s.len() > 1 && s.starts_with("\"") && s.ends_with("\"") { s[1..s.len() - 1].clone() } else { s.clone() } }
+
+/// A folder where the joined result can be read and tried. Nothing written there is ever taken.
+pub fn show_at(repo: str, branch: str, at: str) needs { std.sys.Process, std.sys.Fs } fails { Trouble } {
+    if there(at) { let _ = git(at, ["reset", "--hard", "--quiet", branch.clone()])?; return }
+    let _ = git(repo, ["worktree", "add", "--quiet", "--detach", at.clone(), branch.clone()])?
+}
+
+/// Lands the joined result on the branch the user has open, as one commit in the user's own name. Git itself refuses when it
+/// would write over something unsaved.
+pub fn land(repo: str, base: str, commit: str, title: str, words: str) -> Landing needs { std.sys.Process } {
+    try {
+        let named = git_raw(repo, ["symbolic-ref", "--short", "-q", "HEAD"])
+        if !named.good { return .Refused { words: "No branch is open in this folder." } }
+        let branch = std.sys.decode_utf8_lossy(named.out.clone()).trim().clone()
+        let head = git(repo, ["rev-parse", "HEAD"])?
+        let (tree, clash) = merged(repo, base, head, commit, ("", "clavent"))?
+        if clash.len() > 0 { return .Clash { clash } }
+        if git(repo, ["rev-parse", "HEAD^{tree}"])? == tree { return .Already }
+        let args: Vec<str> = ["commit-tree", tree.clone(), "-p", head.clone(), "-m", title.clone()]
+        if words != "" { args.push("-m"); args.push(words.clone()) }
+        let one = git(repo, args)?
+        let g = git_raw(repo, ["merge", "--ff-only", "--quiet", one.clone()], [], true)
+        if !g.good { return .Refused { words: g.err.clone() } }
+        .Landed { commit: one, branch }
+    } catch { Trouble { words } => .Refused { words: words.clone() } }
+}
+
+/// Takes the reading folder away; what stood in it was never part of the result.
+pub fn drop_shown(repo: str, at: str) needs { std.sys.Process, std.sys.Fs } { if there(at) { let _ = git_raw(repo, ["worktree", "remove", "--force", at.clone()]) } }
+
+/// The copy is gone, or holds nothing that `safe` does not.
+pub fn can_drop(at: str, safe: Vec<str>) -> bool needs { std.sys.Process, std.sys.Fs } {
+    if !there(at) { return true }
+    try { safe.contains(git(at, ["rev-parse", "HEAD"])?) && git(at, ["status", "--porcelain"])? == "" } catch { Trouble { .. } => false }
+}
+
+/// Takes a copy away when it holds nothing that `safe` does not, and nothing unsaved. True when it is gone.
+pub fn drop_copy(repo: str, at: str, branch: str, safe: Vec<str>) -> bool needs { std.sys.Process, std.sys.Fs } {
+    if !there(at) { return true }
+    try {
+        if !safe.contains(git(at, ["rev-parse", "HEAD"])?) { return false }
+        let _ = git(repo, ["worktree", "remove", at.clone()])?
+        if branch != "" { let _ = git(repo, ["branch", "-D", branch.clone()])? }
+        true
+    } catch { Trouble { .. } => false }
+}

@@ -50,7 +50,7 @@ class GoalLinks(
         val wish = ask.amount?.let(::kurus)
         return when {
             old != null && wish != null && wish != old.target -> {
-                val now = if (share(Area.BUDGET) == Share.MODEL) " (${Money.format(old.target)} TL)" else ""
+                val now = if (share(Area.BUDGET) == Share.MODEL) " (${Money.format(old.target)} ${Money.unit})" else ""
                 Found.Not("EXISTS: the budget has a saving goal with this name and its own target$now. Leave amount out to use it, or give the new one another name.")
             }
             old != null -> Found.Tied(Meter(ask.kind, old.id.toString()))
@@ -70,7 +70,7 @@ class GoalLinks(
         val wish = ask.amount?.let(::kurus)
         return when {
             wish != null && wish <= 0 -> Found.Not("INVALID: amount must be above 0.")
-            wish == null && own.limit == null -> Found.Not("INVALID: this category has no limit yet; send amount, the limit in lira.")
+            wish == null && own.limit == null -> Found.Not("INVALID: this category has no limit yet; send amount, the limit in the user's currency.")
             else -> Found.Tied(Meter(ask.kind, own.name, wish = wish?.takeIf { it != own.limit }?.toDouble()))
         }
     }
@@ -153,7 +153,7 @@ class GoalLinks(
     private fun kurus(lira: Double): Long = (lira * LIRA).roundToLong()
 
     private companion object {
-        const val LIRA = 100
+        val LIRA: Long get() = Money.one
         const val NAME = 60
         val WEEK = 1..7
         const val PER_WEEK = "INVALID: per_week must be 1 to 7."

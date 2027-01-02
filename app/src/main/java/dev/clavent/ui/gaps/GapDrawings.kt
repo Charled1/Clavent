@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.memory.Gap
 import dev.clavent.memory.GapStanding
 import dev.clavent.memory.GapWay
@@ -100,7 +101,7 @@ private fun GapLine(
             val left = 7.dp.toPx()
             val right = size.width - TODAY.toPx()
 
-            fun x(at: Long) = left + (right - left) * ((at - from).toFloat() / (now - from).coerceAtLeast(1)).coerceIn(0f, 1f)
+            fun x(at: Long) = axis(at, (now - from).coerceAtLeast(1), right, left, from, clip = true)
             val misses = gap.misses.filter { it >= from }.map(::x)
             val hits = gap.hits.filter { it >= from }.map(::x)
             val start = (misses + hits).minOrNull() ?: left

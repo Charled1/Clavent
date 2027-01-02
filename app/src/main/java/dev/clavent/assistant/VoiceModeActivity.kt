@@ -30,6 +30,7 @@ class VoiceModeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // The live talk already listens; two ears on one microphone would cut each other off.
         if (LiveDesk.live) finish()
+        (application as ClaventApp).chat.leaveHome()
         autoListen = savedInstanceState == null && !intent.getBooleanExtra(PREVIEW, false)
         setShowWhenLocked(!intent.getBooleanExtra(PREVIEW, false))
         surface = ComposeView(this)

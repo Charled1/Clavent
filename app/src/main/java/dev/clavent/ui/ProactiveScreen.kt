@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,6 +45,7 @@ import dev.clavent.ui.settings.LocalOpenSettingsPage
 import dev.clavent.ui.settings.ProactiveConsentSheet
 import dev.clavent.ui.settings.SettingsPage
 import dev.clavent.ui.theme.Cp
+import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.CpTopBar
@@ -92,6 +94,7 @@ fun ProactiveScreen(
     val cardActions = cardActions(app, LocalContext.current, onNavigate)
     val use = { f: Finding, request: String ->
         app.mind.answer(f.id, used = true)
+        app.chat.openMain()
         app.chat.send(request)
         onNavigate(Destination.CHAT)
     }
@@ -104,6 +107,18 @@ fun ProactiveScreen(
     val shown = if (step == ProactiveStep.REASON && finding == null) ProactiveStep.MAIN else step
     Column(Modifier.fillMaxSize()) {
         ProactiveBar(shown, onBack = if (shown == ProactiveStep.MAIN) onBack else ({ step = ProactiveStep.MAIN }), onOpenSettings)
+        if (shown == ProactiveStep.MAIN) {
+            var asked by remember { mutableStateOf(0) }
+            remember(cards, asked) { feed.tired() }?.let { card ->
+                TiredAsk(card.title, onStop = {
+                    feed.mute(card.kind)
+                    asked++
+                }) {
+                    feed.keep(card.kind)
+                    asked++
+                }
+            }
+        }
         when (shown) {
             ProactiveStep.MAIN ->
                 MindContent(
@@ -141,6 +156,20 @@ fun ProactiveScreen(
             ProactiveStep.REASON -> finding?.let { MindReason(it, memory, look, use, pass) }
             ProactiveStep.HISTORY -> ProactiveHistory(cards, cardActions, now)
         }
+    }
+}
+
+/** The setting comes to the user: a kind of suggestion they passed over twice. */
+@Composable
+internal fun TiredAsk(
+    title: String,
+    onStop: () -> Unit,
+    onKeep: () -> Unit,
+) = Column(Modifier.fillMaxWidth().padding(horizontal = Space.page, vertical = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+    Text(stringResource(R.string.tired_ask, title), style = MaterialTheme.typography.bodyLarge, color = Cp.colors.labelPrimary)
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        CpButton(stringResource(R.string.tired_stop), onStop)
+        CpButton(stringResource(R.string.tired_keep), onKeep, primary = false)
     }
 }
 
@@ -184,6 +213,7 @@ private fun cardActions(
     return ProactiveCardActions(
         onOpen = { card ->
             card.prompt?.let { prompt ->
+                app.chat.openMain()
                 app.chat.send(prompt)
                 onNavigate(Destination.CHAT)
             }

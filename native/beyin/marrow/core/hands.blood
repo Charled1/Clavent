@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: MPL-2.0
+/// Decides what each finger does: one that lands low on the left half steers, the others turn the camera.
+namespace engine.hands;
+
+const NONE: u32 = 0xFFFFFFFF
+/// The finger number a host gives the mouse. It never steers, because a keyboard does.
+pub const MOUSE: u32 = 1000
+/// How far the stick moves, in screen heights.
+pub const REACH: f32 = 0.075
+
+@repr(C) @derive(Copy)
+pub struct Hands { stick: u32, x: f32, y: f32, tip_x: f32, tip_y: f32, first: u32, second: u32 }
+
+pub fn start() -> Hands { Hands { stick: NONE, x: 0.0, y: 0.0, tip_x: 0.0, tip_y: 0.0, first: NONE, second: NONE } }
+
+pub fn steering(h: Hands) -> bool { h.stick != NONE }
+
+/// Where the stick points: x to the right, y towards the player, length at most one.
+pub fn lean(h: Hands) -> (f32, f32) {
+    if h.stick == NONE { return (0.0, 0.0) }
+    let x = (h.tip_x - h.x) / REACH
+    let y = (h.tip_y - h.y) / REACH
+    let n = (x * x + y * y).sqrt()
+    if n < 0.12 { return (0.0, 0.0) }
+    if n > 1.0 { (x / n, y / n) } else { (x, y) }
+}
+
+/// Takes one finger event. Returns the camera finger it belongs to (0 or 1), or none if it steers.
+pub fn assign(mut h: Hands, id: u32, phase: u32, x: f32, y: f32, aspect: f32) -> Option<u32> {
+    if phase == engine.orbit.DOWN && id != h.stick && id != h.first && id != h.second {
+        if h.stick == NONE && id != MOUSE && x < aspect * 0.5 && y > 0.4 {
+            h.stick = id
+            h.x = x
+            h.y = y
+        } else if h.first == NONE { h.first = id } else if h.second == NONE { h.second = id }
+    }
+    if id == h.stick {
+        h.tip_x = x
+        h.tip_y = y
+        if phase == engine.orbit.UP { h.stick = NONE }
+        return .None
+    }
+    let up = phase == engine.orbit.UP
+    if id == h.first {
+        if up { h.first = NONE }
+        return .Some(0)
+    }
+    if id == h.second {
+        if up { h.second = NONE }
+        return .Some(1)
+    }
+    .None
+}
+
+test "the left thumb steers while two other fingers use the camera" {
+    let h = start()
+    assert assign(mut h, 5, 0, 0.3, 0.8, 2.0) is .None
+    assert assign(mut h, 6, 0, 1.5, 0.5, 2.0) is .Some(0)
+    assert assign(mut h, 7, 0, 0.2, 0.7, 2.0) is .Some(1)
+    assert assign(mut h, 5, 1, 0.3, 0.5, 2.0) is .None
+    let (x, y) = lean(h)
+    assert x == 0.0 && y == -1.0
+    assert assign(mut h, 5, 2, 0.3, 0.5, 2.0) is .None
+    assert !steering(h)
+    assert assign(mut h, 7, 2, 0.2, 0.7, 2.0) is .Some(1)
+}
+
+test "the mouse always turns the camera" {
+    let h = start()
+    assert assign(mut h, MOUSE, 0, 0.3, 0.9, 2.0) is .Some(0)
+    assert !steering(h)
+}
+
+test "a resting thumb does not move anyone" {
+    let h = start()
+    let _ = assign(mut h, 0, 0, 0.2, 0.8, 2.0)
+    let _ = assign(mut h, 0, 1, 0.205, 0.8, 2.0)
+    let (x, y) = lean(h)
+    assert x == 0.0 && y == 0.0
+}

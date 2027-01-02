@@ -1,0 +1,18 @@
+/// Reads and uses the windows of this computer (ADR-0136, ADR-0144): Windows' own accessibility interface, called
+/// straight from Blood. No C and no other library.
+Package {
+    name: "screen"
+    entry: "screen.main"
+    caps: [.Env, .Fs, .Stdio, .Process, .Clock, .Scheduler]
+    ffi: .Some { value: Ffi {
+        symbols: [
+            "@indirect", "GetTopWindow", "GetWindow", "IsWindow", "IsWindowVisible", "IsIconic", "GetWindowTextW", "GetClassNameW", "GetWindowThreadProcessId"
+            "GetForegroundWindow", "SetForegroundWindow", "ShowWindow", "SwitchToThisWindow", "AttachThreadInput", "BringWindowToTop", "GetCurrentThreadId", "GetWindowRect", "WindowFromPoint", "GetAncestor", "SendInput"
+            "GetLastInputInfo", "GetCursorPos", "GetTickCount", "GetSystemMetrics", "SetProcessDpiAwarenessContext", "PrintWindow", "GetDC", "ReleaseDC"
+            "CreateCompatibleDC", "CreateCompatibleBitmap", "SelectObject", "DeleteObject", "DeleteDC", "GetDIBits"
+            "DwmGetWindowAttribute", "CoIncrementMTAUsage", "CoCreateInstance", "SysAllocStringLen", "SysFreeString"
+            "OpenProcess", "QueryFullProcessImageNameW", "CloseHandle", "GetCurrentProcessId"
+        ]
+        windows: Link { libs: ["user32", "gdi32", "ole32", "oleaut32", "dwmapi"] }
+    } }
+}

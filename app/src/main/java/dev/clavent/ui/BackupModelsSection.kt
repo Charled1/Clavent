@@ -37,29 +37,18 @@ internal fun OfflineNanoSwitchRow(app: ClaventApp) {
     }
 }
 
-/** A route's second line: the account word for the account route, else its provider's display name. */
-internal fun backupSubtitleOf(
-    definitions: List<ProviderSpec>,
-    accountLabel: String,
-): (DshRoute) -> String =
-    { route ->
-        if (route.provider == DshRoute.DEFAULT.provider) {
-            accountLabel
-        } else {
-            definitions.firstOrNull { it.id == route.provider }?.displayName ?: route.provider
-        }
-    }
+/** A route's second line: its provider's display name. */
+internal fun backupSubtitleOf(definitions: List<ProviderSpec>): (DshRoute) -> String = { route -> definitions.firstOrNull { it.id == route.provider }?.displayName ?: route.provider }
 
-/** Whether [id] may answer as a backup: the account route, a keyless provider, or one with its key saved. */
+/** Whether [id] may answer as a backup: a keyless provider, or one with its key saved. */
 internal fun backupProviderAvailable(
     app: ClaventApp,
     definitions: List<ProviderSpec>,
     id: String,
 ): Boolean =
-    id == DshRoute.DEFAULT.provider ||
-        definitions.firstOrNull { it.id == id }?.let { spec ->
-            !spec.requiresKey || app.dshProviders.hasKey(spec.id)
-        } == true
+    definitions.firstOrNull { it.id == id }?.let { spec ->
+        !spec.requiresKey || app.dshProviders.hasKey(spec.id)
+    } == true
 
 /**
  * The chat's recorded failovers as the chain words them now: route keys become the

@@ -33,6 +33,7 @@ class ScreenDoTool(
     private val settle: suspend () -> Unit,
     /** The list on screen, for a collect step. */
     private val page: suspend () -> ListPage? = { null },
+    private val chain: ScreenChain? = null,
 ) : PhoneTool {
     override val name = "screen_do"
     override val risk = Risk.WRITE
@@ -104,6 +105,7 @@ class ScreenDoTool(
                 now = SystemClock::elapsedRealtime,
                 pause = { delay(it) },
                 page = page,
+                chain = chain,
             )
         val outcome = withContext(allowed) { series.run(steps, allowed) }
         DiagLog.log("series", "${outcome.done}/${outcome.total} ${outcome.stop} ${SystemClock.elapsedRealtime() - started} ms, calls $took")

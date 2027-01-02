@@ -92,7 +92,6 @@ class BrowserActivity : Activity() {
         val view = WebView(this)
         webView = view
         view.settings.apply {
-            userAgentString = DESKTOP_UA
             javaScriptEnabled = true
             domStorageEnabled = true
             loadWithOverviewMode = true
@@ -490,8 +489,8 @@ class BrowserActivity : Activity() {
 
     private val agentSettings by lazy { AppSettings(applicationContext) }
 
-    /** The user's browser idle close minutes (Settings › Agent limits), in milliseconds. */
-    private fun idleMs(): Long = agentSettings.currentAgentLimits().browserIdleMinutes * BrowserIdlePolicy.MINUTE_MS
+    /** The user's browser idle close minutes (Settings), in milliseconds. */
+    private fun idleMs(): Long = agentSettings.currentBrowserIdleMinutes() * BrowserIdlePolicy.MINUTE_MS
 
     private val idleCheck: Runnable =
         object : Runnable {
@@ -580,9 +579,6 @@ class BrowserActivity : Activity() {
                 .putExtra(EXTRA_URL, url)
                 .putExtra(EXTRA_AUTOMATED, automated)
                 .putExtra(EXTRA_TAB_ID, tabId)
-
-        const val DESKTOP_UA =
-            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
     }
 }
 

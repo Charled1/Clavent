@@ -1,0 +1,192 @@
+diff --git a/ui/step.blood b/ui/step.blood
+index 9a033f3..4132288 100644
+--- a/ui/step.blood
++++ b/ui/step.blood
+@@ -1636,6 +1636,14 @@ priv fn run_effect<Msg>(mut w: ui.Scene<Msg>, move effect: ui.Effect<Msg>, timin
+             if apply_focus_effect(mut w, key, timing) { w.pending = w.pending.join(.Paint) }
+         }
+         ui.Effect.Animate { key, prop, to, token } => {
++            // Clavent: a scroll's offset belongs to `Ephemera`, so a motion track for it was never read and the view stayed put.
++            if prop is .Scroll {
++                if w.eph.scroll_by(key, to - w.eph.scroll_of(key), to, w.now_ns) {
++                    w.scroll_moved = true
++                    w.pending = w.pending.join(.Relayout)
++                }
++                return
++            }
+             let from = if w.motion.has_track(key, prop) { w.motion.at(key, prop, w.now_ns) }
+                 else { shown_prop_pose(w.slab.shown, key, prop) }
+             w.motion.animate(key, prop, from, to, w.now_ns, .Curve(token.enter))
+diff --git a/ui/win/shell_win.c b/ui/win/shell_win.c
+--- a/ui/win/shell_win.c
++++ b/ui/win/shell_win.c
+@@ -27,6 +27,7 @@
+ #include <objbase.h>
+ #include <dwmapi.h>
+ #include <imm.h>
++#include <shellapi.h>
+ #include <math.h>
+ #include <stdbool.h>
+ #include <stddef.h>
+@@ -72,6 +73,7 @@
+ #define TICK_NS                   8333333uLL // ~120 Hz fallback pacing while animating
+ #define FRAME_LATENCY_POLL_CAP_MS 50u        // Bounds waitable-swapchain poll sleep if occluded
+ #define WM_APP_WAKE       (WM_APP + 1u)
++#define WM_APP_TRAY       (WM_APP + 21u)
+ 
+ #ifndef DWMWA_TRANSITIONS_FORCEDISABLED
+ #define DWMWA_TRANSITIONS_FORCEDISABLED 3
+@@ -1384,6 +1386,58 @@
+     win_replace_window_icons(s, new_small, new_big);
+ }
+ 
++// Clavent: the icon beside the clock, and the words that come out of it (ADR-0150). One window of a program has it.
++static struct {
++    HWND hwnd;
++    HICON icon;
++    bool on;
++    bool stay;
++    UINT call;
++    UINT bar;
++    volatile LONG clicked;
++    wchar_t tip[128];
++    wchar_t open[64];
++    wchar_t quit[64];
++} cl_tray;
++
++static void cl_wide(const uint8_t *text, uint64_t len, wchar_t *out, int cap) {
++    out[0] = 0;
++    if (!text || len == 0u || len > 4096u) return;
++    wchar_t all[4097];
++    int n = MultiByteToWideChar(CP_UTF8, 0, (const char *)text, (int)len, all, 4096);
++    if (n >= cap) n = cap - 1;
++    // Half of a pair would show as a box.
++    if (n > 0 && all[n - 1] >= 0xD800 && all[n - 1] <= 0xDBFF) n--;
++    for (int i = 0; i < n; i++) out[i] = all[i];
++    out[n > 0 ? n : 0] = 0;
++}
++
++static bool cl_tray_put(DWORD how, const wchar_t *title, const wchar_t *body) {
++    NOTIFYICONDATAW d = { 0 };
++    d.cbSize = sizeof(d);
++    d.hWnd = cl_tray.hwnd;
++    d.uID = 1u;
++    if (how != NIM_DELETE) {
++        d.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
++        d.uCallbackMessage = WM_APP_TRAY;
++        d.hIcon = cl_tray.icon;
++        (void)lstrcpynW(d.szTip, cl_tray.tip, 128);
++    }
++    if (title && body) {
++        d.uFlags |= NIF_INFO;
++        d.dwInfoFlags = NIIF_USER | NIIF_LARGE_ICON;
++        d.hBalloonIcon = cl_tray.icon;
++        (void)lstrcpynW(d.szInfoTitle, title, 64);
++        (void)lstrcpynW(d.szInfo, body, 256);
++    }
++    return Shell_NotifyIconW(how, &d) != FALSE;
++}
++
++static void cl_tray_show(HWND hwnd) {
++    (void)ShowWindow(hwnd, IsIconic(hwnd) ? SW_RESTORE : SW_SHOW);
++    (void)SetForegroundWindow(hwnd);
++}
++
+ static HICON win_create_hicon_from_rgba(const uint8_t *rgba, uint32_t sw, uint32_t sh, int dw, int dh) {
+     if (!rgba || sw == 0u || sh == 0u || dw <= 0 || dh <= 0 || dw > 256 || dh > 256) return NULL;
+     BITMAPINFO bmi;
+@@ -1881,12 +1935,46 @@
+         return def_window_proc_unborrowed(&wb, hwnd, msg, wp, lp);
+     }
+ 
++    if (cl_tray.on && hwnd == cl_tray.hwnd && msg != 0u) {
++        if (msg == cl_tray.call) { cl_tray_show(hwnd); return 0; }
++        // Explorer was restarted and its icons are gone.
++        if (msg == cl_tray.bar) { cl_tray_put(NIM_ADD, NULL, NULL); return 0; }
++    }
++
+     switch (msg) {
+         case WM_APP_WAKE:
+             ui_shell_wake_clear(&s->core.wake);
+             return 0;
+ 
++        case WM_APP_TRAY: {
++            UINT what = LOWORD(lp);
++            if (what == WM_LBUTTONUP || what == NIN_BALLOONUSERCLICK || what == NIN_KEYSELECT) {
++                if (what == NIN_BALLOONUSERCLICK) InterlockedExchange(&cl_tray.clicked, 1);
++                cl_tray_show(hwnd);
++            } else if (what == WM_RBUTTONUP || what == WM_CONTEXTMENU) {
++                HMENU menu = CreatePopupMenu();
++                if (!menu) return 0;
++                (void)AppendMenuW(menu, MF_STRING, 1u, cl_tray.open);
++                (void)AppendMenuW(menu, MF_STRING, 2u, cl_tray.quit);
++                (void)SetMenuDefaultItem(menu, 1u, FALSE);
++                POINT at = { 0 };
++                (void)GetCursorPos(&at);
++                // Windows closes the menu on a click elsewhere only when its owner is in front.
++                (void)SetForegroundWindow(hwnd);
++                UINT chosen = (UINT)TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, at.x, at.y, 0, hwnd, NULL);
++                (void)DestroyMenu(menu);
++                if (!win_shell_alive(s)) return 0;
++                if (chosen == 1u) cl_tray_show(hwnd);
++                if (chosen == 2u) (void)push_event_shell(s, (HostEvent){ .kind = EV_QUIT, .mods = UI_QUIT_APP, .t_ns = mono_ns() });
++            }
++            return 0;
++        }
++
+         case WM_CLOSE:
++            if (cl_tray.on && cl_tray.stay && cl_tray.hwnd == hwnd) {
++                (void)ShowWindow(hwnd, SW_HIDE);
++                return 0;
++            }
+             (void)push_event_shell(s, (HostEvent){ .kind = EV_QUIT, .t_ns = mono_ns() });
+             return 0;
+ 
+@@ -3956,6 +4044,47 @@
+     return host;
+ }
+ 
++// Clavent: the tray. Each answers 1 when it was done. Called on the window's own thread.
++uint64_t blood_ui_tray(uint64_t host, uint64_t stay, const uint8_t *tip, uint64_t tip_len, const uint8_t *open, uint64_t open_len, const uint8_t *quit, uint64_t quit_len) {
++    BORROW_SHELL(s, host);
++    if (!s || s->headless || !s->hwnd) return 0uLL;
++    cl_wide(tip, tip_len, cl_tray.tip, 128);
++    cl_wide(open, open_len, cl_tray.open, 64);
++    cl_wide(quit, quit_len, cl_tray.quit, 64);
++    cl_tray.stay = stay != 0u;
++    if (cl_tray.on) return cl_tray_put(NIM_MODIFY, NULL, NULL) ? 1uLL : 0uLL;
++    cl_tray.hwnd = s->hwnd;
++    cl_tray.call = RegisterWindowMessageW(L"ClaventShow");
++    cl_tray.bar = RegisterWindowMessageW(L"TaskbarCreated");
++    cl_tray.icon = s->icon_big ? s->icon_big : LoadIconW(NULL, MAKEINTRESOURCEW(32512));
++    // Without the icon nobody could bring a hidden window back, so closing hides only when this worked.
++    cl_tray.on = cl_tray_put(NIM_ADD, NULL, NULL);
++    return cl_tray.on ? 1uLL : 0uLL;
++}
++
++uint64_t blood_ui_tray_say(const uint8_t *title, uint64_t title_len, const uint8_t *body, uint64_t body_len) {
++    if (!cl_tray.on) return 0uLL;
++    wchar_t t[64], b[256];
++    cl_wide(title, title_len, t, 64);
++    cl_wide(body, body_len, b, 256);
++    return cl_tray_put(NIM_MODIFY, t, b) ? 1uLL : 0uLL;
++}
++
++// 1 once after the user clicked the last words.
++uint64_t blood_ui_tray_clicked(void) { return InterlockedExchange(&cl_tray.clicked, 0) != 0 ? 1uLL : 0uLL; }
++
++uint64_t blood_ui_tray_gone(void) {
++    if (!cl_tray.on) return 0uLL;
++    cl_tray.on = false;
++    return cl_tray_put(NIM_DELETE, NULL, NULL) ? 1uLL : 0uLL;
++}
++
++// Another window of this program shows itself.
++uint64_t blood_ui_tray_call(void) {
++    (void)AllowSetForegroundWindow(ASFW_ANY);
++    return PostMessageW(HWND_BROADCAST, RegisterWindowMessageW(L"ClaventShow"), 0u, 0) ? 1uLL : 0uLL;
++}
++
+ // 4. blood_ui_set_visible
+ uint64_t blood_ui_set_visible(uint64_t host, uint64_t visible) {
+     BORROW_SHELL(s, host);

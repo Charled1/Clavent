@@ -65,8 +65,8 @@ class BudgetNotifier(
             context.getString(
                 if (a.threshold >= 100) R.string.budget_limit_notif_100 else R.string.budget_limit_notif_80,
                 a.category,
-                Money.format(a.spent),
-                Money.format(a.limit),
+                Money.full(a.spent),
+                Money.full(a.limit),
             )
         show(context.getString(R.string.budget_limit_notif_title), text, a.category.hashCode())
     }

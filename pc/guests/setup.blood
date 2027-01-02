@@ -1,0 +1,61 @@
+namespace guests
+
+// Installing and signing in, the way T3 Code does it: the maker's own command, started by one press. It runs in a window
+// the user sees, because both may ask something. Clavent reads nothing from it; afterwards it only looks again.
+
+const SETUP_NS: u64 = 1_800_000_000_000
+
+/// What installs the program, as PowerShell reads it. A failure stays on the screen until Enter.
+pub fn install_command(line: str) -> Vec<str> {
+    if line == "" { return [] }
+    ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", r"try { LINE; if ($LASTEXITCODE) { throw $LASTEXITCODE } } catch { Write-Host $_; Read-Host 'Enter' }".replace("LINE", line)]
+}
+
+/// `codex login` with the program we found in place of its name.
+pub fn login_command(agent: Agent, login: str) -> Vec<str> {
+    if agent.program.len() == 0 || login == "" { return [] }
+    let argv = agent.program.clone()
+    let first = true
+    for word in login.split(" ") {
+        if !first { argv.push(word.clone()) }
+        first = false
+    }
+    argv
+}
+
+/// Opens a console window with this in it and waits until it closes.
+pub fn in_terminal(argv: Vec<str>) needs { std.sys.Process } {
+    if argv.len() == 0 || !(std.os.target() is .Windows) { return }
+    // `start` takes its first quoted word as the title; the space makes sure it is quoted.
+    let all: Vec<str> = ["cmd", "/c", "start", "Clavent setup", "/wait"]
+    for a in argv { all.push(a.clone()) }
+    let cmd = std.sys.argv_command(all)
+    cmd.stdout = .Null
+    cmd.stderr = .Null
+    cmd.timeout_ns = SETUP_NS
+    let _ = (try std.sys.run_bytes(cmd, 1024)).ok()
+}
+
+/// Looks again after an installer. A running program keeps the PATH it was started with, so the new one is read from Windows.
+pub fn find_again(name: str, home: str) -> str needs { std.sys.Process, std.sys.Fs } {
+    let windows = std.os.target() is .Windows
+    if !windows { return find_in(name, "", home, false) }
+    let cmd = std.sys.argv_command(["reg", "query", "HKCU\\Environment", "/v", "Path"])
+    cmd.stdout = .Capture
+    cmd.stderr = .Null
+    let path = ""
+    let out = (try std.sys.run_bytes(cmd, 65536)).ok()
+    if out is .Some(o) { path = user_path(std.sys.decode_utf8_lossy(o.stdout), home) }
+    find_in(name, path, home, true)
+}
+
+/// The value in what `reg query` prints, with the two names installers use in it filled in.
+pub fn user_path(said: str, home: str) -> str {
+    for line in said.lines() {
+        let at = line.find("REG_") ?? continue
+        let rest = line[at..line.len()].clone()
+        let gap = rest.find(" ") ?? continue
+        return rest[gap..rest.len()].trim().replace("%USERPROFILE%", home).replace("%LOCALAPPDATA%", "$home/AppData/Local")
+    }
+    ""
+}

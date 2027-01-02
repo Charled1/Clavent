@@ -224,7 +224,12 @@ class FuturesSettings(
         secrets.put(KEY_NAME_SECRET, null)
     }
 
+    // Carries no key material. The scheduler rechecks the active account on each change.
+    private val _accountRevision = MutableStateFlow(0L)
+    val accountRevision: StateFlow<Long> = _accountRevision.asStateFlow()
+
     private fun invalidateApprovals() {
+        _accountRevision.value += 1
         setAutoEntry(null)
         store.proposals(Int.MAX_VALUE)
             .filter { it.status == ProposalStatus.OPEN }

@@ -24,6 +24,8 @@ import dev.clavent.R
 import dev.clavent.mcp.ToolRegistry
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.GrantSpan
+import dev.clavent.tools.miniapp.MINI_SOURCE
+import dev.clavent.tools.miniapp.MiniAppStore
 import dev.clavent.ui.ApprovalLook
 import dev.clavent.ui.futures.ConfirmGate
 import dev.clavent.ui.theme.Cp
@@ -48,6 +50,13 @@ internal fun MiniAppRunner(
     val bridge = remember(entry) { MiniAppBridge(entry.manifest, root) }
     val pending by approvals.pending.collectAsState()
     val request = pending.firstOrNull { it.miniApp === bridge.session }
+    // A light app has app.mini and runs on Clavent's own engine; the older ones are web pages.
+    val play =
+        remember(bridge) {
+            File(root, MINI_SOURCE).takeIf { it.isFile }?.let {
+                MiniAppPlay(entry.id, it.readText(), MiniAppStore(root.parentFile!!, File(context.filesDir, "home/workspace/apps")).data, bridge::call)
+            }
+        }
     var failed by remember(entry) { mutableStateOf(false) }
     BackHandler {
         if (request == null) onClose() else approvals.resolve(request.id, false)
@@ -56,6 +65,8 @@ internal fun MiniAppRunner(
         MiniAppFrame(entry, onAbout, onClose, Modifier.weight(1f)) {
             if (failed) {
                 Text(stringResource(R.string.mini_error), Modifier.padding(Space.lg))
+            } else if (play != null) {
+                MiniAppPage(play, Modifier.fillMaxSize(), onError = { failed = true }, onClose)
             } else {
                 MiniAppWeb(bridge, root, Modifier.fillMaxSize()) { failed = true }
             }

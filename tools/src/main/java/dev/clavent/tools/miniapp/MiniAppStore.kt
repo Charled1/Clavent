@@ -62,7 +62,7 @@ internal fun countAppFiles(appDir: File): Pair<Int, Long> {
  */
 class MiniAppStore(
     private val root: File,
-    workspaceApps: File,
+    internal val workspaceApps: File,
     hostResolver: McpUrls.HostResolver = McpUrls.SYSTEM_RESOLVER,
 ) {
     val installer: MiniAppInstaller = MiniAppInstaller(this, workspaceApps, hostResolver)

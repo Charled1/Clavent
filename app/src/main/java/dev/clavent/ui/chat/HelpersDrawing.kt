@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.chat.AgentStatus
 import dev.clavent.chat.AgentTree
 import dev.clavent.chat.AgentTreeNode
@@ -68,9 +69,9 @@ internal fun helperSpan(
 ): Pair<Float, Float>? {
     val start = node.startedAt ?: return null
     val end = node.finishedAt ?: if (node.running) to else return null
-    val whole = (to - from).coerceAtLeast(1L).toFloat()
-    val a = ((start - from) / whole).coerceIn(0f, 1f)
-    return a to ((end - from) / whole).coerceIn(a, 1f)
+    val whole = (to - from).coerceAtLeast(1L)
+    val a = axis(start, whole, 1f, origin = from, clip = true)
+    return a to axis(end, whole, 1f, origin = from).coerceIn(a, 1f)
 }
 
 /** Everyone on one line of time: the thin line down shows who called whom and when; a ring still moves on. */
@@ -99,7 +100,7 @@ internal fun HelpersDrawing(
         val full = maxWidth
         val room = full - EDGE * 2
         Canvas(Modifier.fillMaxWidth().height(row * rows.size)) {
-            fun x(f: Float) = EDGE.toPx() + f * room.toPx()
+            fun x(f: Float) = axis(f, 1, EDGE.toPx() + room.toPx(), EDGE.toPx())
 
             fun y(i: Int) = row.toPx() * (i + 1) - LIFT.toPx()
             rows.forEachIndexed { i, r ->

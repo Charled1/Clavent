@@ -42,8 +42,8 @@
     <string name="ma_told_nothing">Leave it to me</string>
     <string name="ma_more">Details</string>
     <string name="ma_service">Runs on %1$s.</string>
-    <string name="ma_reads">Reads up to %1$s tokens at once.</string>
-    <string name="ma_writes">Writes at most %1$s tokens in one answer.</string>
+    <string name="ma_reads">Reads up to %1$s usage units at once.</string>
+    <string name="ma_writes">Writes at most %1$s usage units in one answer.</string>
     <string name="ma_seen">I last asked the service on %1$s.</string>
     <string name="ma_scan">Ask the service again</string>
     <string name="ma_scan_all">Ask the services again</string>

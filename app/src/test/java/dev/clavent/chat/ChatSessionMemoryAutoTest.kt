@@ -16,9 +16,7 @@ import dev.clavent.settings.ProviderSecrets
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.chat.displayText
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,8 +57,6 @@ class ChatSessionMemoryAutoTest {
         override fun stop() = Unit
 
         override val current: DshClient? = null
-
-        override val alive: StateFlow<Boolean> = MutableStateFlow(false)
 
         override val updates: SharedFlow<EngineUpdate> = MutableSharedFlow()
     }

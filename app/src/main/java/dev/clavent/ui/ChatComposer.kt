@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -64,7 +65,9 @@ import dev.clavent.mcp.PauseGate
 import dev.clavent.ui.chat.ComposerActions
 import dev.clavent.ui.chat.ComposerField
 import dev.clavent.ui.chat.DraftFiles
+import dev.clavent.ui.chat.DraftNotes
 import dev.clavent.ui.chat.FieldActions
+import dev.clavent.ui.chat.FileLine
 import dev.clavent.ui.chat.PlusMenu
 import dev.clavent.ui.chat.ThreadVoice
 import dev.clavent.ui.chat.TypingPreview
@@ -127,6 +130,9 @@ private fun voiceErrorText(error: VoiceError): Int =
 
 @Composable
 fun effortLabel(value: String): String = thinkWord(value)?.let { stringResource(it.short) } ?: value
+
+/** As many as one message may show to a model. */
+private const val MOST_AT_ONCE = 20
 
 /**
  * Text field with image/file attachments, voice input and send/stop. [context] is prepended once (quick chat over another app).
@@ -193,15 +199,36 @@ fun ChatComposer(
             .onFailure { Toast.makeText(ctx, ctx.getString(R.string.chat_attach_failed, it.message), Toast.LENGTH_LONG).show() }
     }
 
-    fun attach(uri: Uri?) {
-        if (uri != null) scope.launch { attachNow(uri) }
+    // Files on their way in. A message sent meanwhile waits for them, so none stays behind.
+    var arriving by remember { mutableStateOf(0) }
+    var sendAfter by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    fun attachAll(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        arriving += uris.size
+        scope.launch {
+            // One after another: they stand in the order the user picked them.
+            uris.forEach {
+                try {
+                    attachNow(it)
+                } finally {
+                    arriving--
+                }
+            }
+        }
     }
+
+    fun attach(uri: Uri?) = attachAll(listOfNotNull(uri))
 
     fun send(
         voice: Boolean,
         override: String? = null,
     ) {
         val body = (override ?: text).trim()
+        if (arriving > 0) {
+            sendAfter = { send(voice, override) }
+            return
+        }
         if (body.isEmpty() && attached.isEmpty()) return
         // Tasarım 5 · elsiz sohbet: a spoken message starts (or keeps) the hands-free talk.
         if (voice && app.settings.handsFree.value) handsFreeOn = true
@@ -242,7 +269,7 @@ fun ChatComposer(
     LaunchedEffect(initialAttachments) {
         if (!importedInitial) {
             importedInitial = true
-            initialAttachments.forEach(::attach)
+            attachAll(initialAttachments)
         }
     }
     val inputFocus = remember { FocusRequester() }
@@ -266,8 +293,11 @@ fun ChatComposer(
     LaunchedEffect(drafting) { onDraftChange(drafting) }
     LaunchedEffect(text) { onDraftText(text) }
 
-    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { attach(it) }
-    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { attach(it) }
+    LaunchedEffect(arriving) {
+        if (arriving == 0) sendAfter?.also { sendAfter = null }?.invoke()
+    }
+    val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MOST_AT_ONCE)) { attachAll(it) }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { attachAll(it) }
     val launchCamera =
         rememberCamera { uri, delete ->
             scope.launch {
@@ -426,6 +456,8 @@ fun ChatComposer(
         if (attached.isNotEmpty()) {
             DraftFiles(attached.map { it.name }) { i -> attached.getOrNull(i)?.let(attached::remove) }
         }
+        if (arriving > 0) FileLine(pluralStringResource(if (sendAfter == null) R.plurals.attach_arriving else R.plurals.attach_arriving_send, arriving, arriving))
+        DraftNotes(attached.map { it.name })
         SlashPalette(app, text, onText = { text = it }, onAction)
         TypingPreview(app, text)
         Column(Modifier.fillMaxWidth()) composer@{
@@ -485,7 +517,7 @@ fun ChatComposer(
             val paused by PauseGate.shared.paused.collectAsState()
             val picks =
                 ComposerActions(
-                    { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    { pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                     { pickFile.launch(arrayOf("*/*")) },
                     enabled,
                     takePhoto = launchCamera,
@@ -499,7 +531,7 @@ fun ChatComposer(
                     voiceNote = null
                     pendingSince = null
                 },
-                slot = SendSlot.of(busy, hasDraft = text.isNotBlank() || attached.isNotEmpty()),
+                slot = SendSlot.of(busy, hasDraft = text.isNotBlank() || attached.isNotEmpty() || arriving > 0),
                 busy = busy,
                 paused = paused,
                 enabled = enabled,

@@ -53,7 +53,7 @@ class SettingsSearchTest {
 
     @Test
     fun `settings added in E1 to E7 are searchable`() {
-        listOf("proactive_enabled", "proactive_watch_trends", "proactive_watch_earnings", "proactive_muted", "notify_group_task", "notify_group_other", "engine_repair")
+        listOf("proactive_enabled", "proactive_watch_trends", "proactive_watch_earnings", "proactive_muted", "notify_group_task", "notify_group_other")
             .forEach { assertTrue(it, it in names) }
     }
 

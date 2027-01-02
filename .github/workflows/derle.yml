@@ -1,0 +1,88 @@
+name: Derle
+
+# Yalnız "derle" dalına gönderilince koşar, dakika boşa gitmesin diye. Ne koşacağı .github/derle.sh içinde yazar.
+on:
+  push:
+    branches: [derle]
+
+# Yazma izni yalnız sonucu "sonuc" dalına koymak için; adımlar anahtarı görmez.
+permissions:
+  contents: write
+
+concurrency:
+  group: derle
+  cancel-in-progress: true
+
+jobs:
+  derle:
+    # Deneme imzası ve deneme paketi yalnız özel depoda kalır.
+    if: github.repository == 'Charled1/clevent-yeni'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # Deneme imzası depoda durmaz; aynı kalsın ki yeni deneme sürümü eskisinin üstüne kurulsun.
+      - id: imza
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ci.jks
+          key: deneme-imzasi-1
+      - name: Derle
+        id: apk
+        shell: bash
+        run: |
+          mkdir -p cikti
+          set -o pipefail
+          bash .github/derle.sh apk 2>&1 | tee cikti/apk.txt
+      - name: Derle sonucu
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/sonuc.sh
+      - if: always() && steps.imza.outputs.cache-hit != 'true' && hashFiles('ci.jks') != ''
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ci.jks
+          key: deneme-imzasi-1
+      - name: Oykunucu
+        id: ekran
+        if: always() && hashFiles('cikti/*.apk') != ''
+        shell: bash
+        run: |
+          mkdir -p cikti
+          set -o pipefail
+          bash .github/derle.sh ekran 2>&1 | tee cikti/ekran.txt
+      - name: Oykunucu sonucu
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/sonuc.sh
+      - name: Testler
+        id: test
+        if: always() && hashFiles('cikti/*.apk') != ''
+        shell: bash
+        run: |
+          mkdir -p cikti
+          set -o pipefail
+          bash .github/derle.sh test 2>&1 | tee cikti/test.txt
+      - name: Testler sonucu
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/sonuc.sh
+      # Yalnız her adım yeşilse: gizli deponun Releases sayfasında tek bir deneme dosyası durur, yenisi eskisinin yerine geçer.
+      - name: Deneme dosyasi
+        if: success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          a=$(ls cikti/*.apk | head -1); cp "$a" clavent-yeni-deneme.apk
+          gh release delete deneme --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create deneme clavent-yeni-deneme.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Clavent Yeni, deneme" --notes-file DENEME.md

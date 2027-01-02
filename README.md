@@ -17,7 +17,7 @@ The phone stays the authority. Every phone tool call passes the same policy chec
 ## Features
 
 - **One home** — Clavent sits in the middle with its areas and your apps around it; tap the face to see your day. The same small chat opens from the balloon, the power button and the lock screen, and there are five looks to choose from.
-- **Embedded agent engine** — the default chat/task engine runs on-device in a separate process (Node/libnode, no proot required for a first chat). Model providers are configurable in Settings, with provider/model discovery and connection tests.
+- **Embedded agent engine** — chats and background work run on-device on Clavent's own brain, written in Blood. Model providers are configurable in Settings, with provider/model discovery and connection tests.
 - **Phone tools (`phone-mcp`)** — screen reading and interaction, notifications, apps, files, system controls, contacts/calendar, camera capture, and more, exposed as MCP tools with risk levels and verified effects.
 - **Screen intelligence** — accessibility-tree reading, on-device OCR, a background (virtual) screen the agent can work on without taking over the display, and saved navigation routes replayed only when the screen still matches.
 - **Approvals on the phone** — risk-proportional confirmation cards. Out of the box reads run freely, writes ask, and sensitive or dangerous actions ask. The owner can loosen this per rule, for a limited time, or with the full-approval mode; every decision is audited.
@@ -72,7 +72,7 @@ Requirements on the build machine: JDK 21 and the Android SDK (commands below as
 ```bash
 ./gradlew :app:assembleDebug
 ./gradlew :app:assembleRelease
-node --test engine/test/
+native/beyin/build.sh host
 ```
 
 On Windows PowerShell, the project's own script builds and installs a user-test build:

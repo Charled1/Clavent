@@ -1,0 +1,149 @@
+namespace guests
+
+// Services the user adds by address, and models on this computer (PLAN-PC 12). The user's installed OpenCode does the
+// work: it gets the address for this one run, asks before every command as always, and its own files stay as they are.
+// Windows carries the connection (curl with Windows' own certificates) and locks the key to the user's account (DPAPI).
+
+@derive(Eq, std.Json)
+pub struct Service {
+    id: str
+    name: str
+    /// Up to and with the version: "https://…/v1".
+    url: str
+    models: Vec<str> = []
+    /// There is a key for it; the key itself stands locked in a file of its own.
+    keyed: bool = false
+}
+
+pub const SERVICE: str = "s-"
+const NAMES_MOST: u64 = 2000
+const SECRET_NS: u64 = 40_000_000_000
+
+pub fn load_services(file: str) -> Vec<Service> needs { std.sys.Fs } {
+    let saved = std.sys.Fs.read(file) catch { std.sys.IoError { .. } => return [] }
+    std.json.decode_bytes<Vec<Service>>(saved.view_of()) catch { _ => [] }
+}
+
+/// What is wrong with an address: "", "form" or "open" - a key or a talk must not go over the net in the clear.
+pub fn address_trouble(url: str) -> str {
+    let u = url.trim()
+    for i in 0..u.len() { let b = u.byte(i); if b <= 32 || b >= 127 || b == 34 || b == 92 || b == 64 { return "form" } }
+    if u.starts_with("https://") && u.len() > 11 { return "" }
+    if !u.starts_with("http://") { return "form" }
+    let rest = u[7..u.len()]
+    let host = rest[0..rest.find("/") ?? rest.len()]
+    let name = if host.starts_with("[") { host.clone() } else { host[0..host.find(":") ?? host.len()].clone() }
+    if name == "" { return "form" }
+    if at_home(name) { "" } else { "open" }
+}
+
+/// This computer or the user's own network, by number; a name could lead anywhere.
+priv fn at_home(host: str) -> bool {
+    if host == "localhost" || host.starts_with("[::1]") { return true }
+    let n: Vec<u64> = []
+    for part in host.split(".") { n.push(std.num.parse_u64(part) ?? 999) }
+    if n.len() != 4 { return false }
+    for x in n { if x > 255 { return false } }
+    n[0] == 127 || n[0] == 10 || (n[0] == 192 && n[1] == 168) || (n[0] == 172 && n[1] >= 16 && n[1] <= 31) || (n[0] == 100 && n[1] >= 64 && n[1] <= 127)
+}
+
+/// A key is one word of plain letters; anything else was not a key on the clipboard.
+pub fn is_key(key: str) -> bool {
+    if key.len() < 8 || key.len() > 4000 { return false }
+    for i in 0..key.len() { let b = key.byte(i); if b <= 32 || b >= 127 || b == 34 || b == 92 { return false } }
+    true
+}
+
+/// Asks the service which models it has. The key goes to curl's input, so it stands in no command line. What the service
+/// says about a mistake is not shown, because it may repeat the key; only its number is.
+pub fn service_models(url: str, key: str) -> Vec<str> needs { std.sys.Process, std.sys.Clock } fails { Trouble } {
+    if address_trouble(url) != "" { fail Trouble { words: "address" } }
+    let base = url.trim()
+    while base.ends_with("/") { base = base[0..base.len() - 1].clone() }
+    let said = "url = \"$base/models\"\nsilent\nmax-time = 20\nproto = \"=http,https\"\nuser-agent = \"clavent\"\nwrite-out = \"\\n%{http_code}\"\n"
+    if key != "" { said.push("header = \"Authorization: Bearer $key\"\n") }
+    let (code, out) = told_secretly([curl(), "--disable", "--config", "-"], said) catch { Trouble { .. } => fail Trouble { words: "curl" } }
+    let cut = out.rfind("\n") ?? fail Trouble { words: "no answer" }
+    let status = out[cut + 1..out.len()].trim().clone()
+    if code != 0 || status == "000" { fail Trouble { words: "no answer" } }
+    if status != "200" { fail Trouble { words: status } }
+    let body = out[0..cut].clone().into_bytes()
+    let all: Vec<str> = []
+    for m in each(body.view_of(), "data") { let id = text(m, "id"); if id != "" && all.len() < NAMES_MOST && !all.contains(id) { all.push(id) } }
+    if all.len() == 0 { fail Trouble { words: "no models" } }
+    all
+}
+
+/// Google takes this key. Like above, the key stands in no command line.
+pub fn google_knows(key: str) needs { std.sys.Process, std.sys.Clock } fails { Trouble } {
+    let said = "url = \"https://generativelanguage.googleapis.com/v1beta/models?pageSize=1\"\nsilent\nmax-time = 20\nproto = \"=https\"\nuser-agent = \"clavent\"\nwrite-out = \"\\n%{http_code}\"\nheader = \"x-goog-api-key: $key\"\n"
+    let (code, out) = told_secretly([curl(), "--disable", "--config", "-"], said) catch { Trouble { .. } => fail Trouble { words: "curl" } }
+    let status = out[out.rfind("\n") ?? 0..out.len()].trim().clone()
+    if code != 0 || status == "000" { fail Trouble { words: "no answer" } }
+    if status != "200" { fail Trouble { words: status } }
+}
+
+/// Runs a program and gives it words it must not show: they go to its input and nowhere else.
+fn told_secretly(argv: Vec<str>, words: str, within: u64 = SECRET_NS) -> (i32, str) needs { std.sys.Process, std.sys.Clock } fails { Trouble } {
+    let how = std.sys.SpawnOptions.piped()
+    how.stderr = .Null
+    how.own_group = true
+    let child = std.sys.spawn_io(std.sys.argv_command(argv), how) catch { std.sys.IoError { .. } => fail Trouble { words: "start" } }
+    let all = words.clone().into_bytes()
+    child.write_all(all.view_of()) catch { std.sys.IoError { .. } => {} }
+    child.close_stdin()
+    let until = std.sys.Clock.now() + within
+    let heard = std.bytes.Bytes.new()
+    while std.sys.Clock.now() < until && heard.len() < PAGE_MOST * 4 {
+        let n = child.read_stdout_within(mut heard, 200_000_000) catch { std.sys.IoError { kind, .. } => if kind is .TimedOut { continue } else { 0 } }
+        if n == 0 { break }
+    }
+    let left = child.wait_within(2_000_000_000) catch { std.sys.IoError { .. } => .None }
+    child.abort()
+    (if left is .Some(e) { match e { .Code { code } => code.to_i32(), _ => -1 } } else { -1 }, std.sys.decode_utf8_lossy(heard.into_vec()))
+}
+
+priv fn locked(way: str, words: str) -> str needs { std.sys.Process, std.sys.Clock } fails { Trouble } {
+    if !(std.os.target() is .Windows) { fail Trouble { words: "lock" } }
+    let line = if way == "Protect" { "[Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::ASCII.GetBytes($$i),$$null,'CurrentUser'))" } else { "[Text.Encoding]::ASCII.GetString([Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String($$i),$$null,'CurrentUser'))" }
+    let (code, out) = told_secretly(["powershell", "-NoProfile", "-NonInteractive", "-Command", "$$ErrorActionPreference='Stop'; $$i=[Console]::In.ReadToEnd().Trim(); Add-Type -AssemblyName System.Security; $line"], words)?
+    if code != 0 || out.trim() == "" { fail Trouble { words: "lock" } }
+    out.trim().clone()
+}
+
+/// Only this Windows account on this computer can open it again.
+pub fn lock_key(file: str, key: str) needs { std.sys.Process, std.sys.Clock, std.sys.Fs } fails { Trouble } {
+    let shut = locked("Protect", key)?
+    whole_file(file, shut) catch { std.sys.IoError { .. } => fail Trouble { words: "lock" } }
+}
+
+pub fn open_key(file: str) -> str needs { std.sys.Process, std.sys.Clock, std.sys.Fs } fails { Trouble } {
+    let shut = std.sys.Fs.read(file) catch { std.sys.IoError { .. } => fail Trouble { words: "lock" } }
+    locked("Unprotect", std.sys.decode_utf8_lossy(shut))?
+}
+
+/// The service as one more program in the list: OpenCode, which knows only this service for the run.
+pub fn service_cli(s: Service) -> Cli {
+    Cli { id: "$SERVICE${s.id}", name: s.name.clone(), program: "opencode", open: ["acp"] }
+}
+
+/// `opencode` is the installed program; `env` is our whole environment.
+pub fn service_agent(s: Service, opencode: Vec<str>, env: Vec<str>, key: str) -> Agent {
+    Agent { program: opencode.clone(), open: ["acp"], env: with_service(s, env, key, ""), alone: with_service(s, env, key, ",\"task\":\"deny\",\"subagent\":\"deny\""), tongue: .Acp }
+}
+
+priv fn with_service(s: Service, env: Vec<str>, key: str, more: str) -> Vec<str> {
+    let models: Vec<str> = ["${quoted(m)}:{\"name\":${quoted(m)}}" for m in s.models]
+    let auth = if s.keyed { ",\"apiKey\":\"{env:CLAVENT_SERVICE_KEY}\"" } else { "" }
+    let id = "clavent-${s.id}"
+    let all: Vec<str> = ["OPENCODE_CONFIG_CONTENT={\"enabled_providers\":[${quoted(id)}],\"model\":${quoted("$id/${if s.models.len() > 0 { s.models[0].clone() } else { "" }}")},\"provider\":{${quoted(id)}:{\"npm\":\"@ai-sdk/openai-compatible\",\"name\":${quoted(s.name)},\"options\":{\"baseURL\":${quoted(s.url)}$auth},\"models\":{${std.text.join(models, ",")}}}},\"permission\":{\"external_directory\":\"ask\",\"bash\":\"ask\"$more}}"]
+    if s.keyed { all.push("CLAVENT_SERVICE_KEY=$key") }
+    for e in env { if !e.starts_with("OPENCODE_CONFIG_CONTENT=") && !e.starts_with("CLAVENT_SERVICE_KEY=") { all.push(e.clone()) } }
+    all
+}
+
+/// The key a service's agent was given, for the decision model.
+pub fn key_of(env: Vec<str>) -> str {
+    for e in env { if e.starts_with("CLAVENT_SERVICE_KEY=") { return e[20..e.len()].clone() } }
+    ""
+}

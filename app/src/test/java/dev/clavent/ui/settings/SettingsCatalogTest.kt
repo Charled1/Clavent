@@ -9,8 +9,8 @@ import java.util.Locale
 class SettingsCatalogTest {
     private val tr = Locale.forLanguageTag("tr")
 
-    @Test fun `the home shows eight subjects, each called like the page it opens`() {
-        assertEquals(listOf("MODEL", "ASK", "LOOK", "TELL", "TALK", "LINKS", "APP", "ABOUT"), HOME_SUBJECTS.map { it.name })
+    @Test fun `the home shows the crew and seven subjects, each called like the page it opens`() {
+        assertEquals(listOf("LIMITS", "ASK", "LOOK", "TELL", "MODEL", "TALK", "APP"), HOME_SUBJECTS.map { it.name })
         HOME_SUBJECTS.forEach { assertEquals(it.title, it.mainPage().title) }
         SettingsGroup.entries.forEach { g -> assertTrue("$g has no page", SettingsPage.entries.any { it.group == g }) }
     }
@@ -132,29 +132,23 @@ class SettingsCatalogTest {
     }
 
     @Test fun `agent limits live under security approvals and are searchable`() {
-        assertEquals(SettingsGroup.ASK, SettingsPage.AGENT_LIMITS.group)
+        assertEquals(SettingsGroup.LIMITS, SettingsPage.AGENT_LIMITS.group)
         assertEquals(R.string.agent_limits_title, SettingsPage.AGENT_LIMITS.title)
         val items = SETTINGS_ITEMS[SettingsPage.AGENT_LIMITS].orEmpty()
         listOf(
-            R.string.agent_limit_phone_turn,
-            R.string.agent_limit_read_turn,
-            R.string.agent_limit_write_turn,
-            R.string.agent_limit_outward_turn,
-            R.string.agent_limit_phone_window,
-            R.string.agent_limit_loop_timeout,
             R.string.agent_limit_browser_idle,
         ).forEach { assertTrue("agent limits page misses item $it", it in items) }
 
         fun title(id: Int) =
             when (id) {
                 R.string.agent_limits_title -> "Ajan sınırları"
-                R.string.agent_limit_phone_turn -> "Turda aynı telefon aracı"
+                R.string.agent_limit_browser_idle -> "Boş tarayıcı"
                 else -> ""
             }
 
         val byTitle = searchSettings("ajan sinirlari", ::title, tr)
         assertTrue(byTitle.toString(), SearchHit(SettingsPage.AGENT_LIMITS, null) in byTitle)
-        val byItem = searchSettings("telefon araci", ::title, tr)
-        assertTrue(byItem.toString(), SearchHit(SettingsPage.AGENT_LIMITS, R.string.agent_limit_phone_turn) in byItem)
+        val byItem = searchSettings("tarayıcı", ::title, tr)
+        assertTrue(byItem.toString(), SearchHit(SettingsPage.AGENT_LIMITS, R.string.agent_limit_browser_idle) in byItem)
     }
 }

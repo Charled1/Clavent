@@ -100,7 +100,7 @@ internal fun historyDateText(
     at: Long,
     locale: Locale,
 ): String =
-    Instant.ofEpochMilli(at).atZone(TradingDay.ZONE)
+    Instant.ofEpochMilli(at).atZone(TradingDay.zone)
         .format(DateTimeFormatter.ofPattern("d MMM HH:mm", locale))
 
 /** "12 Ara" in the given locale, one end of an evidence span. */
@@ -108,7 +108,7 @@ internal fun evidenceDateText(
     at: Long,
     locale: Locale,
 ): String =
-    Instant.ofEpochMilli(at).atZone(TradingDay.ZONE)
+    Instant.ofEpochMilli(at).atZone(TradingDay.zone)
         .format(DateTimeFormatter.ofPattern("d MMM", locale))
 
 /** The cards waiting for approval on the settings page: agent settings and learned thresholds of this account. */

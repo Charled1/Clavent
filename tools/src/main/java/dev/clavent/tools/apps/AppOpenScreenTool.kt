@@ -32,6 +32,7 @@ object OpenScreens {
             "proactive" to "PROACTIVE",
             "goals" to "GOALS",
             "opportunity" to "OPPORTUNITY",
+            "social" to "SOCIAL",
             "settings" to "SETTINGS",
             "diagnostics" to "DIAGNOSTICS",
             "diag" to "DIAGNOSTICS",
@@ -42,6 +43,7 @@ object OpenScreens {
             "about" to "SETTINGS",
             "exam" to "SETTINGS",
             "mail" to "SETTINGS",
+            "pc" to "PC",
         )
 
     /** Every accepted screen id, in destination order (the tool schema enum). */
@@ -63,7 +65,7 @@ class AppOpenScreenTool(
         description =
             "Open a screen of this app (chat, today, apps, automations, checklists, budget, memory, futures, " +
                 "health, sports, proactive, goals, opportunity (earning ideas), settings, diagnostics). " +
-                "MCP and skills, gaps (jobs the agent could not do) own-tools (tools it wrote) and exam (how it did on jobs with known answers) included. It only navigates: it never sends a message, " +
+                "MCP and skills, pc (the user's paired computer and the agents working there), gaps (jobs the agent could not do) own-tools (tools it wrote) and exam (how it did on jobs with known answers) included. It only navigates: it never sends a message, " +
                 "fills a field or runs an action.\nPolicy: read runs directly.",
         build = { string("screen", "Screen to open", required = true, enum = OpenScreens.ids) },
         needsUnlock = false,

@@ -33,6 +33,7 @@ import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.budget.ui.MoneyPage
 import dev.clavent.budget.ui.MoneySection
 import dev.clavent.budget.ui.MoneyText
+import dev.clavent.country.Home
 import dev.clavent.opportunity.Idea
 import dev.clavent.opportunity.Line
 import dev.clavent.opportunity.LineBy
@@ -56,7 +57,7 @@ private const val MINUTE = 60L
 private const val HOUR = 60
 
 /** To the kuruş: a table whose rows do not add up is no ledger. */
-internal fun exact(kurus: Long): String = (if (kurus < 0) "\u2212" else "") + Money.format(abs(kurus)) + MoneyLook.NBSP + "₺"
+internal fun exact(kurus: Long): String = (if (kurus < 0) "\u2212" else "") + Money.format(abs(kurus)) + MoneyLook.NBSP + Money.sign
 
 internal fun duration(
     res: Resources,
@@ -293,7 +294,12 @@ private fun Adding(
     val money = kind == LineKind.SPENT
     val value = if (money) Money.parse(amount) else amount.toLongOrNull()?.times(MINUTE)
     Column(Modifier.padding(top = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Field(amount, stringResource(if (money) R.string.opp_add_lira else R.string.opp_add_minutes), if (money) KeyboardType.Decimal else KeyboardType.Number, Modifier.fillMaxWidth()) {
+        Field(
+            amount,
+            if (money) stringResource(R.string.opp_add_lira, Money.sign) else stringResource(R.string.opp_add_minutes),
+            if (money) KeyboardType.Decimal else KeyboardType.Number,
+            Modifier.fillMaxWidth(),
+        ) {
             amount = if (money) Money.quickInputFilter(it) else digits(it)
         }
         Field(what, stringResource(R.string.opp_add_what), KeyboardType.Text, Modifier.fillMaxWidth()) { what = it }
@@ -470,7 +476,7 @@ internal fun LedgerPage(
 @Composable
 private fun tokens(ui: OppUi): String = NumberFormat.getIntegerInstance(res().configuration.locales[0]).format((ui.doc.looks.sumOf { it.tokens } / ROUND.toDouble()).roundToInt() * ROUND)
 
-private const val ROUND = 1_000L
+private val ROUND: Long get() = (Home.now.pocket / 5) * Money.one
 
 @Composable
 private fun Sum(

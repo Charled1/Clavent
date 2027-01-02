@@ -33,12 +33,15 @@ class BackupCoverageTest {
     /** Stores that are handed `filesDir` itself, with the files they make there. */
     private val stores =
         mapOf(
+            "ReadRecovery" to listOf("read-recovery"),
             "TaskStore" to listOf("tasks.json"),
             "TemplateStore" to listOf("templates.json"),
             "TaskQueue" to listOf("task-queue.json"),
             "RemoteMcpStore" to listOf("remote-mcp.json"),
             "SubagentTemplateStore" to listOf("dsh-home/android/subagent-templates.json"),
             "SkillLibraryStore" to listOf("skill-library.json"),
+            "GameFiles" to listOf("oyun"),
+            "CrewStore" to listOf("dsh-home/android/crew.json"),
             "SkillShelf" to emptyList(),
             "SkillDrafts" to emptyList(),
             "SkillCatalog" to emptyList(),

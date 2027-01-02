@@ -1,0 +1,100 @@
+namespace guests
+
+priv fn drawn(q: Square) -> str {
+    let s = ""
+    for y in 0..q.size { for x in 0..q.size { s.push(if q.dark(x, y) { "#" } else { "." }) }; s.push("\n") }
+    s
+}
+
+test "a square code of every size is written for a reader to check" {
+    provide { std.sys.Host } {
+        let out = std.sys.Env.var("CLAVENT_QR") ?? ""
+        for n in [1u64, 14, 15, 60, 106, 152, 200, 300, 330] {
+            let text = "clavent://pc?k="
+            while text.len() < n { text.push("aZ9-_") }
+            let t = text[0..n].clone()
+            let .Some(q) = square(t) else { assert false; return }
+            assert q.dark(0, 0) && !q.dark(7, 7) && q.dark(8, q.size - 8)
+            if out != "" { std.sys.Fs.write("$out/$n.txt", "$t\n${drawn(q)}".into_bytes().into_vec())? }
+        }
+        assert square("x".repeat(400)) is .None
+    }
+}
+
+test "a sealed word opens with its own key and purpose only" {
+    let secret = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+    let key = key_from(secret, "a1b2")
+    let nonce: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    let body = seal(key, nonce, aad(true, "a1b2", []), "{\"do\":\"bak ığüşöç\"}")
+    // The same numbers stand in the phone's test (PcSealTest).
+    assert "$key ${hex_of(body.view_of())}" == "d931536907595d0380491396881988a7752e9626483b4220908802ee7e5264e2 000102030405060708090a0bbb89f4f7aaf1c4ba1b80c83792a6debd6e5f98744a301a383a9cb4840951799d0a8f538dc06542b6d8"
+    assert unseal(key, aad(true, "a1b2", []), body.view_of()) == .Some("{\"do\":\"bak ığüşöç\"}")
+    assert unseal(key, aad(true, "a1b3", []), body.view_of()) is .None && unseal(key_from(secret, "a1b3"), aad(true, "a1b2", []), body.view_of()) is .None
+    let bent = body.clone()
+    bent[20] = bent[20] ^ 1
+    assert unseal(key, aad(true, "a1b2", []), bent.view_of()) is .None
+    assert key_from("00", "a") == "" && seal("", nonce, "", "x").len() == 0 && unseal(key, "", body.view_of()[0..20]) is .None
+    assert read_frame(std.bytes.of_str("CLV1").view_of()) is .None && read_frame(std.bytes.of_str("XXXX1aaaaaa").view_of()) is .None
+    assert link_addresses(["127.0.0.1", "192.168.1.5", "172.40.0.1", "100.70.1.2", "100.1.1.1", "169.254.3.3", "10.0.0.7"]) == ["100.70.1.2", "192.168.1.5", "10.0.0.7"]
+    assert pair_link("ab", 8791, ["10.0.0.7"], "Ev PC") == "clavent://pc?k=ab&p=8791&a=10.0.0.7&n=Ev%20PC"
+}
+
+/// Empty when nothing came; a test never leaves with a thread still running.
+priv fn next_news(out: std.sync.Channel<PhoneNews>) -> PhoneNews { out.recv_timeout(5_000_000_000).ok() ?? PhoneNews.Open { at: [], port: 0, words: "nothing" } }
+
+/// What came: the port, then what each call heard, and who was told of.
+priv struct Went { port: u16 = 0, key: str = "", kept: str = "", name: str = "", first: str = "", strangers: u64 = 0, asked: str = "", second: u64 = 0, shut: bool = false }
+
+priv fn walk(wanted: std.sync.Channel<PhoneOrder>, out: std.sync.Channel<PhoneNews>, secret: str) -> Went needs { std.sys.Net, std.sys.Clock, std.sys.Random, std.tasks.Tasks } {
+    let w = Went {}
+    let _ = wanted.try_send(.Phones { keys: [], secret: secret.clone() })
+    if next_news(out) is .Open { port, .. } { w.port = port }
+    if w.port == 0 { return w }
+    let port = w.port
+    let key = key_from(secret, "a1")
+    w.key = key.clone()
+    let old: u64 = 0
+    scope {
+        let call = fork { call_line(port, "a1", key, "adim Telefon") }
+        if next_news(out) is .Paired { turn, key: kept, words, .. } { old = turn; w.kept = kept.clone(); w.name = words.clone(); let _ = wanted.try_send(.Reply { turn, words: "hos geldin" }) }
+        w.first = (call.join() catch { _ => .None }) ?? ""
+    }
+    // The secret is spent: another phone that saw the same code gets nothing.
+    if call_line(port, "b2", key_from(secret, "b2"), "ben de") is .Some(_) { w.strangers += 1 }
+    if call_line(port, "a1", key_from(new_secret(), "a1"), "ben a1") is .Some(_) { w.strangers += 1 }
+    scope {
+        let call = fork { call_line(port, "a1", key, "bak") }
+        if next_news(out) is .Asks { turn, words, .. } {
+            w.asked = words.clone()
+            // The answer to an earlier question is not taken for this one.
+            let _ = wanted.try_send(.Reply { turn: old, words: "eski" })
+            let _ = wanted.try_send(.Reply { turn, words: "uzun ".repeat(60_000) })
+        }
+        w.second = ((call.join() catch { _ => .None }) ?? "").len()
+    }
+    // Taken off the list, it is a stranger too; with nobody left the port is shut.
+    let _ = wanted.try_send(.Phones { keys: [], secret: "" })
+    std.sys.Clock.sleep(std.time.millis(300))
+    w.shut = call_line(port, "a1", key, "bak") is .None
+    w
+}
+
+test "the line: a phone pairs once, asks and is answered; a stranger hears nothing" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let wanted = std.sync.Channel.new<PhoneOrder>(0)
+        let out = std.sync.Channel.new<PhoneNews>(0)
+        let secret = new_secret()
+        let w = Went {}
+        scope {
+            let line = fork { phone_line(wanted, out, true) }
+            w = walk(wanted, out, secret)
+            wanted.close()
+            line.join_ok()
+        }
+        wanted.release()
+        out.release()
+        assert secret.len() == 64 && secret != new_secret()
+        assert w.port != 0 && w.kept == w.key && w.name == "adim Telefon" && w.first == "hos geldin"
+        assert w.strangers == 0 && w.asked == "bak" && w.second == 300_000 && w.shut
+    }
+}

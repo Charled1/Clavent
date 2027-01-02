@@ -80,17 +80,17 @@ class UsagePageTest {
 
     @Test fun `a touched day says itself in place of the busiest`() {
         val page = screen.render { UsagePage(used) {} }
-        screen.assertTextShown(page, "Bugün 42K token harcadım.")
-        screen.assertTextShown(page, "En çok 15 Aralık salı: 210K token, 23 tur")
+        screen.assertTextShown(page, "Bugün 42K kullanım birimi harcadım.")
+        screen.assertTextShown(page, "En çok 15 Aralık salı: 210K kullanım birimi, 23 tur")
         screen.click(page, "13 Aralık pazar: hiç çalışmadım")
         screen.assertTextShown(page, "13 Aralık pazar: hiç çalışmadım")
-        screen.assertTextGone(page, "En çok 15 Aralık salı: 210K token, 23 tur")
+        screen.assertTextGone(page, "En çok 15 Aralık salı: 210K kullanım birimi, 23 tur")
     }
 
     @Test fun `without use there is no drawing, and the way to the limits is still there`() {
         var models = 0
         val page = screen.render { UsagePage(UsagePageUi(used.days.map { it.copy(turns = 0, tokens = 0) }, emptyList())) { models++ } }
-        screen.assertTextShown(page, "Son iki haftada hiç token harcamadım.")
+        screen.assertTextShown(page, "Son iki haftada hiç kullanım birimi harcamadım.")
         screen.assertTextGone(page, "Hangi modele gitti")
         screen.click(page, "Model sayfasını aç")
         assertEquals(1, models)

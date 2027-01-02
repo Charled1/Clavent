@@ -1,0 +1,58 @@
+/// C yüzü. Kotlin bir iş parçacığı verir, beyin orada yaşar; dünyaya yalnız bu beş işlevle ulaşır.
+namespace kopru
+
+extern service Kabuk {
+    fn bagla(tablo: u64) = "kabuk_bagla";
+    /// Bir satır yazar, uzunluğunu verir. 0: süre doldu. -1: bitti.
+    fn oku(mut b: [u8], bekle_ms: u32) -> i64 = "kabuk_oku";
+    fn yaz(oturum: [u8], satir: [u8]) = "kabuk_yaz";
+    fn kes(oturum: [u8], bayt: u64) = "kabuk_kes";
+    fn yolla(satir: [u8]) = "kabuk_yolla";
+    /// Kayıtlı oturumlar: önce ad, sonra günlük; biterse -1.
+    fn kayit(i: u32, parca: u32, mut b: [u8]) -> i64 = "kabuk_kayit";
+}
+fn yap(mut b: beyin.Beyin) needs { Kabuk } {
+    for x in std.mem.take(mut b.isler) { match x { .Yaz { oturum, satir } => Kabuk.yaz(std.bytes.of_str(oturum), std.bytes.of_str(satir)), .Kes { oturum, bayt } => Kabuk.kes(std.bytes.of_str(oturum), bayt), .Yolla(s) => Kabuk.yolla(std.bytes.of_str(s)) } }
+}
+@export("beyin_calis") pub fn calis(tablo: u64, en_uzun: u64) needs { Kabuk } {
+    Kabuk.bagla(tablo)
+    let b = beyin.yeni()
+    let t = Vec.filled<u8>(en_uzun, 0)
+    let i = 0u32
+    while true {
+        let n = Kabuk.kayit(i, 0, mut t)
+        if n < 0 { break }
+        let ad = std.text.from_utf8_lossy(t[0..n.to_u64()])
+        let m = Kabuk.kayit(i, 1, mut t)
+        b.yukle(ad, std.text.from_utf8_lossy(t[0..std.num.max(m, 0).to_u64()]))
+        i += 1
+    }
+    yap(mut b)
+    while true {
+        let n = Kabuk.oku(mut t, if b.bekliyor() { 50 } else { 1000 })
+        if n < 0 { break }
+        if n == 0 { b.vurus() } else { b.gelen(std.text.from_utf8_lossy(t[0..n.to_u64()])) }
+        yap(mut b)
+    }
+}
+
+/// Mini uygulama motoru: bir istek okur, bir cevap yazar, arada hiçbir şey saklamaz.
+extern service Posta {
+    fn bagla(mektup: u64) = "mini_bagla";
+    fn istek(mut b: [u8]) -> i64 = "mini_istek";
+    fn cevap(satir: [u8]) = "mini_cevap";
+}
+@export("mini_calis") pub fn mini_calis(mektup: u64, en_uzun: u64) needs { Posta } {
+    Posta.bagla(mektup)
+    let t = Vec.filled<u8>(en_uzun, 0)
+    let n = Posta.istek(mut t)
+    if n >= 0 { Posta.cevap(std.bytes.of_str(mini.answer(std.text.from_utf8_lossy(t[0..n.to_u64()])))) }
+}
+
+/// Grafiğin hesabı. Bellek çağıranındır; diziler yalnız çağrı boyunca okunur.
+@export("beyin_grafik") pub fn eksen(value: f64, origin: f64, span: f64, first: f64, last: f64, clip: i32) -> f64 { grafik.eksen(value, origin, span, first, last, clip) }
+@export("beyin_gosterge") pub fn gosterge(tur: i32, v: [f64], a: u32, b: u32, c: u32, mut o: [f64]) -> i32 { grafik.gosterge(tur, v, a, b, c, mut o) }
+@export("beyin_gorunum") pub fn gorunum(ilk: f64, adet: f64, toplam: f64, kay: f64, yakin: f64, odak: f64, en: f64, mut o: [f64]) -> i32 { grafik.gorunum(ilk, adet, toplam, kay, yakin, odak, en, mut o) }
+@export("beyin_sahne") pub fn sahne(g: [f64], mut o: [f64]) -> i64 { grafik.sahne(g, mut o) }
+@export("beyin_egri") pub fn egri(tur: i32, x: f64, y: f64) -> f64 { grafik.egri(tur, x, y) }
+@export("beyin_hareket") pub fn hareket(tur: i32, g: [f64], mut o: [f64]) -> i32 { grafik.hareket(tur, g, mut o) }

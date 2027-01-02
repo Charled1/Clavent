@@ -24,10 +24,6 @@ class EngineSelectionTest {
         assertFalse(current.changed)
     }
 
-    @Test fun onlyDshIsUserSelectable() {
-        assertEquals(listOf(AppSettings.ENGINE_DSH), AppSettings.ENGINES.map { it.first })
-    }
-
     @Test fun invalidStoredValueFallsBackToDsh() {
         val selected = EngineSelection.initial("unknown", migrated = true)
         assertEquals(AppSettings.ENGINE_DSH, selected.engine)

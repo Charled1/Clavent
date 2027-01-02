@@ -103,6 +103,32 @@ class SportsHubTest {
         }
 
     @Test
+    fun `two sources that disagree are both heard`() =
+        runBlocking {
+            val own = League("custom.superlig", Sport.FOOTBALL, Region.INT, "Süper Lig", Source.NONE, "custom.superlig")
+
+            fun played(
+                id: String,
+                league: String,
+                h: Int,
+                a: Int,
+            ) = game(id, league, "Galatasaray", "Göztepe", GameState.POST).let { it.copy(home = it.home.copy(score = h), away = it.away.copy(score = a)) }
+
+            suspend fun read(theirs: Game) =
+                hub(Fake(mapOf("tur.1" to listOf(played("1", "tur.1", 2, 1)), own.id to listOf(theirs)))).let {
+                    it.gamesOf(listOf(own, Leagues.byId("tur.1")!!), day).games.single() to SportsFormat(it)
+                }
+            val (split, format) = read(played("c1", own.id, 2, 2))
+            assertEquals("1", split.id)
+            assertEquals(2, split.home.score)
+            assertEquals(2 to 2, split.otherScore)
+            assertTrue(format.line(split), "another says 2–2" in format.line(split))
+            assertEquals("the same score needs no word", null, read(played("c1", own.id, 2, 1)).first.otherScore)
+            val late = played("c1", own.id, 1, 1).copy(state = GameState.LIVE)
+            assertEquals("a source that is behind is not a dispute", null, read(late).first.otherScore)
+        }
+
+    @Test
     fun `a day's answer is reused for ten minutes, a live game's for one`() =
         runBlocking {
             val src = Fake(mapOf("tur.1" to listOf(game("1", "tur.1", "a", "b"))))

@@ -2,6 +2,7 @@ package dev.clavent.futures
 
 import kotlinx.serialization.Serializable
 import java.math.BigDecimal
+import java.math.MathContext
 import java.util.Locale
 import kotlin.math.abs
 
@@ -103,6 +104,14 @@ private fun priceAligned(
 }
 
 private fun fmt(value: Double): String = String.format(Locale.ROOT, "%.2f", value)
+
+private const val PRICE_DIGITS = 4
+
+/** A price or a distance between prices: a coin at 0.00712 needs its digits, two decimals would show 0.01. */
+internal fun price(value: Double): String {
+    if (!value.isFinite() || value == 0.0 || abs(value) >= 1.0) return fmt(value)
+    return BigDecimal(value).round(MathContext(PRICE_DIGITS)).stripTrailingZeros().toPlainString()
+}
 
 /** Where the exchange would close a new position by force, before it is opened: a cautious estimate, not Binance's number. */
 internal object Liquidation {
@@ -396,14 +405,14 @@ object OrderGate {
             val required = invalidation * if (input.side == Side.SHORT) 1.0 + buffer else 1.0 - buffer
             val valid = if (input.side == Side.SHORT) input.stop + EPSILON >= required else input.stop <= required + EPSILON
             if (valid) {
-                oks += Finding("R2", "stop is beyond the invalidation buffer (minimum ${fmt(required)})")
+                oks += Finding("R2", "stop is beyond the invalidation buffer (minimum ${price(required)})")
             } else {
                 blocks +=
                     Finding(
                         "R2",
-                        "stop is inside the invalidation buffer; required ${fmt(required)}",
+                        "stop is inside the invalidation buffer; required ${price(required)}",
                         "r2_inside",
-                        listOf(fmt(required)),
+                        listOf(price(required)),
                     )
             }
         }
@@ -415,9 +424,9 @@ object OrderGate {
             val required = wick * if (input.side == Side.SHORT) 1.0 + rules.r7aWickMult else 1.0 - rules.r7aWickMult
             val valid = if (input.side == Side.SHORT) input.stop + EPSILON >= required else input.stop <= required + EPSILON
             if (valid) {
-                oks += Finding("R7a", "stop is beyond wick ${fmt(wick)}")
+                oks += Finding("R7a", "stop is beyond wick ${price(wick)}")
             } else {
-                blocks += Finding("R7a", "stop is inside the wick; minimum ${fmt(required)}", "r7a_inside", listOf(fmt(required)))
+                blocks += Finding("R7a", "stop is inside the wick; minimum ${price(required)}", "r7a_inside", listOf(price(required)))
             }
         }
 
@@ -428,14 +437,14 @@ object OrderGate {
         } else {
             val minimum = atr1h * rules.r7bAtrMult
             if (stopDistance + EPSILON >= minimum) {
-                oks += Finding("R7b", "stop ${fmt(stopDistance)} is at least 1h ATR×${rules.r7bAtrMult} (${fmt(minimum)})")
+                oks += Finding("R7b", "stop ${price(stopDistance)} is at least 1h ATR×${rules.r7bAtrMult} (${price(minimum)})")
             } else {
                 blocks +=
                     Finding(
                         "R7b",
-                        "stop ${fmt(stopDistance)} is below 1h ATR×${rules.r7bAtrMult} (${fmt(minimum)})",
+                        "stop ${price(stopDistance)} is below 1h ATR×${rules.r7bAtrMult} (${price(minimum)})",
                         "r7b_low",
-                        listOf(fmt(stopDistance), rules.r7bAtrMult.toString(), fmt(minimum)),
+                        listOf(price(stopDistance), rules.r7bAtrMult.toString(), price(minimum)),
                     )
             }
         }
@@ -448,14 +457,14 @@ object OrderGate {
                 val tpDistance = abs(input.tp - input.entry)
                 val maximum = atr3d * rules.r4TpAtr3dMult
                 if (tpDistance <= maximum + EPSILON) {
-                    oks += Finding("R4", "TP ${fmt(tpDistance)} is within 3-day ATR×${rules.r4TpAtr3dMult} (${fmt(maximum)})")
+                    oks += Finding("R4", "TP ${price(tpDistance)} is within 3-day ATR×${rules.r4TpAtr3dMult} (${price(maximum)})")
                 } else {
                     blocks +=
                         Finding(
                             "R4",
-                            "TP ${fmt(tpDistance)} exceeds 3-day ATR×${rules.r4TpAtr3dMult} (${fmt(maximum)})",
+                            "TP ${price(tpDistance)} exceeds 3-day ATR×${rules.r4TpAtr3dMult} (${price(maximum)})",
                             "r4_far",
-                            listOf(fmt(tpDistance), rules.r4TpAtr3dMult.toString(), fmt(maximum)),
+                            listOf(price(tpDistance), rules.r4TpAtr3dMult.toString(), price(maximum)),
                         )
                 }
             }

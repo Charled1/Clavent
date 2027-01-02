@@ -1,0 +1,223 @@
+namespace clavent
+
+// A job split over three agents, with real git. The test writes what the agents would write; no program runs.
+
+struct Rig { d: Desk, base: str, log: str = "", told: Vec<Do> = [] }
+
+fn git(folder: str, args: Vec<str>) -> str needs { std.sys.Process } {
+    let argv: Vec<str> = ["git", "-C", folder.clone()]
+    for a in args { argv.push(a.clone()) }
+    let cmd = std.sys.argv_command(argv)
+    cmd.stdout = .Capture
+    let out = std.sys.run_bytes(cmd, 1_000_000) catch { std.sys.IoError { .. } => return "git yok" }
+    std.sys.decode_utf8_lossy(out.stdout.clone()).trim().clone()
+}
+
+fn put(path: str, words: str) needs { std.sys.Fs } fails { std.sys.IoError } { std.sys.Fs.write(path, words.clone().into_bytes().into_vec())? }
+
+fn rig() -> Rig needs { std.sys.Process, std.sys.Fs, std.sys.Env, std.sys.Clock } fails { std.sys.IoError } {
+    let base = "${std.sys.Env.var("TEMP") ?? "/tmp"}/clavent-masa-${std.sys.Clock.now()}".replace("\\", "/")
+    std.sys.Fs.make_dir_all("$base/proje")?
+    std.sys.Fs.make_dir_all("$base/kopyalar")?
+    let p = "$base/proje"
+    let _ = git(p, ["init", "--quiet", "-b", "ana"])
+    for (k, v) in [("user.name", "K"), ("user.email", "k@localhost"), ("core.autocrlf", "false"), ("commit.gpgsign", "false")] { let _ = git(p, ["config", k.clone(), v.clone()]) }
+    put("$p/a.txt", "bir\niki\nüç\n")?
+    let _ = git(p, ["add", "--all"])
+    let _ = git(p, ["commit", "--quiet", "-m", "ilk"])
+    let d = Desk { now: 1000, folder: p.clone(), trusted: [p], split: true }
+    for c in guests.known_clis() { d.seen.push(Seen { cli: c.clone(), agent: guests.Agent { program: [c.program.clone()], tongue: c.tongue() } }) }
+    for id in ["claude", "codex", "opencode"] { d.heard(.Ready { id: id.clone(), is: guests.Ready { version: "1", signed_in: true, how: "claude.ai" }, models: [] }) }
+    Rig { d: move d, base }
+}
+
+/// Does what the desk wants until it wants nothing more. The orders to agents are kept.
+fn turn(mut r: Rig, hub: guests.Hub = guests.Hub { gh: [] }) needs { std.sys.Process, std.sys.Fs, std.sys.Env, std.sys.Clock } {
+    let out = std.sync.Channel.new<Heard>(0)
+    while r.d.todo.len() > 0 {
+        for t in std.mem.take(mut r.d.todo) {
+            match t {
+                .Hand { what } => r.told.push(what.clone())
+                .Save { note, .. } => r.log.push(std.text.from_utf8_lossy(note_line(note).view_of()))
+                .Errand { what } => run_errand(what, out, "${r.base}/kopyalar", guests.whole_env([]), hub)
+                .Visit { url } => r.log.push("$url\n")
+                _ => {}
+            }
+        }
+        loop {
+            let .Some(h) = out.try_recv().ok() else { break }
+            r.d.heard(h)
+        }
+    }
+    out.release()
+}
+
+/// The starts of agents since the last look: who, where, and what it was told.
+fn opened(mut r: Rig) -> Vec<guests.Start> {
+    let all: Vec<guests.Start> = []
+    for o in std.mem.take(mut r.told) { if o is .Open { start, .. } { all.push(start.clone()) } }
+    all
+}
+
+fn ends(mut d: Desk, part: str) {
+    let .Some(j) = d.works[0].part(part) else { return }
+    d.heard(.Event { lane: d.works[0].lanes[j].id, event: .Ended { how: .Done, text: "" } })
+}
+
+fn joint(d: Desk) -> guests.Joint { match d.works[0].joint { .Some(j) => j.clone(), .None => guests.Joint { trouble: "yok" } } }
+
+test "a job is split, reviewed, fixed and taken, all from the window" {
+    provide { std.sys.Host } {
+        let r = rig()?
+        defer { std.sys.Fs.remove_tree(r.base) catch { std.sys.IoError { .. } => {} } }
+        let p = "${r.base}/proje"
+        assert r.d.part_cli(WRITE) == "claude" && r.d.part_cli(TEST) == "codex" && r.d.part_cli(REVIEW) == "opencode"
+        r.d.on(.Write { text: "Duman ekle" })
+        r.d.on(.Send)
+        assert !r.d.can_send() && r.d.works.len() == 0
+        turn(mut r)
+        let starts = opened(mut r)
+        assert starts.len() == 2 && starts[0].folder.ends_with("/write") && starts[1].folder.ends_with("/test")
+        assert starts[0].brief.starts_with("Duman ekle") && starts[1].brief.contains("only the tests") && !starts[0].read_only
+        let .Some(k) = r.d.works[0].part(REVIEW) else { assert false; return }
+        assert r.d.works[0].lanes[k].stand is .Waiting
+        put("${starts[0].folder}/a.txt", "bir\nDUMAN\nüç\n")?
+        put("${starts[1].folder}/a_test.txt", "sına\n")?
+        ends(mut r.d, WRITE)
+        turn(mut r)
+        assert opened(mut r).len() == 0 && r.d.works[0].joint is .None
+        ends(mut r.d, TEST)
+        turn(mut r)
+        let look = opened(mut r)
+        assert look.len() == 1 && look[0].read_only && look[0].folder.ends_with("/review") && look[0].brief.contains("+DUMAN")
+        assert std.sys.Fs.exists("${look[0].folder}/a_test.txt")?
+        // Nothing lands while the reviewer reads, and it may not write.
+        let lane = r.d.works[0].lanes[k].id
+        r.d.on(.Take)
+        assert !r.d.works[0].landing
+        r.d.heard(.Event { lane, event: .Started { session: "s-3", model: "" } })
+        r.d.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: "q", tool: "edit", summary: "a", detail: "", paths: ["a"] } } })
+        assert r.d.gate.cards.len() == 0
+        r.d.heard(.Event { lane, event: .Said { text: "a.txt 2: küçük harf olmalı", partial: false } })
+        ends(mut r.d, REVIEW)
+        turn(mut r)
+        r.told.clear()
+        r.d.on(.Fix)
+        turn(mut r)
+        let fix = opened(mut r)
+        assert fix.len() == 1 && fix[0].folder.ends_with("/write") && fix[0].brief.contains("küçük harf olmalı")
+        put("${fix[0].folder}/a.txt", "bir\nduman\nüç\n")?
+        ends(mut r.d, WRITE)
+        turn(mut r)
+        r.d.heard(.Event { lane: r.d.works[0].lanes[0].id, event: .Said { text: "düzelttim", partial: false } })
+        assert r.d.findings(0) == ""
+        // The reviewer does not start again by itself.
+        assert opened(mut r).len() == 0 && joint(r.d).files.len() == 2
+        r.d.on(.Review)
+        turn(mut r)
+        let more = opened(mut r)
+        assert more.len() == 1 && more[0].resume == "s-3" && more[0].brief.contains("+duman")
+        ends(mut r.d, REVIEW)
+        turn(mut r)
+        assert git(p, ["status", "--porcelain"]) == ""
+        r.d.on(.Take)
+        r.d.on(.Take)
+        turn(mut r)
+        assert r.d.works[0].branch == "ana" && r.d.works[0].taken == joint(r.d).commit
+        assert git(p, ["log", "--format=%s"]) == "Duman ekle\nilk"
+        assert std.sys.decode_utf8_lossy(std.sys.Fs.read("$p/a.txt")?) == "bir\nduman\nüç\n"
+        // The record alone brings it back, and a day later the copies go.
+        let .Some(back) = read_work(r.d.works[0].id, r.log) else { assert false; return }
+        assert back.taken == r.d.works[0].taken && back.repo != "" && back.base == r.d.works[0].base
+        r.d.works[0] = back.clone()
+        r.d.tidy()
+        assert r.d.todo.len() == 0
+        r.d.now += 90_000_000
+        r.d.tidy()
+        turn(mut r)
+        assert !std.sys.Fs.exists("${r.base}/kopyalar/${back.id}/write")? && !std.sys.Fs.exists("${r.base}/kopyalar/${back.id}/review")?
+        assert git(p, ["branch", "--list", "clavent/*/write"]) == "" && r.d.works[0].base == ""
+        // More words bring a new copy of what the project is now.
+        r.d.open = back.id
+        r.d.to = 0
+        r.d.on(.Write { text: "bir de kar" })
+        r.d.on(.Send)
+        turn(mut r)
+        let late = opened(mut r)
+        assert late.len() == 1 && late[0].brief.contains("bir de kar") && std.sys.Fs.exists("${late[0].folder}/a_test.txt")?
+    }
+}
+
+test "two agents at one place stop the job, and one part can go on alone" {
+    provide { std.sys.Host } {
+        let r = rig()?
+        defer { std.sys.Fs.remove_tree(r.base) catch { std.sys.IoError { .. } => {} } }
+        r.d.on(.Write { text: "iş" })
+        r.d.on(.Send)
+        turn(mut r)
+        let starts = opened(mut r)
+        put("${starts[0].folder}/a.txt", "bir\nA\nüç\n")?
+        put("${starts[1].folder}/a.txt", "bir\nB\nüç\n")?
+        ends(mut r.d, WRITE)
+        ends(mut r.d, TEST)
+        turn(mut r)
+        assert joint(r.d).clash.len() == 1 && joint(r.d).clash[0].lines == ["<A", ">B"] && opened(mut r).len() == 0
+        r.d.on(.Take)
+        assert !r.d.works[0].landing
+        let a = App { desk: r.d.clone(), trust: guests.Trust { file: "" } }
+        for tr in [true, false] { for on in [true, false] { a.desk.tr = tr; a.desk.changes = on; drawn(a) } }
+        r.d.on(.Only { part: TEST })
+        turn(mut r)
+        assert joint(r.d).files.len() == 1 && joint(r.d).files[0].part == TEST && opened(mut r).len() == 1
+        ends(mut r.d, REVIEW)
+        turn(mut r)
+        r.d.on(.Take)
+        turn(mut r)
+        assert r.d.works[0].branch == "ana"
+        // The other one's work is still in its copy, a day later too.
+        r.d.now += 90_000_000
+        r.d.tidy()
+        turn(mut r)
+        assert std.sys.decode_utf8_lossy(std.sys.Fs.read("${starts[0].folder}/a.txt")?).contains("A")
+    }
+}
+
+test "unsaved work is asked about, and a folder without git cannot be split" {
+    provide { std.sys.Host } {
+        let r = rig()?
+        defer { std.sys.Fs.remove_tree(r.base) catch { std.sys.IoError { .. } => {} } }
+        put("${r.base}/proje/yarım.txt", "x\n")?
+        r.d.on(.Write { text: "iş" })
+        r.d.on(.Send)
+        turn(mut r)
+        assert r.d.unsure && r.d.works.len() == 0 && r.d.ground.unsaved == 1 && !r.d.can_send()
+        let a = App { desk: r.d.clone(), trust: guests.Trust { file: "" } }
+        drawn(a)
+        r.d.on(.Begin { unsaved: true })
+        r.d.on(.Begin { unsaved: true })
+        turn(mut r)
+        let starts = opened(mut r)
+        assert r.d.works.len() == 1 && starts.len() == 2 && std.sys.Fs.exists("${starts[0].folder}/yarım.txt")?
+        std.sys.Fs.make_dir_all("${r.base}/düz")?
+        r.d.on(.Show { page: .Crew })
+        r.d.trusted.push("${r.base}/düz")
+        r.d.on(.Folder { path: "${r.base}/düz" })
+        r.d.on(.Write { text: "iş" })
+        r.d.on(.Send)
+        turn(mut r)
+        assert r.d.no_git && r.d.works.len() == 1
+        a.desk = r.d.clone()
+        drawn(a)
+        r.d.on(.Split { yes: false })
+        r.d.on(.Send)
+        turn(mut r)
+        let one = opened(mut r)
+        assert r.d.works.len() == 2 && one.len() == 1 && one[0].folder == "${r.base}/düz" && one[0].brief == "iş"
+    }
+}
+
+priv fn drawn(a: App) {
+    let w = ui.Scene.open<Msg>(64, 1240.0, 740.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(a, mut sh, ui.OutlineText {}, draw)
+}

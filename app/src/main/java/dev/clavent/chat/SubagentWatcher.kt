@@ -49,7 +49,7 @@ internal class SubagentWatcher(
                     while (busy.value) {
                         val id = sessionId()
                         if (id != null) {
-                            runCatching { eng.client().subagentList(id) }.getOrNull()?.let { listed ->
+                            runCatching { eng.current?.subagentList(id) }.getOrNull()?.let { listed ->
                                 lastRows = listed
                                 _rows.value = listed
                                 refreshCards()

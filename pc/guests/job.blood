@@ -1,0 +1,127 @@
+namespace guests
+
+const LOOK: u64 = 20_000_000
+const POLITE: u64 = 5_000_000_000
+const LEAVE: u64 = 30_000_000_000
+const DRAIN: u64 = 1_000_000_000
+const ERRORS_KEPT: u64 = 8000
+
+/// A running program and the conversation with it. Nothing here waits for long: the owner calls `step` again and again until
+/// `done`, then `finish`.
+pub linear struct Job {
+    child: std.sys.IoChild
+    talk: Talk
+    heard: std.bytes.Bytes
+    /// How much of `heard` was searched and holds no line end.
+    searched: u64 = 0
+    written: bool = true
+    hung_up: bool = false
+    done: bool = false
+    stopped: bool = false
+    /// The program must be gone by then; 0 is no such time.
+    until: u64 = 0
+    /// The last event, kept until the program and what it started are gone.
+    ended: Option<Event> = .None
+}
+
+pub fn program_arguments(tongue: Tongue, start: Start) -> Vec<str> {
+    match tongue { .Claude => claude_arguments(start), .Codex => codex_arguments(), .Acp => [] }
+}
+
+/// Arguments go as a list and the brief goes to the program's input, never onto the command line.
+pub fn Job.open(agent: Agent, move start: Start) -> Job needs { std.sys.Process } fails { std.sys.IoError } {
+    let argv = agent.program.clone()
+    for a in agent.open { argv.push(a.clone()) }
+    for a in program_arguments(agent.tongue, start) { argv.push(a.clone()) }
+    let cmd = std.sys.argv_command(argv)
+    cmd.cwd = start.folder.clone()
+    if start.tools.len() > 0 && !start.helpers && agent.alone.len() > 0 { cmd.env = .Some(agent.alone.clone()) } else if agent.env.len() > 0 { cmd.env = .Some(agent.env.clone()) }
+    let how = std.sys.SpawnOptions.piped()
+    how.own_group = true
+    let child = std.sys.spawn_io(cmd, how)?
+    Job { child: move child, talk: Talk.open(agent.tongue, move start), heard: std.bytes.Bytes.new() }
+}
+
+/// False when the order came too late: it did nothing.
+pub fn Job.tell(mut j: Job, order: Order) -> bool needs { std.sys.Clock } {
+    if j.done { return false }
+    if order is .Stop {
+        if j.stopped { return true }
+        j.stopped = true
+        j.until = std.sys.Clock.now() + if j.talk.tell(.Stop) { POLITE } else { 0 }
+        return true
+    }
+    j.talk.tell(order)
+}
+
+/// What happened since the last call. Waits a blink when nothing did.
+pub fn Job.step(mut j: Job) -> Vec<Event> needs { std.sys.Process, std.sys.Clock } {
+    if j.done { return [] }
+    job_write(mut j)
+    let read = j.child.read_stdout_within(mut j.heard, LOOK) catch {
+        std.sys.IoError { kind, .. } => { if !(kind is .TimedOut) { j.done = true }; 0 }
+    }
+    let now = std.sys.Clock.now()
+    if read > 0 {
+        job_lines(mut j)
+        job_write(mut j)
+        // A program that gave its result and prints nothing more is closed.
+        if j.hung_up && !j.stopped { j.until = now + LEAVE }
+    } else if !j.done {
+        // No bytes: either the end, or nothing yet. A child left behind holds the output open.
+        let left = j.child.try_wait() catch { std.sys.IoError { .. } => .None }
+        if left is .Some(_) && (j.until == 0 || j.until > now + DRAIN) { j.until = now + DRAIN }
+    }
+    if j.talk.cut || (j.until > 0 && now >= j.until) { j.done = true }
+    // Words that were still coming when it ended.
+    if j.done && j.talk.tongue is .Acp { acp_told(mut j.talk) }
+    let seen = std.mem.take(mut j.talk.events)
+    let out: Vec<Event> = []
+    for e in seen { if e is .Ended { .. } { j.ended = .Some(e.clone()) } else { out.push(e.clone()) } }
+    out
+}
+
+/// Ends the program with everything it started and tells how the job ended.
+pub fn Job.finish(move j: Job) -> Event needs { std.sys.Process } {
+    let errors = std.bytes.Bytes.new()
+    loop {
+        let n = j.child.read_stderr_within(mut errors, LOOK) catch { std.sys.IoError { .. } => 0 }
+        if n == 0 { break }
+    }
+    let Job { child, talk, ended, stopped, .. } = move j
+    child.abort()
+    if stopped { return .Ended { how: .Stopped, text: "" } }
+    if ended is .Some(e) { return e.clone() }
+    let words = std.sys.decode_utf8_lossy(errors.into_vec()).trim()
+    if words.len() > ERRORS_KEPT { words = words[words.floor_char_boundary(words.len() - ERRORS_KEPT)..words.len()].clone() }
+    talk.gone(words)
+    talk.events.pop() ?? .Ended { how: .Failed, text: words }
+}
+
+priv fn job_write(mut j: Job) needs { std.sys.Process } {
+    for line in std.mem.take(mut j.talk.out) {
+        if j.hung_up { break }
+        let bytes = "$line\n".into_bytes()
+        // A program that no longer listens is about to close its output too.
+        j.child.write_all(bytes.view_of()) catch { std.sys.IoError { .. } => {} }
+    }
+    if j.talk.hang_up && !j.hung_up { j.hung_up = true; j.child.close_stdin() }
+}
+
+priv fn job_lines(mut j: Job) {
+    let from: u64 = 0
+    let at = j.searched
+    let all = j.heard.len()
+    while at < all {
+        let end = std.bytes.find_byte(j.heard.view_of(), at, all, 10)
+        if end == all { break }
+        if end > from {
+            let line = j.heard.view_of()[from..end].to_vec()
+            j.talk.hear(line)
+        }
+        from = end + 1
+        at = from
+    }
+    j.heard = std.bytes.Bytes.from_vec(j.heard.view_of()[from..all].to_vec())
+    j.searched = all - from
+}

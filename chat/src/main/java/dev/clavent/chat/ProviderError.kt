@@ -39,7 +39,7 @@ object ProviderError {
     private val TIMEOUT_NEEDLES =
         listOf("timeout", "timed out", "timedout", "deadline exceeded", "etimedout")
     private val SERVER_NEEDLES =
-        listOf("internal server error", "bad gateway", "service unavailable", "server error", "upstream")
+        listOf("internal server error", "bad gateway", "service unavailable", "server error", "upstream", "high demand", "overloaded", "over capacity", "at capacity")
     private val NETWORK_NEEDLES =
         listOf(
             "network",

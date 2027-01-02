@@ -31,6 +31,16 @@ internal class ForgottenMemories(
         return load().orEmpty().any { matches(it.marks, mine) }
     }
 
+    /** One encrypted-store read per result page. Match an embedded record even inside a longer document. */
+    fun derivedFilter(): (String) -> Boolean {
+        val entries = load() ?: return { true }
+        if (entries.isEmpty()) return { false }
+        return { text ->
+            val tokens = marks(text)
+            entries.any { it.marks.isNotEmpty() && tokens.containsAll(it.marks) }
+        }
+    }
+
     fun remove(text: String) {
         val current = load().orEmpty()
         val mine = marks(text)

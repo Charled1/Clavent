@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.assistant.SuggestionRules
 import dev.clavent.budget.*
+import dev.clavent.budget.Money
 import dev.clavent.budget.db.CategoryRow
 import dev.clavent.money.MoneyQuestion
 import dev.clavent.money.Slip
@@ -83,7 +84,7 @@ internal fun moveAmount(
             signed -> MainMoneyLabels.signed(amount)
             else -> Money.format(amount)
         }
-    return stringResource(R.string.move_tl, value)
+    return value + "\u00A0" + Money.sign
 }
 
 @Composable

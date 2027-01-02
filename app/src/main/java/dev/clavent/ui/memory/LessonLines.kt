@@ -89,6 +89,7 @@ private fun lessonTitle(
         LessonKind.ARGS -> stringResource(R.string.lesson_args, lesson.tool)
         LessonKind.COMMAND -> stringResource(R.string.lesson_command, lesson.where)
         LessonKind.TOOL -> stringResource(R.string.lesson_tool, lesson.tool)
+        LessonKind.METHOD -> stringResource(R.string.lesson_method, lesson.tool, lesson.wins, lesson.count)
         LessonKind.BLOCKED -> stringResource(R.string.lesson_blocked)
     }
 

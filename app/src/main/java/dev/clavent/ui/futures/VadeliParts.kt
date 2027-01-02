@@ -110,7 +110,7 @@ internal class Cash(
     private fun format(
         at: Long,
         pattern: String,
-    ): String = Instant.ofEpochMilli(at).atZone(TradingDay.ZONE).format(DateTimeFormatter.ofPattern(pattern, locale))
+    ): String = Instant.ofEpochMilli(at).atZone(TradingDay.zone).format(DateTimeFormatter.ofPattern(pattern, locale))
 
     private fun digits(v: Double): Int = if (abs(v) >= 20) 0 else 1
 

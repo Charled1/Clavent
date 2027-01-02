@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: MPL-2.0
+/// A camera that circles a point. One finger turns it, two fingers zoom, a short touch is a tap.
+namespace engine.orbit;
+
+@repr(C) @derive(Copy)
+pub struct Finger { x: f32, y: f32, down: u32 }
+
+/// `travel` is how far fingers moved since the screen was last untouched, in screen heights.
+@repr(C) @derive(Copy)
+pub struct Orbit {
+    yaw: f32, pitch: f32, distance: f32,
+    travel: f32, many: u32,
+    one: Finger, two: Finger,
+}
+
+pub const DOWN: u32 = 0
+pub const MOVE: u32 = 1
+pub const UP: u32 = 2
+
+const TAP_TRAVEL: f32 = 0.012
+pub const NEAR: f32 = 2.5
+pub const FAR: f32 = 16.0
+pub const LOW: f32 = 0.08
+pub const HIGH: f32 = 1.45
+
+fn lifted() -> Finger { Finger { x: 0.0, y: 0.0, down: 0 } }
+
+pub fn start() -> Orbit {
+    Orbit { yaw: 0.35, pitch: 0.38, distance: 6.5, travel: 0.0, many: 0, one: lifted(), two: lifted() }
+}
+
+/// Forgets every finger, for when the window goes away in the middle of a touch.
+pub fn release(mut o: Orbit) {
+    o.one = lifted()
+    o.two = lifted()
+    o.many = 0
+}
+
+fn clamp(x: f32, low: f32, high: f32) -> f32 { if x < low { low } else if x > high { high } else { x } }
+
+pub fn zoom(mut o: Orbit, factor: f32) {
+    if !(factor > 0.0) { return }
+    o.distance = clamp(o.distance / factor, NEAR, FAR)
+}
+
+fn gap(o: Orbit) -> f32 {
+    let x = o.one.x - o.two.x
+    let y = o.one.y - o.two.y
+    (x * x + y * y).sqrt()
+}
+
+/// Feeds one finger event, in screen heights. Returns true when it completes a tap. The mouse counts as
+/// the first finger, so a game may pass on what the host gives it.
+pub fn pointer(mut o: Orbit, from: u32, phase: u32, x: f32, y: f32) -> bool {
+    let id = if from == engine.hands.MOUSE { 0u32 } else { from }
+    if id > 1 { return false }
+    let old = if id == 0 { o.one } else { o.two }
+    let new = Finger { x, y, down: if phase == UP { 0 } else { 1 } }
+    let others = if id == 0 { o.two.down } else { o.one.down }
+    if phase != DOWN && old.down == 0 { return false }
+    if phase == DOWN {
+        if others == 0 { o.travel = 0.0; o.many = 0 } else { o.many = 1 }
+    }
+    let before = gap(o)
+    if id == 0 { o.one = new } else { o.two = new }
+    if phase == MOVE {
+        let dx = x - old.x
+        let dy = y - old.y
+        o.travel = o.travel + dx.abs() + dy.abs()
+        if others == 1 {
+            if before > 0.02 && gap(o) > 0.02 { zoom(mut o, gap(o) / before) }
+        } else {
+            o.yaw = o.yaw - dx * 3.5
+            o.pitch = clamp(o.pitch + dy * 3.5, LOW, HIGH)
+        }
+    }
+    phase == UP && others == 0 && o.many == 0 && o.travel < TAP_TRAVEL
+}
+
+/// From the target towards the camera, at length one.
+pub fn away(o: Orbit) -> engine.space.V3 {
+    let flat = o.pitch.cos()
+    engine.space.v3(o.yaw.sin() * flat, o.pitch.sin(), o.yaw.cos() * flat)
+}
+
+/// Shortens `distance` along `way` so the camera stays in front of a ball that would block the view.
+pub fn before_ball(target: engine.space.V3, way: engine.space.V3, distance: f32, ball: engine.space.V3, radius: f32) -> f32 {
+    let to = engine.space.sub(ball, target)
+    let along = engine.space.dot(to, way)
+    let gap = engine.space.dot(to, to) - radius * radius
+    if gap <= 0.0 || along <= 0.0 { return distance }
+    let inside = along * along - gap
+    if inside <= 0.0 { return distance }
+    let hit = along - inside.sqrt() - 0.25
+    if hit < distance { if hit < 1.2 { 1.2 } else { hit } } else { distance }
+}
+
+test "a still touch is a tap and a drag turns the camera instead" {
+    let o = start()
+    assert !pointer(mut o, 0, DOWN, 0.2, 0.5)
+    assert pointer(mut o, 0, UP, 0.2, 0.5)
+    let yaw = o.yaw
+    assert !pointer(mut o, 0, DOWN, 0.2, 0.5)
+    assert !pointer(mut o, 0, MOVE, 0.3, 0.5)
+    assert !pointer(mut o, 0, UP, 0.3, 0.5)
+    assert o.yaw < yaw
+}
+
+test "the mouse turns the camera and taps" {
+    let o = start()
+    let yaw = o.yaw
+    let _ = pointer(mut o, engine.hands.MOUSE, DOWN, 0.2, 0.5)
+    assert pointer(mut o, engine.hands.MOUSE, UP, 0.2, 0.5)
+    let _ = pointer(mut o, engine.hands.MOUSE, DOWN, 0.2, 0.5)
+    let _ = pointer(mut o, engine.hands.MOUSE, MOVE, 0.4, 0.5)
+    assert o.yaw < yaw
+}
+
+test "spreading two fingers comes closer, never taps and never turns" {
+    let o = start()
+    let far = o.distance
+    let yaw = o.yaw
+    let _ = pointer(mut o, 0, DOWN, 0.2, 0.5)
+    let _ = pointer(mut o, 1, DOWN, 0.3, 0.5)
+    let _ = pointer(mut o, 1, MOVE, 0.4, 0.5)
+    assert o.distance < far
+    assert o.yaw == yaw
+    assert !pointer(mut o, 1, UP, 0.4, 0.5)
+    assert !pointer(mut o, 0, UP, 0.2, 0.5)
+}
+
+test "the camera never goes below the ground or out of range" {
+    let o = start()
+    let _ = pointer(mut o, 0, DOWN, 0.2, 0.9)
+    let _ = pointer(mut o, 0, MOVE, 0.2, -9.0)
+    assert away(o).y > 0.0
+    zoom(mut o, 1000.0)
+    assert o.distance == NEAR
+    zoom(mut o, 0.0001)
+    assert o.distance == FAR
+}
+
+test "a finger that never went down is ignored" {
+    let o = start()
+    release(mut o)
+    assert !pointer(mut o, 0, UP, 0.2, 0.5)
+    let yaw = o.yaw
+    let _ = pointer(mut o, 0, MOVE, 0.9, 0.5)
+    assert o.yaw == yaw
+}
+
+test "a tree behind the target pulls the camera in, one beside it does not" {
+    let from = engine.space.v3(0.0, 1.0, 0.0)
+    let way = engine.space.v3(0.0, 0.0, 1.0)
+    assert (before_ball(from, way, 8.0, engine.space.v3(0.0, 1.0, 5.0), 1.0) - 3.75).abs() < 0.001
+    assert before_ball(from, way, 8.0, engine.space.v3(3.0, 1.0, 5.0), 1.0) == 8.0
+    assert before_ball(from, way, 8.0, engine.space.v3(0.0, 1.0, -5.0), 1.0) == 8.0
+    assert before_ball(from, way, 3.0, engine.space.v3(0.0, 1.0, 5.0), 1.0) == 3.0
+}

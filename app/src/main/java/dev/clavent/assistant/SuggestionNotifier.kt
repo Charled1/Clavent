@@ -29,7 +29,17 @@ class SuggestionNotifier(
     fun onPublish(current: List<Suggestion>) {
         val showingNow = showing()
         NotifyPolicy.seenNow(current, showingNow).forEach(seen::dismiss)
-        val picked = NotifyPolicy.pick(current, sent.todayIds(), isDismissed, showingNow, enabled(), seen.todayIds())
+        val now = java.time.LocalDateTime.now()
+        val prefs = context.getSharedPreferences(dev.clavent.notify.QuietHours.PREFS, Context.MODE_PRIVATE)
+        val quiet = dev.clavent.notify.QuietHours.active(prefs, now)
+        val eligible =
+            current.filterNot { card ->
+                card is Suggestion.Rule &&
+                    SuggestionTiming.deferred(
+                        prefs.getStringSet(SuggestionTiming.key(card.kind, now.hour), null).orEmpty(), now.toLocalDate(),
+                    )
+            }
+        val picked = NotifyPolicy.pick(eligible, sent.todayIds(), isDismissed, showingNow, enabled() && !quiet, seen.todayIds())
         if (picked.isEmpty()) return
         val manager = context.getSystemService(NotificationManager::class.java)
         // Notifications off for the app: nothing goes out, so nothing uses up the quota.
@@ -54,6 +64,14 @@ class SuggestionNotifier(
             NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_clavent)
                 .setContentTitle(context.getString(R.string.sugg_notif_public)).build()
         picked.forEach { s ->
+            val later =
+                PendingIntent.getBroadcast(
+                    context,
+                    s.id.hashCode(),
+                    Intent(context, SuggestionLaterReceiver::class.java)
+                        .putExtra("kind", s.kind.name).putExtra("hour", now.hour).putExtra("id", s.id.hashCode()),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
             val n =
                 NotificationCompat.Builder(context, CHANNEL)
                     .setSmallIcon(R.drawable.ic_stat_clavent)
@@ -63,6 +81,7 @@ class SuggestionNotifier(
                     .setPublicVersion(public)
                     .setSilent(true)
                     .setAutoCancel(true)
+                    .addAction(0, context.getString(R.string.suggestion_other_hour), later)
                     .setContentIntent(open)
                     .build()
             val ok = runCatching { manager.notify(TAG, s.id.hashCode(), n) }.onFailure { DiagLog.error(TAG, "notify", it) }.isSuccess
@@ -83,4 +102,44 @@ class SuggestionNotifier(
             is WidgetLine.Text -> l.text
             is WidgetLine.Res -> if (l.arg != null) context.getString(l.id, l.arg) else context.getString(l.id)
         }
+}
+
+/** Only day, hour and rule type are retained. A repeated action on the same date counts once. */
+internal object SuggestionTiming {
+    fun key(
+        kind: SuggestionKind,
+        hour: Int,
+    ) = "suggest_later_${kind.name}_$hour"
+
+    fun recent(
+        values: Set<String>,
+        day: java.time.LocalDate,
+    ) = values.filterTo(mutableSetOf()) {
+        runCatching {
+            val date = java.time.LocalDate.parse(it)
+            !date.isAfter(day) && date.isAfter(day.minusDays(14))
+        }.getOrDefault(false)
+    }
+
+    fun deferred(
+        values: Set<String>,
+        day: java.time.LocalDate,
+    ) = recent(values, day).size >= 3
+}
+
+class SuggestionLaterReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        val kind = SuggestionKind.entries.firstOrNull { it.name == intent.getStringExtra("kind") } ?: return
+        val hour = intent.getIntExtra("hour", -1)
+        if (hour !in 0..23 || !intent.hasExtra("id")) return
+        val key = SuggestionTiming.key(kind, hour)
+        val prefs = context.getSharedPreferences(dev.clavent.notify.QuietHours.PREFS, Context.MODE_PRIVATE)
+        val day = java.time.LocalDate.now()
+        val days = SuggestionTiming.recent(prefs.getStringSet(key, null).orEmpty(), day)
+        prefs.edit().putStringSet(key, days + day.toString()).apply()
+        context.getSystemService(NotificationManager::class.java).cancel("suggest-notify", intent.getIntExtra("id", 0))
+    }
 }

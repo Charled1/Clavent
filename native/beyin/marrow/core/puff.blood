@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: MPL-2.0
+/// Particles: smoke, dust, sparks and whatever else is many small round things. A game keeps a `Cloud`, adds to it
+/// with `one` or `many`, calls `step` in every step of the game and `draw` in every frame.
+namespace engine.puff;
+
+/// One round picture that always faces the camera. `soft` runs from zero, a disc with a sharp edge, to one, a blur.
+/// `glow` runs from zero, which covers what is behind it like smoke, to one, which only adds light like fire.
+@repr(C) @derive(Copy)
+pub struct Puff { at: engine.space.V3, size: f32, color: engine.space.V4, soft: f32, glow: f32 }
+
+/// What a sort of particle does. It lives for `life` seconds and grows or shrinks from `from` to `to` metres.
+/// `lift` pulls it up, or down below zero, in metres a second squared. `drag` is how soon the air stops it,
+/// and `spread` how fast it may leave in any direction.
+@derive(Copy)
+pub struct Kind { life: f32, from: f32, to: f32, color: engine.space.V4, lift: f32, drag: f32, spread: f32, soft: f32, glow: f32 }
+
+pub const SMOKE: Kind = Kind {
+    life: 3.6, from: 0.22, to: 1.1, color: engine.space.V4 { x: 0.86, y: 0.86, z: 0.88, w: 0.50 },
+    lift: 0.10, drag: 0.35, spread: 0.12, soft: 0.8, glow: 0.0,
+}
+pub const DUST: Kind = Kind {
+    life: 0.8, from: 0.10, to: 0.42, color: engine.space.V4 { x: 0.74, y: 0.66, z: 0.50, w: 0.65 },
+    lift: 0.15, drag: 3.0, spread: 0.5, soft: 0.9, glow: 0.0,
+}
+pub const SPARK: Kind = Kind {
+    life: 0.7, from: 0.13, to: 0.02, color: engine.space.V4 { x: 1.0, y: 0.75, z: 0.30, w: 1.0 },
+    lift: -6.0, drag: 0.6, spread: 2.4, soft: 0.6, glow: 1.0,
+}
+
+/// Many of them, one after another, are a small fire.
+pub const FLAME: Kind = Kind {
+    life: 0.75, from: 0.55, to: 0.10, color: engine.space.V4 { x: 1.0, y: 0.42, z: 0.10, w: 0.75 },
+    lift: 1.6, drag: 0.8, spread: 0.22, soft: 0.9, glow: 1.0,
+}
+
+/// A particle on its way.
+@repr(C) @derive(Copy)
+pub struct Grain {
+    at: engine.space.V3, speed: engine.space.V3, age: f32, life: f32, from: f32, to: f32, color: engine.space.V4,
+    lift: f32, drag: f32, soft: f32, glow: f32,
+}
+
+/// The array spells this number out, as the compiler asks.
+pub const MOST: u64 = 256
+
+@repr(C)
+pub struct Cloud { grains: [Grain; 256], next: u32, luck: u32 }
+
+pub fn start() -> Cloud {
+    let o = engine.space.v3(0.0, 0.0, 0.0)
+    let none = Grain { at: o, speed: o, age: 1.0, life: 0.0, from: 0.0, to: 0.0, color: engine.space.v4(0.0, 0.0, 0.0, 0.0), lift: 0.0, drag: 0.0, soft: 0.0, glow: 0.0 }
+    Cloud { grains: [none; 256], next: 0, luck: 5 }
+}
+
+/// The next chance number, from minus one to just under one.
+fn chance(mut luck: u32) -> f32 {
+    luck = ((luck.to_u64() * 48271) % 2147483647).to_u32()
+    (luck % 4096).to_f32() / 2048.0 - 1.0
+}
+
+/// Adds one particle at `at`, which leaves with about `speed`. When the cloud is full, the oldest makes room.
+pub fn one(mut c: Cloud, k: Kind, at: engine.space.V3, speed: engine.space.V3) {
+    let away = engine.space.v3(chance(mut c.luck) * k.spread, chance(mut c.luck) * k.spread, chance(mut c.luck) * k.spread)
+    // No two alike, or a trail of smoke looks like a string of beads.
+    let size = 1.0 + 0.25 * chance(mut c.luck)
+    c.grains[c.next.to_u64()] = Grain {
+        at, speed: engine.space.add(speed, away), age: 0.0, life: k.life * (1.0 + 0.2 * chance(mut c.luck)),
+        from: k.from * size, to: k.to * size, color: k.color, lift: k.lift, drag: k.drag, soft: k.soft, glow: k.glow,
+    }
+    c.next = (c.next + 1) % MOST.to_u32()
+}
+
+pub fn many(mut c: Cloud, k: Kind, at: engine.space.V3, speed: engine.space.V3, count: u32) {
+    for _ in 0..count { one(mut c, k, at, speed) }
+}
+
+/// Call once in every step of the game.
+pub fn step(mut c: Cloud, dt: f32) {
+    for i in 0..MOST {
+        let g = c.grains[i]
+        if g.age >= g.life { continue }
+        g.age = g.age + dt
+        g.speed.y = g.speed.y + g.lift * dt
+        let slow = 1.0 - g.drag * dt
+        g.speed = engine.space.scale(g.speed, if slow > 0.0 { slow } else { 0.0 })
+        g.at = engine.space.add(g.at, engine.space.scale(g.speed, dt))
+        c.grains[i] = g
+    }
+}
+
+/// Adds the living particles to `out` from place `n` on. `late` is the time since the last step in seconds,
+/// `clock.spare` of `engine.clock`. What does not fit is left out. The renderer sorts them.
+pub fn draw(c: Cloud, late: f32, mut out: [Puff], mut n: u32) {
+    for g in c.grains {
+        let age = g.age + late
+        if age >= g.life { continue }
+        if n.to_u64() >= out.len() { return }
+        let part = age / g.life
+        // Quickly there, slowly gone.
+        let come = if part < 0.12 { part / 0.12 } else { 1.0f32 }
+        let color = g.color
+        color.w = color.w * come * (1.0 - part * part)
+        out[n.to_u64()] = Puff { at: engine.space.add(g.at, engine.space.scale(g.speed, late)), size: g.from + (g.to - g.from) * part, color, soft: g.soft, glow: g.glow }
+        n += 1
+    }
+}
+
+test "smoke rises, grows, fades and is gone" {
+    let c = start()
+    let none = Puff { at: engine.space.v3(0.0, 0.0, 0.0), size: 0.0, color: engine.space.v4(0.0, 0.0, 0.0, 0.0), soft: 0.0, glow: 0.0 }
+    let out = [none; 8]
+    one(mut c, SMOKE, engine.space.v3(1.0, 2.0, 3.0), engine.space.v3(0.0, 1.0, 0.0))
+    for _ in 0..60 { step(mut c, 1.0 / 60.0) }
+    let n = 0u32
+    draw(c, 0.0, mut out, mut n)
+    assert n == 1 && out[0].at.y > 2.6 && out[0].size > 0.25 && out[0].color.w > 0.2
+    let before = out[0]
+    for _ in 0..90 { step(mut c, 1.0 / 60.0) }
+    n = 0
+    draw(c, 0.0, mut out, mut n)
+    assert n == 1 && out[0].at.y > before.at.y && out[0].size > before.size && out[0].color.w < before.color.w
+    for _ in 0..150 { step(mut c, 1.0 / 60.0) }
+    n = 0
+    draw(c, 0.0, mut out, mut n)
+    assert n == 0
+}
+
+test "a full cloud drops its oldest, and a short list takes what fits" {
+    let c = start()
+    let o = engine.space.v3(0.0, 0.0, 0.0)
+    many(mut c, DUST, o, o, 300)
+    let none = Puff { at: o, size: 0.0, color: engine.space.v4(0.0, 0.0, 0.0, 0.0), soft: 0.0, glow: 0.0 }
+    let all = [none; 300]
+    let n = 0u32
+    draw(c, 0.0, mut all, mut n)
+    assert n.to_u64() == MOST
+    let few = [none; 10]
+    n = 0
+    draw(c, 0.0, mut few, mut n)
+    assert n == 10
+}

@@ -19,8 +19,7 @@ class AssistSheetActivity : ComponentActivity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         val app = application as ClaventApp
-        // Each press is its own short conversation (auto-archive tidies them after 30 days).
-        if (savedInstanceState == null && !intent.getBooleanExtra(EXTRA_OWNER, false)) app.chat.newChat()
+        if (savedInstanceState == null) talkFor(app, intent)
         // Translucent windows ignore adjustResize; the sheet keeps above the keyboard with Compose insets.
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
@@ -59,10 +58,19 @@ class AssistSheetActivity : ComponentActivity() {
         setIntent(intent)
         val app = application as ClaventApp
         if (!intent.getBooleanExtra(EXTRA_OWNER, false)) {
-            app.chat.newChat()
+            talkFor(app, intent)
             // The lock state and the screen line belong to this press; the sheet is built again for it.
             recreate()
         }
+    }
+
+    /** The one chat; on a locked phone a chat of its own, so nobody who picks it up can ask about what was said before. */
+    private fun talkFor(
+        app: ClaventApp,
+        intent: Intent,
+    ) {
+        if (intent.getBooleanExtra(EXTRA_OWNER, false)) return
+        if (AssistContext.Holder.locked) app.chat.newChat() else app.chat.openMain()
     }
 
     companion object {

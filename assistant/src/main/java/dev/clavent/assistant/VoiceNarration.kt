@@ -65,7 +65,7 @@ object VoiceNarration {
     /** What a voice-mode message carries for the model: short spoken status lines while it works. */
     fun prefix(text: String): String =
         "$text${dev.clavent.chat.VOICE_MODE_MARK} the user only listens. Write plain spoken words: no Markdown, lists, links or code. " +
-            "When no step is needed, answer at once in one to three short sentences. After each step write one short Turkish status line on its own; " +
+            "When no step is needed, answer at once in one to three short sentences. After each step write one short status line in the user's language on its own; " +
             "start it with \"${RESULT_MARK.trim()}\" when the step produced something (a message sent, an item added, a reply " +
             "received). End with one short spoken sentence that says the result.)"
 

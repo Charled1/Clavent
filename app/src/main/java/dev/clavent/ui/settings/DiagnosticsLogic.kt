@@ -70,7 +70,7 @@ private const val TAG_COLORS = 4
 
 private const val REPORT_TAIL_CHARS = 40_000
 
-/** The copyable/shareable diagnostics report text (device summary, engine files, log tail). */
+/** The copyable/shareable diagnostics report text (device summary, the brain's files, log tail). */
 internal fun buildReport(context: Context): String =
     buildString {
         appendLine(context.getString(R.string.diag_report_title))
@@ -79,9 +79,9 @@ internal fun buildReport(context: Context): String =
         appendLine("Notification listener: $listenerOn")
         DiagRuntime.lines(
             listOf(
-                File(context.filesDir, "engine"),
+                File(context.filesDir, "beyin"),
                 File(context.filesDir, "dsh-home"),
-                File(context.applicationInfo.nativeLibraryDir, "libdshengine.so"),
+                File(context.applicationInfo.nativeLibraryDir, "libbeyin.so"),
             ),
         ).forEach(::appendLine)
         appendLine("--- log ---")

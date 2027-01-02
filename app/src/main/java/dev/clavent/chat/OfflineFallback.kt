@@ -57,6 +57,25 @@ internal class OfflineFallbackRunner(
     private val label: () -> String,
     private val timeoutMs: Long = DEFAULT_TIMEOUT_MS,
 ) {
+    /** Explicit offline request. Only the two fixed clock reads are callable, with no model arguments. */
+    suspend fun clockRead(
+        question: String,
+        task: Boolean,
+    ): String? {
+        if (task || question.isBlank() || question.length > 512) return null
+        if (networkAvailable() || !settingOn()) return null
+        val choice =
+            withTimeoutOrNull(timeoutMs) {
+                if (!nano.isAvailable()) return@withTimeoutOrNull null
+                nano.generate("Return only TIME for current time, DATE for current date, or NONE for anything else. Request: $question")
+            }
+        return when (choice?.trim()) {
+            "TIME" -> java.time.LocalTime.now().withNano(0).toString()
+            "DATE" -> java.time.LocalDate.now().toString()
+            else -> null
+        }
+    }
+
     suspend fun tryAnswer(
         prompt: String,
         isTaskTurn: Boolean,

@@ -11,7 +11,6 @@ interface DshTaskEngine {
         taskId: String,
         prompt: String,
         allowedTools: Set<String>,
-        timeoutMs: Long,
         taskModel: String = "",
         routeOverride: DshRoute? = null,
         /** The engine's pid and the run's session id: a run that dies without a result can still be looked up. */

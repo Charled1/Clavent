@@ -9,10 +9,12 @@ import dev.clavent.diag.DiagLog
 import dev.clavent.engine.DshEngine
 import dev.clavent.engine.DshRoute
 import dev.clavent.engine.EffectiveRoute
-import dev.clavent.engine.EngineCrashLoopException
 import dev.clavent.engine.FailoverReason
+import dev.clavent.engine.PrivateRecords
+import dev.clavent.engine.ReadRecovery
 import dev.clavent.engine.TurnOutcome
 import dev.clavent.engine.effectiveRoute
+import dev.clavent.engine.mayReadOn
 import dev.clavent.mcp.TurnResources
 import dev.clavent.mcp.clipToolResult
 import dev.clavent.memory.MemoryCandidate
@@ -29,13 +31,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** What the chat answers itself, without a model. */
+private val OWN_COMMANDS = listOf("/agent ", "/bridge ", "/local ", "/route ")
+
 /** One chat: its own dsh session, items and session id. */
 class ChatRun internal constructor(
     internal val chat: ChatSession,
     initialSession: String?,
     knownDsh: Boolean = false,
-    /** Begun as the personal agent, before it has a session. */
-    internal val personal: Boolean = false,
+    /** The one chat, before it has a session; an edit hands this on to the chat that takes its place. */
+    @Volatile internal var personal: Boolean = false,
+    /** What stands open behind the home page: nobody writes in it, the first word goes to the one chat. */
+    internal val home: Boolean = false,
 ) {
     internal val context = chat.context
     internal val scope = chat.scope
@@ -115,6 +122,10 @@ class ChatRun internal constructor(
     internal val retryingNow = MutableStateFlow<StreamEvent.Retrying?>(null)
     val retrying: StateFlow<StreamEvent.Retrying?> = retryingNow
 
+    /** How far the running turn is, and what it repeats; the last turn's stays until the next one begins. */
+    internal val paceNow = MutableStateFlow<StreamEvent.Pace?>(null)
+    val pace: StateFlow<StreamEvent.Pace?> = paceNow
+
     /** The subagents of this chat's running turn: polled from the engine, stopped by the user. */
     private val subagentWatcher =
         SubagentWatcher(
@@ -145,15 +156,10 @@ class ChatRun internal constructor(
     /** The route this chat's next turn uses. */
     fun route(): EffectiveRoute = effectiveRoute(routeState.value, chat.dshRoute(), chat.routeUsable)
 
-    /** The user picked a model for this chat only (null: back to the default). A running turn uses it from its next step. */
+    /** The user picked a model for this chat only (null: back to the default). The next message uses it. */
     fun setRoute(route: DshRoute?) {
         routeState.value = route
         pendingRoute.set(sessionId, route, chat.rememberSessionRoute)
-        val run = dsh
-        if (run != null && run.busy) {
-            val now = route().route
-            scope.launch { runCatching { run.applyRoute(now) } }
-        }
     }
 
     /** The session id became known: a choice made before it is written now. */
@@ -177,6 +183,8 @@ class ChatRun internal constructor(
     /** The route of the dsh turn running now, for its outcome (D.13). */
     internal fun screenRoute() = if (_busy.value) turnRoute ?: route().route else route().route
 
+    internal var estimate: String? = null
+
     @Volatile internal var turnRoute: DshRoute? = null
 
     /** This chat's trace bookkeeping: the open trace, its tool times and its steps. */
@@ -187,6 +195,7 @@ class ChatRun internal constructor(
         images: List<Pair<String, String>>,
         attachments: List<String>,
         speak: Boolean,
+        goesOn: Boolean = false,
     ) {
         if (!dshChat) {
             // A legacy session (or no engine wired): read-only, and no process ever starts for it.
@@ -199,8 +208,10 @@ class ChatRun internal constructor(
         val previousReply = (itemList.value.lastOrNull { it is ChatItem.Assistant } as? ChatItem.Assistant)?.text
         val midTask = DecisionRules.midTask(itemList.value)
         // Gece tasarımı A: sent during a dsh run, it waits for the turn's next step ("Sırada") until the engine takes it.
-        add(ChatItem.User(userKey, text, attachments, queued = dsh?.busy == true))
+        // goesOn: the app's own word that the last question can go on (ADR-0152), no message of the user's appears.
+        if (text != PlanPrompt.OFF && !goesOn) add(ChatItem.User(userKey, text, attachments, queued = dsh?.busy == true))
         turnTrace.open(displayPrompt(text).ifBlank { context.getString(R.string.trace_untitled) })
+        paceNow.value = null
         stepState.value = null // G1/D1: this send owns busy until its own completion path finishes it.
         val myTurn = turnGate.begin()
         parkedTurn.clear()
@@ -219,16 +230,90 @@ class ChatRun internal constructor(
         scope.launch {
             // In order: a second message must not overtake the first while it is being checked.
             dshGate.withLock {
+                if (images.isEmpty() && attachments.isEmpty() && OWN_COMMANDS.any { text.startsWith(it) }) {
+                    if (!turnGate.isCurrent(myTurn)) return@withLock
+                    val reply =
+                        try {
+                            if (text.startsWith("/agent ")) {
+                                if (chat.turnPrefix().isNotBlank()) {
+                                    context.getString(R.string.agent_action_blocked)
+                                } else {
+                                    context.handleAgent(text) { turnGate.isCurrent(myTurn) }
+                                }
+                            } else if (text.startsWith("/bridge ")) {
+                                if (chat.turnPrefix().isNotBlank()) {
+                                    context.getString(R.string.local_unsupported)
+                                } else {
+                                    chat.bridgeSample(sessionId.orEmpty(), text.trim()) ?: context.getString(R.string.bridge_usage)
+                                }
+                            } else if (text.startsWith("/local ask ")) {
+                                val read = chat.offlineFallback?.clockRead(text.removePrefix("/local ask "), chat.turnPrefix().isNotBlank())
+                                if (read == null) {
+                                    context.getString(R.string.local_nano_missing)
+                                } else {
+                                    context.getString(R.string.local_read, read)
+                                }
+                            } else {
+                                when (text.trim()) {
+                                    "/local time" -> context.getString(R.string.local_read, java.time.LocalTime.now().withNano(0).toString())
+                                    "/local date" -> context.getString(R.string.local_read, java.time.LocalDate.now().toString())
+                                    else -> {
+                                        val id = text.removePrefix("/route ").trim().toLongOrNull()
+                                        val nav = chat.navPaths
+                                        val path =
+                                            if (id != null && nav != null && chat.turnPrefix().isBlank()) {
+                                                nav.list().singleOrNull {
+                                                    it.id == id && it.state == dev.clavent.navpaths.RouteState.ACTIVE &&
+                                                        it.steps.all {
+                                                                step ->
+                                                            step.kind == dev.clavent.navpaths.StepKind.LAUNCH || (step.kind == dev.clavent.navpaths.StepKind.TAP && step.beforeScreen != null)
+                                                        }
+                                                }
+                                            } else {
+                                                null
+                                            }
+                                        val result = if (path != null && turnGate.isCurrent(myTurn)) nav?.replay(path) else null
+                                        if (result != null) {
+                                            context.getString(R.string.local_route, result.done, result.total, result.stop.name)
+                                        } else {
+                                            context.getString(if (id == null) R.string.local_unsupported else R.string.local_missing)
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            context.getString(R.string.local_missing)
+                        }
+                    if (turnGate.isCurrent(myTurn)) {
+                        add(ChatItem.Assistant(key(), reply))
+                        chat.repliesOut.tryEmit(reply)
+                        chat.endsOut.tryEmit(TurnEnd.ANSWERED)
+                        speakNext = false
+                        turnTrace.finish()
+                        endTurnBusy(myTurn)
+                    }
+                    return@withLock
+                }
                 // D.13: this chat's own route (or the default); an image turn uses the Görme role (3b-2).
-                val eff = route().withVisionRoute(images.isNotEmpty(), chat.visionRoute()) { chat.routeUsable(it) }
+                val shows = images.isNotEmpty() || attachments.any { SentKind.ofName(it).let { k -> k == SentKind.VIDEO || k == SentKind.PDF } }
+                val eff = route().withVisionRoute(shows, chat.visionRoute()) { chat.routeUsable(it) }
                 if (eff.fellBack) {
                     add(ChatItem.Notice(key(), context.getString(R.string.chat_route_fell_back)))
                     setRoute(null)
                 }
+                val choice =
+                    if (shows || chat.quick || text.startsWith("/")) {
+                        null
+                    } else {
+                        chat.advise(text, eff.route, routeState.value != null, holdsPrivate())
+                    }
+                val proposed = choice?.route ?: eff.route
                 val (picked, block) =
                     backupGate.withBackup(
-                        if (chat.quick) chat.quickRoute(eff.route) else eff.route,
-                        runCatching { chat.credentialCheck(eff.route) }.getOrNull(),
+                        if (chat.quick) chat.quickRoute(eff.route) else proposed,
+                        runCatching { chat.credentialCheck(proposed) }.getOrNull(),
                     )
                 if (!turnGate.isCurrent(myTurn)) return@withLock // stopped while being checked: nothing is sent
                 if (block != null) {
@@ -236,6 +321,23 @@ class ChatRun internal constructor(
                     turnTrace.finish(isError = true)
                     endTurnBusy(myTurn)
                 } else {
+                    estimate = null
+                    val worthSaying = choice != null && (choice.reason != "default" || choice.estimate != null)
+                    if (choice != null && worthSaying && choice.route == picked) {
+                        val reason =
+                            when (choice.reason) {
+                                "fixed" -> R.string.route_pinned
+                                "private" -> R.string.route_private
+                                "economy" -> R.string.route_economy
+                                "complex" -> R.string.route_complex
+                                else -> R.string.route_normal
+                            }
+                        val price = choice.estimate?.usd() ?: context.getString(R.string.route_no_price)
+                        estimate = choice.estimate?.usd()
+                        add(ChatItem.Notice(key(), context.getString(R.string.route_estimate, picked.model, context.getString(reason), price)))
+                    }
+                    // Said by the app itself: the model still gets the words, and a file is never dropped in silence.
+                    if (shows && chat.sees(picked) == false) add(ChatItem.Notice(key(), context.getString(R.string.chat_model_blind, picked.model)))
                     // A new turn: this chat's earlier cards/calls are no longer its request.
                     chat.chatTurns.begin(turnOwner())
                     offlineTurn.sendChatTurn(
@@ -279,13 +381,7 @@ class ChatRun internal constructor(
 
                     override fun failed(e: Throwable) {
                         DiagLog.error(ChatSession.TAG, "dsh send failed", e)
-                        val text =
-                            if (e is EngineCrashLoopException) {
-                                context.getString(R.string.engine_crash_loop_chat)
-                            } else {
-                                context.getString(R.string.chat_dsh_start_failed, e.message.orEmpty())
-                            }
-                        add(ChatItem.Notice(key(), text, isError = true))
+                        add(ChatItem.Notice(key(), context.getString(R.string.chat_dsh_start_failed, e.message.orEmpty()), isError = true))
                         chat.onTurnOutcome(outcome(stopped = false, isError = true, error = e.message))
                         turnTrace.finish(isError = true)
                         finishTurnFromEvent()
@@ -320,10 +416,21 @@ class ChatRun internal constructor(
                 network = AndroidNetworkProbe(context),
             ).also {
                 it.inFlight = chat.turnInFlight
-                it.failoverSource = BackupFailoverSource(chat.backupRoutes, chat.routeUsable, chat.credentialCheck, chat.onFailover)
+                it.failoverSource =
+                    BackupFailoverSource(
+                        chat.backupRoutes,
+                        chat.routeUsable,
+                        chat.credentialCheck,
+                        chat.onFailover,
+                        privateData = ::holdsPrivate,
+                        onKept = { notice(context.getString(R.string.backup_kept_private), isError = false) },
+                    )
                 dsh = it
             }
         }
+
+    /** Health or money records were read in this chat. */
+    private fun holdsPrivate() = itemList.value.any { row -> row is ChatItem.Tool && PrivateRecords.isPrivate(row.name) }
 
     /** The decision model judging this chat's turns (D4): chat-only holds and route replays. */
     private val turnJudge =
@@ -473,7 +580,7 @@ class ChatRun internal constructor(
         page.first.forEach { e ->
             when (e) {
                 is StreamEvent.UserText ->
-                    built += ChatItem.User(key(), ContentRedaction.text(e.text), messageId = e.id)
+                    built.addUser(ChatItem.User(key(), ContentRedaction.text(e.text), messageId = e.id))
                 is StreamEvent.Text -> built += ChatItem.Assistant(key(), ContentRedaction.text(e.text))
                 is StreamEvent.ToolUse ->
                     key().let {
@@ -513,7 +620,15 @@ class ChatRun internal constructor(
     }
 
     /** Item 28: re-parks this chat's turn when it was in flight as the app process died. */
-    private fun restoreInterrupted(id: String) = parkedTurn.restore(id)
+    private var resumeRead = false
+
+    private fun restoreInterrupted(id: String) {
+        parkedTurn.restore(id)
+        if (resumeRead) {
+            resumeRead = false
+            parkedTurn.continueInterrupted()
+        }
+    }
 
     /** Marks the message this branch was opened with as edited ("Düzenlendi"), if it was. */
     fun applyEdit() {
@@ -582,9 +697,23 @@ class ChatRun internal constructor(
     internal val parkedTurn =
         ChatParkedTurn(
             object : ChatParkedTurn.Sink {
-                override fun restoreParkedTurn(): Boolean = dshRun().restoreParkedTurn()
+                override fun restoreParkedTurn(): Boolean {
+                    val id = sessionId ?: return false
+                    val message = chat.turnInFlight.find(id)?.takeIf { it.deferredUntil <= System.currentTimeMillis() }?.userMessageId
+                    val selected = route()
+                    val mode =
+                        if (message != null && !selected.fellBack && chat.currentRun.value === this@ChatRun) {
+                            ReadRecovery(context.filesDir).take(id, message, selected.route)
+                        } else {
+                            null
+                        }
+                    val ok = dshRun().restoreParkedTurn(mode, selected.route.takeIf { mode != null })
+                    resumeRead = ok && mode != null
+                    return ok
+                }
 
                 override fun addInterruptedNotice() {
+                    if (resumeRead) return
                     add(
                         ChatItem.Notice(
                             key(),
@@ -717,7 +846,7 @@ class ChatRun internal constructor(
     /** The credential gate and mid-turn failover notes of this chat's turns (3b-1). */
     private val backupGate =
         ChatBackupGate(
-            { chat.backupRoutes() },
+            { mayReadOn(route().route, chat.backupRoutes(), holdsPrivate()) },
             chat.routeUsable,
             chat.credentialCheck,
             object : ChatBackupGate.Sink {
@@ -751,6 +880,8 @@ class ChatRun internal constructor(
             scope,
             { chat.memoryAuto },
             object : ChatLearning.Sink {
+                override fun sourceSession(): String? = sessionId
+
                 override fun lastUserText(): String? = lastUserText(itemList.value)
 
                 override fun showSuggestion(candidate: MemoryCandidate) {

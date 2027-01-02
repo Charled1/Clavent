@@ -1,0 +1,355 @@
+// SPDX-License-Identifier: MPL-2.0
+/// Reads PNG pictures: 8 bits per channel, grey or colour, with or without alpha, not interlaced.
+/// The caller lends the memory, so nothing is allocated here. A damaged picture is refused.
+namespace engine.png;
+
+pub const WIDEST: u32 = 2048
+
+/// `lanes` is the number of channels in the file. `at..end` is the first piece of compressed data.
+@derive(Copy)
+pub struct Image { width: u32, height: u32, lanes: u32, at: u64, end: u64 }
+
+fn need(ok: bool, at: u32) fails { engine.glb.Unsupported } { engine.glb.need(ok, at)? }
+
+const IDAT: u32 = 0x49444154
+
+/// Reads the header and finds the picture data.
+pub fn head(file: [u8]) -> Image fails { engine.glb.Unsupported } {
+    need(file.len() >= 33 && std.bytes.load_u32_be(file, 0) == 0x89504E47 && std.bytes.load_u32_be(file, 4) == 0x0D0A1A0A, 60)?
+    need(std.bytes.load_u32_be(file, 8) == 13 && std.bytes.load_u32_be(file, 12) == 0x49484452, 61)?
+    let width = std.bytes.load_u32_be(file, 16)
+    let height = std.bytes.load_u32_be(file, 20)
+    need(width > 0 && height > 0 && width <= WIDEST && height <= WIDEST, 62)?
+    let lanes = match file[25] { 0 => 1u32, 2 => 3u32, 4 => 2u32, 6 => 4u32, _ => 0u32 }
+    need(file[24] == 8 && lanes > 0 && file[26] == 0 && file[27] == 0 && file[28] == 0, 63)?
+    let end = 29u64
+    while true {
+        let (kind, next) = chunk(file, end)?
+        if kind == IDAT { return Image { width, height, lanes, at: end + 12, end: next } }
+        end = next
+    }
+    fail engine.glb.Unsupported { at: 64 }
+}
+
+/// The kind of the chunk that follows the data ending at `end`, and where its own data ends.
+fn chunk(file: [u8], end: u64) -> (u32, u64) fails { engine.glb.Unsupported } {
+    need(end <= file.len() && file.len() - end >= 12, 64)?
+    let size = std.bytes.load_u32_be(file, end + 4).to_u64()
+    need(size <= file.len() - end - 12, 64)?
+    (std.bytes.load_u32_be(file, end + 8), end + 12 + size)
+}
+
+/// Compressed bits, read across the pieces the file splits them into.
+struct Bits { at: u64, end: u64, hold: u32, left: u32 }
+
+fn next_byte(file: [u8], mut s: Bits) -> u32 fails { engine.glb.Unsupported } {
+    while s.at >= s.end {
+        let (kind, end) = chunk(file, s.end)?
+        need(kind == IDAT, 65)?
+        s.at = s.end + 12
+        s.end = end
+    }
+    let b = file[s.at].to_u32()
+    s.at += 1
+    b
+}
+
+fn take(file: [u8], mut s: Bits, count: u32) -> u32 fails { engine.glb.Unsupported } {
+    while s.left < count {
+        let b = next_byte(file, mut s)?
+        s.hold = s.hold | (b << s.left)
+        s.left += 8
+    }
+    let v = s.hold & ((1u32 << count) - 1)
+    s.hold = s.hold >> count
+    s.left -= count
+    v
+}
+
+/// A Huffman code: how many codes have each length, and the symbols in code order.
+struct Code { count: [u32; 16], symbol: [u32; 288] }
+
+fn empty() -> Code { Code { count: [0u32; 16], symbol: [0u32; 288] } }
+
+/// Builds the code for `lengths[from..from + total]`.
+fn build(mut c: Code, lengths: [u32; 320], from: u64, total: u64) fails { engine.glb.Unsupported } {
+    for i in 0..16 { c.count[i] = 0 }
+    for i in 0..total { c.count[lengths[from + i].to_u64()] += 1 }
+    c.count[0] = 0
+    let room = 1u32
+    let start = [0u32; 16]
+    for i in 1..16 {
+        room = room * 2
+        need(c.count[i] <= room, 66)?
+        room -= c.count[i]
+        if i < 15 { start[i + 1] = start[i] + c.count[i] }
+    }
+    for i in 0..total {
+        let l = lengths[from + i].to_u64()
+        if l > 0 {
+            c.symbol[start[l].to_u64()] = i.to_u32()
+            start[l] += 1
+        }
+    }
+}
+
+fn symbol(file: [u8], mut s: Bits, c: Code) -> u32 fails { engine.glb.Unsupported } {
+    let code = 0u32
+    let first = 0u32
+    let index = 0u32
+    for l in 1..16 {
+        code = code | take(file, mut s, 1)?
+        let count = c.count[l]
+        if code < first + count { return c.symbol[(index + code - first).to_u64()] }
+        index += count
+        first = (first + count) * 2
+        code = code * 2
+    }
+    fail engine.glb.Unsupported { at: 67 }
+}
+
+const ORDER: [u64; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
+const LENGTH: [u32; 29] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258]
+const LENGTH_BITS: [u32; 29] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0]
+const BACK: [u32; 30] = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577]
+const BACK_BITS: [u32; 30] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13]
+
+fn fixed(mut long: Code, mut back: Code) fails { engine.glb.Unsupported } {
+    let l = [0u32; 320]
+    for i in 0..288 { l[i] = if i < 144 { 8u32 } else if i < 256 { 9u32 } else if i < 280 { 7u32 } else { 8u32 } }
+    for i in 288..320 { l[i] = 5 }
+    build(mut long, l, 0, 288)?
+    build(mut back, l, 288, 30)?
+}
+
+fn described(file: [u8], mut s: Bits, mut long: Code, mut back: Code) fails { engine.glb.Unsupported } {
+    let longs = take(file, mut s, 5)?.to_u64() + 257
+    let backs = take(file, mut s, 5)?.to_u64() + 1
+    let given = take(file, mut s, 4)?.to_u64() + 4
+    need(longs <= 286 && backs <= 30, 68)?
+    let l = [0u32; 320]
+    for i in 0..given { l[ORDER[i]] = take(file, mut s, 3)? }
+    build(mut long, l, 0, 19)?
+    l = [0u32; 320]
+    let n = 0u64
+    while n < longs + backs {
+        let v = symbol(file, mut s, long)?
+        if v < 16 {
+            l[n] = v
+            n += 1
+            continue
+        }
+        need(v > 16 || n > 0, 69)?
+        let same = if v == 16 { l[n - 1] } else { 0u32 }
+        let times = if v == 16 { take(file, mut s, 2)? + 3 } else if v == 17 { take(file, mut s, 3)? + 3 } else { take(file, mut s, 7)? + 11 }
+        need(n + times.to_u64() <= longs + backs, 69)?
+        for _ in 0..times {
+            l[n] = same
+            n += 1
+        }
+    }
+    need(l[256] > 0, 69)?
+    build(mut long, l, 0, longs)?
+    build(mut back, l, longs, backs)?
+}
+
+/// Unpacks zlib data into `out[..total]`. It must fill that exactly and match its checksum.
+fn unpack(file: [u8], image: Image, mut out: [u8], total: u64) fails { engine.glb.Unsupported } {
+    let s = Bits { at: image.at, end: image.end, hold: 0, left: 0 }
+    let first = take(file, mut s, 8)?
+    let second = take(file, mut s, 8)?
+    need(first & 15 == 8 && (first * 256 + second) % 31 == 0 && second & 32 == 0, 70)?
+    let long = empty()
+    let back = empty()
+    let n = 0u64
+    let last = false
+    while !last {
+        last = take(file, mut s, 1)? == 1
+        let kind = take(file, mut s, 2)?
+        need(kind < 3, 71)?
+        if kind == 0 {
+            s.hold = 0
+            s.left = 0
+            let size = take(file, mut s, 16)?
+            need(take(file, mut s, 16)? == 0xFFFF - size && size.to_u64() <= total - n, 72)?
+            for _ in 0..size {
+                out[n] = next_byte(file, mut s)?.to_u8()
+                n += 1
+            }
+            continue
+        }
+        if kind == 1 { fixed(mut long, mut back)? } else { described(file, mut s, mut long, mut back)? }
+        while true {
+            let v = symbol(file, mut s, long)?
+            if v == 256 { break }
+            if v < 256 {
+                need(n < total, 73)?
+                out[n] = v.to_u8()
+                n += 1
+                continue
+            }
+            need(v < 286, 74)?
+            let i = (v - 257).to_u64()
+            let size = (LENGTH[i] + take(file, mut s, LENGTH_BITS[i])?).to_u64()
+            let j = symbol(file, mut s, back)?.to_u64()
+            need(j < 30, 74)?
+            let far = (BACK[j] + take(file, mut s, BACK_BITS[j])?).to_u64()
+            need(far <= n && size <= total - n, 75)?
+            for _ in 0..size {
+                out[n] = out[n - far]
+                n += 1
+            }
+        }
+    }
+    need(n == total, 76)?
+    // The checksum starts at the next whole byte.
+    let _ = take(file, mut s, s.left % 8)?
+    let a = 1u32
+    let b = 0u32
+    for i in 0..total {
+        a = a + out[i].to_u32()
+        if a >= 65521 { a -= 65521 }
+        b = b + a
+        if b >= 65521 { b -= 65521 }
+    }
+    let high = take(file, mut s, 8)? * 256 + take(file, mut s, 8)?
+    let low = take(file, mut s, 8)? * 256 + take(file, mut s, 8)?
+    need(high == b && low == a, 77)?
+}
+
+fn far_from(a: u32, b: u32) -> u32 { if a > b { a - b } else { b - a } }
+
+/// The neighbour closest to left + up - corner, the guess PNG calls Paeth.
+fn guess(left: u32, up: u32, corner: u32) -> u32 {
+    let l = far_from(up, corner)
+    let u = far_from(left, corner)
+    let c = far_from(left + up, corner * 2)
+    if l <= u && l <= c { left } else if u <= c { up } else { corner }
+}
+
+/// Bytes `decode` needs in `raw`.
+pub fn working(i: Image) -> u64 { (i.width.to_u64() * i.lanes.to_u64() + 1) * i.height.to_u64() }
+
+/// Writes the picture as red, green, blue and alpha bytes, top row first.
+pub fn decode(file: [u8], image: Image, mut raw: [u8], mut out: [u8]) fails { engine.glb.Unsupported } {
+    let total = working(image)
+    let wide = image.width.to_u64()
+    let lanes = image.lanes.to_u64()
+    need(raw.len() >= total && out.len() >= wide * image.height.to_u64() * 4, 78)?
+    unpack(file, image, mut raw, total)?
+    let row = wide * lanes + 1
+    let to = 0u64
+    for y in 0..image.height.to_u64() {
+        let start = y * row
+        let kind = raw[start]
+        need(kind < 5, 79)?
+        for x in 1..row {
+            let p = start + x
+            let left = if x > lanes { raw[p - lanes].to_u32() } else { 0u32 }
+            let up = if y > 0 { raw[p - row].to_u32() } else { 0u32 }
+            let more = match kind {
+                0 => 0u32,
+                1 => left,
+                2 => up,
+                3 => (left + up) / 2,
+                _ => guess(left, up, if x > lanes && y > 0 { raw[p - row - lanes].to_u32() } else { 0u32 }),
+            }
+            raw[p] = ((raw[p].to_u32() + more) & 255).to_u8()
+        }
+        for x in 0..wide {
+            let p = start + 1 + x * lanes
+            let colour = lanes > 2
+            out[to] = raw[p]
+            out[to + 1] = if colour { raw[p + 1] } else { raw[p] }
+            out[to + 2] = if colour { raw[p + 2] } else { raw[p] }
+            out[to + 3] = if lanes % 2 == 0 { raw[p + lanes - 1] } else { 255u8 }
+            to += 4
+        }
+    }
+}
+
+priv const DESCRIBED: [u8; 415] = [
+    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 16, 0, 0, 0, 20,
+    8, 2, 0, 0, 0, 11, 0, 42, 32, 0, 0, 0, 173, 73, 68, 65, 84, 120, 218, 157, 146, 33, 111, 132,
+    64, 20, 132, 231, 122, 205, 230, 9, 196, 74, 228, 138, 10, 228, 170, 6, 177, 98, 37, 162, 2, 81, 129, 68,
+    34, 73, 213, 147, 136, 138, 74, 126, 2, 63, 1, 177, 162, 18, 121, 18, 121, 18, 137, 68, 34, 75, 151, 244,
+    114, 189, 94, 123, 164, 201, 100, 50, 153, 228, 137, 217, 111, 1, 64, 130, 20, 164, 70, 104, 161, 82, 68, 57,
+    116, 137, 184, 130, 173, 145, 52, 72, 91, 100, 29, 242, 30, 197, 128, 114, 2, 239, 16, 144, 196, 44, 17, 110,
+    244, 187, 229, 0, 65, 136, 96, 68, 48, 111, 201, 251, 229, 140, 196, 76, 2, 222, 213, 205, 124, 255, 121, 189,
+    172, 0, 121, 29, 190, 194, 170, 171, 189, 137, 164, 81, 202, 196, 218, 104, 107, 40, 53, 200, 77, 88, 26, 89,
+    153, 162, 54, 121, 99, 184, 53, 101, 103, 146, 222, 216, 193, 100, 147, 73, 119, 72, 244, 242, 74, 18, 227, 219,
+    209, 6, 0, 0, 0, 173, 73, 68, 65, 84, 227, 15, 47, 174, 246, 235, 232, 121, 187, 239, 241, 248, 64, 98,
+    217, 29, 250, 101, 17, 9, 77, 34, 38, 97, 73, 188, 145, 232, 73, 28, 73, 12, 36, 70, 18, 211, 186, 123,
+    29, 61, 251, 125, 23, 254, 91, 207, 169, 228, 76, 177, 213, 156, 88, 46, 83, 230, 156, 243, 146, 139, 138, 101,
+    205, 97, 195, 104, 153, 58, 214, 61, 199, 3, 171, 137, 163, 29, 94, 51, 79, 113, 85, 124, 150, 223, 175, 246,
+    39, 210, 17, 130, 24, 193, 1, 193, 241, 59, 221, 203, 126, 143, 231, 216, 175, 89, 121, 79, 55, 243, 137, 244,
+    120, 70, 247, 239, 236, 88, 186, 82, 185, 66, 187, 220, 186, 44, 117, 105, 238, 146, 210, 217, 202, 197, 181, 211,
+    141, 139, 90, 167, 58, 23, 246, 78, 14, 142, 38, 135, 29, 186, 202, 83, 220, 170, 127, 144, 126, 121, 242, 107,
+    70, 255, 123, 195, 155, 249, 68, 122, 171, 127, 0, 46, 88, 194, 133, 123, 107, 130, 159, 0, 0, 0, 0, 73,
+    69, 78, 68, 174, 66, 96, 130,
+]
+priv const FIXED: [u8; 465] = [
+    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 16, 0, 0, 0, 20,
+    8, 2, 0, 0, 0, 11, 0, 42, 32, 0, 0, 1, 152, 73, 68, 65, 84, 120, 1, 99, 96, 96, 96, 16,
+    96, 224, 80, 96, 16, 48, 96, 144, 112, 96, 80, 8, 96, 208, 72, 96, 48, 40, 96, 176, 104, 96, 112, 152,
+    192, 224, 177, 128, 33, 96, 3, 67, 196, 1, 134, 132, 11, 12, 25, 15, 24, 10, 62, 48, 84, 48, 50, 240,
+    112, 8, 48, 252, 16, 96, 144, 32, 146, 100, 2, 106, 96, 224, 145, 96, 224, 121, 193, 192, 243, 131, 24, 54,
+    51, 80, 27, 7, 219, 15, 14, 54, 6, 48, 169, 64, 144, 205, 2, 210, 13, 244, 5, 3, 7, 24, 157, 128,
+    49, 32, 8, 171, 184, 141, 134, 128, 141, 130, 130, 141, 133, 129, 141, 129, 131, 13, 71, 128, 13, 67, 130, 141,
+    68, 129, 141, 64, 131, 77, 198, 4, 155, 132, 5, 54, 21, 27, 108, 10, 14, 216, 120, 92, 176, 113, 120, 96,
+    19, 241, 193, 38, 128, 145, 193, 195, 0, 24, 74, 2, 12, 47, 48, 200, 12, 172, 226, 16, 79, 255, 32, 158,
+    100, 102, 48, 83, 225, 96, 3, 250, 91, 2, 236, 51, 13, 14, 54, 3, 14, 54, 11, 14, 54, 7, 14, 182,
+    14, 14, 182, 11, 28, 108, 55, 56, 216, 30, 112, 176, 189, 224, 96, 251, 0, 241, 55, 196, 211, 63, 192, 254,
+    67, 35, 113, 137, 87, 4, 8, 84, 68, 40, 84, 56, 24, 84, 120, 56, 84, 20, 4, 84, 84, 36, 84, 36,
+    20, 84, 100, 52, 84, 8, 76, 168, 144, 88, 80, 193, 176, 161, 130, 227, 64, 133, 193, 133, 10, 139, 7, 21,
+    10, 31, 42, 52, 24, 25, 90, 34, 192, 177, 8, 65, 22, 72, 236, 29, 88, 197, 225, 49, 173, 193, 192, 99,
+    193, 192, 115, 130, 129, 231, 6, 106, 236, 162, 139, 51, 51, 132, 88, 128, 125, 3, 137, 239, 15, 4, 217, 240,
+    152, 126, 129, 20, 187, 248, 217, 91, 42, 4, 182, 20, 40, 108, 201, 48, 216, 146, 224, 176, 37, 34, 96, 75,
+    64, 194, 22, 143, 130, 45, 14, 13, 91, 44, 38, 108, 49, 88, 176, 69, 99, 195, 22, 133, 3, 91, 36, 46,
+    108, 17, 120, 176, 133, 227, 195, 22, 6, 70, 134, 3, 13, 224, 88, 36, 22, 145, 17, 211, 69, 62, 96, 223,
+    188, 0, 167, 94, 9, 130, 108, 120, 76, 19, 75, 2, 0, 46, 88, 194, 133, 223, 50, 148, 8, 0, 0, 0,
+    0, 73, 69, 78, 68, 174, 66, 96, 130,
+]
+priv const STORED: [u8; 146] = [
+    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 4, 0, 0, 0, 6,
+    8, 2, 0, 0, 0, 107, 91, 168, 34, 0, 0, 0, 89, 73, 68, 65, 84, 120, 1, 1, 78, 0, 177, 255,
+    0, 0, 0, 0, 16, 0, 8, 32, 0, 16, 48, 0, 24, 1, 0, 12, 8, 16, 0, 248, 16, 0, 24, 16,
+    0, 248, 2, 0, 12, 8, 0, 12, 24, 0, 12, 232, 0, 12, 248, 3, 0, 24, 16, 8, 6, 248, 8, 6,
+    0, 8, 6, 248, 4, 0, 12, 8, 0, 0, 16, 0, 0, 8, 0, 0, 8, 0, 0, 60, 40, 16, 60, 32,
+    32, 60, 56, 48, 60, 48, 91, 13, 9, 141, 231, 150, 253, 113, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66,
+    96, 130,
+]
+
+/// Every pixel is (16x, 12y, 8(x xor y)); each row uses the next of the five PNG filters.
+priv fn matches(file: [u8], width: u32, height: u32) -> bool fails { engine.glb.Unsupported } {
+    let image = head(file)?
+    let raw: Vec<u8> = []
+    let out: Vec<u8> = []
+    for _ in 0..working(image) { raw.push(0) }
+    for _ in 0..(width * height * 4) { out.push(0) }
+    decode(file, image, mut raw, mut out)?
+    let good = image.width == width && image.height == height
+    for y in 0..height {
+        for x in 0..width {
+            let p = ((y * width + x) * 4).to_u64()
+            good = good && out[p].to_u32() == x * 16 && out[p + 1].to_u32() == y * 12 && out[p + 2].to_u32() == (x ^ y) * 8 && out[p + 3] == 255
+        }
+    }
+    good
+}
+
+test "all three kinds of packed block and all five filters give the picture back" {
+    assert matches(DESCRIBED, 16, 20)?
+    assert matches(FIXED, 16, 20)?
+    assert matches(STORED, 4, 6)?
+}
+
+test "a picture with one wrong byte or a missing end is refused" {
+    let bad: Vec<u8> = []
+    for b in FIXED { bad.push(b) }
+    bad[90] = bad[90] ^ 4
+    let refused = try { !matches(bad, 16, 20)? && false } catch { engine.glb.Unsupported { .. } => true }
+    assert refused
+    let short = try { !matches(FIXED[0..100], 16, 20)? && false } catch { engine.glb.Unsupported { .. } => true }
+    assert short
+}

@@ -1,0 +1,213 @@
+namespace clavent
+
+/// What the window asks of the worker.
+pub enum Do {
+    Open { lane: u64, agent: guests.Agent, start: guests.Start, team: str = "", screen: bool = false, more: More = More {} }
+    /// The answer to a job an agent handed on.
+    Reply { lane: u64, id: str, words: str, png: Vec<u8> = [] }
+    Tell { lane: u64, order: guests.Order }
+    StopAll
+    /// End everything now and go home.
+    Leave
+}
+
+/// What the user added for every agent, and whether this one may add to it.
+pub struct More { root: str = "", links: Vec<guests.Link> = [], lessons: Vec<guests.Lesson> = [], grow: bool = false, hub: bool = false, plan: bool = false, steps: bool = false, phone: bool = false }
+
+/// What the worker tells the window.
+pub enum Heard {
+    Event { lane: u64, event: guests.Event }
+    /// An agent hands on a job.
+    Gives { lane: u64, give: guests.Give }
+    /// An agent wants something of the screen, and how that went.
+    Uses { lane: u64, use: guests.Use }
+    Seen { lane: u64, id: str, how: Glance }
+    Sight { sight: Sight }
+    /// The user touched the mouse or the keyboard.
+    TookOver
+    /// What a tool server has, or why it did not start.
+    LinkTried { id: str, tools: Vec<str>, words: str }
+    /// What lies at an address of GitHub; `lane` is the agent that asked, or 0.
+    Brought { lane: u64, id: str, name: str, what: guests.Brought, words: str }
+    SkillTaken { skill: guests.Skill, words: str, text: str, lane: u64, call: str }
+    BackedUp { path: str }
+    Checked { health: Health }
+    Hub { account: guests.Account }
+    /// `words` say why it is not there.
+    HubCloned { at: str, words: str }
+    /// What GitHub answered an agent.
+    HubDone { lane: u64, call: str, words: str }
+    Ready { id: str, is: guests.Ready, models: Vec<guests.Model> }
+    /// The newest version the maker has.
+    Newest { id: str, version: str }
+    Updated { id: str, well: bool }
+    /// Where the program is after an install; "" when it is still not there.
+    Found { id: str, program: str }
+    Ground { folder: str, ground: guests.Ground }
+    /// Clavent's own source; `words` say why it is not there.
+    Fetched { folder: str, ground: guests.Ground, words: str }
+    /// The models a service told of, or what went wrong.
+    Listed { models: Vec<str>, words: str }
+    /// What starts a service's agent, or what stands in the way.
+    Served { id: str, agent: guests.Agent, words: str }
+    /// What a folder holds that a bot watches.
+    Watched { bot: str, names: Vec<str> }
+    Based { work: u64, base: str }
+    Copied { lane: u64, folder: str, base: str = "" }
+    /// A helper's change, put into its caller's copy or not.
+    Returned { lane: u64, joint: guests.Joint }
+    NoCopy { lane: u64, words: str }
+    /// A crew's part was put away.
+    Kept { lane: u64, print: str, files: Vec<str> }
+    Tools { ffmpeg: bool, speaks: bool, google: bool }
+    /// Google took the key when `words` is ""; "gone" is a key the user took away.
+    Google { words: str }
+    /// A scene's picture, 320 by 180, for the window.
+    Small { work: u64, scene: u64, px: Vec<u8> }
+    /// `folder` is where the result can be read; `go` starts the reviewer there. With a lane it is that one's own result.
+    Joined { work: u64, joint: guests.Joint, folder: str, go: bool, lane: u64 = 0 }
+    Taken { work: u64, landing: guests.Landing }
+    Tidied { work: u64 }
+    /// The keys of the paired phones, and one that could not be kept.
+    PhoneKeys { keys: Vec<guests.PhoneKey> }
+    PhoneLost { id: str }
+    /// An app was put aside for the phone; 0 bytes when it was not there.
+    Weighed { trial: str, size: u64, print: str }
+}
+
+/// `place` is the folder where its tool leaves requests, or "".
+linear struct Hand { lane: u64, job: guests.Job, place: str }
+
+const IDLE: u64 = 100_000_000
+const POST_NS: u64 = 60_000_000
+/// Programs of the third kind may give up on a tool after a minute, so it answers before that.
+const PATIENCE: u64 = 45
+
+/// Runs every job on one thread of its own, so the window never waits for a program. `tool` starts our own tool server,
+/// and `home` holds its folders.
+pub fn hands(orders: std.sync.Channel<Do>, out: std.sync.Channel<Heard>, tool: Vec<str>, home_of: str) needs { std.sys.Process, std.sys.Clock, std.sys.Fs } {
+    let post: u64 = 0
+    let all: Vec<Hand> = []
+    let home = false
+    while !home {
+        loop {
+            let next = if all.len() == 0 { orders.recv_timeout(IDLE).ok() } else { orders.try_recv().ok() }
+            let .Some(o) = move next else { break }
+            match move o {
+                .Open { lane, agent, start, team, screen, more } => {
+                    let place = ""
+                    try {
+                        if (team != "" || screen || more.links.len() > 0 || more.lessons.len() > 0 || more.grow || more.hub || more.plan || more.steps || more.phone) && tool.len() > 0 {
+                            place = "$home_of/$lane"
+                            std.sys.Fs.make_dir_all(place)?
+                            if team != "" { guests.whole_file("$place/team.json", team)? }
+                            start.tools = tool.clone()
+                            start.tools.push(place.clone())
+                            start.tools.push(if agent.tongue is .Acp { "$PATIENCE" } else { "0" })
+                            if team != "" { start.tools.push("crew") } else { start.helpers = true }
+                            if screen { start.tools.push("screen") }
+                            if more.grow { start.tools.push("grow") }
+                            if more.hub { start.tools.push("hub") }
+                            if more.plan { start.tools.push("plan") }
+                            if more.steps { start.tools.push("steps") }
+                            if more.phone { start.tools.push("phone") }
+                            if more.lessons.len() > 0 { start.lessons = more.lessons.clone(); guests.whole_file("$place/beceriler.json", std.json.encode<Vec<guests.Lesson>>(more.lessons))? }
+                            for l in more.links { start.links.push(guests.Handed { name: l.name.clone(), run: [tool[0].clone(), "--link", more.root.clone(), l.id.clone(), place.clone(), if agent.tongue is .Acp { "$PATIENCE" } else { "0" }] }) }
+                        }
+                        all.push(Hand { lane, job: guests.Job.open(agent, move start)?, place: place.clone() })
+                    } catch {
+                        std.sys.IoError { .. } => tell(out, lane, .Ended { how: .Failed, text: if agent.program.len() == 0 { "The program is not installed." } else { agent.program[0].clone() } })
+                    }
+                }
+                .Tell { lane, order } => for i in 0..all.len() { if all[i].lane == lane { let _ = all[i].job.tell(order) } }
+                .Reply { lane, id, words, png } => for h in all { if h.lane == lane && h.place != "" {
+                    // The picture first: the answer is what the tool waits for.
+                    if png.len() > 0 { std.sys.Fs.write("${h.place}/$id.png", png) catch { std.sys.IoError { .. } => {} } }
+                    guests.whole_file("${h.place}/$id.answer", words) catch { std.sys.IoError { .. } => {} } } }
+                .StopAll => for i in 0..all.len() { let _ = all[i].job.tell(.Stop) }
+                .Leave => { home = true; break }
+            }
+        }
+        let now = std.sys.Clock.now()
+        if now >= post + POST_NS {
+            post = now
+            for h in all { if h.place != "" { for g in asked_for(h.place) { let _ = out.try_send(.Gives { lane: h.lane, give: g.clone() }) }; for u in uses(h.place) { let _ = out.try_send(.Uses { lane: h.lane, use: u.clone() }) } } }
+        }
+        let i: u64 = 0
+        while i < all.len() {
+            let lane = all[i].lane
+            for e in all[i].job.step() { tell(out, lane, e) }
+            if all[i].job.done {
+                let .Some(h) = (try all.swap_remove(i)).ok() else { break }
+                let Hand { job, place, .. } = move h
+                tell(out, lane, job.finish())
+                if place != "" { std.sys.Fs.remove_tree(place) catch { std.sys.IoError { .. } => {} } }
+            } else { i += 1 }
+        }
+    }
+    (move all).drain_with({ move h =>
+        let Hand { job, .. } = move h
+        let _ = job.finish()
+    })
+    std.sys.Fs.remove_tree(home_of) catch { std.sys.IoError { .. } => {} }
+}
+
+/// The requests the tool left since the last look; each is read once.
+priv fn left(place: str, sort: str) -> Vec<Vec<u8>> needs { std.sys.Fs } {
+    let all: Vec<Vec<u8>> = []
+    for f in std.sys.Fs.list(place) catch { std.sys.IoError { .. } => return all } {
+        if !f.name.ends_with(sort) { continue }
+        let path = "$place/${f.name}"
+        let words = std.sys.Fs.read(path) catch { std.sys.IoError { .. } => continue }
+        std.sys.Fs.rename(path, "${path[0..path.len() - sort.len()]}.seen") catch { std.sys.IoError { .. } => continue }
+        all.push(words)
+    }
+    all
+}
+
+priv fn asked_for(place: str) -> Vec<guests.Give> needs { std.sys.Fs } {
+    let all: Vec<guests.Give> = []
+    for words in left(place, ".ask") { all.push(std.json.decode_bytes<guests.Give>(words.view_of()) catch { _ => continue }) }
+    all
+}
+
+priv fn uses(place: str) -> Vec<guests.Use> needs { std.sys.Fs } {
+    let all: Vec<guests.Use> = []
+    for words in left(place, ".use") { all.push(std.json.decode_bytes<guests.Use>(words.view_of()) catch { _ => continue }) }
+    all
+}
+
+priv fn tell(out: std.sync.Channel<Heard>, lane: u64, event: guests.Event) { let _ = out.try_send(.Event { lane, event: event.clone() }) }
+
+/// A program to look at, after updating it when `update` is not empty.
+pub struct Look { id: str, agent: guests.Agent, latest: str, update: Vec<str> = [], setup: Setup = .None }
+
+/// What a terminal is opened for before looking.
+pub enum Setup {
+    None
+    Install { argv: Vec<str>, name: str, home: str }
+    SignIn { argv: Vec<str> }
+}
+
+/// Asks each installed program whether it is ready; some take seconds to answer.
+pub fn look(wanted: std.sync.Channel<Look>, out: std.sync.Channel<Heard>, place: str) needs { std.sys.Process, std.sys.Clock, std.sys.Fs } {
+    loop {
+        let Look { id, agent, latest, update, setup } = wanted.recv() catch { std.sync.ChannelClosed => return }
+        if update.len() > 0 { let _ = out.try_send(.Updated { id: id.clone(), well: guests.update(agent, update) }) }
+        match setup {
+            .None => {}
+            .SignIn { argv } => guests.in_terminal(argv)
+            .Install { argv, name, home } => {
+                guests.in_terminal(argv)
+                let exe = guests.find_again(name, home)
+                agent.program = if exe == "" { [] } else { [exe.clone()] }
+                let _ = out.try_send(.Found { id: id.clone(), program: exe })
+            }
+        }
+        let is = guests.ready(agent, place)
+        let there = is.version != ""
+        let models = if is.signed_in { guests.models(agent, place) } else { [] }
+        let _ = out.try_send(.Ready { id: id.clone(), is, models })
+        if there { let _ = out.try_send(.Newest { id, version: guests.newest(latest) }) }
+    }
+}

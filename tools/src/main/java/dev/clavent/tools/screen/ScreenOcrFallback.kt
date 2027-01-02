@@ -23,6 +23,8 @@ object ScreenOcrFallback {
             }
         }
 
+    fun unavailable(tree: String): String = "No usable accessibility controls. Local OCR could not capture the screen. Ask the user before continuing.\n" + tree
+
     fun textResult(lines: List<OcrLine>) =
         ToolResult(
             "Local screen OCR. Coordinates are screen pixels. If no text is found, use screen_read or ask the user.\n" +
@@ -60,7 +62,7 @@ object ScreenOcrFallback {
 /**
  * The `screen_read` text: [treeText] normally; when the tree is blind here, OCR text in the same
  * `<untrusted source="screen">` wrap. Any screenshot failure (too frequent, protected window) keeps the
- * tree text untouched — FLAG_SECURE content is never read around the platform's block.
+ * tree text with a diagnostic — FLAG_SECURE content is never read around the platform's block.
  */
 suspend fun textOrOcr(
     service: PhoneAccessibilityService,
@@ -70,13 +72,14 @@ suspend fun textOrOcr(
 ): String {
     // A10: a latched FLAG_SECURE package never falls back to OCR; a fresh error 6 latches it here.
     if (session.isSecureLatched(read.packageName)) return PROTECTED_SCREEN_TEXT
-    val shot = if (ScreenOcrFallback.shouldUse(read.nodes)) service.screenshot() else null
+    if (!ScreenOcrFallback.shouldUse(read.nodes)) return treeText
+    val shot = service.screenshot()
     session.latchOnProtectedShot(read.packageName, shot)
     val ok = shot as? PhoneAccessibilityService.Shot.Ok
     return if (shot is PhoneAccessibilityService.Shot.Error && shot.code == ScreenSession.FLAG_SECURE_CODE) {
         PROTECTED_SCREEN_TEXT
     } else if (ok == null) {
-        treeText
+        ScreenOcrFallback.unavailable(treeText)
     } else {
         val metrics = service.resources.displayMetrics
         val lines =

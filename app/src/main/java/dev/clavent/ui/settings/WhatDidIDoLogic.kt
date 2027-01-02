@@ -155,6 +155,7 @@ private val VIA_BY_RAW =
         Refusal.USER_DENIED.code to WhatDidIVia.USER_DENIED,
         "task allow-list" to WhatDidIVia.TASK_ALLOW_LIST,
         "read" to WhatDidIVia.SILENT,
+        "auto" to WhatDidIVia.AUTO,
         Refusal.HARDLINE.code to WhatDidIVia.HARDLINE,
         "owner not confirmed" to WhatDidIVia.OWNER,
         Refusal.OWNER_UNVERIFIED.code to WhatDidIVia.OWNER,

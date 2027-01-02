@@ -1,0 +1,264 @@
+namespace screen
+
+// Windows' accessibility interface (UI Automation): COM objects, called through their tables of functions. The numbers are
+// places in those tables and Microsoft's own property numbers.
+
+pub shareable extern service Com {
+    @indirect priv fn drop(fp: u64, me: u64) -> u32
+    @indirect priv fn plain(fp: u64, me: u64) -> i32
+    @indirect priv fn one(fp: u64, me: u64, a: u64) -> i32
+    @indirect priv fn number(fp: u64, me: u64, a: i32) -> i32
+    @indirect priv fn two(fp: u64, me: u64, a: i32, b: i32) -> i32
+    @indirect priv fn out(fp: u64, me: u64, mut to: u64) -> i32
+    @indirect priv fn out_number(fp: u64, me: u64, mut to: i32) -> i32
+    @indirect priv fn out_box(fp: u64, me: u64, @ptr mut to: [i32]) -> i32
+    @indirect priv fn from(fp: u64, me: u64, a: u64, b: u64, mut to: u64) -> i32
+    @indirect priv fn find(fp: u64, me: u64, how: i32, a: u64, b: u64, mut to: u64) -> i32
+    @indirect priv fn nth(fp: u64, me: u64, n: i32, mut to: u64) -> i32
+    @indirect priv fn prop(fp: u64, me: u64, what: i32, @ptr mut to: [u64]) -> i32
+    @indirect priv fn as_sort(fp: u64, me: u64, what: i32, @ptr iid: [u8], mut to: u64) -> i32
+    @indirect priv fn text(fp: u64, me: u64, most: i32, mut to: u64) -> i32
+}
+
+const NAME: i32 = 30005
+const KIND: i32 = 30003
+const FOCUS: i32 = 30008
+const ENABLED: i32 = 30010
+const AUTO: i32 = 30011
+const SECRET: i32 = 30019
+const OFF: i32 = 30022
+const VALUE: i32 = 30045
+const CHECKED: i32 = 30086
+const PICKED: i32 = 30079
+const OPENED: i32 = 30070
+
+const INVOKE: i32 = 10000
+const VALUES: i32 = 10002
+const SCROLLS: i32 = 10004
+const OPENS: i32 = 10005
+const PICKS: i32 = 10010
+const TEXTS: i32 = 10014
+const TOGGLES: i32 = 10015
+const INTO_VIEW: i32 = 10017
+
+const MOST: u64 = 3000
+const WORDS_MOST: i32 = 20000
+
+/// One thing in a window. What a password field holds is never asked for, so it is nowhere to be found here.
+pub struct Item {
+    kind: i32
+    name: str = ""
+    auto: str = ""
+    value: str = ""
+    place: Box = Box {}
+    enabled: bool = true
+    off: bool = false
+    focused: bool = false
+    secret: bool = false
+    /// "on", "off", "open", "closed", "chosen" or "".
+    state: str = ""
+    priv at: u64 = 0
+}
+
+/// The way in to Windows' accessibility interface; `close` gives it back.
+pub linear struct Uia { priv root: u64, priv cache: u64, priv all: u64 }
+
+/// A window as it is right now.
+pub linear struct View { items: Vec<Item> }
+
+priv fn slot(me: u64, n: u64) -> u64 needs { std.Unsafe } { std.ffi.Ptr.from_raw<u64>(std.ffi.Ptr.from_raw<u64>(me).read()).read_at(n) }
+
+priv fn release(me: u64) needs { Com, std.Unsafe } { if me != 0 { let _ = Com.drop(slot(me, 2), me) } }
+
+/// Nothing when Windows does not give it.
+pub fn Uia.open() -> Option<Uia> needs { Win, Com, std.Unsafe } {
+    if !(std.os.target() is .Windows) { return .None }
+    let cookie: u64 = 0
+    let _ = Win.com(mut cookie)
+    // Per monitor, so what Windows tells and where we touch are the same pixels.
+    let _ = Win.dpi(-4)
+    let class: [u8; 16] = [0xa4, 0xdb, 0x48, 0xff, 0xef, 0x60, 0x01, 0x42, 0xaa, 0x87, 0x54, 0x10, 0x3e, 0xef, 0x59, 0x4e]
+    let iid: [u8; 16] = [0x7d, 0xe5, 0xcb, 0x30, 0xd0, 0xd9, 0x2a, 0x45, 0xab, 0x13, 0x7a, 0xc5, 0xac, 0x48, 0x25, 0xee]
+    let root: u64 = 0
+    if Win.create(class, 0, 1, iid, mut root) < 0 || root == 0 { return .None }
+    let cache: u64 = 0
+    let all: u64 = 0
+    let a = Com.out(slot(root, 20), root, mut cache)
+    let b = Com.out(slot(root, 18), root, mut all)
+    if a < 0 || b < 0 || cache == 0 || all == 0 { release(cache); release(all); release(root); return .None }
+    for p in [NAME, KIND, FOCUS, ENABLED, AUTO, SECRET, OFF, CHECKED, PICKED, OPENED, 30001] { let _ = Com.number(slot(cache, 3), cache, p) }
+    .Some(Uia { root, cache, all })
+}
+
+pub fn Uia.close(move u: Uia) needs { Com, std.Unsafe } {
+    let Uia { root, cache, all } = move u
+    release(all)
+    release(cache)
+    release(root)
+}
+
+/// Every thing in the window, in the order a reader meets them.
+pub fn Uia.look(u: Uia, window: u64) -> View needs { Win, Com, std.Unsafe } {
+    let items: Vec<Item> = []
+    let top: u64 = 0
+    if Com.from(slot(u.root, 10), u.root, window, u.cache, mut top) < 0 || top == 0 { return View { items } }
+    let found: u64 = 0
+    if Com.find(slot(top, 8), top, 4, u.all, u.cache, mut found) >= 0 && found != 0 {
+        let n: i32 = 0
+        let _ = Com.out_number(slot(found, 3), found, mut n)
+        let i: i32 = 0
+        while i < n && items.len() < MOST {
+            let one: u64 = 0
+            if Com.nth(slot(found, 4), found, i, mut one) >= 0 && one != 0 { items.push(item(one)) }
+            i += 1
+        }
+        release(found)
+    }
+    release(top)
+    View { items }
+}
+
+pub fn View.close(move v: View) needs { Com, std.Unsafe } {
+    let View { items } = move v
+    for i in items { release(i.at) }
+}
+
+priv fn item(at: u64) -> Item needs { Win, Com, std.Unsafe } {
+    let b = [0i32; 4]
+    let _ = Com.out_box(slot(at, 75), at, mut b)
+    // Of the two the safe one: a field Windows cannot tell about is taken for a secret one.
+    let secret = flag(at, 12, SECRET) ?? true
+    let i = Item { kind: number(at, KIND), name: words(at, 12, NAME), auto: words(at, 12, AUTO), place: Box { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1] }, enabled: flag(at, 12, ENABLED) ?? true, off: flag(at, 12, OFF) ?? false, focused: flag(at, 12, FOCUS) ?? false, secret, at }
+    if !secret && (i.kind == 50004 || i.kind == 50003 || i.kind == 50030 || i.kind == 50015 || i.kind == 50016) { i.value = words(at, 10, VALUE) }
+    if i.kind == 50002 || i.kind == 50000 { if is_state(at, CHECKED) is .Some(s) { i.state = if s == 1 { "on" } else if i.kind == 50002 { "off" } else { "" } } }
+    if i.kind == 50013 || i.kind == 50019 || i.kind == 50007 || i.kind == 50024 { if flag(at, 12, PICKED) == .Some(true) { i.state = "chosen" } }
+    if i.kind == 50003 || i.kind == 50011 || i.kind == 50024 { if is_state(at, OPENED) is .Some(s) { if s == 1 { i.state = "open" } else if s == 0 && i.state == "" { i.state = "closed" } } }
+    if i.kind == 50030 && !secret && i.value == "" { i.value = document(at) }
+    i
+}
+
+/// A VARIANT is three words: its sort in the first, its value in the second.
+priv fn ask(at: u64, how: u64, what: i32) -> [u64; 3] needs { Com, std.Unsafe } {
+    let v = [0u64; 3]
+    if Com.prop(slot(at, how), at, what, mut v) < 0 { return [0u64; 3] }
+    v
+}
+
+priv fn flag(at: u64, how: u64, what: i32) -> Option<bool> needs { Com, std.Unsafe } {
+    let v = ask(at, how, what)
+    if (v[0] & 0xffff) == 11 { .Some((v[1] & 0xffff) != 0) } else { .None }
+}
+
+priv fn is_state(at: u64, what: i32) -> Option<u64> needs { Com, std.Unsafe } {
+    let v = ask(at, 12, what)
+    if (v[0] & 0xffff) == 3 { .Some(v[1] & 0xffffffff) } else { .None }
+}
+
+priv fn number(at: u64, what: i32) -> i32 needs { Com, std.Unsafe } { (ask(at, 12, what)[1] & 0xffffffff).to_i32() }
+
+priv fn words(at: u64, how: u64, what: i32) -> str needs { Win, Com, std.Unsafe } {
+    let v = ask(at, how, what)
+    if (v[0] & 0xffff) != 8 || v[1] == 0 { return "" }
+    taken(v[1])
+}
+
+/// Reads Windows' own string and gives it back.
+priv fn taken(s: u64) -> str needs { Win, std.Unsafe } {
+    if s == 0 { return "" }
+    let n = (std.ffi.Ptr.from_raw<u32>(s - 4).read() / 2).to_u64()
+    let p = std.ffi.Ptr.from_raw<u16>(s)
+    let all: Vec<u16> = []
+    for i in 0..std.num.min<u64>(n, WORDS_MOST.to_u64()) { all.push(p.read_at(i)) }
+    Win.free_words(s)
+    std.utf16.utf16_to_utf8_lossy(all)
+}
+
+
+/// The window's own text, as far as it is asked for; some writing fields tell it only this way.
+priv fn document(at: u64) -> str needs { Win, Com, std.Unsafe } {
+    let p = able(at, TEXTS)
+    if p == 0 { return "" }
+    let range: u64 = 0
+    let said: u64 = 0
+    if Com.out(slot(p, 7), p, mut range) >= 0 && range != 0 {
+        let _ = Com.text(slot(range, 12), range, WORDS_MOST, mut said)
+        release(range)
+    }
+    release(p)
+    taken(said)
+}
+
+/// What the thing can do, or 0.
+priv fn able(at: u64, what: i32) -> u64 needs { Com, std.Unsafe } {
+    let iid: [u8; 16] = match what {
+        10000 => [0xbe, 0x7f, 0x37, 0xfb, 0xa6, 0x8e, 0xd5, 0x46, 0x9c, 0x73, 0x64, 0x99, 0x64, 0x2d, 0x30, 0x59]
+        10015 => [0x58, 0x80, 0xcf, 0x94, 0x8d, 0x9b, 0xb9, 0x4a, 0x8b, 0xfd, 0x4c, 0xd0, 0xa3, 0x3c, 0x8c, 0x70]
+        10010 => [0x6a, 0xa6, 0xef, 0xa8, 0xda, 0x0f, 0x1a, 0x42, 0x91, 0x94, 0x38, 0x02, 0x1f, 0x35, 0x78, 0xea]
+        10005 => [0x86, 0xe0, 0x9b, 0x61, 0x4e, 0x1f, 0xe4, 0x4e, 0xba, 0xfa, 0x21, 0x01, 0x28, 0x73, 0x87, 0x30]
+        10002 => [0xb1, 0xd8, 0x4c, 0xa9, 0x44, 0x08, 0xd6, 0x4c, 0x9d, 0x2d, 0x64, 0x05, 0x37, 0xab, 0x39, 0xe9]
+        10004 => [0x2a, 0xd4, 0xf4, 0x88, 0x81, 0xe8, 0x9d, 0x45, 0xa7, 0x7c, 0x73, 0xbb, 0xbb, 0x7e, 0x02, 0xdc]
+        10017 => [0x0f, 0x30, 0x88, 0xb4, 0x15, 0xd0, 0x19, 0x4f, 0x9c, 0x29, 0xbb, 0x59, 0x5e, 0x36, 0x45, 0xef]
+        _ => [0x89, 0xa2, 0xeb, 0x32, 0x83, 0x35, 0xc9, 0x42, 0x9c, 0x59, 0x3b, 0x6d, 0x9a, 0x1e, 0x9b, 0x6a]
+    }
+    let p: u64 = 0
+    if Com.as_sort(slot(at, 14), at, what, iid, mut p) < 0 { return 0 }
+    p
+}
+
+/// Where it is now, after something moved it.
+fn View.place_now(v: View, n: u64) -> Box needs { Com, std.Unsafe } {
+    let b = [0i32; 4]
+    let at = v.items[n].at
+    if Com.out_box(slot(at, 43), at, mut b) < 0 { return v.items[n].place }
+    Box { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1] }
+}
+
+/// Uses the thing the way Windows offers, without the mouse. False when it offers no way.
+fn View.use(v: View, n: u64) -> bool needs { Com, std.Unsafe } {
+    let at = v.items[n].at
+    for what in if v.items[n].kind == 50007 { [INVOKE, PICKS, TOGGLES] } else { [TOGGLES, PICKS, INVOKE] } {
+        let p = able(at, what)
+        if p == 0 { continue }
+        let ok = Com.plain(slot(p, 3), p) >= 0
+        release(p)
+        if ok { return true }
+    }
+    let p = able(at, OPENS)
+    if p == 0 { return false }
+    let ok = Com.plain(slot(p, if v.items[n].state == "open" { 4 } else { 3 }), p) >= 0
+    release(p)
+    ok
+}
+
+/// Puts these words in place of what the field holds. False when it must be typed.
+fn View.fill(v: View, n: u64, text: str) -> bool needs { Win, Com, std.Unsafe } {
+    let p = able(v.items[n].at, VALUES)
+    if p == 0 { return false }
+    let all = std.utf16.utf8_to_utf16(text)
+    let s = Win.words(all, all.len().to_u32())
+    let ok = Com.one(slot(p, 3), p, s) >= 0
+    Win.free_words(s)
+    release(p)
+    ok
+}
+
+fn View.focus(v: View, n: u64) needs { Com, std.Unsafe } { let _ = Com.plain(slot(v.items[n].at, 3), v.items[n].at) }
+
+fn View.into_view(v: View, n: u64) needs { Com, std.Unsafe } {
+    let p = able(v.items[n].at, INTO_VIEW)
+    if p != 0 { let _ = Com.plain(slot(p, 3), p); release(p) }
+}
+
+/// One page down or up. False when the thing does not scroll.
+fn View.scroll(v: View, n: u64, down: bool) -> bool needs { Com, std.Unsafe } {
+    let p = able(v.items[n].at, SCROLLS)
+    if p == 0 { return false }
+    let can: i32 = 0
+    let _ = Com.out_number(slot(p, 10), p, mut can)
+    // 2 leaves the other way alone; 3 and 0 are one page on and back.
+    let ok = can != 0 && Com.two(slot(p, 3), p, 2, if down { 3 } else { 0 }) >= 0
+    release(p)
+    ok
+}
+
+fn View.has_focus(v: View, n: u64) -> bool needs { Com, std.Unsafe } { flag(v.items[n].at, 10, FOCUS) ?? false }

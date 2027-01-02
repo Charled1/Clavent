@@ -1,0 +1,368 @@
+// SPDX-License-Identifier: MPL-2.0
+/// Many copies of a few models, each with its own place. The converter in `tools/convert` writes such a
+/// list from a scene made in another program; a game may just as well write one by hand.
+namespace engine.level;
+
+/// `model` counts the level's own models from zero. `angle` turns around the up axis.
+@derive(Copy)
+pub struct Thing { model: u32, x: f32, y: f32, z: f32, angle: f32, size: f32 }
+
+/// How a model stands in the way of a character, at size one and seen from above: a circle or a box around
+/// `x` and `z`, counted from the model's own middle. A level holds one for each model, so a thing that is
+/// placed is solid too. `wide` and `deep` are half sizes, and `wide` is the radius of a circle; zero lets
+/// everyone through. `low` and `high` are the model's lowest and highest point.
+@repr(C) @derive(Copy)
+pub struct Solid { round: bool, x: f32, z: f32, wide: f32, deep: f32, low: f32, high: f32 }
+
+/// Higher than any wall needs to be, for shapes written by hand.
+const SKY: f32 = 100.0
+/// What a foot steps over, and how tall a character is.
+pub const STEP: f32 = 0.3
+const TALL: f32 = 1.7
+/// Pushing out of one thing can push into the next, as in a corner of two walls.
+const ROUNDS: u32 = 3
+
+/// Nothing to bump into: grass, a path, a hanging lamp.
+pub fn open() -> Solid { Solid { round: true, x: 0.0, z: 0.0, wide: 0.0, deep: 0.0, low: 0.0, high: 0.0 } }
+
+/// A circle around the model's middle, such as the trunk of a tree.
+pub fn post(radius: f32) -> Solid { Solid { round: true, x: 0.0, z: 0.0, wide: radius, deep: radius, low: 0.0, high: SKY } }
+
+/// A box around the model's middle, by its half sizes.
+pub fn block(wide: f32, deep: f32) -> Solid { Solid { round: false, x: 0.0, z: 0.0, wide, deep, low: 0.0, high: SKY } }
+
+/// Only what stands between these heights above a model's lowest point is measured, in metres: over what a
+/// foot steps on, and under the crown of a tree or the top of a table.
+const KNEE: f32 = 0.6
+/// From this many square metres on, a shape with something else in it is ground or a room.
+const WIDE: f32 = 100.0
+
+/// An empty object of a scene: a place with a heading, such as where a player starts or a path bends.
+@derive(Copy)
+pub struct Mark { x: f32, y: f32, z: f32, angle: f32 }
+
+/// Adds the things to `out` from place `from` on and returns the new count. `first` is the number of the
+/// level's first model. What does not fit is left out.
+pub fn draw(things: [Thing], first: u32, mut out: [engine.draw.Draw], from: u32) -> u32 {
+    let n = from.to_u64()
+    for t in things {
+        if n >= out.len() { break }
+        out[n] = engine.draw.thing(first + t.model, engine.space.v3(t.x, t.y, t.z), t.angle, t.size)
+        n += 1
+    }
+    n.to_u32()
+}
+
+/// Whether a thing stands between the two points, such as the camera and the character. It counts as an
+/// upright box around its middle, with these half sizes and heights at size one.
+pub fn between(t: Thing, wide: f32, deep: f32, low: f32, high: f32, from: engine.space.V3, to: engine.space.V3) -> bool {
+    let sin = t.angle.sin()
+    let cos = t.angle.cos()
+    let ax = (from.x - t.x) * cos - (from.z - t.z) * sin
+    let az = (from.x - t.x) * sin + (from.z - t.z) * cos
+    let bx = (to.x - t.x) * cos - (to.z - t.z) * sin
+    let bz = (to.x - t.x) * sin + (to.z - t.z) * cos
+    // The part of the way that is inside all three pairs of walls.
+    let enter = 0.0f32
+    let leave = 1.0f32
+    for (a, b, least, most) in [
+        (ax, bx, -wide * t.size, wide * t.size), (az, bz, -deep * t.size, deep * t.size),
+        (from.y - t.y, to.y - t.y, low * t.size, high * t.size),
+    ] {
+        let run = b - a
+        if run.abs() < 0.0001 {
+            if a < least || a > most { return false }
+            continue
+        }
+        let one = (least - a) / run
+        let two = (most - a) / run
+        let (first, last) = if one < two { (one, two) } else { (two, one) }
+        if first > enter { enter = first }
+        if last < leave { leave = last }
+    }
+    enter <= leave
+}
+
+/// Writes a number as source, with up to four digits after the point.
+pub fn number(mut s: str, x: f32) {
+    let part = ""
+    if x.abs() >= 0.00005 { std.text.push_f64_trimmed(mut part, x.to_f64(), 4) } else { part.push("0") }
+    // Blood wants to see that a number is not whole.
+    if !std.text.contains(part, ".") { part.push(".0") }
+    s.push(part)
+}
+
+fn place(mut s: str, x: f32, y: f32, z: f32, angle: f32) {
+    s.push("x: ")
+    number(mut s, x)
+    s.push(", y: ")
+    number(mut s, y)
+    s.push(", z: ")
+    number(mut s, z)
+    s.push(", angle: ")
+    number(mut s, angle)
+}
+
+/// One line of a level's `THINGS`. The converter writes these and the editor reads them.
+pub fn write_thing(mut s: str, t: Thing, name: str) {
+    s.push("    engine.level.Thing { model: ${t.model}, ")
+    place(mut s, t.x, t.y, t.z, t.angle)
+    s.push(", size: ")
+    number(mut s, t.size)
+    s.push(" }, // $name\n")
+}
+
+/// One line of a level's `MARKS`.
+pub fn write_mark(mut s: str, m: Mark, name: str) {
+    s.push("    engine.level.Mark { ")
+    place(mut s, m.x, m.y, m.z, m.angle)
+    s.push(" }, // $name\n")
+}
+
+/// Moves the character out of every thing it walked into, so it slides along. `solids` has one shape for
+/// each of the level's models; a model without one lets everyone through. `floor` is the height the feet
+/// are at: what ends just above it or begins over the head is not in the way.
+pub fn avoid(mut w: engine.walker.Walker, things: [Thing], solids: [Solid], floor: f32) {
+    for _ in 0..ROUNDS {
+        let before = w
+        for t in things {
+            if t.model.to_u64() >= solids.len() { continue }
+            let s = solids[t.model.to_u64()]
+            // Almost everything is far away, and is ruled out here without a sine or a root.
+            let reach = (s.x.abs() + s.z.abs() + s.wide + s.deep) * t.size + engine.walker.BODY
+            if (w.x - t.x).abs() >= reach || (w.z - t.z).abs() >= reach || s.wide <= 0.0 { continue }
+            if t.y + s.high * t.size <= floor + STEP || t.y + s.low * t.size >= floor + TALL { continue }
+            let sin = t.angle.sin() * t.size
+            let cos = t.angle.cos() * t.size
+            let x = t.x + s.x * cos + s.z * sin
+            let z = t.z - s.x * sin + s.z * cos
+            if s.round {
+                engine.walker.avoid_post(mut w, engine.walker.Post { x, z, radius: s.wide * t.size })
+            } else {
+                engine.walker.avoid_block(mut w, engine.walker.Block { x, z, angle: t.angle, wide: s.wide * t.size, deep: s.deep * t.size })
+            }
+        }
+        if w.x == before.x && w.z == before.z { break }
+    }
+}
+
+fn count(mut out: Vec<engine.space.V2>, v: engine.space.V3, from: f32, to: f32) {
+    if v.y >= from && v.y <= to { out.push(engine.space.V2 { x: v.x, y: v.z }) }
+}
+
+/// Where the line from `a` to `b` passes height `y`.
+fn cross(mut out: Vec<engine.space.V2>, a: engine.space.V3, b: engine.space.V3, y: f32) {
+    if (a.y < y) == (b.y < y) { return }
+    let k = (y - a.y) / (b.y - a.y)
+    out.push(engine.space.V2 { x: a.x + (b.x - a.x) * k, y: a.z + (b.z - a.z) * k })
+}
+
+/// The circle or box around the slice of `all` at the knees, whichever takes less room. `low` and `high` are
+/// the model's lowest and highest point, and `size` is how large it is placed.
+pub fn measure(all: [engine.draw.Vertex], low: f32, high: f32, size: f32) -> Solid {
+    let from = low + STEP / size
+    let to = low + KNEE / size
+    let slice: Vec<engine.space.V2> = []
+    let i = 0u64
+    while i + 3 <= all.len() {
+        for k in 0u64..3 {
+            let a = all[i + k].at
+            let b = all[i + (k + 1) % 3].at
+            count(mut slice, a, from, to)
+            cross(mut slice, a, b, from)
+            cross(mut slice, a, b, to)
+        }
+        i += 3
+    }
+    if slice.len() == 0 { return open() }
+    let a = slice[0]
+    let b = a
+    for p in slice {
+        if p.x < a.x { a.x = p.x }
+        if p.y < a.y { a.y = p.y }
+        if p.x > b.x { b.x = p.x }
+        if p.y > b.y { b.y = p.y }
+    }
+    let (x, z, wide, deep) = ((a.x + b.x) / 2.0, (a.y + b.y) / 2.0, (b.x - a.x) / 2.0, (b.y - a.y) / 2.0)
+    let far = 0.0f32
+    for p in slice {
+        let d = (p.x - x) * (p.x - x) + (p.y - z) * (p.y - z)
+        if d > far { far = d }
+    }
+    let r = far.sqrt()
+    if 3.1416 * far < 4.0 * wide * deep { Solid { round: true, x, z, wide: r, deep: r, low, high } } else { Solid { round: false, x, z, wide, deep, low, high } }
+}
+
+/// Whether a shape is so large that it may be ground.
+pub fn wide(s: Solid, size: f32) -> bool { 4.0 * s.wide * s.deep * size * size >= WIDE }
+
+/// Whether a thing is hilly ground or a room rather than an obstacle, because something else stands inside
+/// its large shape.
+pub fn ground(t: Thing, s: Solid, others: [Thing]) -> bool {
+    if !wide(s, t.size) { return false }
+    let (sin, cos) = (t.angle.sin(), t.angle.cos())
+    for o in others {
+        // The pieces of one large object share a place.
+        if t.x == o.x && t.y == o.y && t.z == o.z { continue }
+        let x = (o.x - t.x) * cos - (o.z - t.z) * sin - s.x * t.size
+        let z = (o.x - t.x) * sin + (o.z - t.z) * cos - s.z * t.size
+        if x.abs() < s.wide * t.size && z.abs() < s.deep * t.size { return true }
+    }
+    false
+}
+
+/// The shape of a model as source, for a level's `SOLIDS`. The converter and the editor write it.
+pub fn write_solid(mut s: str, a: Solid) {
+    if !(a.wide > 0.0) {
+        s.push("engine.level.open()")
+        return
+    }
+    s.push("engine.level.Solid { round: ${a.round}")
+    for (name, x) in [("x", a.x), ("z", a.z), ("wide", a.wide), ("deep", a.deep), ("low", a.low), ("high", a.high)] {
+        s.push(", $name: ")
+        number(mut s, x)
+    }
+    s.push(" }")
+}
+
+test "things follow what is there and stop at the end" {
+    let things = [
+        Thing { model: 0, x: 1.0, y: 0.0, z: 2.0, angle: 0.0, size: 1.0 },
+        Thing { model: 2, x: 0.0, y: 3.0, z: 0.0, angle: 0.0, size: 2.0 },
+    ]
+    let out: Vec<engine.draw.Draw> = []
+    for _ in 0..3 { out.push(engine.draw.thing(0, engine.space.v3(0.0, 0.0, 0.0), 0.0, 1.0)) }
+    assert draw(things, 5, mut out, 1) == 3
+    assert out[1].mesh == 5 && out[1].model.d.z == 2.0
+    assert out[2].mesh == 7 && out[2].model.a.x == 2.0 && out[2].model.d.y == 3.0
+    assert draw(things, 5, mut out, 2) == 3
+    assert out[2].mesh == 5
+}
+
+fn at(x: f32, z: f32) -> engine.walker.Walker {
+    let w = engine.walker.start()
+    w.x = x
+    w.z = z
+    w
+}
+
+test "a placed thing is solid where it is drawn, however it is turned and sized" {
+    // Off its own middle, so a wrong turn shows.
+    let solids = [Solid { round: true, x: 1.0, z: 0.5, wide: 0.4, deep: 0.4, low: 0.0, high: 2.0 }]
+    let thing = Thing { model: 0, x: 3.0, y: 0.0, z: -2.0, angle: 0.9, size: 1.5 }
+    let p = engine.space.apply(engine.space.place(engine.space.v3(3.0, 0.0, -2.0), 0.9, 1.5), engine.space.v4(1.0, 0.0, 0.5, 1.0))
+    let w = at(p.x + 0.1, p.z)
+    avoid(mut w, [thing], solids, 0.0)
+    assert (w.x - p.x - 0.6 - engine.walker.BODY).abs() < 0.001 && (w.z - p.z).abs() < 0.001
+    // The model's middle itself is free.
+    let free = at(3.0, -2.0)
+    avoid(mut free, [thing], solids, 0.0)
+    assert free.x == 3.0 && free.z == -2.0
+}
+
+test "only what is between the feet and the head is in the way" {
+    let solids = [Solid { round: false, x: 0.0, z: 0.0, wide: 1.0, deep: 1.0, low: 0.0, high: 0.5 }, open()]
+    for (model, y, floor, blocks) in [
+        (0u32, 0.0f32, 0.0f32, true), (0, -0.3, 0.0, false), (0, 1.8, 0.0, false), (0, 1.6, 0.0, true), (0, 1.8, 1.8, true), (0, 0.0, 0.5, false),
+        // Grass, and a model nobody gave a shape.
+        (1, 0.0, 0.0, false), (2, 0.0, 0.0, false),
+    ] {
+        let w = at(0.9, 0.0)
+        avoid(mut w, [Thing { model, x: 0.0, y, z: 0.0, angle: 0.0, size: 1.0 }], solids, floor)
+        assert (w.x > 1.2) == blocks
+    }
+}
+
+test "a corner of two walls holds the character, in either order" {
+    let solids = [block(2.0, 0.2), block(0.2, 2.0)]
+    let one = Thing { model: 0, x: 0.0, y: 0.0, z: 0.0, angle: 0.0, size: 1.0 }
+    let two = Thing { model: 1, x: 1.0, y: 0.0, z: 0.0, angle: 0.0, size: 1.0 }
+    for things in [[one, two], [two, one]] {
+        let w = at(0.7, 0.4)
+        avoid(mut w, things, solids, 0.0)
+        assert (w.x - 0.8 + engine.walker.BODY).abs() < 0.001 && (w.z - 0.2 - engine.walker.BODY).abs() < 0.001
+    }
+}
+
+test "between two trees nobody is pushed out of one into the other" {
+    let one = Thing { model: 0, x: 0.0, y: 0.0, z: 0.0, angle: 0.0, size: 1.0 }
+    let two = one
+    two.x = 1.2
+    let w = at(0.6, 0.1)
+    avoid(mut w, [one, two], [post(0.5)], 0.0)
+    let reach = 0.5 + engine.walker.BODY - 0.01
+    for x in [0.0f32, 1.2] { assert ((w.x - x) * (w.x - x) + w.z * w.z).sqrt() > reach }
+}
+
+priv fn corner(x: f32, y: f32, z: f32) -> engine.draw.Vertex {
+    let o = engine.space.v3(0.0, 0.0, 0.0)
+    let none = engine.space.v4(0.0, 0.0, 0.0, 0.0)
+    engine.draw.Vertex { at: engine.space.v3(x, y, z), normal: o, color: o, bones: none, weights: none, uv: engine.space.V2 { x: 0.0, y: 0.0 }, image: 0, clear: engine.draw.SOLID, alpha: 1.0, glow: engine.space.v3(0.0, 0.0, 0.0) }
+}
+
+/// The four sides of a box.
+priv fn sides(mut out: Vec<engine.draw.Vertex>, low: engine.space.V3, high: engine.space.V3) {
+    let corners = [(low.x, low.z), (high.x, low.z), (high.x, high.z), (low.x, high.z)]
+    for i in 0u64..4 {
+        let (ax, az) = corners[i]
+        let (bx, bz) = corners[(i + 1) % 4]
+        for (x, y, z) in [(ax, low.y, az), (bx, low.y, bz), (bx, high.y, bz), (ax, low.y, az), (bx, high.y, bz), (ax, high.y, az)] {
+            out.push(corner(x, y, z))
+        }
+    }
+}
+
+test "a tree is as wide as its trunk, and grass is no obstacle" {
+    let tree: Vec<engine.draw.Vertex> = []
+    sides(mut tree, engine.space.v3(0.8, 0.0, -0.1), engine.space.v3(1.2, 1.0, 0.1))
+    sides(mut tree, engine.space.v3(-1.0, 1.0, -2.0), engine.space.v3(3.0, 4.0, 2.0))
+    let s = measure(tree, 0.0, 4.0, 1.0)
+    assert !s.round && (s.x - 1.0).abs() < 0.001 && s.z.abs() < 0.001 && (s.wide - 0.2).abs() < 0.001 && (s.deep - 0.1).abs() < 0.001 && s.high == 4.0
+    // Placed at a quarter of its size, the crown hangs at the knees.
+    assert (measure(tree, 0.0, 4.0, 0.25).wide - 2.0).abs() < 0.001
+    let grass: Vec<engine.draw.Vertex> = []
+    sides(mut grass, engine.space.v3(-9.0, -0.5, -9.0), engine.space.v3(9.0, -0.3, 9.0))
+    assert measure(grass, -0.5, -0.3, 1.0).wide == 0.0
+}
+
+test "a trunk with eight sides is round" {
+    let all: Vec<engine.draw.Vertex> = []
+    for i in 0..8 {
+        for (k, y) in [(i, 0.0f32), (i + 1, 0.0), (i, 1.0)] {
+            let turn = k.to_f32() * 0.7853982
+            all.push(corner(turn.cos() * 0.5, y, turn.sin() * 0.5))
+        }
+    }
+    let s = measure(all, 0.0, 1.0, 1.0)
+    assert s.round && s.wide <= 0.5001 && s.wide > 0.4
+}
+
+test "hills with a tree on them are ground, a house is not" {
+    let hills = Thing { model: 0, x: 5.0, y: 0.0, z: 0.0, angle: 0.4, size: 2.0 }
+    let tree = Thing { model: 1, x: 8.0, y: 0.0, z: 0.0, angle: 0.0, size: 1.0 }
+    assert ground(hills, block(6.0, 6.0), [hills, tree])
+    // Large, but nothing stands in it; and small with something in it, like a table.
+    assert !ground(hills, block(1.0, 30.0), [hills, tree]) && !ground(hills, block(6.0, 6.0), [hills])
+    assert !ground(hills, block(2.4, 2.4), [hills, tree])
+}
+
+test "a thing between two points is found, turned and resized as it is" {
+    let t = Thing { model: 0, x: 2.0, y: 0.0, z: 0.0, angle: 0.0, size: 1.0 }
+    let left = engine.space.v3(0.0, 1.0, 0.0)
+    let right = engine.space.v3(4.0, 1.0, 0.0)
+    assert between(t, 0.5, 0.5, 0.0, 2.0, left, right)
+    // Beside it, over it, and with the thing behind the second point.
+    assert !between(t, 0.5, 0.5, 0.0, 2.0, engine.space.v3(0.0, 1.0, 1.0), engine.space.v3(4.0, 1.0, 1.0))
+    assert !between(t, 0.5, 0.5, 0.0, 0.8, left, right)
+    assert !between(t, 0.5, 0.5, 0.0, 2.0, left, engine.space.v3(1.0, 1.0, 0.0))
+    // From within it, and at twice the size.
+    assert between(t, 0.5, 0.5, 0.0, 2.0, engine.space.v3(2.0, 1.0, 0.0), right)
+    t.size = 2.0
+    assert between(t, 0.6, 0.6, 0.0, 2.0, engine.space.v3(0.0, 1.0, 1.0), engine.space.v3(4.0, 1.0, 1.0))
+    // A long box along x turned by an eighth reaches up on the side that `place` turns it to.
+    t = Thing { model: 0, x: 0.0, y: 0.0, z: 0.0, angle: 0.7853982, size: 1.0 }
+    let corner = engine.space.apply(engine.space.place(engine.space.v3(0.0, 0.0, 0.0), t.angle, 1.0), engine.space.v4(3.0, 1.0, 0.0, 1.0))
+    let over = engine.space.v3(corner.x, 5.0, corner.z)
+    assert between(t, 3.2, 0.2, 0.0, 2.0, over, engine.space.v3(corner.x, 1.0, corner.z))
+    assert !between(t, 3.2, 0.2, 0.0, 2.0, engine.space.v3(corner.x, 5.0, 0.0 - corner.z), engine.space.v3(corner.x, 1.0, 0.0 - corner.z))
+}

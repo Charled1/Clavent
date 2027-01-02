@@ -3,14 +3,14 @@ package dev.clavent.chat
 import androidx.annotation.StringRes
 import dev.clavent.R
 import dev.clavent.diag.DiagLog
+import dev.clavent.engine.ClientClosedException
 import dev.clavent.engine.DshClient
 import dev.clavent.engine.DshEngine
 import dev.clavent.engine.DshRoute
 import dev.clavent.engine.EngineStoppedException
 import dev.clavent.engine.EngineUpdate
 import dev.clavent.engine.FailoverReason
-import dev.clavent.engine.JsonRpcException
-import dev.clavent.engine.JsonRpcPeer
+import dev.clavent.engine.ReadRecovery
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -27,35 +27,17 @@ import kotlinx.serialization.json.contentOrNull
 import java.util.UUID
 
 /**
- * One chat on the embedded dsh engine (the [ChatSession] dsh branch). Pure: no Android types, so it runs against a
- * scripted engine in tests.
- *
- * - The engine's events reach [Sink.event] as [StreamEvent]s ([DshEventMapper]); the subscription to [DshEngine.updates]
- *   starts in the constructor, before anything is sent. Only events of the generation this session is open on count.
- * - A message sent while a turn runs is steered into it (`mode: steer`).
- * - A chat-only turn holds its text back while it could still be the needs-tools marker: plain text flushes at
- *   once, and a marker reply re-runs the same message once with the full tools, the marker never shown.
- * - dsh has no per-session cancel: [stop] cancels this chat's pending deliveries (a cold start included), stops the
- *   engine and ends the turn with a synthesized Done (the engine never sends one for a stopped run). The next message
- *   starts a new engine and `session/resume`s first, then reports Init itself (the mapper only emits Init on a
- *   session's first turn).
- * - The engine stopped on purpose by another chat (or the idle shutdown) under a running turn: the turn is
- *   parked ([parkTurn]) with an [R.string.engine_stopped_by_other] notice — kept apart from the other chat,
- *   nothing is re-sent until the user continues or sends again.
- * - Engine crash under a running turn: [R.string.engine_restarting] notice, a new engine, `session/resume`, and
- *   the kept turn continues there. "Logged" = a `user/message` whose `data.id` is the `messageId`
- *   `session/prompt` returned (dsh-sdk-jsonrpc-server `prompt` returns the id of the very message it hands to
- *   `followup`/`steer`, so the ids match for follow-up turns and steers alike). Messages the dead engine had not
- *   logged yet are sent again unchanged; a turn whose own message was already logged continues with
- *   [Sink.continuePrompt] instead — the original prompt is never re-sent, so no tool call replays. One automatic
- *   recovery per turn; a second crash (or a failed reconnect) parks the turn for Continue / Send again.
+ * One chat on the shared Blood brain. The historical class name remains for callers.
+ * - The client forwards events for this session only. Messages sent while busy queue for the next turn.
+ * - Stop cancels pending deliveries and the session's work, including its helpers. Other chats keep running.
+ * - When the client closes, logged messages are identified by their user/message id. Recovery continues
+ *   from that record instead of resending the original prompt. Unlogged messages can be delivered again.
  * - Silence watchdog (P0-06): until the first model output the no-reply timer above applies; afterwards a turn
  *   with no activity for [silenceMs] parks ([silenceTimeout]) instead of hanging busy forever. Activity is any
  *   non-bookkeeping engine event, plus the `step/start`/`step/end` heartbeats; bookkeeping never counts. The
  *   timer pauses while a tool call is open (`tool/call` without its `tool/result` — a running tool, an approval
  *   inside it, or an ask-user question are legitimate waits) or an approval card waits (`approval/asked`
- *   without `approval/decided`); the closing event re-arms it. dsh has no per-session cancel, so firing stops
- *   the shared engine like [noReply]; other chats park their turns (above) rather than lose them.
+ *   without `approval/decided`); the closing event re-arms it. Only this chat is stopped.
  * - App death mid-turn (item 28): while a turn runs, a [TurnInFlightStore] record is on disk (cleared at Done,
  *   park and stop). A leftover record on the next open restores the parked state ([restoreParkedTurn]) instead
  *   of the turn vanishing: Continue / Send again resume the session, the prompt is never replayed.
@@ -115,13 +97,6 @@ class ChatDshRun(
             reason: FailoverReason,
             error: String?,
         ) {}
-    }
-
-    /** The user changed this chat's model during a turn (D.13): the engine uses it from the turn's next step. */
-    suspend fun applyRoute(route: DshRoute) {
-        val client = onClient ?: return
-        val sid = sessionId ?: return
-        client.setSessionModel(sid, route)
     }
 
     @Volatile var sessionId: String? = initialSession
@@ -276,7 +251,10 @@ class ChatDshRun(
      * engine before the death in every case but the prompt-in-flight window, and [recoveryMessages] continues
      * a logged turn with [Sink.continuePrompt] instead of replaying its prompt.
      */
-    internal fun restoreParkedTurn(): Boolean =
+    internal fun restoreParkedTurn(
+        mode: JsonObject? = null,
+        route: DshRoute? = null,
+    ): Boolean =
         synchronized(stateLock) {
             val sid = sessionId
             val restore =
@@ -284,7 +262,7 @@ class ChatDshRun(
                     pending.isEmpty() && turnMessages.isEmpty()
             if (restore) {
                 // Placeholder starter: only its existence (and mode/route) feeds recoveryMessages.
-                turnMessages += Outgoing("", emptyList())
+                turnMessages += Outgoing("", emptyList(), mode, route)
                 parkedState = true
             }
             restore
@@ -351,7 +329,8 @@ class ChatDshRun(
                     val recoveredMessages = recoveryMessages(continueText)
                     if (recoveredMessages.isNotEmpty()) {
                         parkedState = false
-                        recoveredState = false
+                        // A restored read already used its automatic retry.
+                        recoveredState = recoveredMessages.first().mode?.containsKey(ReadRecovery.READ) == true
                         busyState = true
                         epochState++
                     }
@@ -418,7 +397,7 @@ class ChatDshRun(
         // checks onClient) instead of racing this claim and parking the turn being stopped.
         openedOn = null
         onClient = null
-        engine.stop()
+        engine.stopChat(sessionId)
         val wasBusy =
             synchronized(stateLock) {
                 pending.clear()
@@ -478,6 +457,7 @@ class ChatDshRun(
                 return
             }
             delivery.withLock {
+                val sid = sessionId ?: newSessionId().also { sessionId = it }
                 val client =
                     try {
                         engine.client()
@@ -489,7 +469,6 @@ class ChatDshRun(
                     }
                 onClient = client
                 holding = true
-                val sid = sessionId ?: newSessionId().also { sessionId = it }
                 if (history?.isDeleted(sid) == true) {
                     // The chat was deleted while this was queued: it must not be resumed, nor its text re-sent.
                     synchronized(stateLock) {
@@ -503,15 +482,16 @@ class ChatDshRun(
                 open(client, sid)
                 // Item 28: from here the session id is known even for a brand-new chat: leave the record before
                 // the prompt goes out, then fill in the id the engine answers with.
-                if (!steer) markInFlight(messages.firstOrNull()?.messageId)
+                if (!steer) synchronized(stateLock) { if (busyState) markInFlight(messages.firstOrNull()?.messageId) }
                 // Before the prompt: its first output may arrive ahead of its answer, and must find this timer to replace.
                 if (!steer) armWatchdog()
                 messages.forEachIndexed { i, msg ->
                     if (i == 0 && !steer) chatOnlyHold.arm(msg.mode, ChatOnlyStarter(msg.text, msg.images, msg.route))
-                    val id = client.prompt(sid, msg.text, attachments(msg.images), steer || i > 0, msg.mode, msg.route)
+                    val id = client.prompt(sid, msg.text, attachments(msg.images), msg.mode, msg.route)
                     stored = true
                     msg.messageId = id
-                    if (!steer && i == 0) markInFlight(id.takeIf { it.isNotEmpty() })
+                    // Under the lock a stop clears the turn with: one that came meanwhile must not find its record back.
+                    if (!steer && i == 0) synchronized(stateLock) { if (busyState) markInFlight(id.takeIf { it.isNotEmpty() }) }
                     val logged = synchronized(stateLock) { claimed.remove(id).also { if (it) pending.remove(msg) } }
                     // D.13: the chat's user row learns its engine id, so it can be edited or retried as a branch.
                     // A marker-escape re-run is the same user message: it earns no second user row.
@@ -521,30 +501,27 @@ class ChatDshRun(
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: ClientClosedException) {
             // The channel closed under us: the Closed update (engine death or a stop) takes it from here. An engine
             // that died while starting gave us no client, so no Closed update is ours: park the turn (P0-05)
             // instead of dropping the messages — Continue / Send again can deliver them once it starts again.
-            if (e is JsonRpcException && e.code == JsonRpcPeer.CLOSED && holding) return
-            DiagLog.error("ChatDshRun", "dsh delivery failed: ${e.javaClass.simpleName}")
-            parkTurnCurrent(R.string.engine_turn_interrupted, true)
+            if (!holding) undelivered(e)
+        } catch (e: Exception) {
+            undelivered(e)
         }
     }
 
-    private suspend fun open(
+    private fun undelivered(e: Exception) {
+        DiagLog.error("ChatDshRun", "dsh delivery failed: ${e.javaClass.simpleName}")
+        parkTurnCurrent(R.string.engine_turn_interrupted, true)
+    }
+
+    private fun open(
         client: DshClient,
         sid: String,
     ) {
         if (openedOn === client) return
-        if (stored) {
-            try {
-                client.resume(sid)
-            } catch (e: JsonRpcException) {
-                // A session the engine never stored: the prompt creates it. A closed channel is not that.
-                if (e.code == JsonRpcPeer.CLOSED) throw e
-            }
-            sink.event(StreamEvent.Init(sid))
-        }
+        if (stored) sink.event(StreamEvent.Init(sid))
         openedOn = client
     }
 
@@ -602,7 +579,7 @@ class ChatDshRun(
 
     /** The failover facts of the turn so far: a tool call started, a tool call failed (3b-1). */
     private fun noteEventFacts(e: StreamEvent) {
-        if (e is StreamEvent.ToolUse) failoverRunner.note(TurnFact.TOOL_USE)
+        if (e is StreamEvent.ToolUse || e is StreamEvent.ToolResult) failoverRunner.note(TurnFact.TOOL_USE)
         if (e is StreamEvent.ToolResult && e.isError) failoverRunner.note(TurnFact.TOOL_ERROR)
     }
 
@@ -685,7 +662,7 @@ class ChatDshRun(
     /** The prompt that started the turn in flight, in the runner's shape; null when no turn is running. */
     private fun failoverStarter(): FailoverStarter? =
         synchronized(stateLock) {
-            turnMessages.firstOrNull()?.let { FailoverStarter(it.text, it.images, it.mode, it.route) }
+            turnMessages.firstOrNull()?.takeUnless { it.mode?.containsKey(ReadRecovery.READ) == true }?.let { FailoverStarter(it.text, it.images, it.mode, it.route) }
         }
 
     /** The chain found a candidate: re-run the starter on it, like the marker escape (no second user row). */
@@ -848,7 +825,7 @@ class ChatDshRun(
         synchronized(jobs) { jobs.toList() }.forEach { it.cancel() }
         openedOn = null
         onClient = null
-        engine.stop()
+        engine.stopChat(sessionId)
         // pending/turnMessages stay: they are what Continue / Send again resumes (parkTurnCurrent).
         parkTurnCurrent(R.string.chat_no_network, isError = true)
     }
@@ -881,7 +858,7 @@ class ChatDshRun(
         synchronized(jobs) { jobs.toList() }.forEach { it.cancel() }
         openedOn = null
         onClient = null
-        engine.stop()
+        engine.stopChat(sessionId)
         // pending/turnMessages stay: they are what Continue / Send again resumes (parkTurnCurrent).
         parkTurnCurrent(R.string.engine_turn_silent, isError = true)
     }
@@ -903,7 +880,7 @@ class ChatDshRun(
         synchronized(jobs) { jobs.toList() }.forEach { it.cancel() }
         openedOn = null
         onClient = null
-        engine.stop()
+        engine.stopChat(sessionId)
         val wasBusy =
             synchronized(stateLock) {
                 pending.clear()

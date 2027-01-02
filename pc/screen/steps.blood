@@ -1,0 +1,175 @@
+namespace screen
+
+/// One thing to do in a window. `target` is a number from the last reading, or the thing's whole name.
+@derive(Eq, std.Json)
+pub struct Step { do: str, target: str = "", text: str = "", x: i32 = -1, y: i32 = -1 }
+
+const NOT_THERE: str = "There is no such thing in the window now:"
+const TOO_MANY: str = "Several things in the window fit this, so nothing was done:"
+
+/// How a row of steps went. `asks` is what the user must allow before the next one may be done.
+@derive(Eq)
+pub struct Went { done: u64 = 0, trouble: str = "", asks: str = "", touched: bool = false, lost: bool = false }
+
+const STEPS_MOST: u64 = 20
+
+/// Reads the window. The words for the agent, and the marks its numbers stand for; `no` says why it may not.
+pub struct Reading { words: str = "", marks: Vec<Mark> = [], no: str = "", password: bool = false, program: str = "", title: str = "", place: Box = Box {} }
+
+pub fn read(u: Uia, w: u64, most: u64) -> Reading needs { Win, Com, std.Unsafe, std.sys.Clock } {
+    let .Some(p) = pane_of(w) else { return Reading { no: "This window is gone." } }
+    let no = closed(p, me())
+    if no != "" { return Reading { no: "Clavent never opens this to an agent: $no." } }
+    let v = u.look(w)
+    // A browser wakes its accessibility only when somebody asks the first time.
+    if few(v.items) { v.close(); std.time.sleep(std.time.millis(700)); v = u.look(w) }
+    let page = closed_page(v.items)
+    let (words, marks) = tell(v.items, most)
+    let password = secret_in(v.items)
+    v.close()
+    if page != "" { return Reading { no: "Clavent never opens this to an agent: $page." } }
+    Reading { words: "${p.program}: ${p.title}\n$words", marks, password, program: p.program.clone(), title: p.title.clone(), place: place_of(w) ?? Box {} }
+}
+
+priv fn few(items: [Item]) -> bool { let n: u64 = 0; for i in items { if i.usable() { n += 1 } }; n < 6 }
+
+priv fn secret_in(items: [Item]) -> bool { for i in items { if i.secret && !i.off { return true } }; false }
+
+/// Does the steps one after another, each on a fresh reading. Stops at the first that is not sure. The first step may be
+/// `allowed` by the user already.
+pub fn act(u: Uia, w: u64, marks: [Mark], steps: [Step], allowed: bool, mut g: Guard) -> Went needs { Win, Com, std.Unsafe, std.sys.Clock } {
+    let went = Went {}
+    for n in 0..std.num.min<u64>(steps.len(), STEPS_MOST) {
+        if g.touched() { went.touched = true; return went }
+        let .Some(p) = pane_of(w) else { went.trouble = "This window is gone."; return went }
+        let no = closed(p, me())
+        if no != "" { went.trouble = "Clavent never opens this to an agent: $no."; return went }
+        let v = u.look(w)
+        let page = closed_page(v.items)
+        let (trouble, asks) = if page != "" { ("Clavent never opens this to an agent: $page.", "") } else { one(u, v, p, marks, steps[n], allowed && n == 0, mut g) }
+        v.close()
+        // Windows' own ways move the keyboard too, and that is not the user.
+        if trouble == "" && asks == "" && steps[n].do != "wait" { std.time.sleep(std.time.millis(30)); g.mine() }
+        if asks != "" { went.asks = asks; return went }
+        if trouble != "" { went.lost = trouble.starts_with(NOT_THERE) || trouble.starts_with(TOO_MANY); went.trouble = trouble; went.touched = g.touched(); return went }
+        went.done += 1
+        std.time.sleep(std.time.millis(120))
+    }
+    went
+}
+
+/// What went wrong, and what the user must be asked first; both "" when it is done.
+priv fn one(u: Uia, v: View, p: Pane, marks: [Mark], s: Step, allowed: bool, mut g: Guard) -> (str, str) needs { Win, Com, std.Unsafe, std.sys.Clock } {
+    let w = p.id
+    let away = "The window could not be brought to the front, or something else lies over it."
+    if s.do == "wait" { std.time.sleep(std.time.millis(1000)); return ("", "") }
+    if s.do == "key" {
+        let .Some(codes) = key_codes(s.text) else { return ("This key is not open to agents: ${s.text}", "") }
+        if !allowed && heavy_key(codes, v.items, p.program) { return ("", s.text.clone()) }
+        return (if press(w, codes, mut g) { "" } else { away }, "")
+    }
+    if s.do == "point" {
+        if !allowed { return ("", "${s.x}, ${s.y}") }
+        let .Some(b) = place_of(w) else { return ("This window is gone.", "") }
+        if s.x < 0 || s.y < 0 || s.x >= b.w || s.y >= b.h { return ("This spot is outside the window.", "") }
+        for i in v.items { if i.secret && inside(i.place, b.x + s.x, b.y + s.y) { return ("Password fields stay closed.", "") } }
+        return (if click(w, b.x + s.x, b.y + s.y, mut g) { "" } else { away }, "")
+    }
+    if (s.do == "down" || s.do == "up") && s.target == "" {
+        for k in 0..v.items.len() { if v.scroll(k, s.do == "down") { return ("", "") } }
+        let .Some(b) = place_of(w) else { return ("This window is gone.", "") }
+        return (if wheel(w, b.x + b.w / 2, b.y + b.h / 2, s.do == "down", mut g) { "" } else { away }, "")
+    }
+    let at = match find(v.items, marks, s.target) {
+        .One { at } => at
+        .None => return ("$NOT_THERE ${s.target}", "")
+        .Many => return ("$TOO_MANY ${s.target}", "")
+    }
+    let i: view Item = v.items[at]
+    if i.secret { return ("Password fields stay closed.", "") }
+    if !i.enabled { return ("It is there but disabled: ${i.name}", "") }
+    let (x, y) = (i.place.x + i.place.w / 2, i.place.y + i.place.h / 2)
+    match s.do {
+        "down" | "up" => {
+            if v.scroll(at, s.do == "down") { return ("", "") }
+            (if wheel(w, x, y, s.do == "down", mut g) { "" } else { away }, "")
+        }
+        "tap" => {
+            if !allowed && (heavy(i.name) || p.program == "explorer") { return ("", if i.name == "" { s.target.clone() } else { i.name.clone() }) }
+            if i.kind == 50004 || i.kind == 50030 { v.focus(at); g.mine(); return ("", "") }
+            // Chosen from outside, a row of a list does not always tell its program; the mouse does.
+            let row = i.kind == 50007 || i.kind == 50024
+            if !row && v.use(at) { return ("", "") }
+            v.into_view(at)
+            g.mine()
+            let b = v.place_now(at)
+            if click(w, b.x + b.w / 2, b.y + b.h / 2, mut g) { return ("", "") }
+            (if row && !g.touched() && v.use(at) { "" } else { away }, "")
+        }
+        "write" | "add" => {
+            if !allowed && (p.program == "explorer" || (s.do == "add" && s.text.contains("\n") && i.kind != 50030)) { return ("", s.text.clone()) }
+            if i.kind == 50003 {
+                // A list that opens: its row is touched like any other, so its program hears of it.
+                let shut = rows_of(v.items, at).len() == 0
+                if shut && i.state != "open" && !v.use(at) && !click(w, i.place.x + i.place.w - 8, y, mut g) { return ("This list did not open. $away", "") }
+                if shut { std.time.sleep(std.time.millis(200)); g.mine() }
+                let open = u.look(w)
+                let wanted = s.text.trim().lower()
+                let own: Vec<u64> = match find(open.items, [Mark { n: 1, kind: i.kind, name: i.name.clone(), auto: i.auto.clone(), nth: 0, of: 1 }], "1") { .One { at } => rows_of(open.items, at), _ => [] }
+                let rows: Vec<u64> = [k for k in own if open.items[k].name.trim().lower() == wanted]
+                // Some programs hang the open list elsewhere: then only a row that was not there before is meant.
+                if own.len() == 0 && !has_row(v.items, wanted) { rows = [k for k in 0..open.items.len() if open.items[k].kind == 50007 && open.items[k].name.trim().lower() == wanted] }
+                let how = if rows.len() == 1 { one(u, open, p, [mark_at(open.items, rows[0])], Step { do: "tap", target: "1" }, allowed, mut g) } else { ("There is no single row with this text in the list: ${s.text}", "") }
+                open.close()
+                // Left open it would swallow the next touch.
+                if rows.len() != 1 && is_front(w) { let _ = press(w, [0x1b], mut g) }
+                return how
+            }
+            // A large field filled from outside does not tell its program, which then saves the old words.
+            if s.do == "write" && i.kind == 50004 && i.place.h < 48 && v.fill(at, s.text) { return ("", "") }
+            if !raise(w, mut g) { return (away, "") }
+            v.focus(at)
+            std.time.sleep(std.time.millis(60))
+            g.mine()
+            if !on(v, at) { if !click(w, x, y, mut g) { return (away, "") }; if !on(v, at) { return ("The field did not take the keyboard: ${s.target}", "") } }
+            let first: Vec<u32> = if s.do == "write" { [0x11, 0x41] } else { [0x11, 0x23] }
+            if !press(w, first, mut g) { return (away, "") }
+            (if type_in(w, s.text, mut g) { "" } else { away }, "")
+        }
+        _ => ("There is no such step: ${s.do}", "")
+    }
+}
+
+/// The rows that stand right behind an open list's head.
+fn rows_of(items: [Item], at: u64) -> Vec<u64> {
+    let all: Vec<u64> = []
+    for k in at + 1..items.len() {
+        let kind = items[k].kind
+        if kind == 50007 { all.push(k); continue }
+        // Its own list goes by its name or by none; another name is the next list of the window.
+        if kind == 50008 && (items[k].name == "" || items[k].name == items[at].name) { continue }
+        if kind != 50000 && kind != 50004 && kind != 50014 && kind != 50027 { break }
+    }
+    all
+}
+
+priv fn has_row(items: [Item], name: str) -> bool { for i in items { if i.kind == 50007 && i.name.trim().lower() == name { return true } }; false }
+
+/// The keyboard speaks to this very field, asked again now.
+priv fn on(v: View, at: u64) -> bool needs { Com, std.Unsafe } { v.has_focus(at) }
+
+/// Enter sends and Delete deletes, except where somebody writes a text.
+fn heavy_key(codes: Vec<u32>, items: [Item], program: str) -> bool {
+    if program == "explorer" { return true }
+    let last = codes[codes.len() - 1]
+    if last != 0x0d && last != 0x2e && last != 8 { return false }
+    for i in items { if i.focused { return !(i.kind == 50030 || (i.kind == 50004 && last != 0x0d)) } }
+    true
+}
+
+priv fn inside(b: Box, x: i32, y: i32) -> bool { x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h }
+
+fn place_of(w: u64) -> Option<Box> needs { Win } {
+    let b = [0i32; 4]
+    if Win.rect(w, mut b) == 0 { .None } else { .Some(Box { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1] }) }
+}

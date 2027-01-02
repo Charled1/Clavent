@@ -14,6 +14,7 @@ permissions:
 
 jobs:
   smoke:
+    if: github.repository == 'Charled1/Clavent'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -27,9 +28,6 @@ jobs:
 
       - name: Full unit tests and debug build
         run: ./gradlew testDebugUnitTest :apivault:test :browser:test :mcp:test assembleDebug --console=plain
-
-      - name: Engine tests
-        run: node --test engine/test/*.test.mjs
 
       - name: Unit test coverage report
         run: ./gradlew :app:jacocoDebugUnitTestReport --console=plain

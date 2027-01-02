@@ -19,6 +19,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.automation.*
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.*
 import dev.clavent.ui.home.hourAt
 import dev.clavent.ui.theme.*
@@ -28,7 +29,7 @@ import java.time.*
 import java.time.format.DateTimeFormatter
 
 private val clock = DateTimeFormatter.ofPattern("HH:mm")
-private val LocalTime.position get() = toSecondOfDay() / 86400f
+private const val DAY_S = 86_400
 
 @Composable
 internal fun JobTable(
@@ -75,7 +76,7 @@ internal fun JobTable(
                 Box(Modifier.weight(.58f).fillMaxHeight().rubOutLayer(), contentAlignment = Alignment.CenterEnd) {
                     val event = task.trigger.type in listOf("notification", "event")
                     Canvas(Modifier.fillMaxSize()) {
-                        fun x(t: LocalTime) = t.position * (size.width - 10.dp.toPx()) + 5.dp.toPx()
+                        fun x(t: LocalTime) = axis(t.toSecondOfDay(), DAY_S, size.width - 5.dp.toPx(), 5.dp.toPx())
                         drawLine(c.accent, Offset(x(now), 0f), Offset(x(now), size.height), 1.dp.toPx())
                         if (event) {
                             drawLine(
@@ -129,13 +130,13 @@ internal fun JobTable(
                 val axisHeight = with(LocalDensity.current) { hour.size.height.toDp() }
                 Canvas(Modifier.weight(.58f).height(axisHeight)) {
                     val pad = 5.dp.toPx()
-                    val x = pad + now.position * (size.width - 2 * pad)
+                    val x = axis(now.toSecondOfDay(), DAY_S, size.width - pad, pad)
                     val left = (x - hour.size.width / 2f).coerceIn(0f, (size.width - hour.size.width).coerceAtLeast(0f))
                     drawText(hour, topLeft = Offset(left, 0f))
                     for (h in listOf(0, 24, 18)) {
                         val label = measure.measure(h.toString().padStart(2, '0'), style)
                         val start =
-                            (pad + h / 24f * (size.width - 2 * pad) - label.size.width / 2f)
+                            (axis(h, 24, size.width - pad, pad) - label.size.width / 2f)
                                 .coerceIn(0f, (size.width - label.size.width).coerceAtLeast(0f))
                         if (start + label.size.width + pad < left || start > left + hour.size.width + pad) {
                             if (h != 18 || start + 2 * label.size.width + pad < size.width) {

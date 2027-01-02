@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.budget.ui.MoneyText
 import dev.clavent.budget.ui.dash
@@ -134,9 +135,9 @@ private fun Recovery(
         val top = 14.dp.toPx()
         val highest = most / (100 - most) * 100
 
-        fun x(v: Double) = (v / most * (size.width - 8.dp.toPx())).toFloat() + 4.dp.toPx()
+        fun x(v: Double) = axis(v, most, size.width - 4.dp.toPx(), 4.dp.toPx())
 
-        fun y(v: Double) = (floor - v / (100 - v) * 100 / highest * (floor - top)).toFloat()
+        fun y(v: Double) = axis(v / (100 - v) * 100, highest, top, floor)
 
         fun curve(to: Double) = linePath((0..STEPS).map { i -> (to * i / STEPS).let { Offset(x(it), y(it)) } })
         drawLine(c.borderStrong, Offset(0f, floor), Offset(size.width, floor), 1.dp.toPx())

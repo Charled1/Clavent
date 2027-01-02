@@ -24,10 +24,10 @@ object AppTour {
         WRITE(false),
         TALK(false),
         ADD(true),
-        TODAY(true),
+        TODAY(false),
         APPROVAL(false),
         STOP(false),
-        MENU(true),
+        MENU(false),
         SETTINGS(true),
     }
 
@@ -39,17 +39,6 @@ object AppTour {
         tourDone: Boolean,
         chatEmpty: Boolean,
     ): Boolean = !tourDone && chatEmpty
-
-    /** The settings stand in the menu: with the menu open the tour is at them, and closing it goes back to the menu's button. */
-    fun withMenu(
-        step: Int,
-        menuOpen: Boolean,
-    ): Int =
-        when {
-            menuOpen -> Stop.SETTINGS.ordinal
-            stop(step) == Stop.SETTINGS -> Stop.MENU.ordinal
-            else -> step
-        }
 }
 
 /** Where the tour's controls are on the screen now, and which of them was tapped. Costs nothing while no tour runs. */

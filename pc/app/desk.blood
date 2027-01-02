@@ -1,0 +1,1161 @@
+namespace clavent
+
+@derive(Copy, Eq) pub enum Page { Crew, Team, Works, Models, Bots, Record, Settings, Coffee, Bug, Fix }
+
+@derive(Copy, Eq) pub enum Tab { General, Consent, Hub, Tools, Skills, Phone, Data, Check }
+
+/// The only pages the window opens in a browser.
+@derive(Copy, Eq) pub enum Site { Coffee, Bug, Similar, Gift }
+
+@derive(Eq)
+pub enum Msg {
+    Tick
+    Show { page: Page }
+    Open { work: u64 }
+    Write { text: str }
+    Send
+    Pick { cli: str }
+    Model { id: str }
+    Choose
+    Folder { path: str }
+    Trust { yes: bool }
+    Allow { card: u64, yes: bool }
+    Go { lane: u64 }
+    Stop { lane: u64 }
+    StopAll
+    /// "" is every program that has something newer.
+    Update { cli: str }
+    /// Install it when it is not there, sign in when it is.
+    Setup { cli: str }
+    /// One agent, or the code split over three.
+    Split { yes: bool }
+    /// In a copy of its own, or right in the folder.
+    Copies { yes: bool }
+    Part { part: str, cli: str }
+    /// The answer to the unsaved changes.
+    Begin { unsaved: bool }
+    NotNow
+    /// Whom the next words go to.
+    To { lane: u64 }
+    Changes { yes: bool }
+    File { path: str }
+    Take
+    /// Go on with this part alone after a clash.
+    Only { part: str }
+    Review
+    /// Hand the reviewer's words to the writer.
+    Fix
+    /// The same job to several at once.
+    Race { yes: bool }
+    Racer { who: str }
+    Select { lane: u64 }
+    /// Who does the job nobody fits.
+    Hand { call: str, to: str }
+    Rule { rule: str }
+    /// "" is a new one.
+    Edit { id: str }
+    MateName { text: str }
+    MateJob { text: str }
+    MateCli { cli: str }
+    MateModel { id: str }
+    MateLook { id: str }
+    KeepMate
+    DropMate { id: str }
+    Twin { id: str }
+    CloseMate
+    What { text: str }
+    Steps { text: str }
+    Wish { text: str }
+    StartGift
+    /// "" is a new one.
+    EditBot { id: str }
+    BotWords { text: str }
+    FillBot
+    BotName { text: str }
+    BotJob { text: str }
+    BotTime { text: str }
+    SetBot { bot: Bot }
+    KeepBot { run: bool, on: bool }
+    CloseBot
+    RunBot { id: str }
+    SkipBot { id: str }
+    PauseBot { id: str }
+    ForgetBot { id: str }
+    DropBot { id: str }
+    PasteBot
+    AddOwn
+    OwnName { text: str }
+    OwnUrl { name: str, url: str }
+    OwnFilter { text: str }
+    OwnModel { id: str }
+    TakeKey
+    KeyTaken { text: str }
+    FindOwn
+    KeepOwn
+    CloseOwn
+    DropOwn { cli: str }
+    Pasted { text: str }
+    /// Agents may ask for the screen at all.
+    Screen { yes: bool }
+    Decides { id: str }
+    /// The settings page: which part of it, and what it changes.
+    Tab { tab: Tab }
+    /// Plan it first; the other is what a new job begins with.
+    PlanFirst { yes: bool }
+    PlanAlways { yes: bool }
+    Keep { to: Keep }
+    /// Look again whether everything a job needs is there.
+    CheckUp
+    PlanAgree { bare: bool }
+    PlanDrop
+    PlanEdit
+    PlanSet { plan: Plan }
+    PlanKeep
+    PlanClose
+    PlanTalk { step: u64 }
+    QuestPick { id: str, at: u64, text: str }
+    QuestOwn { id: str, at: u64, text: str }
+    QuestSend { id: str }
+    /// Look again who is signed in to GitHub.
+    HubLook
+    HubOpen { mode: str }
+    HubRepo { name: str }
+    HubFilter { text: str }
+    HubLeave
+    /// Bring a repository here and work in it.
+    HubProject { name: str }
+    Lang { id: str }
+    MainCli { id: str }
+    /// Nothing is asked but money.
+    Full { yes: bool }
+    Untrust { folder: str }
+    EditLink { id: str }
+    SetLink { form: LinkForm }
+    /// A key's value comes from the clipboard.
+    LinkKey { at: u64 }
+    LinkKeyTaken { at: u64, text: str }
+    KeepLink
+    CloseLink
+    LinkOn { id: str }
+    LinkShut { id: str, cli: str }
+    TryLink { id: str }
+    DropLink { id: str }
+    Address { text: str }
+    Bring
+    TakeOffer { at: u64 }
+    TakeServer { at: u64 }
+    CloseBrought
+    SkillOn { id: str }
+    DropSkill { id: str }
+    OpenHome
+    /// Show the square code, take it away again, and take a phone off the list.
+    PairPhone
+    PhoneSecret { secret: str }
+    CloseCode
+    CopyCode
+    DropPhone { id: str }
+    Backup
+    /// The user takes the screen over, and gives it back.
+    TakeOver
+    GoOn
+    /// "" is none.
+    PickCrew { id: str }
+    CrewWho { part: str, who: str }
+    /// "" is a new one.
+    EditCrew { id: str }
+    SetCrew { crew: Crew }
+    CrewPart { at: u64 }
+    MorePart
+    LessPart { at: u64 }
+    KeepCrew
+    CloseCrew
+    DropCrew { id: str }
+    /// Go on with a crew that stood still.
+    CrewOn
+    Redo { lane: u64 }
+    /// The user's own words for one scene: open it, change it, keep it.
+    EditScene { at: u64 }
+    SetScene { scene: Scene }
+    KeepScene
+    CloseScene
+    SceneAgain { at: u64 }
+    /// Google's or Windows' voice for a part of the chosen crew.
+    Voice { part: str, model: str }
+    /// Google's key comes from the clipboard, like every key.
+    TakeGoogle
+    GoogleTaken { text: str }
+    DropGoogle
+    InstallFfmpeg
+    /// Go on without what this lane lacks.
+    DoWithout { lane: u64 }
+    Play { lane: u64 }
+    /// Show a part's files in Windows' own window.
+    Reveal { lane: u64 }
+    Visit { to: Site }
+    Copy { text: str }
+    /// Install GitHub's program, or sign in to it.
+    Hub { signed: bool }
+}
+
+/// What the window must do for the desk; the desk itself touches nothing outside.
+pub enum Todo {
+    Hand { what: Do }
+    Save { work: u64, note: Note }
+    Trust { folder: str }
+    Update { cli: str }
+    Setup { cli: str }
+    Errand { what: Errand }
+    /// Keep the user's agents.
+    Team
+    Crews
+    Reveal { path: str }
+    /// Open a file with the program Windows has for it.
+    Play { path: str }
+    /// Something Clavent makes itself, and a run of it that must end.
+    Chore { what: Chore }
+    Halt { run: u64 }
+    Ffmpeg
+    Visit { url: str }
+    Copy { text: str }
+    Hub { signed: bool }
+    Services
+    Links
+    Skills
+    Untrust { folder: str }
+    Opened
+    /// Something slow that must not hold up the copies.
+    Away { what: Errand }
+    OpenHome
+    /// The phones: a secret for the next one, who may call, the list on the disk, an answer, and a piece of an app.
+    NewSecret
+    Line
+    Phones
+    LineReply { turn: u64, words: str }
+    Piece { turn: u64, path: str, at: u64 }
+    /// Something for the one that reads and touches windows.
+    See { what: See }
+    Settings
+    /// Ask a program whether it is ready.
+    Look { cli: str }
+    /// Keep the bots, and what one of them remembers.
+    Bots
+    Memory { bot: str, text: str }
+    /// Words beside the clock about a job, whether Clavent begins with Windows, and what closing the window does.
+    Say { title: str, body: str, work: u64 }
+    Starts { yes: bool }
+    Icon
+    /// An old run of a bot leaves the disk.
+    Forget { work: u64 }
+    /// Scroll the talk to its end.
+    Down
+}
+
+/// What is known about one installed program.
+pub struct Seen { cli: guests.Cli, agent: guests.Agent, asked: bool = false, is: guests.Ready = guests.Ready {}, models: Vec<guests.Model> = [], newest: str = "", updating: bool = false, failed: bool = false, setting: bool = false, tried: bool = false, trouble: str = "" }
+
+/// A finished work's copies stay this long.
+const KEEP_MS: u64 = 86_400_000
+const RACE_MOST: u64 = 4
+
+/// Everything the window shows, and every rule of it. No process, file or clock, so all of it can be tested.
+pub struct Desk {
+    /// The disk refused the last line of a record.
+    unsaved: bool = false
+    tr: bool = true
+    page: Page = .Crew
+    /// The open work; 0 is a new one.
+    open: u64 = 0
+    works: Vec<Work> = []
+    seen: Vec<Seen> = []
+    gate: guests.Gate = guests.Gate {}
+    draft: str = ""
+    folder: str = ""
+    cli: str = ""
+    /// The user chose it; until then it is the first ready one in the list, whichever answers first.
+    picked: bool = false
+    model: str = ""
+    trusted: Vec<str> = []
+    /// The user was asked about this folder and has not answered.
+    asking: bool = false
+    split: bool = false
+    copies: bool = true
+    race: bool = false
+    racers: Vec<str> = []
+    team: guests.Team = guests.Team {}
+    form: Option<guests.Mate> = .None
+    wants: Vec<Want> = []
+    /// Whom the user chose for a part; the others are offered.
+    chosen: Vec<(str, str)> = []
+    /// Waiting for git to tell what the folder is.
+    looking: bool = false
+    ground: guests.Ground = guests.Ground {}
+    /// The folder has unsaved changes and the user has not said whether they go along.
+    unsure: bool = false
+    no_git: bool = false
+    to: u64 = 0
+    /// The stage shows what changed.
+    changes: bool = false
+    file: str = ""
+    now: u64 = 0
+    next: u64 = 0
+    /// The bug report and the wish for Clavent, as the user writes them.
+    what: str = ""
+    steps: str = ""
+    wish: str = ""
+    fetching: bool = false
+    gift_trouble: str = ""
+    user: str = ""
+    services: Vec<guests.Service> = []
+    own: Option<OwnForm> = .None
+    bots: Vec<Bot> = []
+    kept: Vec<Kept> = []
+    bot_form: Option<Bot> = .None
+    bot_words: str = ""
+    bot_time: str = ""
+    bot_trouble: bool = false
+    /// The user's own crews and their changes to the ready ones; the chosen one, and the one on the form.
+    crews: Vec<Crew> = []
+    crew: str = ""
+    crew_form: Option<Crew> = .None
+    crew_part: u64 = 0
+    /// Services whose key is there, for the parts that need one.
+    keys: Vec<str> = []
+    /// What Clavent's own parts can use, and what went wrong with Google's key.
+    ffmpeg: bool = false
+    speaks: bool = false
+    google_busy: bool = false
+    google_trouble: str = ""
+    installing: bool = false
+    /// The computer was looked at; and the last try to install did not bring it.
+    tools_seen: bool = false
+    tool_failed: bool = false
+    /// The scene the user changes now.
+    scene: Option<(u64, Scene)> = .None
+    due: Vec<Due> = []
+    /// This window runs the bots; a second one must not.
+    keeper: bool = false
+    /// When the window opened, on the clock on the wall, and how many seconds that clock is ahead of UTC.
+    opened: u64 = 0
+    zone: i64 = 0
+    zone_at: u64 = 0
+    /// The next job is planned first; `plan_always` is what every new one begins with.
+    plan_first: bool = false
+    keep: Keep = Keep {}
+    health: Health = Health {}
+    /// Room on the disk Clavent keeps its things on.
+    free_mb: Option<u64> = .None
+    told: Vec<Told> = []
+    telling: bool = false
+    plan_always: bool = false
+    quests: Vec<Quest> = []
+    /// The plan the user is changing, and its work.
+    plan_form: Option<(u64, Plan)> = .None
+    /// Who is signed in to GitHub, and what of theirs is open to agents.
+    hub: guests.Account = guests.Account {}
+    opened_hub: guests.Opened = guests.Opened {}
+    hub_busy: bool = false
+    hub_filter: str = ""
+    hub_fetching: str = ""
+    hub_trouble: str = ""
+    hub_asks: Vec<HubAsk> = []
+    /// Where a repository from GitHub is put.
+    projects: str = ""
+    /// Where Clavent keeps everything.
+    home: str = ""
+    watching: bool = false
+    watched_at: u64 = 0
+    folders_seen: Vec<Watched> = []
+    windows: str = ""
+    screen: bool = true
+    /// The decision model, or "".
+    decides: str = ""
+    reach: Reach = Reach {}
+    tab: Tab = .General
+    /// "" follows Windows.
+    lang: str = ""
+    windows_tr: bool = true
+    /// The agent a new job starts with, or "".
+    main_cli: str = ""
+    full: bool = false
+    links: Vec<guests.Link> = []
+    skills: Vec<guests.Skill> = []
+    link_form: Option<LinkForm> = .None
+    tried: Vec<Tried> = []
+    link_grants: Vec<(u64, str)> = []
+    link_asks: Vec<LinkAsk> = []
+    grow_asks: Vec<GrowAsk> = []
+    address: str = ""
+    bringing: bool = false
+    bring_trouble: str = ""
+    brought: Option<guests.Brought> = .None
+    phone: PhoneSide = PhoneSide {}
+    backup: str = ""
+    todo: Vec<Todo> = []
+}
+
+/// Both languages stand side by side, so neither is forgotten.
+pub fn Desk.t(d: Desk, tr: str, en: str) -> str { if d.tr { tr.clone() } else { en.clone() } }
+
+pub fn Desk.seen_of(d: Desk, id: str) -> Option<u64> {
+    for i in 0..d.seen.len() { if d.seen[i].cli.id == id { return .Some(i) } }
+    .None
+}
+
+pub fn Desk.name_of(d: Desk, id: str) -> str { if d.seen_of(id) is .Some(i) { d.seen[i].cli.name.clone() } else { id.clone() } }
+
+pub fn Desk.work_at(d: Desk, id: u64) -> Option<u64> {
+    for i in 0..d.works.len() { if d.works[i].id == id { return .Some(i) } }
+    .None
+}
+
+/// The work and the place of a lane in it.
+pub fn Desk.lane_at(d: Desk, lane: u64) -> Option<(u64, u64)> {
+    for i in 0..d.works.len() { if d.works[i].lane(lane) is .Some(j) { return .Some((i, j)) } }
+    .None
+}
+
+pub fn Desk.busy(d: Desk) -> u64 {
+    let n: u64 = 0
+    for w in d.works { for l in w.lanes { if l.stand is .Working || l.stand is .Asking { n += 1 } } }
+    n
+}
+
+/// It can be installed or signed in to from here.
+pub fn Desk.can_set_up(d: Desk, i: u64) -> bool {
+    let s: view Seen = d.seen[i]
+    s.asked && !s.setting && !s.updating && !s.is.signed_in && (if s.is.version == "" { s.cli.install != "" } else { s.cli.login != "" })
+}
+
+/// There is something newer, it can update itself, and nobody is working with it.
+pub fn Desk.can_update(d: Desk, i: u64) -> bool { d.has_newer(i) && !d.seen[i].updating && !d.works_now(d.seen[i].cli.id) }
+
+pub fn Desk.has_newer(d: Desk, i: u64) -> bool { d.seen[i].cli.update.len() > 0 && guests.newer(d.seen[i].newest, d.seen[i].is.version) }
+
+fn Desk.works_now(d: Desk, cli: str) -> bool {
+    for w in d.works { for l in w.lanes { if l.cli == cli && (l.stand is .Working || l.stand is .Asking) { return true } } }
+    false
+}
+
+/// News may come at any moment.
+pub fn Desk.waits(d: Desk) -> bool {
+    for s in d.seen { if !s.asked || s.updating || s.setting { return true } }
+    for w in d.works { if w.joining || w.landing { return true }; for l in w.lanes { if l.joining { return true } } }
+    if d.looking || d.fetching || d.google_busy || d.installing || d.bringing || d.health.busy || d.backup == "busy" || d.phone.secret != "" { return true }
+    for t in d.tried { if t.busy { return true } }
+    d.busy() > 0
+}
+
+/// The folders of the works, the newest first.
+pub fn Desk.folders(d: Desk) -> Vec<str> {
+    let all: Vec<str> = []
+    for w in d.works { if w.folder != "" && !w.gift && w.bot == "" && !all.contains(w.folder) { all.push(w.folder.clone()) } }
+    all
+}
+
+pub fn Desk.can_send(d: Desk) -> bool {
+    if d.draft.trim() == "" || d.asking || d.looking || d.unsure { return false }
+    if d.open != 0 {
+        let .Some(i) = d.work_at(d.open) else { return false }
+        let .Some(j) = d.target(i) else { return false }
+        // Its copy is still being made.
+        return !(d.works[i].lanes[j].stand is .Working && d.works[i].lanes[j].folder == "")
+    }
+    if d.crew_of(d.crew) is .Some(c) { return d.can_run_crew(c) }
+    if d.folder == "" { return false }
+    if d.split {
+        for part in [WRITE, TEST, REVIEW] {
+            if !d.able(d.part_cli(part)) { return false }
+        }
+        return true
+    }
+    if d.race {
+        for r in d.racers { if !d.able(r) { return false } }
+        return d.racers.len() > 1
+    }
+    d.able(d.cli)
+}
+
+/// Who does a part: the user's choice, or a ready one; the reviewer is somebody else than the writer when there is one.
+pub fn Desk.part_cli(d: Desk, part: str) -> str {
+    for (p, cli) in d.chosen { if p == part { return cli.clone() } }
+    let ready: Vec<str> = [s.cli.id.clone() for s in d.seen if s.is.signed_in]
+    if ready.len() == 0 { return "" }
+    if part == WRITE { return ready[0].clone() }
+    if part == TEST { return if ready.len() > 1 { ready[1].clone() } else { ready[0].clone() } }
+    let writer = d.part_cli(WRITE)
+    let last = ready.len()
+    while last > 0 { last -= 1; if ready[last] != writer { return ready[last].clone() } }
+    writer
+}
+
+/// The place of the lane the next words go to: the one the user pointed at, or the writer, or the last.
+pub fn Desk.target(d: Desk, i: u64) -> Option<u64> {
+    let w: view Work = d.works[i]
+    if w.lanes.len() == 0 { return .None }
+    if w.planning() { return w.part(PLAN) }
+    if w.lane(d.to) is .Some(j) { if !(w.lanes[j].stand is .Waiting) && w.lanes[j].from == 0 && w.lanes[j].cli != MAKER { return .Some(j) } }
+    if w.crew is .Some(_) {
+        // The last one that has begun holds the result.
+        let last: Option<u64> = .None
+        for j in 0..w.lanes.len() { if w.lanes[j].from == 0 && w.lanes[j].part != PLAN && w.lanes[j].cli != MAKER && !(w.lanes[j].stand is .Waiting) { last = .Some(j) } }
+        return last
+    }
+    if w.part(WRITE) is .Some(j) { return .Some(j) }
+    for j in 0..w.lanes.len() { if w.lanes[j].from == 0 && w.lanes[j].part != PLAN { return .Some(j) } }
+    .None
+}
+
+pub fn Desk.on(mut d: Desk, m: Msg) {
+    match m {
+        .Tick => { d.phone_tick(); for w in d.gate.tick(d.now * 1_000_000) { d.answered(w, false) }; d.wake_bots(); d.next_look() }
+        .Show { page } => { d.page = page; if page is .Crew { d.open = 0 } }
+        .Open { work } => { d.page = .Works; d.open = work; d.changes = false; d.scene = .None; d.todo.push(.Down)
+            if d.work_at(work) is .Some(i) { d.small(i) }
+            if d.work_at(work) is .Some(i) { d.settle_race(i); if d.works[i].joint is .None { d.settle(i, false) } }
+        }
+        .Split { yes } => { d.split = yes; d.race = false; d.crew = ""; d.still() }
+        .Race { yes } => { d.race = yes; d.split = false; d.crew = ""; d.still() }
+        .PickCrew { id } => { d.crew = id.clone(); d.split = false; d.race = false; d.still() }
+        .CrewWho { part, who } => d.crew_who(part, who)
+        .EditCrew { id } => d.edit_crew(id)
+        .SetCrew { crew } => if d.crew_form is .Some(_) { d.crew_form = .Some(crew.clone()) }
+        .CrewPart { at } => d.crew_part = at
+        .MorePart => d.more_parts()
+        .LessPart { at } => d.less_parts(at)
+        .KeepCrew => d.keep_crew()
+        .CloseCrew => d.crew_form = .None
+        .DropCrew { id } => d.drop_crew(id)
+        .CrewOn => if d.work_at(d.open) is .Some(i) { if d.crew_stuck(i) { d.crew_on(i) } }
+        .Redo { lane } => d.redo(lane)
+        .Reveal { lane } => if d.lane_at(lane) is .Some((i, j)) { if d.works[i].lanes[j].folder != "" { d.todo.push(.Reveal { path: "${d.works[i].lanes[j].folder}${if d.works[i].folders_own() && d.works[i].lanes[j].files == 0 { ".md" } else { "" }}" }) } }
+        .EditScene { at } => if d.work_at(d.open) is .Some(i) { if d.works[i].script() is .Some((_, s)) { if at < s.scenes.len() { d.scene = .Some((at, s.scenes[at].clone())) } } }
+        .SetScene { scene } => if d.scene is .Some((at, _)) { d.scene = .Some((at, scene.clone())) }
+        .KeepScene => d.keep_scene()
+        .CloseScene => d.scene = .None
+        .SceneAgain { at } => d.scene_again(at)
+        .Voice { part, model } => d.crew_voice(part, model)
+        .TakeGoogle => {}
+        .GoogleTaken { text } => if guests.is_key(text.trim()) { d.google_busy = true; d.google_trouble = ""; d.todo.push(.Errand { what: .Google { key: text.trim().clone() } }) } else { d.google_trouble = "form" }
+        .DropGoogle => d.todo.push(.Errand { what: .Google { key: "" } })
+        .InstallFfmpeg => d.fetch_tool()
+        .DoWithout { lane } => d.do_without(lane)
+        .Play { lane } => if d.lane_at(lane) is .Some((i, j)) { if d.works[i].lanes[j].folder != "" { d.todo.push(.Play { path: "${d.works[i].lanes[j].folder}/film.mp4" }) } }
+        .Racer { who } => if d.racers.contains(who) { d.racers.retain({ r => r != who }) } else if d.racers.len() < RACE_MOST { d.racers.push(who.clone()) }
+        .Select { lane } => d.choose(lane)
+        .Hand { call, to } => d.hand(call, to)
+        .Rule { rule } => { d.team.rule = rule.clone(); d.todo.push(.Team) }
+        .Edit { id } => d.edit(id)
+        .MateName { text } => if d.form is .Some(f) { let n = f.clone(); n.name = text.clone(); d.form = .Some(n) }
+        .MateJob { text } => if d.form is .Some(f) { let n = f.clone(); n.job = text.clone(); d.form = .Some(n) }
+        .MateCli { cli } => if d.form is .Some(f) { if f.cli != cli { let n = f.clone(); n.cli = cli.clone(); n.model = ""; d.form = .Some(n) } }
+        .MateModel { id } => if d.form is .Some(f) { let n = f.clone(); n.model = id.clone(); d.form = .Some(n) }
+        .MateLook { id } => if d.form is .Some(f) { let n = f.clone(); n.look = id.clone(); d.form = .Some(n) }
+        .KeepMate => d.keep_mate()
+        .DropMate { id } => d.drop_mate(id)
+        .Twin { id } => d.twin(id)
+        .CloseMate => d.form = .None
+        .What { text } => d.what = text.clone()
+        .Steps { text } => d.steps = text.clone()
+        .Wish { text } => d.wish = text.clone()
+        .StartGift => d.start_gift()
+        .EditBot { id } => d.edit_bot(id)
+        .BotWords { text } => d.bot_words = text.clone()
+        .FillBot => d.fill_bot()
+        .BotName { text } => if d.bot_form is .Some(f) { let b = f.clone(); b.name = text.clone(); d.bot_form = .Some(b) }
+        .BotJob { text } => if d.bot_form is .Some(f) { let b = f.clone(); b.job = text.clone(); d.bot_form = .Some(b) }
+        .BotTime { text } => d.bot_time = text.clone()
+        .SetBot { bot } => if d.bot_form is .Some(_) { d.bot_form = .Some(bot.clone()) }
+        .KeepBot { run, on } => d.keep_bot(run, on)
+        .CloseBot => d.bot_form = .None
+        .RunBot { id } => d.run_now(id)
+        .SkipBot { id } => if d.bot_at(id) is .Some(k) { d.bots[k].missed = 0; d.todo.push(.Bots) }
+        .PauseBot { id } => d.pause_bot(id)
+        .ForgetBot { id } => d.keep_memory(id, "")
+        .DropBot { id } => d.drop_bot(id)
+        .PasteBot => {}
+        .AddOwn => d.own = .Some(OwnForm {})
+        .OwnName { text } => if d.own is .Some(f) { let n = f.clone(); n.name = text.clone(); d.own = .Some(n) }
+        .OwnUrl { name, url } => if d.own is .Some(f) { let n = f.clone(); if f.url != url { n.found = []; n.chosen = []; n.trouble = ""; n.busy = false }; n.url = url.clone(); if name != "" && n.name.trim() == "" { n.name = name.clone() }; d.own = .Some(n) }
+        .OwnFilter { text } => if d.own is .Some(f) { let n = f.clone(); n.filter = text.clone(); d.own = .Some(n) }
+        .OwnModel { id } => if d.own is .Some(f) { let n = f.clone(); if n.chosen.contains(id) { n.chosen.retain({ m => m != id }) } else if n.chosen.len() < CHOSEN_MOST { n.chosen.push(id.clone()) }; d.own = .Some(n) }
+        .TakeKey => {}
+        .KeyTaken { text } => if d.own is .Some(f) { let n = f.clone(); n.key = if guests.is_key(text.trim()) { text.trim().clone() } else { "" }; d.own = .Some(n) }
+        .FindOwn => d.find_own()
+        .KeepOwn => d.keep_own()
+        .CloseOwn => d.own = .None
+        .DropOwn { cli } => d.drop_own(cli)
+        .Pasted { text } => d.take_bot(text)
+        .Copy { text } => d.todo.push(.Copy { text: text.clone() })
+        .Screen { yes } => { d.screen = yes; d.todo.push(.Settings) }
+        .Decides { id } => { d.decides = id.clone(); d.todo.push(.Settings) }
+        .Tab { tab } => { d.tab = tab; if tab is .Hub { d.hub_look() }; if tab is .Check { d.check_up() } }
+        .CheckUp => d.check_up()
+        .HubLook => d.hub_look()
+        .PlanFirst { yes } => d.plan_first = yes
+        .PlanAlways { yes } => { d.plan_always = yes; d.plan_first = yes; d.todo.push(.Settings) }
+        .Keep { to } => {
+            if to.starts != d.keep.starts { d.todo.push(.Starts { yes: to.starts }) }
+            if to.stay != d.keep.stay { d.todo.push(.Icon) }
+            d.keep = to.clone()
+            d.todo.push(.Settings)
+        }
+        .PlanAgree { bare } => d.agree(bare)
+        .PlanDrop => d.drop_plan()
+        .PlanEdit => if d.work_at(d.open) is .Some(i) { if d.works[i].planning() { if d.works[i].plan is .Some(p) { d.plan_form = .Some((d.open, p.clone())) } } }
+        .PlanSet { plan } => if d.plan_form is .Some((work, _)) { d.plan_form = .Some((work, plan.clone())) }
+        .PlanKeep => d.keep_plan()
+        .PlanClose => d.plan_form = .None
+        .PlanTalk { step } => d.draft = d.t("$step. adım: ", "Step $step: ")
+        .QuestPick { id, at, text } => d.quest_pick(id, at, text)
+        .QuestOwn { id, at, text } => if d.quest_at(id) is .Some(k) { if at < d.quests[k].asks.len() { d.quests[k].asks[at].own = text.clone() } }
+        .QuestSend { id } => d.quest_send(id)
+        .HubOpen { mode } => { d.opened_hub.mode = mode.clone(); d.todo.push(.Opened) }
+        .HubRepo { name } => { if d.opened_hub.repos.contains(name) { d.opened_hub.repos.retain({ r => r != name }) } else if guests.repo_name(name) { d.opened_hub.repos.push(name.clone()) }; d.todo.push(.Opened) }
+        .HubFilter { text } => d.hub_filter = text.clone()
+        .HubLeave => if d.hub.who != "" && !d.hub_busy { d.hub_busy = true; d.todo.push(.Away { what: .HubLook { leave: d.hub.who.clone() } }) }
+        .HubProject { name } => if d.hub_fetching == "" && guests.repo_name(name) { d.hub_fetching = name.clone(); d.hub_trouble = ""; d.todo.push(.Away { what: .HubClone { repo: name.clone(), at: "${d.projects}/${name.replace("/", "-")}" } }) }
+        .Lang { id } => { d.lang = id.clone(); d.tr = if id == "" { d.windows_tr } else { id == "tr" }; d.todo.push(.Settings) }
+        .MainCli { id } => { d.main_cli = id.clone(); d.picked = id != ""; if id != "" { d.cli = id.clone(); d.model = "" }; d.todo.push(.Settings) }
+        .Full { yes } => d.set_full(yes)
+        .Untrust { folder } => { d.trusted.retain({ f => f != folder }); d.todo.push(.Untrust { folder: folder.clone() }) }
+        .EditLink { id } => { let f = LinkForm {}; for l in d.links { if l.id == id { f = LinkForm { id: l.id.clone(), name: l.name.clone(), line: if l.url != "" { l.url.clone() } else { std.text.join([if w.contains(" ") { "\"$w\"" } else { w.clone() } for w in l.command], " ") }, keys: std.text.join(l.keys, ", "), from: l.from.clone() } } }; d.link_form = .Some(f) }
+        .SetLink { form } => if d.link_form is .Some(was) { let f = form.clone(); if was.keys != f.keys { f.values = [] }; d.link_form = .Some(f) }
+        .LinkKey { .. } => {}
+        .LinkKeyTaken { at, text } => if d.link_form is .Some(f) { if guests.is_key(text.trim()) { let n = f.clone(); while n.values.len() <= at { n.values.push("") }; n.values[at] = text.trim().clone(); d.link_form = .Some(n) } }
+        .KeepLink => d.keep_link()
+        .CloseLink => d.link_form = .None
+        .LinkOn { id } => { for k in 0..d.links.len() { if d.links[k].id == id { d.links[k].on = !d.links[k].on } }; d.todo.push(.Links) }
+        .LinkShut { id, cli } => { for k in 0..d.links.len() { if d.links[k].id == id { if d.links[k].shut.contains(cli) { d.links[k].shut.retain({ c => c != cli }) } else { d.links[k].shut.push(cli.clone()) } } }; d.todo.push(.Links) }
+        .TryLink { id } => d.try_link(id)
+        .DropLink { id } => d.drop_link(id)
+        .Address { text } => { d.address = text.clone(); d.bring_trouble = "" }
+        .Bring => d.bring()
+        .TakeOffer { at } => if d.brought is .Some(b) { if at < b.skills.len() { let o = b.skills[at].clone(); let (place, from, commit) = (b.at.clone(), b.from.clone(), b.commit.clone()); d.take_skill(place, o.path, o.name, o.about, from, commit, 0, "") } }
+        .TakeServer { at } => if d.brought is .Some(b) { if at < b.links.len() { let l = b.links[at].clone(); d.link_form = .Some(LinkForm { name: l.name.clone(), line: if l.url != "" { l.url.clone() } else { std.text.join(l.command, " ") }, keys: std.text.join(l.keys, ", "), from: l.from.clone() }) } }
+        .CloseBrought => { d.leave_brought(); d.address = "" }
+        .SkillOn { id } => { for k in 0..d.skills.len() { if d.skills[k].id == id { d.skills[k].on = !d.skills[k].on } }; d.todo.push(.Skills) }
+        .DropSkill { id } => { d.skills.retain({ s => s.id != id }); d.todo.push(.Skills); if id != "" { d.todo.push(.Away { what: .Sweep { at: "${d.home}/beceriler/$id" } }) } }
+        .OpenHome => d.todo.push(.OpenHome)
+        .PairPhone => d.todo.push(.NewSecret)
+        .PhoneSecret { secret } => { d.phone.secret = secret.clone(); d.phone.until = d.now + CODE_MS; d.phone.lost = false; d.todo.push(.Line) }
+        .CloseCode => { d.phone.secret = ""; d.todo.push(.Line) }
+        .CopyCode => if d.phone.secret != "" { d.todo.push(.Copy { text: d.pair_code() }) }
+        .DropPhone { id } => d.drop_phone(id)
+        .Backup => if d.backup != "busy" { d.backup = "busy"; d.todo.push(.Away { what: .Backup }) }
+        .TakeOver => d.take_over()
+        .GoOn => d.go_on()
+        .Hub { signed } => d.todo.push(.Hub { signed })
+        .Visit { to } => match to {
+            .Coffee => d.todo.push(.Visit { url: COFFEE })
+            .Similar => d.todo.push(.Visit { url: d.similar() })
+            .Bug => if d.what.trim() != "" {
+                let (url, whole) = d.bug_address()
+                if !whole { d.todo.push(.Copy { text: d.bug_text() }) }
+                d.todo.push(.Visit { url })
+            }
+            .Gift => if d.work_at(d.open) is .Some(i) { if d.works[i].branch.starts_with("$HOME_PAGE/pull/") { d.todo.push(.Visit { url: d.works[i].branch.clone() }) } }
+        }
+        .Copies { yes } => { d.copies = yes; d.still() }
+        .Part { part, cli } => {
+            d.chosen.retain({ c => c.0 != part })
+            d.chosen.push((part.clone(), cli.clone()))
+        }
+        .Begin { unsaved } => if d.unsure { d.unsure = false; d.launch(unsaved) }
+        .NotNow => d.still()
+        .To { lane } => d.to = lane
+        .Changes { yes } => d.changes = yes
+        .File { path } => d.file = path.clone()
+        .Take => if d.work_at(d.open) is .Some(i) { if d.works[i].gift { d.send_gift(i) } else { d.take(i) } }
+        .Only { part } => if d.work_at(d.open) is .Some(i) { d.works[i].only = part.clone(); d.works[i].joint = .None; d.settle(i, d.review_waits(i)) }
+        .Review => if d.work_at(d.open) is .Some(i) { d.works[i].joint = .None; d.settle(i, true) }
+        .Fix => if d.work_at(d.open) is .Some(i) { d.fix(i) }
+        .Write { text } => d.draft = text.clone()
+        .Pick { cli } => {
+            d.picked = true
+            if d.cli != cli { d.cli = cli.clone(); d.model = "" }
+        }
+        .Model { id } => d.model = id.clone()
+        .Choose => {}
+        .Folder { path } => { d.folder = path.clone(); d.asking = false; d.still() }
+        .Trust { yes } => {
+            d.asking = false
+            if yes { d.trusted.push(d.folder.clone()); d.todo.push(.Trust { folder: d.folder.clone() }); d.send() }
+        }
+        .Send => d.send()
+        .Allow { card, yes } => if d.gate.answer(card, yes) is .Some(w) { d.answered(w, yes) }
+        .Go { lane } => if d.lane_at(lane) is .Some((i, j)) {
+            if d.works[i].lanes[j].from != 0 { return }
+            if d.works[i].lanes[j].part == REVIEW && d.works[i].lanes[j].session == "" { d.works[i].joint = .None; d.settle(i, true); return }
+            if d.works[i].part_of(j) is .Some(p) { if d.works[i].lanes[j].session == "" { if d.works[i].fed(p) is .Some(f) { d.crew_begin(i, j, f) }; return } }
+            let whole = d.works[i].lanes[j].session == ""
+            let brief = if whole { d.brief_of(i, j) } else { d.t("Kaldığın yerden devam et.", "Go on from where you left off.") }
+            d.again(i, j, brief)
+        }
+        .Stop { lane } => {
+            if d.lane_at(lane) is .Some((i, j)) { if d.works[i].lanes[j].cli == MAKER { d.halt(i, j); return } }
+            d.todo.push(.Hand { what: .Tell { lane, order: .Stop } })
+        }
+        .StopAll => {
+            d.todo.push(.Hand { what: .StopAll })
+            for i in 0..d.works.len() { for j in 0..d.works[i].lanes.len() { if d.works[i].lanes[j].cli == MAKER { d.halt(i, j) } } }
+        }
+        .Setup { cli } => if d.seen_of(cli) is .Some(i) {
+            if d.can_set_up(i) {
+                d.seen[i].setting = true
+                d.todo.push(.Setup { cli: cli.clone() })
+            }
+        }
+        .Update { cli } => for i in 0..d.seen.len() {
+            if (cli == "" || d.seen[i].cli.id == cli) && d.can_update(i) {
+                d.seen[i].updating = true
+                d.seen[i].failed = false
+                d.todo.push(.Update { cli: d.seen[i].cli.id.clone() })
+            }
+        }
+    }
+}
+
+/// A word from the worker.
+pub fn Desk.heard(mut d: Desk, h: Heard) {
+    match h {
+        // The terminal for GitHub's own sign-in or install was closed.
+        .Ready { id, is, models } => if id == "gh" { d.hub_busy = false; d.hub_look() } else if d.seen_of(id) is .Some(i) {
+            d.seen[i].asked = true
+            d.seen[i].tried = d.seen[i].setting && (is.version == "" || (d.seen[i].is.version != "" && !is.signed_in))
+            d.seen[i].setting = false
+            d.seen[i].is = is.clone()
+            d.seen[i].models = models.clone()
+            if !d.picked && is.signed_in && (d.seen_of(d.cli) ?? d.seen.len()) >= (d.seen_of(id) ?? 0) { d.cli = id.clone() }
+        }
+        // Nothing heard, as without internet, does not take away what was known.
+        .Newest { id, version } => if version != "" { if d.seen_of(id) is .Some(i) { d.seen[i].newest = version.clone() } }
+        .Found { id, program } => if id == FFMPEG { d.tool_came(program != "") } else if d.seen_of(id) is .Some(i) { d.seen[i].agent.program = if program == "" { [] } else { [program.clone()] }; if id == "opencode" && program != "" { d.serve_again() } }
+        .Updated { id, well } => if d.seen_of(id) is .Some(i) { d.seen[i].updating = false; d.seen[i].failed = !well }
+        .Ground { folder, ground } => { d.due_ground(folder, ground); d.phone_ground(folder, ground); if d.looking && folder == d.folder {
+            d.looking = false
+            d.ground = ground.clone()
+            if ground.repo == "" && (d.split || d.race || d.crew != "") { d.no_git = true }
+            else if ground.unsaved > 0 { d.unsure = true }
+            else { d.launch(false) }
+        } }
+        .Listed { models, words } => d.listed(models, words)
+        .Served { id, agent, words } => d.served(id, agent, words)
+        .Watched { bot, names } => d.watched(bot, names)
+        .Fetched { folder, ground, words } => d.fetched(folder, ground, words)
+        .Based { work, base } => if d.work_at(work) is .Some(i) { d.note(i, Note { at: d.now, kind: "base", a: base.clone() }) }
+        .Copied { lane, folder, base } => if d.lane_at(lane) is .Some((i, j)) {
+            d.note(i, Note { at: d.now, kind: "copy", lane, a: folder.clone() })
+            if d.works[i].lanes[j].stand is .Waiting { d.crew_go(i); return }
+            if d.works[i].lanes[j].from == 0 && d.works[i].lanes[j].brief != "" {
+                let brief = d.works[i].lanes[j].brief.clone()
+                d.works[i].lanes[j].brief = ""
+                d.begin(i, j, brief)
+                return
+            }
+            if d.works[i].lanes[j].from != 0 {
+                d.works[i].lanes[j].base = base.clone()
+                let brief = d.works[i].lanes[j].brief.clone()
+                // Its caller may have ended while the copy was made.
+                if d.works[i].lane(d.works[i].lanes[j].from) is .Some(k) { if d.works[i].lanes[k].stand is .Working || d.works[i].lanes[k].stand is .Asking { d.begin(i, j, brief); return } }
+                d.note(i, Note { at: d.now, kind: "ended", lane, a: "stopped" })
+                d.settle(i, false)
+                return
+            }
+            // Words may have been added since the job began; a session from before its copy was tidied knows the rest.
+            let brief = d.brief_of(i, j)
+            let last = ""
+            for s in d.works[i].talk { if s.lane == 0 { last = s.text.clone() } }
+            if d.works[i].lanes[j].session != "" { brief = last } else if last != d.first_words(i) { brief.push("\n\n$last") }
+            d.begin(i, j, brief)
+        }
+        .NoCopy { lane, words } => if d.lane_at(lane) is .Some((i, j)) {
+            d.note(i, Note { at: d.now, kind: "ended", lane, a: "failed", b: words.clone() })
+            if d.works[i].lanes[j].from != 0 { d.report(i, j, .None) } else { d.crew_go(i) }
+        }
+        .Returned { lane, joint } => if d.lane_at(lane) is .Some((i, j)) { d.works[i].lanes[j].doing = ""; d.report(i, j, .Some(joint.clone())) }
+        .Kept { lane, print, files } => { d.crew_kept(lane, print, files); if d.lane_at(lane) is .Some((i, j)) { if d.works[i].id == d.open && d.works[i].painter() == .Some(j) { d.small(i) } } }
+        .Tools { ffmpeg, speaks, google } => {
+            d.ffmpeg = ffmpeg
+            d.tools_seen = true
+            d.speaks = speaks
+            if google && !d.keys.contains("google") { d.keys.push("google") }
+            // It may have come while the window was closed. One window goes on, not every one.
+            if d.keeper { if ffmpeg { d.go_on_with(FFMPEG) } else { d.fetch_if_free() } }
+        }
+        .Google { words } => { d.google_busy = false; d.google_trouble = if words == "gone" { "" } else { words.clone() }; if words == "gone" { d.keys.retain({ k => k != "google" }) } else if words == "" && !d.keys.contains("google") { d.keys.push("google") } }
+        .Small { .. } => {}
+        .Checked { health } => d.health = health.clone()
+        .PhoneKeys { keys } => { for k in keys { d.phone.keys.retain({ o => o.id != k.id }); d.phone.keys.push(k.clone()) }; d.todo.push(.Line) }
+        .PhoneLost { id } => { d.drop_phone(id); d.phone.lost = true }
+        .Weighed { trial, size, print } => d.weighed(trial, size, print)
+        .Hub { account } => { d.hub_busy = false; d.hub = account.clone() }
+        .HubCloned { at, words } => { d.hub_fetching = ""; d.hub_trouble = words.clone(); if words == "" { d.on(.Folder { path: at.clone() }); d.on(.Open { work: 0 }) } }
+        .HubDone { lane, call, words } => d.reply(lane, call, words)
+        .Uses { lane, use } => if guests.among(use.tool, "ask_user|give_plan|plan_step") { d.plan_use(lane, use) } else if use.tool == "github_read" || use.tool == "github_write" { d.hub_use(lane, use) } else if use.tool == "try_on_phone" { d.phone_use(lane, use) } else if use.tool == "link" { d.link_use(lane, use) } else if use.tool == "add_skill" || use.tool == "add_tool_server" { d.grows(lane, use) } else { d.uses(lane, use) }
+        .LinkTried { id, tools, words } => for k in 0..d.tried.len() { if d.tried[k].id == id { d.tried[k].busy = false; d.tried[k].tools = tools.clone(); d.tried[k].trouble = words.clone() } }
+        .Brought { lane, id, name, what, words } => d.was_brought(lane, id, name, what, words)
+        .SkillTaken { skill, words, text, lane, call } => d.skill_taken(skill, words, text, lane, call)
+        .BackedUp { path } => { d.backup = if path == "" { "no" } else { path.clone() }; if path != "" { d.todo.push(.Reveal { path: path.clone() }) } }
+        .Seen { lane, id, how } => d.seen_there(lane, id, how)
+        .Sight { sight } => d.reach.sight = .Some(sight.clone())
+        .TookOver => d.take_over()
+        .Gives { lane, give } => d.gives(lane, give)
+        .Joined { work, joint, folder, go, lane } => if d.work_at(work) is .Some(i) {
+            if d.works[i].lane(lane) is .Some(j) {
+                d.works[i].lanes[j].joining = false
+                d.works[i].lanes[j].joint = .Some(joint.clone())
+                d.todo.push(.Down)
+                return
+            }
+            d.works[i].joining = false
+            d.works[i].refused = ""
+            d.works[i].clash.clear()
+            d.works[i].joint = .Some(joint.clone())
+            d.file = ""
+            if go && joint.commit != "" && joint.files.len() > 0 {
+                let .Some(j) = d.works[i].part(REVIEW) else { return }
+                let lane = d.works[i].lanes[j].id
+                let again = d.works[i].lanes[j].session != ""
+                d.note(i, Note { at: d.now, kind: "copy", lane, a: folder.clone() })
+                d.again(i, j, review_brief(d.first_words(i), joint, again, d.tr))
+            }
+            d.todo.push(.Down)
+        }
+        .Taken { work, landing } => if d.work_at(work) is .Some(i) {
+            d.works[i].landing = false
+            let commit = ""
+            let tips = d.works[i].base.clone()
+            if d.works[i].joint is .Some(j) { commit = j.commit.clone(); for t in j.tips { tips.push(" ${t.commit}") } }
+            match landing {
+                .Landed { branch, .. } => d.note(i, Note { at: d.now, kind: "taken", a: commit, b: branch.clone(), c: tips })
+                .Already => d.note(i, Note { at: d.now, kind: "taken", a: commit, c: tips })
+                .Clash { clash } => d.works[i].clash = clash.clone()
+                .Refused { words } => d.works[i].refused = words.clone()
+            }
+            d.todo.push(.Down)
+        }
+        .Tidied { work } => if d.work_at(work) is .Some(i) { d.note(i, Note { at: d.now, kind: "tidied" }); d.works[i].joint = .None }
+        .Event { lane, event } => {
+            let .Some((i, j)) = d.lane_at(lane) else { return }
+            // It was stopped; what it still says is from before.
+            if d.works[i].lanes[j].cli == MAKER && !(d.works[i].lanes[j].stand is .Working) { return }
+            d.works[i].lanes[j].heard = d.now
+            match event {
+                .Started { session, model } => d.note(i, Note { at: d.now, kind: "started", lane, a: session.clone(), b: model.clone() })
+                .Said { text, partial } => if !partial && text.trim() != "" { d.note(i, Note { at: d.now, kind: "said", lane, a: text.clone() }); d.todo.push(.Down) }
+                // What Clavent's own tools did is noted where it is done.
+                .Did { tool, summary } => if !own_tool(tool) { d.note(i, Note { at: d.now, kind: "did", lane, a: tool.clone(), b: near(d.works[i].lanes[j].folder, summary) }) }
+                .Asks { ask } => {
+                    // Not even full approval lets a planner do anything but look.
+                    if d.plans(i, j) {
+                        let paper = guests.own_paper(ask) || guests.only_looks(ask)
+                        d.todo.push(.Hand { what: .Tell { lane, order: .Answer { id: ask.id.clone(), allow: paper, why: if paper { "" } else { "You are planning. Read only; the user has not agreed to anything yet." } } } })
+                        return
+                    }
+                    if d.works[i].bot != "" && d.works[i].crew is .None { if d.bot_answer(i, ask) is .Some(yes) {
+                        d.todo.push(.Hand { what: .Tell { lane, order: .Answer { id: ask.id.clone(), allow: yes, why: if yes { "" } else { "The user closed this for this bot." } } } })
+                        return
+                    } }
+                    if d.only_reads(i, j) && guests.writes(ask) {
+                        d.todo.push(.Hand { what: .Tell { lane, order: .Answer { id: ask.id.clone(), allow: false, why: "Your part only reads. Change no file." } } })
+                        return
+                    }
+                    if d.own_copy(i, j, ask) || d.crew_answer(i, j, ask) || guests.own_paper(ask) {
+                        d.todo.push(.Hand { what: .Tell { lane, order: .Answer { id: ask.id.clone(), allow: true, why: "" } } })
+                        return
+                    }
+                    if d.works[i].bot != "" && d.works[i].crew is .Some(_) { if d.bot_answer(i, guests.Ask { id: "", tool: "", summary: "", detail: "" }) is .Some(_) {
+                        d.todo.push(.Hand { what: .Tell { lane, order: .Answer { id: ask.id.clone(), allow: false, why: "The user closed this for this bot." } } })
+                        return
+                    } }
+                    d.note(i, Note { at: d.now, kind: "asks", lane, a: ask.summary.clone(), b: ask.detail.clone() })
+                    let who = d.lane_name(d.works[i].lanes[j])
+                    let folder = d.works[i].lanes[j].folder.clone()
+                    if d.gate.take(lane, who, folder, ask, d.now * 1_000_000) is .Some(w) { d.answered(w, false) }
+                    d.wave(lane)
+                    d.todo.push(.Down)
+                }
+                .Painted { path } => d.painted(i, j, path)
+                .Used { read, wrote, cost } => d.note(i, Note { at: d.now, kind: "used", lane, a: "$read", b: "$wrote", c: cost.clone() })
+                .Ended { how, text } => {
+                    // It was there when Clavent began and is gone now.
+                    if how is .Failed && text == trouble_words("no ffmpeg", d.tr) { d.ffmpeg = false; d.needs(i, j, FFMPEG); return }
+                    d.gate.gone(lane)
+                    d.screen_left(lane)
+                    d.extras_left(lane)
+                    // The pages offer the sign-in only when the program itself says it is gone.
+                    if how is .SignedOut { d.todo.push(.Look { cli: d.works[i].lanes[j].cli.clone() }) }
+                    // Its last words were already said, unless something went wrong.
+                    d.note(i, Note { at: d.now, kind: "ended", lane, a: guests.name(how), b: if how is .Done { "" } else { text.clone() } })
+                    d.leave(i, lane)
+                    if d.plans(i, j) { d.planner_ended(i, j); d.todo.push(.Down); return }
+                    if d.works[i].lanes[j].from != 0 { d.helped(i, j) }
+                    d.settle_race(i)
+                    if d.works[i].part_of(j) is .Some(_) { d.crew_ended(i, j) }
+                    if d.works[i].bot != "" { d.bot_ended(i) } else { d.job_ended(i) }
+                    if d.works[i].lanes[j].part != "" && !(d.works[i].part_of(j) is .Some(_) && how is .Done) && !d.crew_waits(i) { d.settle(i, d.review_waits(i) && d.all_well(i)) }
+                    d.todo.push(.Down)
+                }
+                .Unknown { .. } => {}
+            }
+        }
+    }
+}
+
+/// It writes files of its own copy, which the user sees before anything is taken, so it is not asked about. What steers git
+/// or a program stays a question.
+priv fn Desk.own_copy(d: Desk, i: u64, j: u64, ask: guests.Ask) -> bool {
+    let l: view Lane = d.works[i].lanes[j]
+    if (d.works[i].repo == "" && !d.works[i].folders_own()) || l.part == "" || l.folder == "" || ask.paths.len() == 0 || !guests.writes(ask) || guests.never(ask) != "" || outside(l.folder, ask.paths) { return false }
+    !steers(ask.paths)
+}
+
+/// Files that tell git or a program what to do.
+pub fn steers(paths: Vec<str>) -> bool {
+    for p in paths { let path = "/${p.replace("\\", "/").lower()}/"; for own in ["/.git/", "/.claude/", "/.codex/", "/.opencode/"] { if path.contains(own) { return true } } }
+    false
+}
+
+/// A path inside the folder, without the folder.
+pub fn near(folder: str, path: str) -> str {
+    let home = "${folder.replace("\\", "/")}/"
+    let p = path.replace("\\", "/")
+    if p.len() > home.len() && p.lower().starts_with(home.lower()) { p[home.len()..p.len()].clone() } else { path.clone() }
+}
+
+/// Shows a line and keeps it, always both.
+fn Desk.note(mut d: Desk, i: u64, n: Note) {
+    d.works[i].hear(n)
+    d.todo.push(.Save { work: d.works[i].id, note: n.clone() })
+}
+
+fn Desk.answered(mut d: Desk, w: guests.Word, yes: bool) {
+    let for_screen = false
+    if w.order is .Answer { id, .. } { if id == PAY { d.paid(w.job, yes); return } }
+    if w.order is .Answer { id, allow, .. } { if id.starts_with(SCREEN) { for_screen = true; d.screen_answer(id, allow) }
+        if id.starts_with(LINK) { for_screen = true; d.link_answer(id, allow) }
+        if id.starts_with(GROW) { for_screen = true; d.grow_answer(id, allow) }
+        if id.starts_with(HUB) { for_screen = true; d.hub_answer(id, allow) } }
+    if !for_screen { d.todo.push(.Hand { what: .Tell { lane: w.job, order: w.order.clone() } }) }
+    if d.lane_at(w.job) is .Some((i, _)) { d.note(i, Note { at: d.now, kind: "answer", lane: w.job, a: if yes { "yes" } else { "no" } }) }
+}
+
+fn Desk.first_words(d: Desk, i: u64) -> str {
+    for s in d.works[i].talk { if s.lane == 0 { return s.text.clone() } }
+    ""
+}
+
+/// Never the same twice, also after a restart.
+fn Desk.fresh(mut d: Desk) -> u64 {
+    d.next = std.num.max<u64>(d.next + 1, d.now)
+    d.next
+}
+
+priv fn Desk.send(mut d: Desk) {
+    if !d.can_send() { return }
+    let text = d.draft.trim()
+    if d.open != 0 {
+        let .Some(i) = d.work_at(d.open) else { return }
+        let .Some(j) = d.target(i) else { return }
+        d.draft = ""
+        d.note(i, Note { at: d.now, kind: "me", a: text.clone() })
+        d.todo.push(.Down)
+        let l = d.works[i].lanes[j].id
+        if d.plans(i, j) { if d.works[i].plan is .Some(p) { text = "$text\n\n---\nThe plan as it is now, with the user's own changes:\n${plan_text(p)}\nYou still only plan. If this changes it, call give_plan with the whole plan again." } }
+        // The user may have changed scenes by hand since it wrote them.
+        if d.works[i].script() is .Some((k, s)) { if k == j { text = "$text\n\nThe scenes as they are now, with the user's own changes:\n${script_words(s)}\n${script_rule()}" } }
+        if d.works[i].lanes[j].stand is .Working || d.works[i].lanes[j].stand is .Asking {
+            d.todo.push(.Hand { what: .Tell { lane: l, order: .Say { text } } })
+        } else { d.again(i, j, text) }
+        return
+    }
+    if d.crew_of(d.crew) is .Some(c) { if !c.project { d.launch(false); return } }
+    if !d.trusted.contains(d.folder) && !d.full { d.asking = true; return }
+    d.no_git = false
+    if d.split || d.race || d.crew != "" || d.copies { d.looking = true; d.todo.push(.Errand { what: .Look { folder: d.folder.clone() } }); return }
+    d.ground = guests.Ground {}
+    d.launch(false)
+}
+
+/// Nothing is waiting to begin any more.
+priv fn Desk.still(mut d: Desk) { d.looking = false; d.unsure = false; d.no_git = false }
+
+/// Writes the new work down and sets its agents off, in copies when the folder is a git project.
+fn Desk.launch(mut d: Desk, unsaved: bool) {
+    let text = d.draft.trim().clone()
+    if text == "" { return }
+    d.draft = ""
+    let id = d.fresh()
+    d.works.insert(0, Work { id }) catch { std.NotFound => return }
+    let crew = d.crew_of(d.crew)
+    let apart = if crew is .Some(c) { !c.project } else { false }
+    d.note(0, Note { at: d.now, kind: "work", a: if apart { "" } else { d.folder.clone() }, b: text.clone() })
+    d.note(0, Note { at: d.now, kind: "me", a: text.clone() })
+    d.open = id
+    d.page = .Works
+    d.changes = false
+    d.to = 0
+    let all: Vec<(str, str)> = if crew is .Some(_) { [] } else if d.ground.repo == "" { [("", d.cli.clone())] } else if d.split { [(p.clone(), d.part_cli(p)) for p in [WRITE, TEST, REVIEW]] } else if d.race { [("v${i + 1}", d.racers[i].clone()) for i in 0..d.racers.len()] } else { [(WRITE, d.cli.clone())] }
+    let alone = !d.split && !d.race
+    let l = Later { parts: [a.0.clone() for a in all], who: [a.1.clone() for a in all], models: [if alone { d.model.clone() } else { "" } for _ in all], crew: if crew is .Some(c) { std.json.encode<Crew>(c) } else { "" }, repo: if apart { "" } else { d.ground.repo.clone() }, prefix: if apart { "" } else { d.ground.prefix.clone() }, unsaved }
+    let first = d.plan_first
+    d.plan_first = d.plan_always
+    if first { d.plan_on(0, l) } else { d.set_off(0, l) }
+}
+
+/// Sets the agents of a work off: at once, or after the user agreed to its plan.
+fn Desk.set_off(mut d: Desk, i: u64, l: Later) {
+    let crew: Option<Crew> = if l.crew == "" { .None } else { .Some(std.json.decode<Crew>(l.crew) catch { _ => return }) }
+    if l.repo == "" {
+        if crew is .Some(c) { d.launch_crew(i, c, false); return }
+        let who = d.who(l.who[0])
+        let lane = d.fresh()
+        d.note(i, Note { at: d.now, kind: "lane", lane, a: who.cli.clone(), b: if who.mate { who.model.clone() } else { l.models[0].clone() }, c: d.works[i].folder.clone(), who: if who.mate { who.name.clone() } else { "" } })
+        let .Some(j) = d.works[i].lane(lane) else { return }
+        d.begin(i, j, d.brief_of(i, j))
+        return
+    }
+    d.note(i, Note { at: d.now, kind: "ground", a: l.repo.clone(), b: l.prefix.clone() })
+    if crew is .Some(c) { d.launch_crew(i, c, l.unsaved); return }
+    let places: Vec<Place> = []
+    for k in 0..l.parts.len() {
+        let part = l.parts[k].clone()
+        let who = d.who(l.who[k])
+        let lane = d.fresh()
+        d.note(i, Note { at: d.now, kind: "lane", lane, a: who.cli.clone(), b: if who.mate { who.model.clone() } else { l.models[k].clone() }, part: part.clone(), who: if who.mate { who.name.clone() } else { "" } })
+        if part != REVIEW { places.push(Place { lane, part }) }
+    }
+    d.todo.push(.Errand { what: .Copy { work: d.works[i].id, repo: l.repo.clone(), prefix: l.prefix.clone(), base: "", unsaved: l.unsaved, places } })
+}
+
+/// The user's words, and what its part is when others work on the same job.
+fn Desk.brief_of(d: Desk, i: u64, j: u64) -> str { if d.plans(i, j) { d.plan_brief(i, j) } else { "${d.bare_brief(i, j)}${d.plan_words(i, j)}" } }
+
+priv fn Desk.bare_brief(d: Desk, i: u64, j: u64) -> str {
+    if d.works[i].part_of(j) is .Some(_) { return "${d.role(d.works[i].lanes[j].mate)}${d.crew_brief(i, j)}" }
+    let words = d.first_words(i)
+    let others = false
+    for l in d.works[i].lanes { if l.id != d.works[i].lanes[j].id && l.from == 0 && l.part != PLAN { others = true } }
+    let part = d.works[i].lanes[j].part.clone()
+    "${d.role(d.works[i].lanes[j].mate)}${if d.works[i].gift { gift_brief() } else { "" }}${if is_version(part) { race_brief(words, d.tr) } else if others { part_brief(part, words, d.tr) } else { words }}"
+}
+
+fn Desk.review_waits(d: Desk, i: u64) -> bool { if d.works[i].part(REVIEW) is .Some(j) { d.works[i].lanes[j].stand is .Waiting } else { false } }
+
+/// Every part that writes came to its own end.
+fn Desk.all_well(d: Desk, i: u64) -> bool {
+    for l in d.works[i].lanes { if l.part != REVIEW && l.part != PLAN && l.from == 0 && !(l.stand is .Ended && l.how is .Done) { return false } }
+    true
+}
+
+/// When nobody works on it any more, puts the parts together and shows them.
+fn Desk.settle(mut d: Desk, i: u64, go: bool) {
+    let w: view Work = d.works[i]
+    if w.base == "" || w.joining || w.landing { return }
+    let parts: Vec<str> = []
+    let review = false
+    for l in w.lanes {
+        if l.stand is .Working || l.stand is .Asking { return }
+        if l.part == REVIEW { review = true }
+        else if is_version(l.part) { return }
+        else if w.crew is .Some(c) { if c.part(l.part) is .Some(k) { if c.parts[k].files && l.folder != "" && (w.only == "" || w.only == l.part) { parts.push(l.part.clone()) } } }
+        else if l.part != "" && l.part != PLAN && l.from == 0 && l.folder != "" && (w.only == "" || w.only == l.part) { parts.push(l.part.clone()) }
+    }
+    if parts.len() == 0 { return }
+    let what = Errand.Join { work: w.id, repo: w.repo.clone(), prefix: w.prefix.clone(), base: w.base.clone(), parts, review, go: go && review }
+    d.works[i].joining = true
+    d.todo.push(.Errand { what })
+}
+
+/// Each version of a race is measured against the start by itself, as soon as it is done.
+priv fn Desk.settle_race(mut d: Desk, i: u64) {
+    for j in 0..d.works[i].lanes.len() {
+        let w: view Work = d.works[i]
+        let l: view Lane = w.lanes[j]
+        if w.base == "" || !is_version(l.part) || l.folder == "" || l.joining || l.stand is .Working || l.stand is .Asking { continue }
+        if l.joint is .Some(_) { continue }
+        let what = Errand.Join { work: w.id, repo: w.repo.clone(), prefix: w.prefix.clone(), base: w.base.clone(), parts: [l.part.clone()], review: false, go: false, lane: l.id }
+        d.works[i].lanes[j].joining = true
+        d.todo.push(.Errand { what })
+    }
+}
+
+priv fn Desk.take(mut d: Desk, i: u64) {
+    let w: view Work = d.works[i]
+    let .Some(j) = w.joint else { return }
+    if j.commit == "" || j.files.len() == 0 || w.landing || w.joining || w.taken == j.commit { return }
+    // In a race the others may still run; only the chosen one is taken.
+    for l in w.lanes { if !is_version(w.only) && (l.stand is .Working || l.stand is .Asking) { return } }
+    let who: Vec<str> = []
+    for l in w.lanes { let n = d.name_of(l.cli); if l.part != PLAN && (!is_version(w.only) || l.part == w.only) && !who.contains(n) { who.push(n) } }
+    let what = Errand.Take { work: w.id, repo: w.repo.clone(), base: w.base.clone(), commit: j.commit.clone(), title: short(w.title, 72), words: "Clavent: ${std.text.join(who, ", ")}" }
+    d.works[i].landing = true
+    d.works[i].refused = ""
+    d.works[i].clash.clear()
+    d.todo.push(.Errand { what })
+}
+
+/// The last words of the reviewer, or "" when there are none or somebody worked on since.
+pub fn Desk.findings(d: Desk, i: u64) -> str {
+    let .Some(j) = d.works[i].part(REVIEW) else { return "" }
+    if !(d.works[i].lanes[j].stand is .Ended && d.works[i].lanes[j].how is .Done) { return "" }
+    let last = ""
+    for s in d.works[i].talk { if s.lane == d.works[i].lanes[j].id { last = s.text.clone() } else if s.lane != 0 { last = "" } }
+    last
+}
+
+priv fn Desk.fix(mut d: Desk, i: u64) {
+    let said = d.findings(i)
+    let .Some(j) = d.works[i].part(WRITE) else { return }
+    if said == "" || d.works[i].lanes[j].stand is .Working || d.works[i].lanes[j].stand is .Asking { return }
+    d.note(i, Note { at: d.now, kind: "me", a: d.t("Denetçinin bulduklarını düzelt.", "Fix what the reviewer found.") })
+    d.again(i, j, "A reviewer read the whole change and wrote this. Fix what is right about it, and say what you did not change and why.\n\n$said")
+}
+
+/// Asks for the copies of old works to go; only those go whose work is safe.
+pub fn Desk.tidy(mut d: Desk) {
+    for w in d.works {
+        if w.base == "" || d.now < w.last + KEEP_MS { continue }
+        let parts: Vec<str> = [l.part.clone() for l in w.lanes if l.part != "" && l.part != REVIEW && l.part != PLAN]
+        let safe = w.safe.clone()
+        safe.push(w.base.clone())
+        d.todo.push(.Errand { what: .Tidy { work: w.id, repo: w.repo.clone(), parts, safe } })
+    }
+}
+
+/// It looks and tells: the reviewer, and the parts of a crew whose result is words.
+fn Desk.only_reads(d: Desk, i: u64, j: u64) -> bool { if d.plans(i, j) { return true }; if d.works[i].part_of(j) is .Some(p) { !p.files } else { d.works[i].lanes[j].part == REVIEW } }
+
+/// The same agent goes on in its own session.
+fn Desk.again(mut d: Desk, i: u64, j: u64, brief: str) {
+    let lane = d.works[i].lanes[j].id
+    d.note(i, Note { at: d.now, kind: "again", lane })
+    if d.works[i].lanes[j].part != REVIEW { d.works[i].joint = .None; d.works[i].only = ""; d.works[i].lanes[j].joint = .None }
+    if d.works[i].lanes[j].part != "" && d.works[i].lanes[j].folder == "" {
+        // Its copy was never made, or was tidied away.
+        let w: view Work = d.works[i]
+        let what = Errand.Copy { work: w.id, repo: w.repo.clone(), prefix: w.prefix.clone(), base: w.base.clone(), unsaved: false, places: [Place { lane, part: w.lanes[j].part.clone() }] }
+        d.todo.push(.Errand { what })
+        return
+    }
+    d.begin(i, j, brief)
+}
+
+fn Desk.begin(mut d: Desk, i: u64, j: u64, brief: str) {
+    if d.works[i].lanes[j].cli == MAKER { d.make(i, j, false); return }
+    let l: view Lane = d.works[i].lanes[j]
+    let cli = l.cli.clone()
+    let lane = l.id
+    let start = guests.Start { folder: l.folder.clone(), brief: brief.clone(), model: l.model.clone(), resume: l.session.clone(), read_only: d.only_reads(i, j) || (d.works[i].crew is .None && d.reads_only(d.works[i].bot)) }
+    // Only the user's own lanes can hand on work, so a helper opens no helper.
+    let team = if d.team.mates.len() > 0 && d.works[i].bot == "" && l.from == 0 && !d.only_reads(i, j) { std.json.encode<guests.Team>(d.team) } else { "" }
+    let screen = d.may_see(i, j)
+    let more = More { root: d.home.clone(), links: d.links_for(i, j), lessons: if d.works[i].gift { [] } else { d.lessons() }, grow: d.may_grow(i, j), hub: d.may_hub(i, j), plan: d.plans(i, j), steps: d.marks_steps(i, j), phone: d.may_phone(i, j) }
+    d.start(lane, cli, move start, team, screen, move more)
+}
+
+priv fn Desk.start(mut d: Desk, lane: u64, cli: str, move start: guests.Start, team: str, screen: bool, move more: More) {
+    let .Some(i) = d.seen_of(cli) else { return }
+    start.own_key = d.seen[i].is.how != "claude.ai"
+    d.todo.push(.Hand { what: .Open { lane, agent: d.seen[i].agent.clone(), start, team: team.clone(), screen, more } })
+}

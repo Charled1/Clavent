@@ -67,7 +67,7 @@ class ProactiveEngine(
 
     private fun sourceOf(kind: String): String? =
         when (kind) {
-            Kinds.UNREAD, Kinds.MISSED_CALL -> SOURCE_MESSAGES
+            Kinds.UNREAD, Kinds.MISSED_CALL, Kinds.FOLLOW_UP -> SOURCE_MESSAGES
             Kinds.CAMPAIGN -> SOURCE_CAMPAIGNS
             Kinds.MONTH_SAVING -> SOURCE_BUDGET
             Kinds.REAL_BALANCE -> SOURCE_FUTURES

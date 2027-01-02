@@ -115,7 +115,7 @@ class ChatDshRunFailoverTest {
 
     private fun prompts(gen: Gen) = gen.frames.filter { it.method() == "session/prompt" }
 
-    private fun sessionModels(gen: Gen) = gen.frames.filter { it.method() == "android/session/model" }.map { it.param("provider") to it.param("model") }
+    private fun sessionModels(gen: Gen) = prompts(gen).filter { it["params"]!!.jsonObject.containsKey("provider") }.map { it.param("provider") to it.param("model") }
 
     @Test fun authFailureFailsOverToTheBackupAndAnswersOnce() {
         val r = run(listOf(backup1))
@@ -172,6 +172,22 @@ class ChatDshRunFailoverTest {
         assertEquals(2, prompts(gen).size)
         assertEquals(listOf(backup1 to FailoverReason.AUTH), fallbacks.toList())
         assertFalse(r.busy)
+    }
+
+    @Test fun resultArrivingWithoutStartStillPreventsReplayOnAnotherProvider() {
+        val r = run(listOf(backup1))
+        r.send("private", emptyList(), route = primary)
+        waitFor("first prompt") { engine.gens.firstOrNull()?.let { prompts(it).isNotEmpty() } == true }
+        val gen = engine.gens.single()
+        gen.send(
+            """{"jsonrpc":"2.0","method":"session.event","params":{"sessionId":"rec-failover","event":{"type":"tool/result","seq":1,"time":1,"data":{"turn":1,"step":1,"message":{"toolCallId":"c1","content":[{"type":"text","text":"private-result"}]}}}}}""",
+        )
+        gen.send(errorEvent("Too many requests", 429, 2))
+        waitFor("done") { events.any { it is StreamEvent.Done } }
+        assertTrue(events.any { it is StreamEvent.ToolResult })
+        assertTrue(fallbacks.isEmpty())
+        assertEquals(1, prompts(gen).size)
+        assertEquals(1, engine.gens.size)
     }
 
     @Test fun aToolCallThatAlreadyRanBlocksTheFailover() {

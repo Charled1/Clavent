@@ -96,6 +96,10 @@ object Detectors {
     }
 
     /** Bills and campaigns posted since [since]: one card per app (bill) or per app and title (campaign) and day. */
+    private val deadline = Regex("""\b(urgent|deadline|due today|action required|acil|bug\u00fcn son|son tarih)\b""", RegexOption.IGNORE_CASE)
+    private val request = Regex("""\b(review|submit|respond|reply|complete|approve|yan\u0131tla|incele|tamamla|onayla|g\u00f6nder)\b""", RegexOption.IGNORE_CASE)
+    private val privateText = Regex("""\d{4,}|password|verification|pin code|otp|parola|do\u011frulama""", RegexOption.IGNORE_CASE)
+
     fun notificationCandidates(
         n: List<NotificationEntry>,
         since: Long,
@@ -108,6 +112,14 @@ object Detectors {
                 SuggestionRules.isBill(e.title, e.text) -> Candidate("${Kinds.BILL}:${e.packageName}:$day", Kinds.BILL, e.packageName, e.title, excerpt = excerpt)
                 SuggestionRules.isCampaign(e.title, e.text) ->
                     Candidate("${Kinds.CAMPAIGN}:${e.packageName}:${e.title.hashCode()}:$day", Kinds.CAMPAIGN, e.packageName, e.title, excerpt = excerpt)
+                e.key.isNotBlank() && deadline.containsMatchIn(excerpt) && request.containsMatchIn(excerpt) &&
+                    !privateText.containsMatchIn(e.title + " " + e.text) -> {
+                    // Stable across reposts. The feed stores neither the key nor the notification contents.
+                    val key =
+                        java.security.MessageDigest.getInstance("SHA-256")
+                            .digest((e.packageName + "|" + e.key).toByteArray()).take(12).joinToString("") { "%02x".format(it) }
+                    Candidate("${Kinds.FOLLOW_UP}:$key", Kinds.FOLLOW_UP, e.packageName, null)
+                }
                 else -> null
             }
         }.distinctBy { it.id }

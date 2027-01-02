@@ -1,0 +1,12 @@
+{
+  "client_id": "https://charled1.github.io/clavent/bluesky-client.json",
+  "application_type": "native",
+  "client_name": "Clavent",
+  "client_uri": "https://charled1.github.io/clavent/",
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "scope": "atproto transition:generic",
+  "redirect_uris": ["io.github.charled1:/oauth"],
+  "dpop_bound_access_tokens": true,
+  "token_endpoint_auth_method": "none"
+}

@@ -1,0 +1,8 @@
+namespace grafik
+
+/// Veri aralığını nokta aralığına taşır; ters eksen olur, sabit dizi ortalanır, kırpma yalnız istenince yapılır.
+pub fn eksen(v: f64, bas: f64, boy: f64, ilk: f64, son: f64, kirp: i32) -> f64 {
+    let t = if boy == 0.0 { 0.5 } else { (v - bas) / boy }
+    let oran = if kirp == 0 { t } else if t < 0.0 { 0.0 } else if t > 1.0 { 1.0 } else { t }
+    ilk + (son - ilk) * oran
+}

@@ -16,7 +16,7 @@ class ModelConnectTest {
         list: ModelCheckResult = listed,
         answer: (String) -> RoleTestResult,
     ) = runBlocking {
-        ModelConnect({ _, _ -> list }) { _, model, _ ->
+        ModelConnect({ _, _ -> list }, pause = {}) { _, model, _ ->
             tried += model
             answer(model)
         }.connect("key")
@@ -36,6 +36,21 @@ class ModelConnectTest {
         tried.clear()
         assertEquals(Connected.No(ConnectSnag.NO_NET), connect { RoleTestResult.Failed(RoleTestFailure.NETWORK) })
         assertEquals("no use in asking the others without a network", 1, tried.size)
+    }
+
+    @Test fun `a refusal keeps the service's own reason`() {
+        val refused = RoleTestResult.Failed(RoleTestFailure.HTTP, 400, "User location is not supported")
+        assertEquals(Connected.No(ConnectSnag.REFUSED, "User location is not supported"), connect { refused })
+        val spent = RoleTestResult.Failed(RoleTestFailure.QUOTA, 429, "spent")
+        assertEquals(Connected.No(ConnectSnag.LIMIT, "spent"), connect { if (it == "gemini-3.8-flash") spent else refused })
+        assertEquals("Yap.\n\nGoogle: x", snagNote("Yap.", "Google: x"))
+    }
+
+    @Test fun `a crowded model is asked once more`() {
+        var asked = 0
+        val found = connect { if (asked++ == 0) RoleTestResult.Failed(RoleTestFailure.HTTP, 503, "high demand") else RoleTestResult.Passed(5) }
+        assertEquals("gemini-3.8-flash", (found as Connected.Yes).model)
+        assertEquals(Connected.No(ConnectSnag.SERVICE, null), connect { RoleTestResult.Failed(RoleTestFailure.TIMEOUT) })
     }
 
     @Test fun `a refused list says whether the key or the network is at fault`() {

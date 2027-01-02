@@ -37,9 +37,11 @@
     <string name="welcome_snag_net">İnternete ulaşamadım. Bağlantını kontrol edip yeniden dene.</string>
     <string name="welcome_snag_limit">Anahtar doğru ama ücretsiz kullanım hakkı şimdilik dolmuş. Biraz sonra yeniden dene.</string>
     <string name="welcome_snag_model">Anahtar doğru ama bana uygun bir model cevap vermedi. Biraz sonra yeniden dene ya da başka bir servis ekle.</string>
+    <string name="welcome_snag_refused">Google anahtarı tanıdı ama isteği geri çevirdi. Nedeni aşağıda, kendi sözleriyle.</string>
+    <string name="welcome_snag_said">Google\'ın cevabı: %1$s</string>
     <string name="welcome_snag_service">Google\'ın servisi şu an cevap vermiyor. Biraz sonra yeniden dene.</string>
-    <string name="welcome_first_title">İlk işini ver</string>
-    <string name="welcome_first_body">Birine dokun, hemen yapayım.</string>
+    <string name="welcome_first_title">Bana sor</string>
+    <string name="welcome_first_body">Birine dokun. Cevabı kartıyla getiririm, karta dokununca o alan açılır.</string>
     <string name="welcome_job_remind">Yarın 9\'da su içmemi hatırlat</string>
     <string name="welcome_job_goal">Bu hafta için bana küçük bir hedef öner</string>
     <string name="welcome_job_what">Bana neler yapabildiğini anlat</string>
@@ -47,4 +49,6 @@
     <!-- The words on Google's own page, which stay English there. -->
     <string name="welcome_picture_page">API keys</string>
     <string name="welcome_picture_button">Create API key</string>
+    <string name="welcome_later">Şimdilik geç</string>
+    <string name="welcome_first_later">Sorularını cevaplamam için bir model gerekiyor. Ayarlar, Modeller sayfasından istediğin zaman ekleyebilirsin.</string>
 </resources>

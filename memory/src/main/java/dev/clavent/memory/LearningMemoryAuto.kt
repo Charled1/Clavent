@@ -276,3 +276,13 @@ object LearningMemoryAuto {
         return if (union == 0) 0.0 else leftTokens.intersect(rightTokens).size.toDouble() / union
     }
 }
+
+/** A source is an exact local identifier. Never truncate it to a different chat. */
+fun chatMemorySource(id: String?): String =
+    if (id != null && id.length <= UserMemoryStore.MAX_SOURCE_CHARS - 5 &&
+        id.matches(Regex("[a-zA-Z0-9_-][a-zA-Z0-9._-]*"))
+    ) {
+        "chat:$id"
+    } else {
+        ""
+    }

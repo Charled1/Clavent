@@ -55,6 +55,7 @@ import dev.clavent.tools.notify.notifyUserTools
 import dev.clavent.tools.otp.otpTools
 import dev.clavent.tools.screen.AgentScreen
 import dev.clavent.tools.screen.PhoneAccessibilityService
+import dev.clavent.tools.screen.ScreenChain
 import dev.clavent.tools.screen.ScreenChange
 import dev.clavent.tools.screen.ScreenDoTool
 import dev.clavent.tools.screen.ScreenSession
@@ -163,6 +164,8 @@ object ToolRegistry {
         screenImagesAllowed: () -> Boolean = { false },
         /** Recent screen-memory entries for semantic screen search; empty leaves that tool with nothing to search. */
         screenMemoryEntries: () -> List<ScreenSemanticEntry> = { emptyList() },
+        /** Every touch of the second screen's chain, right or wrong (its own bar switches it off). */
+        chainTouched: (Boolean) -> Unit = {},
     ): McpHandler {
         val apps = InstalledApps(context)
         val session = ScreenSession(decisions, screenImagesAllowed, apps::label)
@@ -211,9 +214,10 @@ object ToolRegistry {
                         agent?.refresh()
                         screenView(session)
                     },
-                    call = { n, a -> dispatcher?.call(n, a) ?: failed(ErrorCode.UNAVAILABLE, "phone-mcp is not ready") },
+                    call = { n, a -> dispatcher?.call(n, a) ?: failed(ErrorCode.UNAVAILABLE, "Phone tools are not ready") },
                     settle = { PhoneAccessibilityService.instance?.settle() },
                     page = { PhoneAccessibilityService.instance?.listPage() },
+                    chain = decisions?.let { d -> ScreenChain(d::chainOn, d::describedTarget) { right -> if (d.chainOn()) chainTouched(right) } },
                 ) +
                 listOf(
                     ShellTool(agent),
@@ -221,7 +225,7 @@ object ToolRegistry {
                     CalendarTool(context),
                     ContactsTool(context),
                     ContactListTool(context),
-                    UndoTool(UndoLedger.shared) { n, a -> dispatcher?.call(n, a) ?: failed(ErrorCode.UNAVAILABLE, "phone-mcp is not ready") },
+                    UndoTool(UndoLedger.shared) { n, a -> dispatcher?.call(n, a) ?: failed(ErrorCode.UNAVAILABLE, "Phone tools are not ready") },
                 ) +
                 deviceTools(context, { all }, disabledGroups) +
                 fileTools(context) +
@@ -260,12 +264,17 @@ object ToolRegistry {
                     ownerGate = ownerGate,
                     appAccess = AppAccessStore.shared(context)::level,
                 ),
+                pendingWrites = PendingWrites(File(context.noBackupFilesDir, "pending-writes")),
                 retryText = { context.getString(R.string.retry_unknown_title) to context.getString(R.string.retry_unknown_detail) },
                 stoppedText = { context.getString(R.string.pause_stopped_result) },
                 taskCall = taskCall,
                 observer =
                     navPaths?.let { nav ->
-                        CallObserver { n, a, r, t, f -> nav.recorder.onCall(n, a, r, t, f, session.takeTarget(), session.last?.packageName) }
+                        CallObserver { n, a, r, t, f ->
+                            val screen = session.last
+                            val target = session.takeTarget()
+                            nav.recorder.onCall(n, a, r, t, f, target?.let { it.pkg to it.node }, screen?.packageName, screen?.nodes.orEmpty(), target?.screen)
+                        }
                     },
             )
         navPaths?.attach(

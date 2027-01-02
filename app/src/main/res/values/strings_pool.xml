@@ -10,7 +10,7 @@
     <string name="budget_saving_moved">moved ✓ %1$s</string>
     <string name="budget_saving_not_moved">not moved</string>
     <string name="budget_export_cd">Share the month as a PDF</string>
-    <string name="budget_ring_desc">Today %1$s TL of %2$s TL spent</string>
+    <string name="budget_ring_desc">Today %1$s of %2$s spent</string>
     <string name="budget_ring_days">%1$s spent · days left: %2$d</string>
     <string name="budget_empty_title">Nothing here yet. Tell Clavent:</string>
     <string name="budget_empty_carry">\"I have 10,000 TL, write it as carried over\"</string>

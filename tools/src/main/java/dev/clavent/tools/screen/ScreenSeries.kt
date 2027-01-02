@@ -71,6 +71,8 @@ class ScreenSeries(
     private val pause: suspend (Long) -> Unit,
     /** The list on screen as shown now; null when there is none. */
     private val page: suspend () -> ListPage? = { null },
+    /** Settles what the names on screen do not; null leaves every doubt to the big model. */
+    private val chain: ScreenChain? = null,
 ) {
     private class Stop(
         val why: SeriesStop,
@@ -134,7 +136,11 @@ class ScreenSeries(
         val (name, args) = toolCall(step, id)
         val before = if (step.action == Action.OPEN && step.expect != null) look()?.pkg else null
         val result = call(name, args)
-        return outcome(step, result, allowed, before)
+        val stop = outcome(step, result, allowed, before)
+        if (step.action == Action.TAP && result.effect != Effect.NEEDS_USER && !allowed.needsCard) {
+            chain?.touched?.invoke(stop == null || stop.why == SeriesStop.FAILED || stop.why == SeriesStop.UNKNOWN)
+        }
+        return stop
     }
 
     private suspend fun outcome(
@@ -271,6 +277,7 @@ class ScreenSeries(
         // A time given for the target says it is still to come, so the list stays where it is until then.
         val seekAfter = step.timeoutMs?.toLong() ?: if (previous?.action == Action.OPEN) SEEK_AFTER_OPEN_MS else SEEK_AFTER_MS
         var pages = 0
+        var moved = 0
         var seeking = step.action == Action.TAP && step.target != null
         while (true) {
             val v = look() ?: return Hit.Bad(Stop(SeriesStop.FAILED, "The screen could not be read."))
@@ -294,7 +301,23 @@ class ScreenSeries(
                 }
             }
             val limit = if (found is SeriesTarget.Found.Many) minOf(patience, AMBIGUOUS_MS) else patience
-            if (waited >= limit || outOfTime()) return Hit.Bad(missing(found, hit != null, v, pages))
+            if (waited >= limit || outOfTime()) {
+                if (hit == null && step.target != null && step.action != Action.SCROLL && !outOfTime()) {
+                    when (val pick = chain?.pick(step.target, v, found, ::look)) {
+                        is ScreenChain.Pick.Sure -> {
+                            app = v.pkg
+                            return Hit.Ok(pick.id)
+                        }
+                        ScreenChain.Pick.Moved ->
+                            if (moved++ < MAX_MOVED) {
+                                pause(POLL_MS)
+                                continue
+                            }
+                        else -> Unit
+                    }
+                }
+                return Hit.Bad(missing(found, hit != null, v, pages))
+            }
             pause(POLL_MS)
         }
     }
@@ -404,6 +427,9 @@ class ScreenSeries(
 
         /** Pages a tap scrolls down to find its target. */
         const val MAX_SEEK = 8
+
+        /** How often a screen may move under a choice before the big model takes over. */
+        private const val MAX_MOVED = 2
         private const val TARGET_MS = 2_500
         private const val AFTER_OPEN_MS = 6_000
         private const val AMBIGUOUS_MS = 600L

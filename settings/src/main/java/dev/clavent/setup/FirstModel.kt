@@ -23,6 +23,16 @@ object FirstModel {
 
     fun spec(models: List<String> = FREE_FIRST) = ProviderSpec(ID, "Google Gemini", BASE, ProviderSpec.API_CHAT, models.ifEmpty { FREE_FIRST }, vision = true)
 
+    /**
+     * What answers when [model] is busy and the user named no backup: the other free models of the same service, with
+     * the same key, so nothing goes to a company the user did not choose. Another service gets no such stand-in.
+     */
+    fun standIns(
+        provider: String,
+        model: String,
+        known: List<String>,
+    ): List<String> = if (provider != ID) emptyList() else known.map(::bare).let { k -> FREE_FIRST.filter { it in k && it != bare(model) } }
+
     /** Google lists its models as "models/…" in places; everywhere else they go by the bare name. */
     fun bare(model: String): String = model.removePrefix("models/")
 

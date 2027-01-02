@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ADR-0100: the second mind behind Proactive. -->
-    <string name="mind_lira">%1$s\u00A0₺</string>
+    <string name="mind_lira">%1$s</string>
     <string name="mind_usdt">%1$s\u00A0USDT</string>
     <string name="mind_minutes">%1$d\u00A0min</string>
     <string name="mind_hours_minutes">%1$d\u00A0h\u00A0%2$d\u00A0min</string>

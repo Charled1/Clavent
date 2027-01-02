@@ -27,7 +27,10 @@ class LessonStoreTest {
     private val control get() = File(temp.root, "lessons-control.json")
 
     @Test fun `the engine's book is read`() {
-        val lessons = store().all()
+        val legacy = File(fixtures, "lessons.json").readText()
+        val method = """{"id":"m","kind":"method","tool":"archive_search","count":4,"wins":3,"lastAt":$learnedAt}"""
+        val lessons = store(legacy.replaceFirst("[", "[$method,")).all()
+        assertEquals(3, lessons.single { it.kind == LessonKind.METHOD }.wins)
         assertEquals(LessonKind.entries.toSet(), lessons.map { it.kind }.toSet())
         val site = lessons.single { it.kind == LessonKind.PLACE }
         assertEquals("web_fetch", site.tool)

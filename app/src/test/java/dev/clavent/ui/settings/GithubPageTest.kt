@@ -68,6 +68,19 @@ class GithubPageTest {
     }
 
     @Test
+    fun `the project a pull request goes to is named in every state and opens`() {
+        listOf(GithubState.Unset, GithubState.Out(null), waiting, GithubState.In("deniz")).forEach {
+            assertTrue(said(it), "github.com/Charled1/Clavent" in said(it))
+        }
+        var opened = 0
+        val activity = show(GithubState.Out(null), acts = GithubActs(project = { opened++ }))
+        screen.click(activity, "github.com/Charled1/Clavent")
+        assertEquals(1, opened)
+        val card = activity.getString(R.string.contribute_facts, "t", "deniz", 1, "github.com/Charled1/Clavent")
+        assertTrue(card, "Nereye: github.com/Charled1/Clavent" in card)
+    }
+
+    @Test
     fun `the account is named, and nothing changes while the agent works`() {
         val said = said(GithubState.In("deniz"))
         assertTrue(said, "@deniz olarak bağlısın" in said && "Çıkış yap" in said)

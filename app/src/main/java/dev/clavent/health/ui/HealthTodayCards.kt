@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.health.HealthFormat
 import dev.clavent.health.HealthMetric
 import dev.clavent.health.HealthRepo
@@ -220,7 +221,7 @@ private fun goalRing(fraction: Float) {
         drawArc(
             c.accent,
             -QUARTER_TURN,
-            FULL_TURN * fraction,
+            axis(fraction, 1, FULL_TURN),
             useCenter = false,
             style = Stroke(width = Space.xs.toPx()),
         )

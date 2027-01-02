@@ -29,6 +29,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.money.CategoryStory
 import dev.clavent.money.CategoryUse
 import dev.clavent.money.Decision
@@ -82,7 +83,7 @@ internal fun CategoryBars(
                 val top = (size.height - h) / 2
                 val r = CornerRadius(h / 2)
 
-                fun w(v: Long) = size.width * v / most
+                fun w(v: Long) = axis(v, most, size.width)
                 drawRoundRect(c.bgModule, Offset(0f, top), Size(size.width, h), r)
                 val solid = if (over) w(usual ?: 0) else w(use.spent)
                 if (solid > 0) drawRoundRect(c.accent, Offset(0f, top), Size(solid.coerceAtLeast(h), h), r)
@@ -107,7 +108,7 @@ internal fun FreedomDots(days: Double) {
         repeat(2) { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 repeat(HALF_MONTH) { i ->
-                    val part = (days - (row * HALF_MONTH + i)).coerceIn(0.0, 1.0).toFloat()
+                    val part = axis(days, 1, 1f, origin = row * HALF_MONTH + i, clip = true)
                     Canvas(Modifier.size(15.dp)) {
                         drawCircle(c.bgModule)
                         drawCircle(c.borderStrong, size.minDimension / 2 - 0.5.dp.toPx(), style = Stroke(1.dp.toPx()))
@@ -141,9 +142,9 @@ internal fun PlanChart(
             val most = whole.maxOrNull()?.coerceAtLeast(1) ?: 1
             val n = plan.days.size.coerceAtLeast(1)
 
-            fun x(i: Int) = size.width * i / n
+            fun x(i: Int) = axis(i, n, size.width)
 
-            fun y(v: Long) = floor - (floor - top) * v / most
+            fun y(v: Long) = axis(v, most, top, floor)
             val saved = whole.map { minOf(it, plan.saving.coerceAtLeast(0)) }
             val waits = plan.days.mapIndexed { i, d -> maxOf(saved[i], d.fund.coerceAtLeast(0)) }
 
@@ -194,7 +195,7 @@ internal fun DecisionChart(
         val scale = MoneyScale(all, 10.dp.toPx(), floor)
         val n = (decision.ways.maxOf { it.points.size } - 1).coerceAtLeast(1)
 
-        fun x(i: Int) = pad + (size.width - 2 * pad) * i / n
+        fun x(i: Int) = axis(i, n, size.width - pad, pad)
         val zero = scale.y(0.0)
         drawLine(c.borderStrong, Offset(0f, zero), Offset(size.width, zero), 1.dp.toPx(), pathEffect = dash(3f, 5f))
         val main = decision.ways.indexOfFirst { it.way == chosen.way }.coerceAtLeast(0)
@@ -248,7 +249,7 @@ internal fun CategoryChart(
             val all = story.running.map { it.toDouble() } + story.band.map { it.last.toDouble() } + (limit ?: 0).toDouble()
             val scale = MoneyScale(all, 20.dp.toPx(), floor)
 
-            fun x(i: Int) = pad + (size.width - 2 * pad) * i / (length - 1)
+            fun x(i: Int) = axis(i, length - 1, size.width - pad, pad)
 
             fun at(
                 i: Int,
@@ -336,7 +337,7 @@ internal fun PaymentLine(
         val mid = 58.dp.toPx()
         val pad = 26.dp.toPx()
 
-        fun x(day: Int) = pad + (size.width - 2 * pad) * (day - 1) / LAST
+        fun x(day: Int) = axis(day - 1, LAST, size.width - pad, pad)
 
         fun r(v: Long) = (4 + 18 * sqrt(v.toFloat() / most)).dp.toPx()
         drawLine(c.borderStrong, Offset(0f, mid), Offset(size.width, mid), 2.dp.toPx(), StrokeCap.Round)

@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.brain.Motion
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.chat.ChatItem
 import dev.clavent.settings.AppSettings
@@ -40,8 +41,6 @@ import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.hairline
 import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
  * Asks for a star right under a job that has just gone well (ADR-0125). Being shown already counts as asked, so a card
@@ -139,8 +138,8 @@ private fun StarFace(modifier: Modifier = Modifier) {
         repeat(POINTS * 2) { i ->
             val reach = if (i % 2 == 0) 40f * u else 22f * u
             val angle = -PI / 2 + i * PI / POINTS
-            val x = centre.x + reach * cos(angle).toFloat()
-            val y = centre.y + reach * sin(angle).toFloat()
+            val x = centre.x + reach * Motion.swing(angle)
+            val y = centre.y + reach * Motion.wave(angle)
             if (i == 0) body.moveTo(x, y) else body.lineTo(x, y)
         }
         body.close()

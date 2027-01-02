@@ -37,6 +37,7 @@ import dev.clavent.R
 import dev.clavent.memory.HitAction
 import dev.clavent.memory.Lesson
 import dev.clavent.memory.MemoryExport
+import dev.clavent.memory.MemoryProvenance
 import dev.clavent.memory.MemorySaveResult
 import dev.clavent.memory.UserMemory
 import dev.clavent.memory.ridesAlong
@@ -110,6 +111,7 @@ fun MemoryScreen(
     app: ClaventApp,
     /** D.15: a list search hit opens the lists screen (the list itself goes through app.listOpen). */
     onOpenLists: () -> Unit = {},
+    onSourceChat: (String) -> Unit = {},
     onOpenGaps: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
@@ -120,6 +122,7 @@ fun MemoryScreen(
     var open by remember { mutableStateOf<String?>(null) }
     var fixing by remember { mutableStateOf<UserMemory?>(null) }
     var asked by remember { mutableStateOf<Asked?>(null) }
+    var origin by remember { mutableStateOf<String?>(null) }
     var summary by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
     var digesting by remember { mutableStateOf(false) }
@@ -140,6 +143,25 @@ fun MemoryScreen(
     val now = reads ?: return
     val note =
         NoteActs(
+            source = { source ->
+                val id = source.substringAfter(':')
+                if (source.startsWith("task:")) {
+                    val task = app.tasks.tasks.value.singleOrNull { it.id == id }
+                    if (task == null) {
+                        say(ctx.getString(R.string.memory_missing_origin))
+                    } else {
+                        origin = task.name + "\n\n" + task.prompt
+                    }
+                } else {
+                    scope.launch {
+                        val exists =
+                            withContext(Dispatchers.IO) {
+                                app.chat.history.listing().let { (current, archived) -> current.any { it.id == id } || archived.any { it.id == id } }
+                            }
+                        if (exists) onSourceChat(id) else say(ctx.getString(R.string.memory_missing_origin))
+                    }
+                }
+            },
             fix = { fixing = it },
             back = { m -> change { app.userMemory.revert(m.id) } },
             forget = { m -> asked = Asked(R.string.learning_forget, R.string.learning_forget_desc) { change { app.userMemory.delete(m.id) } } },
@@ -202,7 +224,7 @@ fun MemoryScreen(
     }
     fixing?.let { m ->
         MemoryEditor(m, onDismiss = { fixing = null }) { kind, text, always ->
-            val result = app.userMemory.save(kind, text, m.id, m.provenance, m.updatedAt)
+            val result = app.userMemory.save(kind, text, m.id, if (text.trim() == m.text && kind == m.kind) m.provenance else MemoryProvenance.USER, m.updatedAt)
             if (result is MemorySaveResult.Saved) {
                 fixing = null
                 change { if (always != ridesAlong(result.memory)) app.userMemory.setAlways(m.id, always) }
@@ -212,6 +234,7 @@ fun MemoryScreen(
     }
     asked?.let { AskAgain(it) { asked = null } }
     if (picking) ExcludeAppsDialog(app) { picking = false }
+    origin?.let { MemorySummaryDialog(it, R.string.memory_show_origin) { origin = null } }
     summary?.let { MemorySummaryDialog(it) { summary = null } }
 }
 
@@ -366,11 +389,12 @@ private fun AskAgain(
 @Composable
 private fun MemorySummaryDialog(
     text: String,
+    title: Int = R.string.mem_show_summary,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.mem_show_summary)) },
+        title = { Text(stringResource(title)) },
         text = {
             Text(
                 text.ifEmpty { stringResource(R.string.mem_no_summary) },

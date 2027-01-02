@@ -1,0 +1,9 @@
+let adlar = ["Elektrik", "Su", "İnternet"]
+let tamam = [false, false, false]
+function isle(i) { tamam[i] = !tamam[i] }
+function kalan() { let n = 0; for (const t of tamam) { if (!t) { n++ } } return n }
+function view() {
+  title("Faturalar")
+  big(kalan() === 0 ? "Hepsi ödendi" : kalan() + " fatura kaldı")
+  for (let i = 0; i < adlar.length; i++) { check(adlar[i], tamam[i], isle, i) }
+}

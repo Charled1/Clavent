@@ -1,0 +1,64 @@
+namespace guests
+
+// A program is updated by itself, with its own command; Clavent only looks whether there is something newer.
+
+const UPDATE_NS: u64 = 600_000_000_000
+const PAGE_MOST: u64 = 2_000_000
+
+/// The version the maker published last, or "" when it cannot be told. Windows, macOS and most Linux systems carry `curl`.
+pub fn newest(latest: str) -> str needs { std.sys.Process } {
+    if !latest.starts_with("https://") { return "" }
+    let cmd = std.sys.argv_command(["curl", "--silent", "--fail", "--location", "--proto", "=https", "--max-time", "15", "--user-agent", "clavent", latest.clone()])
+    cmd.stdout = .Capture
+    cmd.stderr = .Null
+    let out = std.sys.run_bytes(cmd, PAGE_MOST) catch { std.sys.IoError { .. } => return "" }
+    if !(out.status is .Code(0)) { return "" }
+    let named = text(out.stdout, "version")
+    version_in(if named == "" { text(out.stdout, "tag_name") } else { named })
+}
+
+/// The first number with dots in it: "opencode v2.6.7" is 2.6.7.
+pub fn version_in(words: str) -> str {
+    for word in words.split(" ") {
+        let w = if word.starts_with("v") { word[1..word.len()].clone() } else { word.clone() }
+        if numbers(w).len() >= 2 { return w }
+    }
+    ""
+}
+
+/// True only when both can be read and `there` is later. A trial version counts as the one it leads to.
+pub fn newer(there: str, here: str) -> bool {
+    let a = numbers(version_in(there))
+    let b = numbers(version_in(here))
+    if a.len() < 2 || b.len() < 2 { return false }
+    for i in 0..std.num.max<u64>(a.len(), b.len()) {
+        let x = if i < a.len() { a[i] } else { 0 }
+        let y = if i < b.len() { b[i] } else { 0 }
+        if x != y { return x > y }
+    }
+    false
+}
+
+priv fn numbers(v: str) -> Vec<u64> {
+    let all: Vec<u64> = []
+    for part in v.split(".") {
+        let end = part.find_byte_from(0, { b => b < 48 || b > 57 }) ?? part.len()
+        if end == 0 { break }
+        all.push(std.num.parse_u64(part[0..end]) ?? 0)
+        if end < part.len() { break }
+    }
+    all
+}
+
+/// Runs the program's own update and waits for it. False when it failed.
+pub fn update(agent: Agent, how: Vec<str>) -> bool needs { std.sys.Process } {
+    if agent.program.len() == 0 || how.len() == 0 { return false }
+    let argv = agent.program.clone()
+    for a in how { argv.push(a.clone()) }
+    let cmd = std.sys.argv_command(argv)
+    cmd.stdout = .Null
+    cmd.stderr = .Null
+    cmd.timeout_ns = UPDATE_NS
+    let out = std.sys.run_bytes(cmd, 1024) catch { std.sys.IoError { .. } => return false }
+    !out.timed_out && out.status is .Code(0)
+}

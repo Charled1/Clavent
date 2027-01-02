@@ -1,0 +1,45 @@
+namespace guests
+
+/// The real program called `name` on the PATH or in the user's `.local/bin`, or "". On Windows a `.cmd` wrapper is opened
+/// up to the `.exe` behind it; a wrapper without one is not used.
+pub fn find(name: str) -> str needs { std.sys.Env, std.sys.Fs } {
+    let windows = std.os.target() is .Windows
+    let home = std.sys.Env.var(if windows { "USERPROFILE" } else { "HOME" }) ?? ""
+    find_in(name, std.sys.Env.var("PATH") ?? "", home, windows)
+}
+
+pub fn find_in(name: str, path: str, home: str, windows: bool) -> str needs { std.sys.Fs } {
+    let folders: Vec<str> = [f.trim().replace("\"", "") for f in path.split(if windows { ";" } else { ":" })]
+    folders.push("$home/.local/bin")
+    // Where the makers' own installers put theirs, before a new PATH reaches us.
+    if windows { for own in ["AppData/Local/agy/bin", ".grok/bin", "AppData/Local/Programs/OpenAI/Codex/bin", "AppData/Local/Microsoft/WinGet/Links"] { folders.push("$home/$own") } }
+    for folder in folders {
+        if folder == "" { continue }
+        if !windows {
+            if file("$folder/$name") { return "$folder/$name" }
+            continue
+        }
+        if file("$folder/$name.exe") { return "$folder/$name.exe" }
+        let wrapper = std.sys.Fs.read("$folder/$name.cmd") catch { std.sys.IoError { .. } => continue }
+        let real = behind(std.sys.decode_utf8_lossy(wrapper), folder)
+        if real != "" { return real }
+    }
+    ""
+}
+
+priv fn file(path: str) -> bool needs { std.sys.Fs } {
+    let st = std.sys.Fs.stat(path) catch { std.sys.IoError { .. } => return false }
+    st.kind is .File
+}
+
+priv fn behind(wrapper: str, folder: str) -> str needs { std.sys.Fs } {
+    for part in wrapper.split("\"") {
+        for start in ["%~dp0", "%dp0%"] {
+            if !part.starts_with(start) || !part.ends_with(".exe") || part.ends_with("node.exe") { continue }
+            let rest = part[start.len()..part.len()].clone().replace("\\", "/")
+            let real = std.sys.Fs.resolve(if rest.starts_with("/") { "$folder$rest" } else { "$folder/$rest" }) catch { std.sys.IoError { .. } => continue }
+            if file(real) { return real }
+        }
+    }
+    ""
+}

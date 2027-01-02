@@ -13,13 +13,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -51,21 +54,36 @@ import dev.clavent.perf.recordColdStart
 import dev.clavent.setup.SetupLaunch
 import dev.clavent.shizuku.ShizukuShell
 import dev.clavent.shizuku.ShizukuState
+import dev.clavent.social.SocialScreen
 import dev.clavent.sports.ui.SportsScreen
 import dev.clavent.tools.apps.OpenScreens
 import dev.clavent.tools.apps.deepLinkSegment
+import dev.clavent.ui.AreaRoom
+import dev.clavent.ui.AreasScreen
 import dev.clavent.ui.AutomationScreen
 import dev.clavent.ui.ChatScreen
 import dev.clavent.ui.ChecklistScreen
 import dev.clavent.ui.ClaventSplash
 import dev.clavent.ui.ClaventSplashOverlay
+import dev.clavent.ui.CountryScreen
+import dev.clavent.ui.CrewScreen
 import dev.clavent.ui.DiagnosticsScreen
 import dev.clavent.ui.DraftsScreen
+import dev.clavent.ui.LedgerScreen
 import dev.clavent.ui.MemoryScreen
+import dev.clavent.ui.MenuScreen
+import dev.clavent.ui.Room
 import dev.clavent.ui.SettingsScreen
 import dev.clavent.ui.futures.FuturesScreen
+import dev.clavent.ui.futures.VadeliGate
 import dev.clavent.ui.home.AppsScreen
+import dev.clavent.ui.home.openCalendar
+import dev.clavent.ui.moduleDestination
+import dev.clavent.ui.nav.BottomBar
 import dev.clavent.ui.nav.Destination
+import dev.clavent.ui.nav.MainTab
+import dev.clavent.ui.nav.tabOf
+import dev.clavent.ui.navigationParent
 import dev.clavent.ui.settings.LocalOpenSettingsPage
 import dev.clavent.ui.settings.SettingsPage
 import dev.clavent.ui.settings.applyBackKey
@@ -78,6 +96,7 @@ import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Motion
+import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.WindowNight
 import dev.clavent.ui.theme.page
 import dev.clavent.ui.theme.pageGround
@@ -87,6 +106,7 @@ import java.io.File
 import java.time.LocalDate
 import dev.clavent.proactive.R as PR
 
+@OptIn(ExperimentalLayoutApi::class)
 class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -109,12 +129,14 @@ class MainActivity : ComponentActivity() {
         // G0/S3 residual: the public shortcut action itself cannot be authenticated (XML shortcuts
         // carry no extras); its worst effect is opening a fresh chat while history stays in the drawer.
         val req = resolveLaunchRequest(intent, freshLaunch = savedInstanceState == null)
-        if (req.newChat && app.startupFailure.value == null) app.chat.newChat(prewarm = false)
+        if (req.newChat && app.startupFailure.value == null) app.chat.goHome(prewarm = false)
         if (savedInstanceState == null && intent.action == Intent.ACTION_MAIN && app.startupFailure.value == null) {
-            app.chat.newChat(prewarm = false)
+            app.chat.goHome(prewarm = false)
         }
         // Deep links (`clavent://open/<screen>`) only navigate: LaunchNav applies the same strict
         // allowlist on this cold path and in `onNewIntent`; query, fragment and extras never act.
+        // A computer's square only puts its question on the page; nothing is paired before the user says yes there.
+        if (savedInstanceState == null && app.startupFailure.value == null) app.pc.desk.offer(intent.dataString)
         budgetTab.value = req.budgetTab
         proposalId.value = req.proposalId
         strategyId.value = req.strategyId
@@ -139,20 +161,23 @@ class MainActivity : ComponentActivity() {
                 if (failure == null) {
                     var shown by rememberSaveable { mutableStateOf(launchDestination(req.destination, showWizard)) }
                     SideEffect { chatVisible = shown == Destination.CHAT }
-                    // A screen opened from Settings returns there; every other one returns to chat, and diagnostics always to Settings.
                     var fromSettings by rememberSaveable { mutableStateOf(false) }
-                    val parent =
-                        when (shown) {
-                            Destination.CHAT -> null
-                            Destination.DIAGNOSTICS -> Destination.SETTINGS
-                            else -> if (fromSettings) Destination.SETTINGS else Destination.CHAT
-                        }
+                    var fromMenu by rememberSaveable { mutableStateOf(false) }
+                    var fromAreas by rememberSaveable { mutableStateOf(false) }
+                    var crewTarget by rememberSaveable { mutableStateOf<Destination?>(null) }
+                    val parent = navigationParent(shown, crewTarget, fromSettings, fromAreas, fromMenu)
                     LaunchedEffect(shown) {
-                        if (shown != Destination.SETTINGS && shown !in SETTINGS_SCREENS) fromSettings = false
+                        if (shown != crewTarget && shown != Destination.SETTINGS) crewTarget = null
+                        if (shown != crewTarget && shown != Destination.SETTINGS && shown !in SETTINGS_SCREENS) fromSettings = false
+                        if (shown == Destination.MENU) fromMenu = true
+                        if (shown == Destination.AREAS) fromAreas = true
+                        val top = shown == Destination.CHAT || shown == Destination.TODAY || shown == Destination.LEDGER
+                        if (top) fromMenu = false
+                        if (top || shown == Destination.MENU) fromAreas = false
                     }
                     val leave = {
                         shown = parent ?: Destination.CHAT
-                        fromSettings = false
+                        if (shown != Destination.CREW) fromSettings = false
                     }
                     var welcomes by rememberSaveable { mutableStateOf(greets) }
                     val exitSetup = {
@@ -167,8 +192,11 @@ class MainActivity : ComponentActivity() {
                         warmNavRequest.value,
                         settingsNav,
                         WarmActions(
-                            { app.chat.newChat() },
-                            { shown = it },
+                            { app.chat.goHome() },
+                            {
+                                crewTarget = null
+                                shown = it
+                            },
                             { budgetTab.value = it },
                             { proposalId.value = it },
                             { strategyId.value = it },
@@ -198,168 +226,355 @@ class MainActivity : ComponentActivity() {
                             settingsNav.open(page, from = shown)
                             shown = Destination.SETTINGS
                         }
-                        Crossfade(shown, animationSpec = Motion.fade(Motion.FAST), label = "destination") { d ->
-                            states.SaveableStateProvider(d.name) {
-                                // The home and the waking fill the screen; every other page is a column that stays easy to read.
-                                val wide = d == Destination.CHAT || d == Destination.TODAY || (d == Destination.SETUP && welcomes)
-                                CompositionLocalProvider(LocalOpenSettingsPage provides openPage) {
-                                    Box(if (wide) Modifier.fillMaxSize() else Modifier.fillMaxHeight().readable()) {
-                                        when (d) {
-                                            // Bugün has no page of its own: its links arrive as the home page (LaunchNav).
-                                            Destination.CHAT, Destination.TODAY ->
-                                                ChatScreen(app, onNavigate = {
-                                                    // The settings' own row opens their home, whatever stood open last.
-                                                    if (it == Destination.SETTINGS) settingsNav.reset()
-                                                    shown = it
-                                                }, onOpenSettings = {
-                                                    settingsNav.open(it, from = Destination.CHAT)
-                                                    shown = Destination.SETTINGS
-                                                })
-                                            Destination.SETUP ->
-                                                if (welcomes) {
-                                                    WelcomeScreen(app) { job ->
-                                                        exitSetup()
-                                                        if (job != null) app.chat.send(job)
+                        val run by app.chat.current.collectAsState()
+                        val said by app.chat.items.collectAsState()
+                        val emptyChat = said.isEmpty() && app.chat.isHome(run)
+                        val tab = tabOf(shown, emptyChat).takeIf { !WindowInsets.isImeVisible }
+                        Column(Modifier.fillMaxSize()) {
+                            Crossfade(shown, Modifier.weight(1f), animationSpec = Motion.fade(Motion.FAST), label = "destination") { d ->
+                                states.SaveableStateProvider(d.name) {
+                                    // The home and the waking fill the screen; every other page is a column that stays easy to read.
+                                    val wide = d == Destination.CHAT || d == Destination.TODAY || (d == Destination.SETUP && welcomes)
+                                    CompositionLocalProvider(LocalOpenSettingsPage provides openPage) {
+                                        Box(if (wide) Modifier.fillMaxSize() else Modifier.fillMaxHeight().readable()) {
+                                            when (d) {
+                                                // Bugün has no page of its own: its links arrive as the home page (LaunchNav).
+                                                Destination.CHAT, Destination.TODAY ->
+                                                    ChatScreen(app, onNavigate = {
+                                                        // The settings' own row opens their home, whatever stood open last.
+                                                        if (it == Destination.SETTINGS) settingsNav.reset()
+                                                        shown = it
+                                                    }, onOpenSettings = {
+                                                        settingsNav.open(it, from = Destination.CHAT)
+                                                        shown = Destination.SETTINGS
+                                                    })
+                                                Destination.SETUP ->
+                                                    if (welcomes) {
+                                                        WelcomeScreen(app) { job ->
+                                                            exitSetup()
+                                                            if (job != null) app.chat.send(job)
+                                                        }
+                                                    } else {
+                                                        SetupScreen(app, onExit = exitSetup)
                                                     }
-                                                } else {
-                                                    SetupScreen(app, onExit = exitSetup)
+                                                Destination.APPS ->
+                                                    AppsScreen(
+                                                        onBack = leave,
+                                                        onAsk = {
+                                                            app.chat.openMain()
+                                                            app.chat.send(it)
+                                                            shown = Destination.CHAT
+                                                        },
+                                                    )
+                                                Destination.AUTOMATION -> AutomationScreen(app, onBack = leave)
+                                                Destination.CHECKLISTS ->
+                                                    FullScreen(stringResource(R.string.nav_checklists), onBack = leave) {
+                                                        ChecklistScreen(app, onBack = leave)
+                                                    }
+                                                Destination.BUDGET -> {
+                                                    AreaRoom(app, Room.BUDGET, stringResource(R.string.nav_budget), leave, { shown = Destination.CREW }) {
+                                                        FullScreen(
+                                                            title = stringResource(R.string.nav_budget),
+                                                            onBack = leave,
+                                                        ) {
+                                                            BudgetScreen(app, initialTab = budgetTab.value)
+                                                        }
+                                                    }
                                                 }
-                                            Destination.APPS ->
-                                                AppsScreen(
-                                                    onBack = leave,
-                                                    // A chat of its own, so that the job does not mix into the one that is open.
-                                                    onAsk = {
-                                                        app.chat.newChat()
-                                                        app.chat.send(it)
-                                                        shown = Destination.CHAT
-                                                    },
-                                                )
-                                            Destination.AUTOMATION -> AutomationScreen(app, onBack = leave)
-                                            Destination.CHECKLISTS ->
-                                                FullScreen(stringResource(R.string.nav_checklists), onBack = leave) {
-                                                    ChecklistScreen(app, onBack = { shown = Destination.CHAT })
+                                                Destination.INVEST -> {
+                                                    AreaRoom(app, Room.INVEST, stringResource(R.string.nav_invest), leave, { shown = Destination.CREW }) {
+                                                        FullScreen(title = stringResource(R.string.nav_invest), onBack = leave) {
+                                                            BudgetScreen(app, initialTab = BUDGET_TAB_INVEST)
+                                                        }
+                                                    }
                                                 }
-                                            Destination.BUDGET ->
-                                                FullScreen(
-                                                    title = stringResource(R.string.nav_budget),
-                                                    onBack = { shown = Destination.CHAT },
-                                                ) {
-                                                    BudgetScreen(app, initialTab = budgetTab.value)
-                                                }
-                                            Destination.HEALTH ->
-                                                HealthScreen(
-                                                    app,
-                                                    onBack = { shown = Destination.CHAT },
-                                                    onOpenSettings = {
-                                                        settingsNav.open(SettingsPage.HEALTH, from = Destination.HEALTH)
-                                                        shown = Destination.SETTINGS
-                                                    },
-                                                    onAsk = {
-                                                        app.chat.send(it)
-                                                        shown = Destination.CHAT
-                                                    },
-                                                )
-                                            Destination.SPORTS ->
-                                                SportsScreen(
-                                                    app,
-                                                    onBack = { shown = Destination.CHAT },
-                                                    onOpenSettings = {
-                                                        settingsNav.open(SettingsPage.SPORTS, from = Destination.SPORTS)
-                                                        shown = Destination.SETTINGS
-                                                    },
-                                                    onOpenApiKeys = {
-                                                        val page = SettingsPage.API_KEYS
-                                                        settingsNav.open(page, from = Destination.SPORTS)
-                                                        shown = Destination.SETTINGS
-                                                    },
-                                                    onAsk = {
-                                                        app.chat.send(it)
-                                                        shown = Destination.CHAT
-                                                    },
-                                                )
-                                            Destination.GOALS ->
-                                                GoalsScreen(app, onBack = { shown = Destination.CHAT }, onChat = { text ->
-                                                    if (text == null) app.chatDraft.offer(getString(R.string.goals_draft)) else app.chat.send(text)
-                                                    shown = Destination.CHAT
-                                                }, onWrite = {
-                                                    app.chatDraft.offer(it)
-                                                    shown = Destination.CHAT
-                                                }, onModels = {
-                                                    settingsNav.open(SettingsPage.MODELS, from = Destination.GOALS)
-                                                    shown = Destination.SETTINGS
-                                                }, onSent = { shown = Destination.CHAT })
-                                            Destination.OPPORTUNITY ->
-                                                OppScreen(app, onBack = { shown = Destination.CHAT }, onChat = {
-                                                    app.chatDraft.offer(getString(R.string.opp_draft))
-                                                    shown = Destination.CHAT
-                                                }, onModels = {
-                                                    settingsNav.open(SettingsPage.MODELS, from = Destination.OPPORTUNITY)
-                                                    shown = Destination.SETTINGS
-                                                })
-                                            Destination.FUTURES ->
-                                                FuturesScreen(
-                                                    app,
-                                                    onBack = { shown = Destination.CHAT },
-                                                    initialProposalId = proposalId.value,
-                                                    initialStrategyId = strategyId.value,
-                                                    onStrategyShown = { strategyId.value = null },
-                                                )
-                                            else ->
-                                                FullScreen(
-                                                    showBar = d != Destination.PROACTIVE && (d != Destination.SETTINGS || settingsNav.providerId == null),
-                                                    title =
-                                                        stringResource(
-                                                            if (d == Destination.SETTINGS) {
-                                                                settingsNav.part?.title ?: settingsPage?.title ?: titleOf(d)
-                                                            } else {
-                                                                titleOf(d)
+                                                Destination.HEALTH -> {
+                                                    AreaRoom(app, Room.HEALTH, stringResource(R.string.settings_health), leave, { shown = Destination.CREW }) {
+                                                        HealthScreen(
+                                                            app,
+                                                            onBack = leave,
+                                                            onOpenSettings = {
+                                                                settingsNav.open(SettingsPage.HEALTH, from = Destination.HEALTH)
+                                                                shown = Destination.SETTINGS
                                                             },
-                                                        ),
-                                                    subtitle =
-                                                        if (d == Destination.SETTINGS) {
-                                                            settingsPage?.subtitle?.takeIf { settingsNav.part == null }?.let { stringResource(it) }
-                                                        } else {
-                                                            null
-                                                        },
-                                                    onBack =
-                                                        if (d == Destination.SETTINGS && !settingsNav.atHome) {
-                                                            settingsBack
-                                                        } else {
-                                                            leave
-                                                        },
-                                                ) {
-                                                    when (d) {
-                                                        Destination.MEMORY ->
-                                                            MemoryScreen(
+                                                            onAsk = {
+                                                                app.chat.openMain()
+                                                                app.chat.send(it)
+                                                                shown = Destination.CHAT
+                                                            },
+                                                        )
+                                                    }
+                                                }
+                                                Destination.SPORTS -> {
+                                                    AreaRoom(app, Room.SPORTS, stringResource(R.string.sports_title), leave, { shown = Destination.CREW }) {
+                                                        SportsScreen(
+                                                            app,
+                                                            onBack = leave,
+                                                            onOpenSettings = {
+                                                                settingsNav.open(SettingsPage.SPORTS, from = Destination.SPORTS)
+                                                                shown = Destination.SETTINGS
+                                                            },
+                                                            onOpenApiKeys = {
+                                                                val page = SettingsPage.API_KEYS
+                                                                settingsNav.open(page, from = Destination.SPORTS)
+                                                                shown = Destination.SETTINGS
+                                                            },
+                                                            onAsk = {
+                                                                app.chat.openMain()
+                                                                app.chat.send(it)
+                                                                shown = Destination.CHAT
+                                                            },
+                                                        )
+                                                    }
+                                                }
+                                                Destination.GOALS -> {
+                                                    AreaRoom(app, Room.GOALS, stringResource(R.string.goals_title), leave, { shown = Destination.CREW }) {
+                                                        GoalsScreen(app, onBack = leave, onChat = { text ->
+                                                            app.chat.openMain()
+                                                            if (text == null) app.chatDraft.offer(getString(R.string.goals_draft)) else app.chat.send(text)
+                                                            shown = Destination.CHAT
+                                                        }, onWrite = {
+                                                            app.chat.openMain()
+                                                            app.chatDraft.offer(it)
+                                                            shown = Destination.CHAT
+                                                        }, onModels = {
+                                                            settingsNav.open(SettingsPage.MODELS, from = Destination.GOALS)
+                                                            shown = Destination.SETTINGS
+                                                        }, onSent = { shown = Destination.CHAT })
+                                                    }
+                                                }
+                                                Destination.OPPORTUNITY -> {
+                                                    AreaRoom(app, Room.OPPORTUNITY, stringResource(R.string.opp_title), leave, { shown = Destination.CREW }) {
+                                                        OppScreen(app, onBack = leave, onChat = {
+                                                            app.chatDraft.offer(getString(R.string.opp_draft))
+                                                            shown = Destination.CHAT
+                                                        }, onModels = {
+                                                            settingsNav.open(SettingsPage.MODELS, from = Destination.OPPORTUNITY)
+                                                            shown = Destination.SETTINGS
+                                                        })
+                                                    }
+                                                }
+                                                Destination.SOCIAL -> {
+                                                    AreaRoom(app, Room.SOCIAL, stringResource(R.string.sm_title), leave, { shown = Destination.CREW }) {
+                                                        FullScreen(title = stringResource(R.string.sm_title), onBack = leave) {
+                                                            SocialScreen(
                                                                 app,
-                                                                onOpenLists = { shown = Destination.CHECKLISTS },
-                                                                onOpenGaps = {
-                                                                    settingsNav.open(SettingsPage.GAPS, from = Destination.MEMORY)
+                                                                onAccounts = {
+                                                                    settingsNav.open(SettingsPage.ACCOUNTS, from = Destination.SOCIAL)
                                                                     shown = Destination.SETTINGS
                                                                 },
+                                                                onAsk = {
+                                                                    app.chat.openMain()
+                                                                    app.chat.send(it)
+                                                                    shown = Destination.CHAT
+                                                                },
                                                             )
-                                                        Destination.PROACTIVE ->
-                                                            DraftsScreen(app, onNavigate = { shown = it }, onOpenSettings = {
-                                                                settingsNav.open(
-                                                                    SettingsPage.PROACTIVE,
-                                                                    from = Destination.PROACTIVE,
-                                                                )
-                                                                shown = Destination.SETTINGS
-                                                            }, onBack = parent?.let { p -> { shown = p } })
-                                                        Destination.SETTINGS ->
-                                                            SettingsScreen(app, onNavigate = {
-                                                                fromSettings = it in SETTINGS_SCREENS
-                                                                shown = it
-                                                            }, nav = settingsNav)
-                                                        Destination.DIAGNOSTICS -> DiagnosticsScreen()
-                                                        Destination.CHAT, Destination.TODAY, Destination.APPS,
-                                                        Destination.AUTOMATION, Destination.CHECKLISTS,
-                                                        Destination.BUDGET, Destination.FUTURES, Destination.HEALTH,
-                                                        Destination.SPORTS, Destination.GOALS, Destination.OPPORTUNITY, Destination.SETUP,
-                                                        -> Unit
+                                                        }
                                                     }
                                                 }
+                                                Destination.MENU ->
+                                                    MenuScreen(
+                                                        app,
+                                                        onNavigate = {
+                                                            if (it == Destination.SETTINGS) settingsNav.reset()
+                                                            shown = it
+                                                        },
+                                                        onChat = { shown = Destination.CHAT },
+                                                        onNotebook = {
+                                                            settingsNav.open(SettingsPage.NOTEBOOK, from = Destination.MENU)
+                                                            shown = Destination.SETTINGS
+                                                        },
+                                                        onInvest = {
+                                                            shown = Destination.INVEST
+                                                        },
+                                                    )
+                                                Destination.AREAS ->
+                                                    AreasScreen(
+                                                        app,
+                                                        onBack = leave,
+                                                        onRoom = { r ->
+                                                            if (r == Room.CALENDAR) {
+                                                                openCalendar(this@MainActivity)
+                                                            } else {
+                                                                r.moduleDestination?.let { shown = it }
+                                                            }
+                                                        },
+                                                        onAsk = {
+                                                            app.chat.openMain()
+                                                            app.chatDraft.offer(it)
+                                                            shown = Destination.CHAT
+                                                        },
+                                                        onCrew = { shown = Destination.CREW },
+                                                    )
+                                                Destination.LEDGER ->
+                                                    LedgerScreen(
+                                                        app,
+                                                        onNavigate = { shown = it },
+                                                        onDetails = {
+                                                            settingsNav.open(SettingsPage.WHAT_DID_I_DO, from = Destination.LEDGER)
+                                                            shown = Destination.SETTINGS
+                                                        },
+                                                        onCost = {
+                                                            settingsNav.open(SettingsPage.USAGE, from = Destination.LEDGER)
+                                                            shown = Destination.SETTINGS
+                                                        },
+                                                    )
+                                                Destination.CREW ->
+                                                    FullScreen(stringResource(R.string.tab_agents), onBack = leave) {
+                                                        CrewScreen(
+                                                            app,
+                                                            onSettings = { page ->
+                                                                val target =
+                                                                    when (page) {
+                                                                        SettingsPage.AUTOMATION -> Destination.AUTOMATION
+                                                                        SettingsPage.MINI_APPS -> Destination.APPS
+                                                                        else -> null
+                                                                    }
+                                                                if (target != null) {
+                                                                    crewTarget = target
+                                                                    shown = target
+                                                                } else {
+                                                                    settingsNav.open(page, from = Destination.CREW)
+                                                                    shown = Destination.SETTINGS
+                                                                }
+                                                            },
+                                                            onDirectory = { shown = Destination.MENU },
+                                                            onPlan = { draft ->
+                                                                app.chat.openMain()
+                                                                app.chatDraft.offer(draft)
+                                                                shown = Destination.CHAT
+                                                            },
+                                                            onRoom = { room ->
+                                                                room.moduleDestination?.let {
+                                                                    crewTarget = it
+                                                                    shown = it
+                                                                }
+                                                            },
+                                                            onNew = {
+                                                                app.chat.openMain()
+                                                                app.chatDraft.offer(getString(R.string.crew_new_draft))
+                                                                shown = Destination.CHAT
+                                                            },
+                                                            onOwn = {
+                                                                settingsNav.open(SettingsPage.SUBAGENT_TEMPLATES, from = Destination.CREW)
+                                                                shown = Destination.SETTINGS
+                                                            },
+                                                            onLedger = { shown = Destination.LEDGER },
+                                                            onLessons = { shown = Destination.MEMORY },
+                                                            onPc = {
+                                                                crewTarget = Destination.PC
+                                                                shown = Destination.PC
+                                                            },
+                                                        )
+                                                    }
+                                                Destination.COUNTRY ->
+                                                    FullScreen(stringResource(R.string.nav_country), onBack = leave) { CountryScreen(app) }
+                                                Destination.PC -> dev.clavent.ui.pc.PcScreen(app, onBack = leave)
+                                                Destination.FUTURES -> {
+                                                    AreaRoom(app, Room.FUTURES, stringResource(R.string.futures_settings), leave, { shown = Destination.CREW }) {
+                                                        VadeliGate(
+                                                            app,
+                                                            { door -> FullScreen(stringResource(R.string.nav_futures), onBack = leave) { Box(Modifier.padding(horizontal = Space.page)) { door() } } },
+                                                        ) {
+                                                            FuturesScreen(
+                                                                app,
+                                                                onBack = leave,
+                                                                initialProposalId = proposalId.value,
+                                                                initialStrategyId = strategyId.value,
+                                                                onStrategyShown = { strategyId.value = null },
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                                else ->
+                                                    FullScreen(
+                                                        showBar = d != Destination.PROACTIVE && (d != Destination.SETTINGS || settingsNav.providerId == null),
+                                                        title =
+                                                            stringResource(
+                                                                if (d == Destination.SETTINGS) {
+                                                                    settingsNav.part?.title ?: settingsPage?.title ?: titleOf(d)
+                                                                } else {
+                                                                    titleOf(d)
+                                                                },
+                                                            ),
+                                                        subtitle =
+                                                            if (d == Destination.SETTINGS) {
+                                                                settingsPage?.subtitle?.takeIf { settingsNav.part == null }?.let { stringResource(it) }
+                                                            } else {
+                                                                null
+                                                            },
+                                                        onBack =
+                                                            if (d == Destination.SETTINGS && !settingsNav.atHome) {
+                                                                settingsBack
+                                                            } else {
+                                                                leave
+                                                            },
+                                                    ) {
+                                                        when (d) {
+                                                            Destination.MEMORY ->
+                                                                MemoryScreen(
+                                                                    app,
+                                                                    onSourceChat = { id ->
+                                                                        app.chat.open(id)
+                                                                        shown = Destination.CHAT
+                                                                    },
+                                                                    onOpenLists = { shown = Destination.CHECKLISTS },
+                                                                    onOpenGaps = {
+                                                                        settingsNav.open(SettingsPage.GAPS, from = Destination.MEMORY)
+                                                                        shown = Destination.SETTINGS
+                                                                    },
+                                                                )
+                                                            Destination.PROACTIVE ->
+                                                                AreaRoom(
+                                                                    app,
+                                                                    Room.PROACTIVE,
+                                                                    stringResource(PR.string.proactive_title),
+                                                                    parent?.let {
+                                                                            p ->
+                                                                        { shown = p }
+                                                                    },
+                                                                    { shown = Destination.CREW },
+                                                                ) {
+                                                                    DraftsScreen(app, onNavigate = { shown = it }, onOpenSettings = {
+                                                                        settingsNav.open(
+                                                                            SettingsPage.PROACTIVE,
+                                                                            from = Destination.PROACTIVE,
+                                                                        )
+                                                                        shown = Destination.SETTINGS
+                                                                    }, onBack = parent?.let { p -> { shown = p } })
+                                                                }
+                                                            Destination.SETTINGS ->
+                                                                SettingsScreen(app, onNavigate = {
+                                                                    fromSettings = it in SETTINGS_SCREENS
+                                                                    shown = it
+                                                                }, nav = settingsNav)
+                                                            Destination.DIAGNOSTICS -> DiagnosticsScreen()
+                                                            Destination.CHAT, Destination.TODAY, Destination.APPS,
+                                                            Destination.AUTOMATION, Destination.CHECKLISTS,
+                                                            Destination.BUDGET, Destination.INVEST, Destination.FUTURES, Destination.HEALTH,
+                                                            Destination.SPORTS, Destination.GOALS, Destination.OPPORTUNITY, Destination.SOCIAL, Destination.SETUP,
+                                                            Destination.MENU, Destination.AREAS, Destination.LEDGER, Destination.CREW, Destination.COUNTRY, Destination.PC,
+                                                            -> Unit
+                                                        }
+                                                    }
+                                            }
                                         }
+                                    }
+                                }
+                            }
+                            if (tab != null) {
+                                BottomBar(tab) { to ->
+                                    when (to) {
+                                        MainTab.HOME -> {
+                                            app.chat.goHome()
+                                            shown = Destination.CHAT
+                                        }
+                                        MainTab.CHAT -> {
+                                            app.chat.openMain()
+                                            shown = Destination.CHAT
+                                        }
+                                        MainTab.AGENTS -> shown = Destination.CREW
+                                        MainTab.LEDGER -> shown = Destination.LEDGER
                                     }
                                 }
                             }
@@ -436,8 +651,9 @@ class MainActivity : ComponentActivity() {
         // destination (`shown` is rememberSaveable) and landed back on the previous screen.
         val request = resolveLaunchRequest(intent, freshLaunch = true)
         val app = application as ClaventApp
+        if (app.startupFailure.value == null) app.pc.desk.offer(intent.dataString)
         if (!request.hasExplicitNavigation && intent.action == Intent.ACTION_MAIN && app.startupFailure.value == null) {
-            app.chat.newChat()
+            app.chat.goHome()
             warmNavRequest.value = request.copy(destination = Destination.CHAT, seq = ++warmNavSeq)
         } else if (request.hasExplicitNavigation) {
             warmNavRequest.value = request.copy(seq = ++warmNavSeq)
@@ -563,6 +779,7 @@ class MainActivity : ComponentActivity() {
                 Destination.AUTOMATION to R.string.tab_automation,
                 Destination.CHECKLISTS to R.string.nav_checklists,
                 Destination.BUDGET to R.string.nav_budget,
+                Destination.INVEST to R.string.nav_invest,
                 Destination.MEMORY to R.string.nav_memory,
                 Destination.FUTURES to R.string.nav_futures,
                 Destination.HEALTH to R.string.settings_health,
@@ -570,9 +787,16 @@ class MainActivity : ComponentActivity() {
                 Destination.PROACTIVE to PR.string.proactive_title,
                 Destination.GOALS to R.string.goals_title,
                 Destination.OPPORTUNITY to R.string.opp_title,
+                Destination.SOCIAL to R.string.sm_title,
                 Destination.SETTINGS to R.string.tab_settings,
                 Destination.DIAGNOSTICS to R.string.tab_diag,
                 Destination.SETUP to R.string.setup_title,
+                Destination.MENU to R.string.nav_menu,
+                Destination.AREAS to R.string.nav_areas,
+                Destination.LEDGER to R.string.nav_ledger,
+                Destination.CREW to R.string.nav_crew,
+                Destination.COUNTRY to R.string.nav_country,
+                Destination.PC to R.string.pc_title,
             )
 
         private fun titleOf(d: Destination): Int = destinationTitles.getValue(d)
@@ -612,6 +836,6 @@ private fun FullScreen(
 }
 
 /** The screens a settings page may open; back from them leads to the settings. */
-private val SETTINGS_SCREENS = setOf(Destination.AUTOMATION, Destination.APPS, Destination.MEMORY, Destination.DIAGNOSTICS)
+private val SETTINGS_SCREENS = setOf(Destination.AUTOMATION, Destination.APPS, Destination.MEMORY, Destination.DIAGNOSTICS, Destination.CREW, Destination.COUNTRY, Destination.PC)
 
 private typealias SettingsNav = dev.clavent.ui.settings.SettingsNav

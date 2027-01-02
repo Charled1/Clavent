@@ -31,7 +31,10 @@ class DecisionConfigTest {
     fun `off by default and switches follow the master`() {
         assertFalse(DecisionConfig().on(Decision.FILTER))
         val on = DecisionConfig(enabled = true)
-        Decision.entries.forEach { assertTrue(it.name, on.on(it)) }
+        (Decision.entries - Decision.CHAIN).forEach { assertTrue(it.name, on.on(it)) }
+        // The chain comes switched off until it passed its bar on a phone.
+        assertFalse(on.on(Decision.CHAIN))
+        assertTrue(on.copy(chain = true).on(Decision.CHAIN))
         assertFalse(on.copy(intent = false).on(Decision.INTENT))
     }
 

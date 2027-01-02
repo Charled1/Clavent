@@ -1,0 +1,107 @@
+namespace guests
+
+priv fn bytes_of(s: str) -> Vec<u8> { s.clone().into_bytes().into_vec() }
+
+priv fn temp_place(name: str) -> str needs { std.sys.Env, std.sys.Clock, std.sys.Fs } {
+    let at = "${std.sys.Env.var("TEMP") ?? "/tmp"}/clavent-$name-${std.sys.Clock.now()}".replace("\\", "/")
+    std.sys.Fs.make_dir_all(at) catch { std.sys.IoError { .. } => {} }
+    at
+}
+
+const CALL: str = "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"topla\",\"arguments\":{\"a\":1,\"b\":2}}}"
+
+test "a call of a tool waits for the user, and the rest goes through" {
+    provide { std.sys.Host } {
+        let at = temp_place("bag")
+        defer { std.sys.Fs.remove_tree(at) catch { std.sys.IoError { .. } => {} } }
+        let link = Link { id: "1", name: "sahte", command: ["x"] }
+        whole_file("$at/araclar.json", std.json.encode<Vec<Link>>([link.clone()]))?
+        let r = Relay { root: at.clone(), id: "1", place: at.clone(), patience: 1000 }
+        assert r.hear(bytes_of("{\"id\":1,\"method\":\"tools/list\"}"), 1)[0] is .On { .. }
+        assert r.hear(bytes_of(CALL), 5).len() == 0 && r.look(6).len() == 0
+        let asked = std.json.decode_bytes<Use>(std.sys.Fs.read("$at/5-1-1.use")?.view_of()) catch { _ => Use { id: "", tool: "" } }
+        assert asked.tool == "link" && asked.goal == "sahte/topla" && text(bytes_of(asked.steps), "b") == "2"
+        whole_file("$at/5-1-1.answer", "yes")?
+        let on = r.look(7)
+        assert on.len() == 1 && on[0] is .On { .. }
+        // No is told to the program and never reaches the server.
+        let _ = r.hear(bytes_of(CALL), 8)
+        whole_file("$at/8-1-2.answer", "The user did not allow this.")?
+        let no = r.look(9)
+        assert if no[0] is .Back { line } { line.contains("did not allow") && line.contains("\"isError\":true") } else { false }
+        // Some programs give up on a tool after a minute.
+        let _ = r.hear(bytes_of(CALL), 10)
+        assert if r.look(2000)[0] is .Back { line } { line.contains("not answered yet") } else { false }
+        // Closed in the middle of a job.
+        link.on = false
+        whole_file("$at/araclar.json", std.json.encode<Vec<Link>>([link]))?
+        assert if r.hear(bytes_of(CALL), 11)[0] is .Back { line } { line.contains("closed") } else { false }
+    }
+}
+
+test "an answer from an address: json, a stream, and a refusal" {
+    let (a, b, c) = far_answer("HTTP/1.1 100 Continue\r\n\r\nHTTP/2 200 \r\ncontent-type: application/json\r\nMcp-Session-Id: s-1\r\n\r\n{\"id\":1,\r\n\"result\":{}}")
+    assert a == "200" && b == "s-1" && c == ["{\"id\":1, \"result\":{}}"]
+    let (_, _, d) = far_answer("HTTP/1.1 200 OK\r\n\r\n: hi\n\nevent: message\ndata: {\"id\":1}\n\nid: 4\ndata: {\"id\":2}\n\n")
+    assert d == ["{\"id\":1}", "{\"id\":2}"]
+    let (e, _, f) = far_answer("HTTP/1.1 401 Unauthorized\r\n\r\n{\"error\":\"the key was abc\"}")
+    assert e == "401" && f.len() == 0
+}
+
+test "a tool server is called and started the right way" {
+    assert short_name("GitHub MCP Server!") == "github-mcp-server" && short_name("İş Çizgisi") == "is-cizgisi" && short_name("--") == ""
+    assert words_of_line("npx -y \"C:/my files/x\" --a") == ["npx", "-y", "C:/my files/x", "--a"]
+    assert link_trouble(Link { id: "", name: "clavent", command: ["x"] }) == "name" && link_trouble(Link { id: "", name: "a" }) == "command"
+    assert link_trouble(Link { id: "", name: "a", url: "http://example.com/mcp" }) != "" && link_trouble(Link { id: "", name: "a", url: "https://example.com/mcp" }) == ""
+    let links: Vec<Handed> = [Handed { name: "sahte", run: ["c.exe", "--link", "C:/ev", "1", "C:/is", "0"] }]
+    let claude = program_arguments(.Claude, Start { folder: ".", brief: "x", tools: ["c.exe", "--tools", "p", "0"], links: links.clone() })
+    let at: u64 = 0
+    for i in 0..claude.len() { if claude[i] == "--mcp-config" { at = i } }
+    assert text(bytes_of(claude[at + 1]), "mcpServers.sahte.command") == "c.exe" && claude[at + 3].ends_with(",mcp__sahte")
+    let codex = Talk.open(.Codex, Start { folder: ".", brief: "x", tools: ["c.exe", "--tools", "p", "0"], links: links.clone() })
+    codex.hear(bytes_of("{\"id\":2,\"result\":{\"account\":{\"type\":\"chatgpt\"}}}"))
+    assert each(bytes_of(codex.out[codex.out.len() - 1]), "params.config.mcp_servers.sahte.args").len() == 5
+    let acp = Talk.open(.Acp, Start { folder: ".", brief: "x", tools: ["c.exe", "--tools", "p", "0"], links })
+    acp.hear(bytes_of("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}"))
+    assert each(bytes_of(acp.out[acp.out.len() - 1]), "params.mcpServers").len() == 2
+}
+
+test "a skill says its name and what it is for" {
+    assert skill_head("---\nname: cam-menu\ndescription: \"Alt menü: çiz\"\n---\n# x") == ("cam-menu", "Alt menü: çiz")
+    assert skill_head("---\r\nname: a\r\ndescription: >\r\n  one\r\n  two\r\nother: z\r\n---\r\n") == ("a", "one two")
+    assert skill_head("# no head") == ("", "")
+}
+
+test "only an address of GitHub is taken" {
+    assert hub_place("https://github.com/anthropics/skills/tree/main/skills/pdf?x=1") == .Some(("anthropics/skills", "main", "skills/pdf"))
+    assert hub_place("anthropics/skills") == .Some(("anthropics/skills", "", "")) && hub_place("https://github.com/a/b.git") == .Some(("a/b", "", ""))
+    assert hub_place("https://github.com/a/b/blob/main/x/SKILL.md") == .Some(("a/b", "main", "x"))
+    for bad in ["https://example.com/a/b", "a", "file:///c/x", "a/../b", "--upload-pack=x/b", "C:\\a\\b", "https://github.com.evil.com/a/b", "a/b;c"] { assert hub_place(bad) is .None }
+}
+
+test "a project on GitHub is looked through, and a skill is taken without the rest" {
+    provide { std.sys.Host } {
+        let at = temp_place("getir")
+        defer { std.sys.Fs.remove_tree(at) catch { std.sys.IoError { .. } => {} } }
+        let src = "$at/hub/ali/beceriler.git"
+        std.sys.Fs.make_dir_all("$src/skills/selam/ek")?
+        std.sys.Fs.make_dir_all("$src/skills/yok")?
+        whole_file("$src/skills/selam/SKILL.md", "---\nname: selam\ndescription: Selam verir\n---\nHer dosyanın başına SELAM yaz.\n")?
+        whole_file("$src/skills/selam/ek/not.md", "ek not")?
+        whole_file("$src/server.json", "{\"name\":\"io.github.ali/hava\",\"packages\":[{\"registryType\":\"npm\",\"identifier\":\"@ali/hava\",\"version\":\"1.2.3\",\"environmentVariables\":[{\"name\":\"HAVA_KEY\",\"isRequired\":true}]}],\"remotes\":[{\"type\":\"streamable-http\",\"url\":\"https://hava.example.com/mcp\"}]}")?
+        let who: Vec<str> = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+        let _ = git(src, ["init", "-q", "-b", "main"])?
+        let _ = git(src, ["add", "-A"])?
+        who.push("commit"); who.push("-qm"); who.push("x")
+        let _ = git(src, who)?
+        let b = bring("ali/beceriler", "$at/gelen", whole_env([]), "file:///${if at.starts_with("/") { at[1..at.len()].clone() } else { at.clone() }}/hub")?
+        assert b.skills == [Offer { path: "skills/selam/", name: "selam", about: "Selam verir" }] && b.commit.len() == 40
+        assert b.links.len() == 2 && b.links[0].command == ["npx", "-y", "@ali/hava@1.2.3"] && b.links[0].keys == ["HAVA_KEY"] && b.links[1].url == "https://hava.example.com/mcp"
+        take_skill("$at/gelen/depo/${b.skills[0].path}", "$at/beceriler/selam")?
+        let all: Vec<Lesson> = [Lesson { name: "selam", about: "Selam verir", folder: "$at/beceriler/selam" }]
+        assert (lesson_words(all, "Selam", "") ?? "").contains("SELAM yaz") && (lesson_words(all, "selam", "") ?? "").contains("- ek/not.md")
+        assert lesson_words(all, "selam", "ek/not.md") == .Some("ek not")
+        for bad in ["../../x", "C:/Windows/win.ini", "/etc/passwd", "ek/../../x"] { assert lesson_words(all, "selam", bad) is .None }
+        assert if (try bring("ali/yok", "$at/gelen2", whole_env([]), "file:///$at/hub")).ok() is .Some(_) { false } else { true }
+    }
+}

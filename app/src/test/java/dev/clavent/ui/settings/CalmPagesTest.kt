@@ -32,15 +32,15 @@ class CalmPagesTest {
 
     private val fine = HealthInputs(engineReady = true, accessibility = true, privileged = true, notificationListener = true, batteryUnrestricted = true)
 
-    @Test fun theHomeOpensASubjectAnAreaAndThePause() =
+    @Test fun theHomeOpensASubjectAgentsAndThePause() =
         with { harness ->
             val done = mutableListOf<Any>()
             val ui = SettingsHomeUi(null, HOME_SUBJECTS.map { HomeRow(it, null) }, paused = false)
-            val activity = harness.render { SettingsHomeView(ui, SettingsHomeActs({ done += it }, { done += it }, { done += it })) {} }
+            val activity = harness.render { SettingsHomeView(ui, SettingsHomeActs(subject = { done += it }, pause = { done += it }, crew = { done += "crew" })) {} }
             HOME_SUBJECTS.forEach { harness.click(activity, activity.getString(it.title)) }
-            harness.click(activity, activity.getString(R.string.nav_futures))
+            harness.click(activity, activity.getString(R.string.tab_agents))
             harness.click(activity, activity.getString(R.string.home_pause))
-            assertEquals(HOME_SUBJECTS + SettingsPage.FUTURES + true, done)
+            assertEquals(HOME_SUBJECTS + "crew" + true, done)
         }
 
     @Test fun whatWaitsStandsOnTopWithItsOneAction() =

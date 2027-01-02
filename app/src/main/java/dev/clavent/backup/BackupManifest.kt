@@ -19,6 +19,8 @@ data class BackupManifest(
     val sharedPrefs: List<Pref> = emptyList(),
     val files: List<FileEntry> = emptyList(),
     val portable: Portable? = null,
+    /** The install it was made in; backups from before this field name none. */
+    val appId: String? = null,
 ) {
     @Serializable
     data class Db(

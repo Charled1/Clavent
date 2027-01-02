@@ -40,7 +40,6 @@ class TaskRunnerRetryPlanTest {
                 taskId: String,
                 prompt: String,
                 allowedTools: Set<String>,
-                timeoutMs: Long,
                 taskModel: String,
                 routeOverride: DshRoute?,
                 onProcessStarted: (Long, String) -> Unit,

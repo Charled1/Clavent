@@ -75,6 +75,9 @@ class AgentPerformanceStore(
         val id: String,
         val at: Long,
         val run: String = "",
+        val specialist: String = "",
+        val costUsd: Double? = null,
+        val area: String = "",
         val provider: String = "",
         val model: String = "",
         val outcome: WorkOutcome? = null,
@@ -98,7 +101,7 @@ class AgentPerformanceStore(
 
     /** Everything on record, oldest first. Reads files: not for the main thread. */
     fun work(): List<AgentWork> {
-        val lines = listOf(OLDER, CURRENT).flatMap(::read).filterNot { it.run == EXAM }
+        val lines = listOf(OLDER, CURRENT).flatMap(::read).filterNot { it.run == EXAM || it.run == "specialist" }
         val ended = lines.filter { it.outcome != null }.associateBy { it.id }
         val cut =
             lines
@@ -111,6 +114,22 @@ class AgentPerformanceStore(
                 }
         return (ended.values.map(::finished) + cut.map(::cutOff)).sortedBy { it.at }
     }
+
+    data class Specialist(val id: String, val area: String, val verified: Int, val observations: Int, val lastAt: Long, val costUsd: Double?) {
+        val limited get() = observations < 5
+    }
+
+    fun specialists(): List<Specialist> =
+        listOf(OLDER, CURRENT).flatMap(::read)
+            .filter { it.run == "specialist" && it.specialist.isNotBlank() && it.outcome != null && it.outcome != WorkOutcome.USER }
+            .distinctBy { it.id }
+            .groupBy { it.specialist to it.area }
+            .map { (key, rows) ->
+                val costs = rows.mapNotNull { it.costUsd?.takeIf { value -> value.isFinite() && value >= 0 } }
+                val total = costs.sum().takeIf { it.isFinite() && costs.size == rows.size }
+                Specialist(key.first, key.second, rows.count { it.outcome == WorkOutcome.OK }, rows.size, rows.maxOf { it.at }, total)
+            }
+            .sortedByDescending { it.observations }
 
     private fun read(name: String): List<Line> =
         runCatching { File(dir, name).readLines() }.getOrDefault(emptyList()).mapNotNull { text ->

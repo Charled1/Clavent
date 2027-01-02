@@ -18,7 +18,7 @@ import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
 
-/** The right end of the chat's bar: the stop (or how free the agent is), a new chat, and what is used less in one menu. */
+/** The right end of the chat's bar: the stop, and what is used less in one menu. Mode and model stand once, under the field. */
 @Composable
 internal fun ChatBarActions(
     app: ClaventApp,
@@ -30,11 +30,7 @@ internal fun ChatBarActions(
     onJobs: () -> Unit,
     onTrace: () -> Unit,
 ) {
-    // The stop takes the pill's place while something runs: a narrow phone has no room for both.
-    if (stop != null) TaskRunningStopPill(stop) else ChatModePill(app)
-    if (!home) {
-        CpIconButton(CpIcons.Plus, stringResource(R.string.chat_new), { app.chat.newChat() }, tint = Cp.colors.labelPrimary)
-    }
+    if (stop != null) TaskRunningStopPill(stop)
     var menu by remember { mutableStateOf(false) }
     var tasks by remember { mutableStateOf(false) }
     Box {

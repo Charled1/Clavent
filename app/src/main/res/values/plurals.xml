@@ -10,8 +10,8 @@
         <item quantity="other">%d turns</item>
     </plurals>
     <plurals name="tokens">
-        <item quantity="one">%d token</item>
-        <item quantity="other">%d tokens</item>
+        <item quantity="one">%d usage unit</item>
+        <item quantity="other">%d usage units</item>
     </plurals>
     <plurals name="chats_deleted">
         <item quantity="one">%d chat deleted</item>
@@ -70,8 +70,8 @@
         <item quantity="other">%d models</item>
     </plurals>
     <plurals name="budget_tokens_used">
-        <item quantity="one">%1$s / %2$s token</item>
-        <item quantity="other">%1$s / %2$s tokens</item>
+        <item quantity="one">%1$s / %2$s usage unit</item>
+        <item quantity="other">%1$s / %2$s usage units</item>
     </plurals>
     <plurals name="budget_requests_used">
         <item quantity="one">%1$s / %2$s request</item>
@@ -128,5 +128,13 @@
     <plurals name="sports_games_day">
         <item quantity="one">There is %d game.</item>
         <item quantity="other">There are %d games.</item>
+    </plurals>
+    <plurals name="attach_arriving">
+        <item quantity="one">Taking in %d file…</item>
+        <item quantity="other">Taking in %d files…</item>
+    </plurals>
+    <plurals name="attach_arriving_send">
+        <item quantity="one">Taking in %d file, then I send it…</item>
+        <item quantity="other">Taking in %d files, then I send them…</item>
     </plurals>
 </resources>

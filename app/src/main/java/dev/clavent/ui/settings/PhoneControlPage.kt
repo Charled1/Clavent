@@ -101,7 +101,7 @@ fun PhoneControlPage(
     val link by SelfAdbLink.state.collectAsState()
     val linkOn by SelfAdbLink.enabled.collectAsState()
     val model by app.settings.dshModel.collectAsState()
-    val health = rememberHealthInputs(resumed).copy(engineReady = !app.dshEngine.crashGuard.isTripped())
+    val health = rememberHealthInputs(resumed)
     val a11y = remember(resumed, bound) { context.currentAccessibilityState() }
     val listener = remember(resumed) { NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName) }
     val given = PhoneGiven(shizuku == ShizukuState.READY, linkOn && link == SelfAdbState.PAIRED, a11y, listener, health.batteryUnrestricted)

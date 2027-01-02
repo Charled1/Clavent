@@ -27,6 +27,7 @@ import dev.clavent.ui.chat.ChatLayout
 import dev.clavent.ui.chat.JobsStrip
 import dev.clavent.ui.chat.LiveRunBar
 import dev.clavent.ui.chat.PendingQuestions
+import dev.clavent.ui.chat.PlanOffer
 import dev.clavent.ui.chat.PlanStrip
 import dev.clavent.ui.chat.SubagentCardsBar
 import dev.clavent.ui.chat.WorkTray
@@ -49,6 +50,7 @@ internal fun ChatTray(
     onPopOut: (() -> Unit)?,
     onNavigate: (Destination) -> Unit,
     onOpenSettings: (SettingsPage) -> Unit,
+    draft: String = "",
 ) {
     val trayMax =
         ChatLayout.trayMaxDp(
@@ -67,6 +69,7 @@ internal fun ChatTray(
         }
         PendingQuestions(app.questions)
         PlanStrip(app.chat)
+        PlanOffer(app.chat, draft)
         WorkTray(app, onOpenAutomation = { onNavigate(Destination.AUTOMATION) })
         JobsStrip(app)
         val paused by PauseGate.shared.paused.collectAsState()

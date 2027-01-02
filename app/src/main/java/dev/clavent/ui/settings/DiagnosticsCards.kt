@@ -37,7 +37,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyHeadline
-import dev.clavent.budget.ui.MoneyLine
 import dev.clavent.budget.ui.MoneySection
 import dev.clavent.budget.ui.MoneyText
 import dev.clavent.diag.NanoProbe
@@ -49,35 +48,14 @@ import kotlinx.coroutines.launch
 private const val NANO_LINES_SHOWN = 12
 private const val HALF_TURN = 180f
 
-/** How the engine stands, as the page opens: at work, asleep until it is needed, or given up after falling again and again. */
-internal enum class EngineStand { WORKING, RESTING, GAVE_UP }
-
-/** The page's conclusion: the engine in one sentence, its stops of the last minutes, and what can be done about it. */
+/** The page's conclusion: whether Clavent can work on this phone at all. */
 @Composable
 internal fun EngineSaid(
-    stand: EngineStand,
-    /** When it stopped and the short, secret-free reason; the oldest first. */
-    crashes: List<Pair<String, String>>,
-    giveUpAt: Int,
+    works: Boolean,
     auditFailures: Int,
-    actions: @Composable () -> Unit,
 ) {
-    MoneyHeadline(
-        stringResource(
-            when (stand) {
-                EngineStand.WORKING -> R.string.diag_say_working
-                EngineStand.RESTING -> R.string.diag_say_resting
-                EngineStand.GAVE_UP -> R.string.diag_say_gave_up
-            },
-        ),
-    )
-    MoneyText(
-        when {
-            stand == EngineStand.GAVE_UP -> stringResource(R.string.diag_gave_up_text)
-            crashes.isEmpty() -> stringResource(R.string.diag_no_recent_crash)
-            else -> pluralStringResource(R.plurals.diag_fell, crashes.size, crashes.size, giveUpAt)
-        },
-    )
+    MoneyHeadline(stringResource(if (works) R.string.diag_say_working else R.string.diag_say_gave_up))
+    MoneyText(stringResource(if (works) R.string.diag_no_recent_crash else R.string.diag_gave_up_text))
     if (auditFailures > 0) {
         Text(
             stringResource(R.string.diag_audit_failures, auditFailures),
@@ -85,12 +63,6 @@ internal fun EngineSaid(
             style = MaterialTheme.typography.bodyMedium,
             color = Cp.colors.error,
         )
-    }
-    actions()
-    if (crashes.isNotEmpty()) {
-        MoneySection(stringResource(R.string.diag_crashes_title)) {
-            crashes.forEachIndexed { i, (time, reason) -> MoneyLine(reason, time, last = i == crashes.lastIndex) }
-        }
     }
 }
 

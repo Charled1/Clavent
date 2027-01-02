@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.budget.ui.Fold
 import dev.clavent.health.Cuff
 import dev.clavent.health.FlowItem
 import dev.clavent.health.FoundNews
@@ -381,8 +382,8 @@ internal fun unitLabel(m: HealthMetric) =
         else -> m.unit
     }
 
-internal val PRESSURE_SYS = Color(0xFFFF7A90)
-internal val WATER = Color(0xFF5FB7FF)
+internal val PRESSURE_SYS = Color(0xFFCF8A70)
+internal val WATER = Color(0xFF8BACC7)
 
 @Composable
 private fun TodayTab(
@@ -410,7 +411,7 @@ private fun TodayTab(
                 }.getOrDefault(emptyMap())
             }
     }
-    todaySections(days, repo, HealthNow(zone, now, pressure, normals), goal, onOpen)
+    todaySections(days, repo, HealthNow(zone, now, pressure, normals), goal, onOpen, weekOpen = false)
 }
 
 /**
@@ -425,17 +426,22 @@ internal fun todaySections(
     at: HealthNow,
     goal: (HealthMetric) -> Double?,
     onOpen: (HealthMetric) -> Unit,
+    weekOpen: Boolean = true,
 ) {
     val by = days.associateBy { it.metric }
     val zone = at.zone
     OwnNormal(at.normals)
     TitledSection(stringResource(R.string.health_yours)) { heroGrid(by, goal, at, onOpen) }
+    by[HealthMetric.WATER]?.let { WaterTile(it, repo, at, goal(HealthMetric.WATER)) }
     glucoseCard(by[HealthMetric.GLUCOSE], zone, onOpen)
-    weekChartSection(days, at, onOpen)
     sleepCard(by[HealthMetric.SLEEP], at.normals[HealthMetric.SLEEP], zone, onOpen)
     restTiles(by, zone, goal, onOpen)
-    by[HealthMetric.WATER]?.let { WaterTile(it, repo, at, goal(HealthMetric.WATER)) }
-    healthNoteCard(days)
+    if (days.any { it.week.isNotEmpty() }) {
+        Fold(stringResource(R.string.health_fold_week), start = weekOpen) {
+            weekChartSection(days, at, onOpen)
+            healthNoteCard(days)
+        }
+    }
     Text(
         stringResource(R.string.health_footer_private),
         Modifier.fillMaxWidth().padding(top = Space.lg),

@@ -1,0 +1,224 @@
+// SPDX-License-Identifier: MPL-2.0
+/// Lets a walking character push what is loose in `engine.body`. In every step of the game: move the character,
+/// call `lean`, then `engine.body.step`, then `clear`, and after it keep the character out of what is fixed.
+namespace engine.shove;
+
+/// Newtons, about what a grown person can push with.
+pub const STRONG: f32 = 500.0
+/// How tall a character is.
+const TALL: f32 = 1.7
+/// Who brushes past turns the thing, with this much of the lever between its middle and the hands.
+const LEVER: f32 = 0.4
+/// How far below its middle a thing is pushed, as a part of the way to its bottom. Higher up, whatever carries a
+/// second thing would tip forward against the grip of the ground.
+const LOW: f32 = 0.7
+/// Who walks at least this straight at a side, as a cosine, holds the thing and pushes through its middle. It
+/// would turn away at once otherwise, as nobody can correct their hold with a thumb on a stick.
+const STRAIGHT: f32 = 0.7
+/// Moving out of one thing can lead into the next.
+const ROUNDS: u32 = 3
+/// Fixed things need no more height than this; far taller ones would only be tested more often.
+const ENOUGH: f32 = 4.0
+
+/// `on` says whether the character pushes anything, and `speed` how fast that gives way, in metres a second.
+@repr(C) @derive(Copy)
+pub struct Shove { on: u32, speed: f32 }
+
+/// Where a character and a body meet. `x` and `z` point from the character to the body, one metre long.
+@derive(Copy)
+struct Meeting { x: f32, z: f32, depth: f32, at: engine.space.V3 }
+
+/// `floor` is the height the feet are at. What a foot steps over is no hindrance, nor is what hangs over the head.
+fn meeting(w: engine.walker.Walker, b: engine.body.Body, floor: f32) -> Option<Meeting> {
+    if b.light == 0.0 { return .None }
+    let x = b.at.x - w.x
+    let z = b.at.z - w.z
+    let reach = b.half.x + b.half.y + b.half.z + engine.walker.BODY
+    if x.abs() > reach || z.abs() > reach { return .None }
+    let rise = engine.body.rise(b)
+    if b.at.y + rise <= floor + engine.level.STEP || b.at.y - rise >= floor + TALL { return .None }
+    let low = floor + engine.walker.BODY
+    let high = floor + TALL - engine.walker.BODY
+    let y = if b.at.y < low { low } else if b.at.y > high { high } else { b.at.y }
+    let me = engine.body.ball(engine.space.v3(w.x, y, w.z), engine.walker.BODY, 1.0)
+    let .Some((at, out, depth)) = engine.body.meet(me, b) else { return .None }
+    let flat = (out.x * out.x + out.z * out.z).sqrt()
+    // On an edge that points up or down, away from the middle is the way out.
+    if flat < 0.4 {
+        let far = (x * x + z * z).sqrt()
+        if far < 0.0001 { return .Some(Meeting { x: 1.0, z: 0.0, depth, at }) }
+        return .Some(Meeting { x: x / far, z: z / far, depth, at })
+    }
+    .Some(Meeting { x: out.x / flat, z: out.z / flat, depth: depth / flat, at })
+}
+
+/// Pushes what the character walks into, for the next step of the world. The heavier it is and the more it
+/// grips the ground, the slower it goes; with `strong` newtons too few it stays where it is.
+pub fn lean(mut world: engine.body.World, mut w: engine.walker.Walker, floor: f32, strong: f32, dt: f32) -> Shove {
+    let out = Shove { on: 0, speed: 0.0 }
+    let from = w
+    let pace = engine.walker.speed(w)
+    let count = 0.0f32
+    for i in 0..world.count.to_u64() { if ahead(from, world.bodies[i], floor) is .Some(_) { count = count + 1.0 } }
+    for i in 0..world.count.to_u64() {
+        let b = world.bodies[i]
+        let .Some((m, wish)) = ahead(from, b, floor) else { continue }
+        // Held things go where the character goes. What only brushes past is pressed aside.
+        let held = wish > pace * STRAIGHT
+        let x = if held { w.vx / pace } else { m.x }
+        let z = if held { w.vz / pace } else { m.z }
+        if held {
+            wish = pace
+            // Along the side, hands and thing move as one.
+            let slip = (b.speed.x - w.vx) * m.z - (b.speed.z - w.vz) * m.x
+            w.x = w.x + m.z * slip * dt / count
+            w.z = w.z - m.x * slip * dt / count
+        }
+        let goes = b.speed.x * x + b.speed.z * z
+        out.on = 1
+        if goes > out.speed { out.speed = goes }
+        if goes >= wish { continue }
+        // Legs push hardest against what stands still. Running into a thing adds nothing to that.
+        let rest = ((if wish > engine.walker.SPEED { engine.walker.SPEED } else { wish }) - goes) / engine.walker.SPEED
+        if rest <= 0.0 { continue }
+        let force = strong / count * rest
+        // A light thing must not fly off faster than it is pushed.
+        let most = (wish - goes) / (b.light * dt)
+        if force > most { force = most }
+        let arm = if held { 0.0 } else { LEVER }
+        let at = engine.space.v3(b.at.x + (m.at.x - b.at.x) * arm, b.at.y - engine.body.rise(b) * LOW, b.at.z + (m.at.z - b.at.z) * arm)
+        engine.body.press(mut world, i, engine.space.v3(x * force, 0.0, z * force), at)
+    }
+    out
+}
+
+/// The meeting with a body the character walks against, and how fast.
+fn ahead(w: engine.walker.Walker, b: engine.body.Body, floor: f32) -> Option<(Meeting, f32)> {
+    let .Some(m) = meeting(w, b, floor) else { return .None }
+    let wish = w.vx * m.x + w.vz * m.z
+    // Brushing past is not pushing.
+    if wish < 0.2 || wish < engine.walker.speed(w) * 0.35 { return .None }
+    .Some((m, wish))
+}
+
+/// Moves the character out of everything loose.
+pub fn clear(mut w: engine.walker.Walker, world: engine.body.World, floor: f32) {
+    for _ in 0..ROUNDS {
+        let free = true
+        for i in 0..world.count.to_u64() {
+            let .Some(m) = meeting(w, world.bodies[i], floor) else { continue }
+            if m.depth <= 0.0 { continue }
+            w.x = w.x - m.x * m.depth
+            w.z = w.z - m.z * m.depth
+            free = false
+        }
+        if free { return }
+    }
+}
+
+/// Makes the things of a level fixed bodies, so that nothing loose passes through them. A round one becomes a box
+/// of the same area. Returns false when the world is full.
+pub fn fix(mut world: engine.body.World, things: [engine.level.Thing], solids: [engine.level.Solid]) -> bool {
+    for t in things {
+        if t.model.to_u64() >= solids.len() { continue }
+        let s = solids[t.model.to_u64()]
+        if s.wide <= 0.0 { continue }
+        let low = t.y + s.low * t.size
+        let high = t.y + s.high * t.size
+        if high > low + ENOUGH { high = low + ENOUGH }
+        let sin = t.angle.sin() * t.size
+        let cos = t.angle.cos() * t.size
+        let k = if s.round { t.size * 0.886 } else { t.size }
+        let at = engine.space.v3(t.x + s.x * cos + s.z * sin, (low + high) * 0.5, t.z - s.x * sin + s.z * cos)
+        let b = engine.body.box(at, engine.space.v3(s.wide * k, (high - low) * 0.5, s.deep * k), 0.0)
+        if !engine.body.add(mut world, engine.body.turned(b, t.angle)) { return false }
+    }
+    true
+}
+
+const TICK: f32 = 1.0 / 60.0
+
+/// A crate one metre wide in front of a character who walks towards +x, `aside` of its middle, for some seconds.
+priv fn push(mass: f32, aside: f32, angle: f32, fast: f32, seconds: u32, mut world: engine.body.World) -> (engine.walker.Walker, Shove) {
+    let w = engine.walker.start()
+    w.x = -1.0
+    w.z = aside
+    let s = Shove { on: 0, speed: 0.0 }
+    let _ = engine.body.add(mut world, engine.body.box(engine.space.v3(0.0, -1.0, 0.0), engine.space.v3(30.0, 1.0, 30.0), 0.0))
+    let crate = engine.body.box(engine.space.v3(0.0, 0.5, 0.0), engine.space.v3(0.5, 0.5, 0.5), mass)
+    let _ = engine.body.add(mut world, engine.body.turned(crate, angle))
+    for _ in 0..(seconds * 60) {
+        engine.walker.step(mut w, 1.0, 0.0, fast, TICK)
+        s = lean(mut world, mut w, 0.0, STRONG, TICK)
+        engine.body.step(mut world, TICK)
+        clear(mut w, world, 0.0)
+    }
+    (w, s)
+}
+
+test "a light crate goes fast, a heavy one slowly, and one that is too heavy not at all" {
+    let last = 100.0f32
+    for (mass, low, high) in [(12.0f32, 1.7f32, 2.2f32), (45.0, 0.9, 1.3), (110.0, -0.01, 0.02)] {
+        let world = engine.body.empty()
+        let (w, s) = push(mass, 0.0, 0.0, engine.walker.SPEED, 3, mut world)
+        let b = world.bodies[1]
+        assert s.on == 1
+        assert s.speed > low && s.speed < high
+        assert b.at.x < last
+        last = b.at.x
+        // Still behind it, not in it, and it did not tip over.
+        assert (b.at.x - 0.5 - w.x - engine.walker.BODY).abs() < 0.03 && (b.at.y - 0.5).abs() < 0.02
+    }
+}
+
+test "a crate that stands askew or is held beside its middle still goes along, and nobody walks into it" {
+    for (aside, angle, fast) in [(0.3f32, 0.0f32, engine.walker.SPEED), (0.0, 0.3, engine.walker.SPEED), (-0.2, 0.35, engine.walker.RUN)] {
+        let world = engine.body.empty()
+        let (w, _) = push(20.0, aside, angle, fast, 3, mut world)
+        let b = world.bodies[1]
+        assert b.at.x > 3.5 && b.at.x > w.x + 0.5 && (b.at.y - 0.5).abs() < 0.05
+        let v = w
+        clear(mut v, world, 0.0)
+        assert (v.x - w.x).abs() + (v.z - w.z).abs() < 0.02
+    }
+}
+
+test "a pushed crate stops at a wall, and what lies flat is stepped over" {
+    let world = engine.body.empty()
+    let things = [engine.level.Thing { model: 0, x: 2.0, y: 0.0, z: 0.0, angle: 0.0, size: 1.0 }]
+    assert fix(mut world, things, [engine.level.block(0.5, 2.0)])
+    let _ = engine.body.add(mut world, engine.body.box(engine.space.v3(0.0, 0.5, 0.0), engine.space.v3(0.5, 0.5, 0.5), 20.0))
+    let _ = engine.body.add(mut world, engine.body.box(engine.space.v3(0.0, -1.0, 0.0), engine.space.v3(30.0, 1.0, 30.0), 0.0))
+    let plank = engine.body.box(engine.space.v3(-1.5, 0.05, 0.0), engine.space.v3(0.2, 0.05, 0.5), 5.0)
+    let _ = engine.body.add(mut world, plank)
+    let w = engine.walker.start()
+    w.x = -2.5
+    w.z = 0.0
+    for _ in 0..240 {
+        engine.walker.step(mut w, 1.0, 0.0, engine.walker.RUN, TICK)
+        let _ = lean(mut world, mut w, 0.0, STRONG, TICK)
+        engine.body.step(mut world, TICK)
+        clear(mut w, world, 0.0)
+    }
+    assert (world.bodies[1].at.x - 1.0).abs() < 0.05
+    assert (w.x - 0.22).abs() < 0.1
+    assert (world.bodies[3].at.x - plank.at.x).abs() < 0.001
+}
+
+test "a crate on top rides along" {
+    let world = engine.body.empty()
+    let _ = engine.body.add(mut world, engine.body.box(engine.space.v3(0.0, -1.0, 0.0), engine.space.v3(30.0, 1.0, 30.0), 0.0))
+    for i in 0..2u32 { let _ = engine.body.add(mut world, engine.body.box(engine.space.v3(0.0, 0.35 + i.to_f32() * 0.7, 0.0), engine.space.v3(0.35, 0.35, 0.35), 20.0)) }
+    let w = engine.walker.start()
+    w.x = -0.8
+    w.z = 0.0
+    for _ in 0..120 {
+        engine.walker.step(mut w, 1.0, 0.0, engine.walker.SPEED, TICK)
+        let _ = lean(mut world, mut w, 0.0, STRONG, TICK)
+        engine.body.step(mut world, TICK)
+        clear(mut w, world, 0.0)
+    }
+    assert world.bodies[1].at.x > 1.0
+    assert (world.bodies[2].at.x - world.bodies[1].at.x).abs() < 0.2 && (world.bodies[2].at.y - 1.05).abs() < 0.03
+    assert world.bodies[1].turn.z.abs() < 0.01
+}

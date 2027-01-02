@@ -7,18 +7,47 @@ runs:
       with:
         distribution: temurin
         java-version: "21"
-    # :app:buildDshEngine (preBuild) runs node engine/scripts/build-engine.mjs; dsh needs Node >= 22.19.
+    # scripts/release-notes.mjs.
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
       with:
         node-version: "24"
-    # The pinned DSH libraries (checksummed in app/build.gradle.kts) and our own Rust library.
+    # Our own Rust libraries.
     - id: native
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: app/src/main/jniLibs
-        key: native-${{ hashFiles('app/build.gradle.kts', 'native/forge/**') }}
-    - name: Build libclavent_forge.so
+        key: native-${{ hashFiles('app/build.gradle.kts', 'native/forge/**', 'native/terminal/**') }}
+    - name: Build the Rust libraries
       if: steps.native.outputs.cache-hit != 'true'
       shell: bash
-      run: bash native/forge/build-android.sh
+      run: bash native/forge/build-android.sh && bash native/terminal/build-android.sh
+    # Kept right away: a later step that fails must not cost these minutes again.
+    - if: steps.native.outputs.cache-hit != 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: app/src/main/jniLibs
+        key: ${{ steps.native.outputs.cache-primary-key }}
+    - id: brain
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: |
+          app/src/main/jniLibs/arm64-v8a/libbeyin.so
+          app/src/main/jniLibs/arm64-v8a/libclavent_brain.so
+          app/src/main/jniLibs/arm64-v8a/liboyun.so
+          app/src/main/jniLibs/arm64-v8a/libclavent_game.so
+        key: brain-${{ hashFiles('native/beyin/**') }}
+    - name: Build the Blood libraries
+      if: steps.brain.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash native/beyin/build.sh android
+    # Kept right away: a later step that fails must not cost these minutes again.
+    - if: steps.brain.outputs.cache-hit != 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: |
+          app/src/main/jniLibs/arm64-v8a/libbeyin.so
+          app/src/main/jniLibs/arm64-v8a/libclavent_brain.so
+          app/src/main/jniLibs/arm64-v8a/liboyun.so
+          app/src/main/jniLibs/arm64-v8a/libclavent_game.so
+        key: ${{ steps.brain.outputs.cache-primary-key }}
     - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4

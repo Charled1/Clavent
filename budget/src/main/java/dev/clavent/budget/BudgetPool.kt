@@ -51,13 +51,13 @@ object BudgetPool {
 
     fun isSavingMove(e: Entry): Boolean = e.kind == Kind.INVEST && SuggestionRules.fold(e.category.trim()) == SuggestionRules.fold(SAVING_CATEGORY)
 
-    /** Active fixed costs of [ym] not yet added for it. */
+    /** Active costs of [ym] with a known day and amount that are not yet added for it: fixed ones and repeating spending alike. */
     fun fixedLeft(
         ym: YearMonth,
         recurring: List<Recurring>,
     ): List<Recurring> =
         recurring.filter { r ->
-            r.active && r.kind == Kind.FIXED && !r.start.isAfter(ym) && (r.end == null || !r.end.isBefore(ym)) &&
+            r.active && (r.kind == Kind.FIXED || r.kind == Kind.VARIABLE) && !r.start.isAfter(ym) && (r.end == null || !r.end.isBefore(ym)) &&
                 (r.lastPosted == null || r.lastPosted.isBefore(ym))
         }
 
@@ -72,7 +72,9 @@ object BudgetPool {
         plan: PoolPlan = PoolPlan(Paydays.calendar(today)),
     ): Pool {
         val own = entries.filter { YearMonth.from(it.date) == ym }
-        val split = MainMoney.split(carried, own.map { MainMoney.Dated(it.kind, it.amount, it.date) })
+        // Pay written for a day that has not come is not in the pocket yet; spending written ahead is already promised.
+        val here = own.filterNot { it.kind == Kind.INCOME && it.date > today }
+        val split = MainMoney.split(carried, here.map { MainMoney.Dated(it.kind, it.amount, it.date) })
         val from = if (ym == YearMonth.from(today)) plan.cycle.start else ym.atDay(1)
         val moved = entries.filter { isSavingMove(it) && it.date >= from && it.date < ym.plusMonths(1).atDay(1) }.sumOf { it.amount }
         val known = carried.isNotEmpty() || own.isNotEmpty()
@@ -84,7 +86,8 @@ object BudgetPool {
         val fixed = left.sumOf { it.amount }
         // Before a late pay arrives the old pay's saving is settled; the new share waits for the new pay.
         val reserved = if (cycle.late) 0 else (savingShare - moved).coerceAtLeast(0)
-        val todaySpent = own.filter { it.kind == Kind.VARIABLE && it.date == today }.sumOf { it.amount }
+        // The card bill was the month's to pay, not the day's: it lowers the balance, never today's part.
+        val todaySpent = own.filter { it.kind == Kind.VARIABLE && it.date == today && it.source != EntrySource.RECURRING && !Dues.isCard(it) }.sumOf { it.amount }
         val base = split.balance + plan.pocket - plan.kept + todaySpent - fixed - reserved
         val spendable = base.coerceAtLeast(0)
         val daysLeft = cycle.daysLeft(today)

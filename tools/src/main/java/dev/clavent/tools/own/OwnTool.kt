@@ -47,11 +47,15 @@ data class OwnTool(
     val version: Int = 0,
     val writtenAt: Long = 0,
     val tries: List<OwnTry> = emptyList(),
+    /** Only made-up proposal inputs. Never capture phone calls as examples. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val examples: List<OwnSample> = emptyList(),
 ) {
     /** The mark of everything the user reads before saying yes; version, date and trials are not part of the promise. */
     val mark: String
         get() {
-            val read = copy(version = 0, writtenAt = 0, tries = emptyList())
+            val read = copy(version = 0, writtenAt = 0, tries = emptyList(), examples = emptyList())
             val hash = MessageDigest.getInstance("SHA-256").digest(json.encodeToString(read).toByteArray())
             return hash.joinToString("") { "%02x".format(it) }
         }

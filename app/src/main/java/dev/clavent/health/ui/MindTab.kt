@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.health.BreathCycle
 import dev.clavent.health.EntryType
 import dev.clavent.health.HealthBook
@@ -172,7 +173,7 @@ private fun Breathing() {
                 Box(Modifier.size(160.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.size(160.dp)) {
                         drawCircle(accent.copy(alpha = 0.18f), radius = this.size.minDimension / 2)
-                        drawCircle(accent.copy(alpha = 0.55f), radius = this.size.minDimension / 2 * (0.45f + 0.55f * size))
+                        drawCircle(accent.copy(alpha = 0.55f), radius = axis(size, 1, this.size.minDimension / 2, this.size.minDimension / 2 * 0.45f))
                     }
                     Text(
                         stringResource(

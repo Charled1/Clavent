@@ -49,6 +49,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -226,7 +227,7 @@ class MindHost(
             }
         }
         val inputs =
-            MindInputs(today, watched.filter { it.series.values.isNotEmpty() }, balance, events, records) { until ->
+            MindInputs(today, watched.filter { it.series.values.isNotEmpty() }, balance, events, records, LocalDateTime.now()) { until ->
                 if (Area.BUDGET in on) closing(until) else null
             }
         return inputs to kept

@@ -39,6 +39,7 @@ class OpenedBackup internal constructor(
             FormerPaths.rewrite(extracted, manifest, targets.filesDir)
             val portable = preparePortable(extracted)
             RestoreUseCase(catalog, targets).restore(extracted, manifest, File(workDir, "rollback"))
+            Arrival.note(manifest, targets.filesDir)
             applySecrets(portable)
         } catch (e: BackupException) {
             throw e

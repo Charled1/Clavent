@@ -30,7 +30,7 @@
     <string name="exam_version">Sürüm</string>
     <string name="exam_model">Model</string>
     <string name="exam_time">Süre</string>
-    <string name="exam_tokens">Harcanan token</string>
+    <string name="exam_tokens">Harcanan kullanım birimi</string>
     <string name="exam_key_right">doğru</string>
     <string name="exam_key_second">ikincide doğru</string>
     <string name="exam_key_wrong">yanlış</string>

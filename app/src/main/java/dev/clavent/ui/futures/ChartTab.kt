@@ -1,12 +1,5 @@
 package dev.clavent.ui.futures
 
-import android.graphics.Bitmap
-import android.graphics.Color
-import android.view.ViewGroup
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,8 +12,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,16 +19,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import dev.clavent.R
 import dev.clavent.futures.BinanceFutures
 import dev.clavent.futures.Candle
-import dev.clavent.futures.ChartPayload
-import dev.clavent.futures.ChartRenderGate
+import dev.clavent.futures.ChartInput
 import dev.clavent.futures.Drawing
 import dev.clavent.futures.PaperEngine
 import dev.clavent.futures.Position
@@ -52,7 +39,6 @@ import dev.clavent.ui.theme.CpFilterChip
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayInputStream
 import java.text.DateFormat
 import java.util.Date
 
@@ -67,73 +53,10 @@ fun ChartTab(
     onTimeframe: (Timeframe) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     var details by remember(symbol, timeframe) { mutableStateOf(false) }
     var retry by remember(symbol, timeframe) { mutableIntStateOf(0) }
     var loading by remember(symbol, timeframe) { mutableStateOf(true) }
     var candles by remember(symbol, timeframe) { mutableStateOf<List<Candle>>(emptyList()) }
-    val gate = remember(context, symbol, timeframe) { ChartRenderGate() }
-    val webView =
-        remember(context, symbol, timeframe) {
-            WebView(context).apply {
-                // AndroidView defaults to WRAP_CONTENT; a wrap-content WebView sizes its viewport from the content,
-                // so the page's 100%/vh heights become 0 and the chart collapses.
-                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                settings.javaScriptEnabled = true
-                settings.allowFileAccess = false
-                settings.allowContentAccess = false
-                settings.blockNetworkLoads = true
-                settings.domStorageEnabled = true
-                settings.setSupportZoom(false)
-                overScrollMode = WebView.OVER_SCROLL_NEVER
-                setBackgroundColor(Color.rgb(21, 21, 23))
-                webViewClient =
-                    object : WebViewClient() {
-                        override fun onPageStarted(
-                            view: WebView?,
-                            url: String?,
-                            favicon: Bitmap?,
-                        ) {
-                            gate.pageLoading()
-                        }
-
-                        override fun onPageFinished(
-                            view: WebView?,
-                            url: String?,
-                        ) {
-                            gate.pageReady()?.let { view?.evaluateJavascript(it, null) }
-                        }
-
-                        override fun shouldOverrideUrlLoading(
-                            view: WebView?,
-                            request: WebResourceRequest?,
-                        ): Boolean = true
-
-                        override fun shouldInterceptRequest(
-                            view: WebView?,
-                            request: WebResourceRequest?,
-                        ): WebResourceResponse? {
-                            val url = request?.url?.toString().orEmpty()
-                            return if (url.startsWith("file:///android_asset/chart/")) {
-                                null
-                            } else {
-                                WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
-                            }
-                        }
-                    }
-                loadUrl("file:///android_asset/chart/index.html")
-            }
-        }
-    // G1/D7: release the WebView with the tab — remembered per context, it otherwise
-    // leaks its renderer (and the activity it holds) on every visit.
-    DisposableEffect(webView) {
-        onDispose {
-            webView.stopLoading()
-            webView.webChromeClient = null
-            webView.webViewClient = WebViewClient()
-            webView.destroy()
-        }
-    }
     WhileStartedEffect(symbol, timeframe, retry) {
         loading = true
         if (symbol != null) {
@@ -148,13 +71,6 @@ fun ChartTab(
     }
     val market = stringResource(if (client.isTestnet) R.string.field_demo else R.string.field_market)
     val caption = stringResource(R.string.field_caption, market, candles.size)
-    LaunchedEffect(candles, drawings, positions, caption) {
-        if (candles.isNotEmpty()) {
-            val payload = ChartPayload.build(candles, drawings, positions, caption)
-            gate.submit(payload.toString())?.let { webView.evaluateJavascript(it, null) }
-        }
-    }
-
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Timeframe.entries.forEach { tf ->
@@ -230,8 +146,10 @@ fun ChartTab(
             }
             if (study != null) CpChip(stringResource(R.string.field_how), { details = true }, Modifier.padding(horizontal = 12.dp))
         }
-        key(webView) {
-            AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize().alpha(if (loading || candles.isEmpty()) 0f else 1f))
+        if (!loading && candles.isNotEmpty()) {
+            Text(caption, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelTertiary)
+            val input = remember(candles, drawings, positions) { ChartInput(candles, drawings, positions) }
+            key(symbol, timeframe) { CandleChart(input, timeframe, Modifier.fillMaxSize()) }
         }
     }
 }

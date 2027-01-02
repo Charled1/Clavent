@@ -197,7 +197,8 @@ class BinanceFuturesTest {
         val rows = client(http).income(now - 2_000)
         assertEquals(1001, rows.size)
         assertEquals(2, http.sent.size)
-        assertTrue(http.sent[1].url.contains("startTime=${now - 999}"))
+        // From the last row's own millisecond: another row of it may stand on the next page.
+        assertTrue(http.sent[1].url.contains("startTime=${now - 1_000}"))
     }
 
     @Test fun `operation snapshot keeps endpoint and credentials stable`() =

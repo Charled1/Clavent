@@ -1,0 +1,234 @@
+/// Motorun kuralları: bağlam, sıra, izin, bütçe, iş akışı, geri alma, kod yaması, komut.
+namespace beyin
+
+// ---- bağlam: başı değişmez, durum sona eklenir
+@derive(Eq) pub struct Kayit { tur: str, metin: str }
+pub struct Baglam { bas: str, govde: Vec<Kayit>, durum: Map<str, str>, isaret: u64 }
+pub fn baglam(bas: str) -> Baglam { Baglam { bas: bas.clone(), govde: [], durum: Map.new<str, str>(), isaret: 0 } }
+pub fn Baglam.ekle(mut b: Baglam, tur: str, metin: str) { b.govde.push(Kayit { tur: tur.clone(), metin: metin.clone() }) }
+pub fn Baglam.durum_yaz(mut b: Baglam, ad: str, deger: str) {
+    if b.durum.lookup(ad) == .Some(deger.clone()) { return }
+    b.durum.insert(ad.clone(), deger.clone())
+    b.ekle("durum", "$ad=$deger")
+}
+/// Özet arka planda hazırlanırken gelenler kaybolmaz: işaretten sonrası olduğu gibi kalır.
+pub fn Baglam.isaretle(mut b: Baglam) { b.isaret = b.govde.len() }
+pub fn Baglam.ozetle(mut b: Baglam, ozet: str) {
+    let eski = std.mem.take(mut b.govde)
+    let son: Vec<Kayit> = []
+    let i = 0u64
+    for k in move eski { if i >= b.isaret { son.push(k) } else if k.tur == "kullanici" { b.govde.push(k) }; i += 1 }
+    b.ekle("ozet", ozet)
+    let hepsi = std.text.join([ "$ad=${b.durum.get(ad) ?? ""}" for ad in b.durum.keys_view() ], " ")
+    b.ekle("durum", hepsi)
+    for k in move son { b.govde.push(k) }
+    b.isaret = 0
+}
+
+// ---- sıra: okumalar birlikte, yazma kaynağında tek başına, ekran tek kaynak
+@derive(Copy, Eq) enum Yer { Bekler, Yurur }
+struct Is2 { ad: str, kaynak: str, yazma: bool, yer: Yer }
+pub struct Sira { l: Vec<Is2> }
+pub fn sira() -> Sira { Sira { l: [] } }
+fn Sira.kaydir(mut s: Sira) -> Vec<str> {
+    let cikan: Vec<str> = []
+    for i in 0..s.l.len() {
+        if s.l[i].yer == .Yurur { continue }
+        let engel = false
+        for j in 0..s.l.len() { if j != i && s.l[j].kaynak == s.l[i].kaynak && (j < i || s.l[j].yer == .Yurur) && (s.l[i].yazma || s.l[j].yazma) { engel = true } }
+        if !engel { s.l[i].yer = .Yurur; cikan.push(s.l[i].ad.clone()) }
+    }
+    cikan
+}
+/// Hemen başlayabilen işlerin adlarını verir.
+pub fn Sira.iste(mut s: Sira, ad: str, kaynak: str, yazma: bool) -> Vec<str> { s.l.push(Is2 { ad: ad.clone(), kaynak: kaynak.clone(), yazma, yer: .Bekler }); s.kaydir() }
+pub fn Sira.bitti(mut s: Sira, ad: str) -> Vec<str> { s.l.retain { x => x.ad != ad }; s.kaydir() }
+
+// ---- izin: sabit yasak > yasak > sor > izin > okuma > denetçi
+@derive(Copy, Eq, Show) pub enum Karar { Izin, Sor, Yasak, Beklet }
+@derive(Copy) pub struct Cagri { arac: Arac, oku: bool, sabit_yasak: bool = false, kritik: bool = false, yeni_adres: bool = false }
+@derive(Copy, Eq) pub enum Arac { Kabuk, Web, Dosya, Ekran }
+@derive(Copy) pub struct Durum { ust_uste: u64 = 0, toplam: u64 = 0, dis_metin: bool = false, kimse_var: bool = true }
+pub struct Kurallar { yasak: Vec<Arac>, sor: Vec<Arac>, izin: Vec<Arac> }
+pub fn kuralsiz() -> Kurallar { Kurallar { yasak: [], sor: [], izin: [] } }
+/// `denetci`: ikinci bakışın cevabı; cevap yoksa `.None`.
+pub fn karar(c: Cagri, k: Kurallar, mut d: Durum, denetci: Option<Karar>) -> Karar {
+    let sor = if d.kimse_var { Karar.Sor } else { Karar.Beklet }
+    if c.sabit_yasak || k.yasak.contains(c.arac) { return .Yasak }
+    if k.sor.contains(c.arac) { return sor }
+    // Dış metin okunduktan sonra yeni adres, sızıntı yoludur.
+    if c.kritik || (c.yeni_adres && d.dis_metin) { return sor }
+    if k.izin.contains(c.arac) || c.oku { return .Izin }
+    if d.ust_uste >= 3 || d.toplam >= 20 { return sor }
+    match denetci {
+        .Some(.Yasak) => { d.ust_uste += 1; d.toplam += 1; .Yasak },
+        .Some(.Izin) => { d.ust_uste = 0; .Izin },
+        _ => sor,
+    }
+}
+@derive(Copy, Eq) pub enum Kimden { Kullanici, Ajan, Disari }
+pub struct Mesaj { kimden: Kimden, metin: str }
+/// Denetçinin izin sayabileceği tek şey kullanıcının kendi sözü.
+pub fn yetki(m: Vec<Mesaj>) -> Vec<str> { [ x.metin.clone() for x in m if x.kimden == .Kullanici ] }
+
+// ---- bütçe ağacı: 0 kök, ötekiler onun altında
+pub struct Butce { sinir: Vec<u64>, harcanan: Vec<u64>, ust: Vec<u64> }
+pub fn butce(sinir: u64) -> Butce { Butce { sinir: [sinir], harcanan: [0], ust: [0] } }
+pub fn Butce.alt(mut b: Butce, ust: u64, sinir: u64) -> u64 { b.sinir.push(sinir); b.harcanan.push(0); b.ust.push(ust); b.sinir.len() - 1 }
+pub fn Butce.al(mut b: Butce, kim: u64, n: u64) -> bool {
+    let i = kim
+    while true { if b.harcanan[i] + n > b.sinir[i] { return false }; if i == 0 { break }; i = b.ust[i] }
+    i = kim
+    while true { b.harcanan[i] += n; if i == 0 { break }; i = b.ust[i] }
+    true
+}
+
+// ---- iş akışı günlüğü: biten adım yinelenmez, yarım yazma asla
+pub struct Adim { ozet: str, sonuc: Option<str>, yazma: bool }
+pub enum Siradaki { Hazir(str), Yap, Belirsiz }
+pub struct Akis { g: Vec<Adim>, at: u64, canli: bool }
+pub fn Akis.basa_don(mut a: Akis) { a.at = 0; a.canli = false }
+pub fn Akis.adim(mut a: Akis, istek: str, yazma: bool) -> Siradaki {
+    let o = ozet(istek)
+    let k = a.at
+    a.at += 1
+    if !a.canli && k < a.g.len() && a.g[k].ozet == o {
+        if a.g[k].sonuc is .Some(r) { return .Hazir(r.clone()) }
+        if a.g[k].yazma { return .Belirsiz }
+    }
+    a.canli = true
+    a.g.truncate(k)
+    a.g.push(Adim { ozet: o, sonuc: .None, yazma })
+    .Yap
+}
+pub fn Akis.oldu(mut a: Akis, sonuc: str) { let k = a.at - 1; a.g[k].sonuc = .Some(sonuc.clone()) }
+
+// ---- dosyalar: burada bellekte, telefonda kabuk okuyup yazar
+@derive(Copy, Eq, Show) pub enum Neden { Okunmamis, Belirsiz, Bulunamadi, Degismis, Disarida, GitKlasoru, Var, Kodlama }
+@derive(Show) pub struct Olmaz { neden: Neden }
+struct Once { yol: str, eski: Option<str>, yeni: str }
+pub struct Dosyalar { d: Map<str, Vec<u8>>, gorulen: Map<str, str>, surum: u64, once: Vec<Once> }
+pub fn dosyalar() -> Dosyalar { Dosyalar { d: Map.new<str, Vec<u8>>(), gorulen: Map.new<str, str>(), surum: 0, once: [] } }
+fn yol(p: str) fails { Olmaz } {
+    if p.starts_with("/") { fail Olmaz { neden: .Disarida } }
+    for x in p.split("/") { if x == ".." { fail Olmaz { neden: .Disarida } }; if x == ".git" { fail Olmaz { neden: .GitKlasoru } } }
+}
+pub fn Dosyalar.disaridan(mut f: Dosyalar, p: str, icerik: [u8]) { f.d.insert(p.clone(), icerik.to_vec()) }
+pub fn Dosyalar.metin(f: Dosyalar, p: str) -> str fails { Olmaz } {
+    let .Some(b) = f.d.get_view(p) else { fail Olmaz { neden: .Bulunamadi } }
+    try { std.text.from_utf8_slice(b.view_of())? } catch { std.Malformed { .. } => fail Olmaz { neden: .Kodlama } }
+}
+pub fn Dosyalar.oku(mut f: Dosyalar, p: str) -> str fails { Olmaz } { yol(p)?; let t = f.metin(p)?; f.gorulen.insert(p.clone(), ozet(t)); t }
+
+pub struct Yama { yol: str, eski: Option<str>, yeni: str }
+/// Ya hepsi ya hiçbiri.
+pub fn Dosyalar.yama(mut f: Dosyalar, l: Vec<Yama>) fails { Olmaz } {
+    let c = Map.new<str, str>()
+    for y in l {
+        yol(y.yol)?
+        let .Some(eski) = y.eski else { if f.d.contains(y.yol) { fail Olmaz { neden: .Var } }; c.insert(y.yol.clone(), y.yeni.clone()); continue }
+        let bayat = false
+        let t = ""
+        if c.lookup(y.yol) is .Some(x) { t = x.clone() } else {
+            t = f.metin(y.yol)?
+            let .Some(h) = f.gorulen.lookup(y.yol) else { fail Olmaz { neden: .Okunmamis } }
+            bayat = h != ozet(t)
+        }
+        c.insert(y.yol.clone(), degistir(t, eski, y.yeni, bayat)?)
+    }
+    for p in c.keys_view() { let t = c.get(p) ?? ""; f.gorulen.insert(p.clone(), ozet(t)); f.d.insert(p.clone(), std.bytes.of_str(t)) }
+    f.surum += 1
+}
+fn sag(s: str) -> str { let n = s.len(); while n > 0 && (s.byte(n - 1) == 32 || s.byte(n - 1) == 9 || s.byte(n - 1) == 13) { n -= 1 }; s[0..n].clone() }
+fn bosluk(s: str) -> str { let n = 0u64; while n < s.len() && (s.byte(n) == 32 || s.byte(n) == 9) { n += 1 }; s[0..n].clone() }
+fn duz(s: str, kat: u64) -> str { if kat == 0 { s.clone() } else if kat == 1 { sag(s) } else { s.trim() } }
+/// Birebir, sonra satır sonu boşluğu, sonra iki yan. Aynı katta iki eşleşme reddedilir.
+fn degistir(metin: str, eski: str, yeni: str, yalniz_birebir: bool) -> str fails { Olmaz } {
+    let l = metin.split("\n")
+    let o = eski.split("\n")
+    for kat in 0..(if yalniz_birebir { 1u64 } else { 3u64 }) {
+        let yer: Vec<u64> = []
+        if l.len() >= o.len() { for i in 0..l.len() - o.len() + 1 { let uyar = true; for j in 0..o.len() { if duz(l[i + j], kat) != duz(o[j], kat) { uyar = false; break } }; if uyar { yer.push(i) } } }
+        if yer.len() > 1 { fail Olmaz { neden: .Belirsiz } }
+        if yer.len() == 1 {
+            let a = bosluk(l[yer[0]])
+            let b = bosluk(o[0])
+            let son: Vec<str> = []
+            for i in 0..yer[0] { son.push(l[i].clone()) }
+            for n in yeni.split("\n") { son.push(if kat == 2 && n.starts_with(b) { "$a${n[b.len()..n.len()]}" } else { n.clone() }) }
+            for i in yer[0] + o.len()..l.len() { son.push(l[i].clone()) }
+            return std.text.join(son, "\n")
+        }
+    }
+    fail Olmaz { neden: if yalniz_birebir { .Degismis } else { .Bulunamadi } }
+}
+/// Ajanın yazması; geri alınabilsin diye öncesini saklar.
+pub fn Dosyalar.yaz(mut f: Dosyalar, p: str, t: str) {
+    let eski = try { Option.Some(f.metin(p)?) } catch { Olmaz { .. } => .None }
+    f.once.push(Once { yol: p.clone(), eski: move eski, yeni: ozet(t) })
+    f.d.insert(p.clone(), std.bytes.of_str(t))
+}
+/// Kullanıcının sonradan değiştirdiği dosyaya dokunmaz, adını verir.
+pub fn Dosyalar.geri_al(mut f: Dosyalar) -> Vec<str> {
+    let kalan: Vec<str> = []
+    for o in std.mem.take(mut f.once) {
+        if ozet(f.metin(o.yol) ?? "") != o.yeni { kalan.push(o.yol.clone()); continue }
+        if o.eski is .Some(t) { f.d.insert(o.yol.clone(), std.bytes.of_str(t)) } else { let _ = f.d.remove(o.yol) }
+    }
+    kalan
+}
+/// Yeşil test yalnız üstünde koştuğu sürüm için kanıttır.
+pub struct Kanit { surum: Option<u64> }
+pub fn Kanit.test(mut k: Kanit, f: Dosyalar, gecti: bool) { k.surum = if gecti { .Some(f.surum) } else { .None } }
+pub fn Kanit.gecerli(k: Kanit, f: Dosyalar) -> bool { k.surum == .Some(f.surum) }
+
+// ---- komut kararı: en sıkı parça kazanır, çözülemeyen asla izinli değildir
+fn sertlik(k: Karar) -> u64 { match k { .Izin => 0, .Sor => 1, .Beklet => 1, .Yasak => 2 } }
+fn basi(a: Vec<str>, b: str) -> bool { let l = b.split(" "); if a.len() < l.len() { return false }; for i in 0..l.len() { if a[i] != l[i] { return false } }; true }
+fn parca(a: Vec<str>) -> Karar {
+    if basi(a, "git push") { for x in a { if x == "--force" || x == "-f" || x.starts_with("+") { return .Yasak } }; return .Sor }
+    if basi(a, "rg") { for x in a { if x == "--pre" || x.starts_with("--pre=") { return .Sor } }; return .Izin }
+    if basi(a, "git status") || basi(a, "git diff") || basi(a, "cargo test") { .Izin } else { .Sor }
+}
+pub fn komut(s: str) -> Karar {
+    let son = Karar.Izin
+    let a: Vec<str> = []
+    let w = std.bytes.Bytes.new()
+    let var = false
+    let tirnak = 0u8
+    for i in 0..s.len() + 1 {
+        let c = if i < s.len() { s.byte(i) } else { 59u8 }
+        if c == 96 || c == 36 || c == 60 || c == 62 || c == 40 || c == 41 || c == 123 || c == 125 || c == 10 || c == 92 { return .Sor }
+        if tirnak != 0 { if i == s.len() { return .Sor }; if c == tirnak { tirnak = 0 } else { w.push_byte(c) }; continue }
+        if c == 34 || c == 39 { tirnak = c; var = true; continue }
+        let ayrac = c == 59 || c == 38 || c == 124
+        if c == 32 || c == 9 || ayrac {
+            if var || w.len() > 0 { a.push(std.text.from_utf8_lossy(w.view_of())); w.clear(); var = false }
+            if ayrac && a.len() > 0 { let k = parca(a); if sertlik(k) > sertlik(son) { son = k }; a.clear() }
+            continue
+        }
+        w.push_byte(c)
+    }
+    son
+}
+
+/// Proje kuralları kökten yakına; sınır dolunca uzaktaki düşer. `l` kökten yakına sıralıdır.
+pub fn kural_zinciri(l: Vec<str>, sinir: u64) -> Vec<str> {
+    let kalan = sinir
+    let sec: Vec<str> = []
+    let i = l.len()
+    while i > 0 { i -= 1; if l[i].len() <= kalan { kalan -= l[i].len(); sec.push(l[i].clone()) } }
+    sec.reverse()
+    sec
+}
+
+// ---- tek çekirdek, iki yüz: araçlar cihazın yeteneğine göre açılır
+@derive(Copy, Eq) pub enum Yuz { Telefon, Kod }
+pub struct Cekirdek { yetenek: Vec<str>, kayit: Vec<str>, kalan: u64 }
+fn araclar(y: Yuz) -> Vec<str> { match y { .Telefon => ["screen.read", "screen.tap", "notif.read"], .Kod => ["file.read", "file.patch", "shell.run"] } }
+pub fn Cekirdek.acik(c: Cekirdek, y: Vec<Yuz>, ad: str) -> bool { if !c.yetenek.contains(ad) { return false }; for x in y { if araclar(x).contains(ad) { return true } }; false }
+pub fn Cekirdek.cagir(mut c: Cekirdek, y: Vec<Yuz>, ad: str) -> str {
+    let r = if !c.acik(y, ad) { "yok" } else if c.kalan == 0 { "butce" } else { c.kalan -= 1; "oldu" }
+    c.kayit.push("$ad $r")
+    r
+}

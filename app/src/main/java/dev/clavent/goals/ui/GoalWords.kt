@@ -2,6 +2,7 @@ package dev.clavent.goals.ui
 
 import android.content.res.Resources
 import dev.clavent.R
+import dev.clavent.budget.Money
 import dev.clavent.budget.ui.MoneyLook
 import dev.clavent.goals.FreeKind
 import dev.clavent.goals.Goal
@@ -319,6 +320,6 @@ internal class GoalWords(
     private companion object {
         const val MONTH = 30.4
         const val HOUR = 60
-        const val HUNDRED_LIRA = 10_000.0
+        val HUNDRED_LIRA: Double get() = 100.0 * Money.one
     }
 }

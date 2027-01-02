@@ -1,5 +1,7 @@
 package dev.clavent.invest
 
+import dev.clavent.budget.Money
+import dev.clavent.country.Home
 import dev.clavent.invest.db.PriceOrigin
 import dev.clavent.invest.db.TradeRow
 import dev.clavent.invest.db.TradeSide
@@ -47,7 +49,7 @@ fun investTools(
         PlaceFundTool(repo),
         SetTargetTool(repo),
         DepositAddTool(repo, today),
-        DepositCloseTool(repo),
+        DepositCloseTool(repo, today),
         MarketPriceTool(repo),
         RecordPriceTool(repo, now, unverified),
         PortfolioListTool(repo),
@@ -66,13 +68,15 @@ fun parseAmount(
     s: String,
     thousandsDot: Boolean = false,
 ): BigDecimal? {
-    val t = s.trim().replace(" ", "").removeSuffix("₺").removeSuffix("TL")
+    val t = s.trim().replace(" ", "").removeSuffix(Money.sign).removeSuffix(Money.unit)
     if (t.isEmpty()) return null
     // A TRY price written the Turkish way: "3.100" is three thousand one hundred, not 3.1 (a lira price never needs
     // exactly three decimals). "0.125" keeps its decimals.
-    if (thousandsDot && THOUSANDS.matches(t)) return runCatching { BigDecimal(t.replace(".", "")) }.getOrNull()
+    if (thousandsDot && Home.now.symbols.decimalSeparator == ',' && THOUSANDS.matches(t)) return runCatching { BigDecimal(t.replace(".", "")) }.getOrNull()
     val normal =
         when {
+            // Where the point is the decimal mark, a comma only groups: "1,250" is one thousand two hundred and fifty.
+            Home.now.symbols.decimalSeparator == '.' -> t.replace(",", "")
             ',' in t -> t.replace(".", "").replace(',', '.')
             t.count { it == '.' } > 1 -> t.replace(".", "")
             else -> t
@@ -180,7 +184,7 @@ private class PortfolioStatusTool(
     override val name = "portfolio_status"
     override val description =
         """
-        The user's portfolio kept on the phone: total value in TRY, open profit/loss, this year's realized profit, each class
+        The user's portfolio kept on the phone: total value in the user's own money, open profit/loss, this year's realized profit, each class
         (gold, commodity, bist, crypto, fund, deposit) with its share, target and deviation, each holding (quantity, average
         cost, last price with its source and time, stale or found on the web), time deposits (accrued interest, maturity),
         budget "Yatırım" records not yet added to the portfolio (with their entry_id; usually the monthly investment
@@ -201,19 +205,21 @@ private class PortfolioStatusTool(
             b.appendLine("Portföyde henüz varlık yok. Kullanıcı bugünkü varlıklarını söylerse her birini portfolio_add_trade (source=opening) ile kaydet.")
         } else {
             val open = v.totalTry.subtract(v.costTry)
-            b.appendLine("Toplam ${tl(v.totalTry)} TL · maliyet ${tl(v.costTry)} TL · açık K/Z ${tl(open)} TL · bu yıl gerçekleşen ${tl(v.realizedThisYear)} TL")
+            b.appendLine(
+                "Toplam ${tl(v.totalTry)} ${Money.unit} · maliyet ${tl(v.costTry)} ${Money.unit} · açık K/Z ${tl(open)} ${Money.unit} · bu yıl gerçekleşen ${tl(v.realizedThisYear)} ${Money.unit}",
+            )
         }
         if (v.incompleteValue) b.appendLine("Kısmi toplam: fiyatı veya kuru eksik varlıklar toplama ve açık K/Z hesabına dahil değil.")
         if (v.incompleteRealized) b.appendLine("Kur eksik olduğundan yıllık gerçekleşen K/Z eksik.")
         for (c in classes) {
             val target = c.target?.let { " / hedef %$it (sapma ${pct(c.deviation ?: 0.0)} puan)" } ?: " / hedef yok"
-            b.appendLine("${c.cls.name.lowercase()}: ${tl(c.valueTry)} TL, pay %${pct(c.share)}$target${if (c.hasStale) " · bazı fiyatlar eski" else ""}")
+            b.appendLine("${c.cls.name.lowercase()}: ${tl(c.valueTry)} ${Money.unit}, pay %${pct(c.share)}$target${if (c.hasStale) " · bazı fiyatlar eski" else ""}")
             for (a in c.assets) {
                 val d = a.deposit
                 if (d != null) {
                     b.appendLine(
-                        "  - mevduat #${a.asset.id} ${d.bank}: anapara ${tl(d.principal)} TL, %${plain(d.annualRate)}${if (d.net) " net" else " brüt"}, " +
-                            "${d.start}→${d.end}, bugün ${tl(a.valueTry ?: d.principal)} TL, vade sonu ${tl(InvestMath.depositMaturity(d))} TL",
+                        "  - mevduat #${a.asset.id} ${d.bank}: anapara ${tl(d.principal)} ${Money.unit}, %${plain(d.annualRate)}${if (d.net) " net" else " brüt (vergisi düşülmedi, eline geçen daha az)"}, " +
+                            "${d.start}→${d.end}, bugün ${tl(a.valueTry ?: d.principal)} ${Money.unit}, vade sonu ${tl(InvestMath.depositMaturity(d))} ${Money.unit}",
                     )
                     continue
                 }
@@ -224,7 +230,7 @@ private class PortfolioStatusTool(
                     } else {
                         "son ${plain(p.price)} ${p.currency} (${p.source}, ${p.at}${if (p.origin == PriceOrigin.AGENT_WEB) ", internetten bulundu" else ""})"
                     }
-                val value = a.valueTry?.let { "${tl(it)} TL" } ?: "değer bilinmiyor"
+                val value = a.valueTry?.let { "${tl(it)} ${Money.unit}" } ?: "değer bilinmiyor"
                 b.appendLine(
                     "  - ${a.asset.symbol} (${a.asset.name}): ${plain(a.holding.quantity)} adet, ort. ${plain(a.holding.avgCost.setScale(4, RoundingMode.HALF_UP))} ${a.asset.currency}, " +
                         "$price, $value${if (a.stale) ", fiyat eski" else ""}",
@@ -238,7 +244,7 @@ private class PortfolioStatusTool(
                     if (a.asset.symbol == v.pocket) {
                         "bütçenin cebi, tutarı bütçede"
                     } else {
-                        "${a.valueTry?.let { "${tl(it)} TL" } ?: "değer bilinmiyor"}, bütçede de sayılmıyor"
+                        "${a.valueTry?.let { "${tl(it)} ${Money.unit}" } ?: "değer bilinmiyor"}, bütçede de sayılmıyor"
                     }
                 b.appendLine("  - ${a.asset.symbol} (${a.asset.name}): $where")
             }
@@ -253,7 +259,7 @@ private class PortfolioStatusTool(
                     "Kullanıcıya yalnızca bir kez, bu ay neye yatırdığını sor ve portfolio_add_trade source=budget entry_id=<id> " +
                     "ile ekle; aynı kaydı her portfolio_status çağrısında yeniden sorma:",
             )
-            v.pendingEntries.forEach { b.appendLine("  - entry_id ${it.id}: ${it.date} ${dev.clavent.budget.Money.format(it.amount)} TL ${it.note}") }
+            v.pendingEntries.forEach { b.appendLine("  - entry_id ${it.id}: ${it.date} ${Money.format(it.amount)} ${Money.unit} ${it.note}") }
         }
         if (v.notes.isNotEmpty()) {
             b.appendLine("Asistan notları:")
@@ -271,8 +277,8 @@ private class AddTradeTool(
     override val description =
         """
         Record a buy or sell the user says they made ("5 gram altın aldım 3.100'den" → price 3100, "40 THYAO sattım 345'ten") or an opening
-        holding. class: gold | commodity | bist | crypto | fund. symbol: BIST code (THYAO), crypto (BTC), TEFAS fund code (TTE),
-        gold GRAM | CEYREK | XAU (ounce, USD), silver XAG. side: buy | sell. quantity and price per unit (TRY; crypto and
+        holding. class: gold | commodity | bist | crypto | fund. symbol: the share's code on the user's own exchange (THYAO; class bist is any share), crypto (BTC), fund code (TEFAS in Turkey, TTE; elsewhere Yahoo's),
+        gold GRAM | CEYREK | XAU (ounce, USD), silver XAG. side: buy | sell. quantity and price per unit (the user's own money; crypto and
         XAU in USD). Send plain numbers with a dot only for decimals (3100, 3100.5). Optional: name, fee, date (YYYY-MM-DD, default today), source: chat | budget | manual | opening,
         entry_id (required for source=budget, buy only; one record links once). This only records; it never trades.
         Deposits go through deposit_add; the money market fund set in the budget goes through budget_fund. Other money
@@ -302,7 +308,7 @@ private class AddTradeTool(
         if (inBudget && funds.places[symbol] != true) {
             return ToolResult(
                 "Yazılmadı: $symbol bütçenin ikinci cebi, aldığı ve bozdurduğu para bütçe bakiyesinde zaten sayılıyor. Yatırım işlemi ya da " +
-                    "gelir yazma; budget_fund kullan (alış in, bozdurma out, TL tutarıyla).",
+                    "gelir yazma; budget_fund kullan (alış in, bozdurma out, para tutarıyla).",
                 Effect.FAILED,
             )
         }
@@ -313,7 +319,7 @@ private class AddTradeTool(
                 else -> throw ToolArgumentException("side must be buy or sell")
             }
         val qty = args.decimal("quantity") ?: throw ToolArgumentException("quantity is required")
-        val price = args.decimal("price", thousandsDot = cls != AssetClass.FUND && currencyForNewAsset(cls, symbol) == "TRY") ?: throw ToolArgumentException("price is required")
+        val price = args.decimal("price", thousandsDot = cls != AssetClass.FUND && currencyForNewAsset(cls, symbol) == Money.code) ?: throw ToolArgumentException("price is required")
         val source =
             when (args.text("source")?.trim()?.lowercase()) {
                 null, "chat" -> TradeSource.CHAT
@@ -334,7 +340,7 @@ private class AddTradeTool(
                 val after = held?.let { " Elde: ${plain(it.holding.quantity)} adet, ort. ${plain(it.holding.avgCost.setScale(4, RoundingMode.HALF_UP))}." }.orEmpty()
                 val where =
                     when {
-                        inBudget -> " Bu fon bütçede de sayılıyor; TL tutarını budget_fund ile oraya da yaz."
+                        inBudget -> " Bu fon bütçede de sayılıyor; para tutarını budget_fund ile oraya da yaz."
                         v.cash.any { it.asset.symbol == symbol && cls == AssetClass.FUND } ->
                             " Para piyasası fonu olduğu için Yatırım'da gösterilmiyor; kullanıcı orada görmek isterse portfolio_place_fund."
                         else -> ""
@@ -433,7 +439,7 @@ private class DepositAddTool(
     override val name = "deposit_add"
     override val description =
         """
-        Record a time deposit the user tells you about ("Ziraat'e 66.000, %42 net, 32 gün"). bank, principal (TRY),
+        Record a time deposit the user tells you about ("Ziraat'e 66.000, %42 net, 32 gün"). bank, principal (the user's own money),
         annual_rate (percent), and days or end (YYYY-MM-DD); optional start (default today) and net (true when the rate is
         after withholding tax, default true). Policy: runs directly.
         """.trimIndent()
@@ -459,7 +465,13 @@ private class DepositAddTool(
         val end = args.date("end") ?: days?.let { start.plusDays(it) } ?: throw ToolArgumentException("days or end is required")
         val net = (args["net"] as? JsonPrimitive)?.booleanOrNull ?: true
         return when (val r = repo.addDeposit(bank, principal, rate, start, end, net)) {
-            is WriteResult.Ok -> ToolResult("Mevduat kaydedildi (#${r.id}): $bank ${tl(principal)} TL, %${plain(rate)}, $start→$end.", Effect.CHANGED)
+            is WriteResult.Ok ->
+                ToolResult(
+                    "Mevduat kaydedildi (#${r.id}): $bank ${tl(
+                        principal,
+                    )} ${Money.unit}, %${plain(rate)}${if (net) "" else " brüt; stopajı düşmüyorum, bugünkü ve vade sonu tutarı vergiden önce"}, $start→$end.",
+                    Effect.CHANGED,
+                )
             is WriteResult.Rejected -> rejected(r.reason)
         }
     }
@@ -467,6 +479,7 @@ private class DepositAddTool(
 
 private class DepositCloseTool(
     private val repo: InvestRepo,
+    private val today: () -> LocalDate,
 ) : InvestTool() {
     override val name = "deposit_close"
     override val description =
@@ -487,6 +500,8 @@ private class DepositCloseTool(
         val id = args.text("asset_id")?.trim()?.toLongOrNull() ?: throw ToolArgumentException("asset_id must be the deposit's #")
         val renewDays = args.text("renew_days")?.let { it.trim().toLongOrNull() ?: throw ToolArgumentException("renew_days must be a whole number") }
         val d = repo.view().classes.flatMap { it.assets }.firstOrNull { it.asset.id == id }?.deposit
+        // Renewing adds the whole interest to the principal, and before the end it is not earned yet.
+        if (renewDays != null && d != null && today().isBefore(d.end)) return ToolResult("Yenilenmedi: vadesi ${d.end}, faiz o gün anaparaya eklenir.", Effect.FAILED)
         val end = renewDays?.let { days -> d?.end?.plusDays(days) ?: return rejected(Reason.UNKNOWN_ASSET) }
         return when (val r = repo.closeDeposit(id, end, args.decimal("renew_rate"))) {
             is WriteResult.Ok -> ToolResult(if (end != null) "Mevduat yenilendi, yeni vade $end." else "Mevduat kapatıldı.", Effect.CHANGED)
@@ -510,7 +525,7 @@ private class MarketPriceTool(
 
     override fun run(args: JsonObject): ToolResult {
         val symbol = args.text("symbol")?.trim()?.uppercase() ?: throw ToolArgumentException("symbol is required")
-        val asset = repo.assets().firstOrNull { it.symbol == symbol } ?: return ToolResult("$symbol portföyde yok.", Effect.NO_CHANGE)
+        val asset = repo.assets().filter { it.symbol == symbol }.minByOrNull { it.archived } ?: return ToolResult("$symbol portföyde yok.", Effect.NO_CHANGE)
         val p = repo.latest(asset.id) ?: return ToolResult("$symbol için kayıtlı fiyat yok.", Effect.NO_CHANGE)
         val web = if (p.origin == PriceOrigin.AGENT_WEB) ", internetten bulundu" else ""
         return ToolResult(untrusted("price", "$symbol ${plain(p.price)} ${p.currency} (${p.source}, ${p.at}$web)"), Effect.NO_CHANGE)
@@ -526,7 +541,7 @@ private class RecordPriceTool(
     override val description =
         """
         Fallback only: write a price you found on the web for a portfolio symbol whose price could not be updated today.
-        symbol, price, currency (TRY | USD; gram gold in TRY). It is marked as found on the web; a price more than 20% away
+        symbol, price, currency (the code of the user's own money, or USD; gram gold in the user's own). It is marked as found on the web; a price more than 20% away
         from the last one is not written. Do not guess: if unsure, do not call it. Policy: runs directly.
         """.trimIndent()
     override val risk = Risk.WRITE
@@ -541,7 +556,7 @@ private class RecordPriceTool(
     override fun run(args: JsonObject): ToolResult {
         val symbol = args.text("symbol")?.trim()?.uppercase() ?: throw ToolArgumentException("symbol is required")
         val price = args.decimal("price") ?: throw ToolArgumentException("price is required")
-        val currency = args.text("currency")?.trim()?.uppercase()?.takeIf { it == "TRY" || it == "USD" } ?: throw ToolArgumentException("currency must be TRY or USD")
+        val currency = args.text("currency")?.trim()?.uppercase()?.takeIf { it == Money.code || it == "USD" } ?: throw ToolArgumentException("currency must be ${Money.code} or USD")
         val asset = repo.assets().firstOrNull { it.symbol == symbol && !it.archived } ?: return rejected(Reason.UNKNOWN_ASSET)
         return when (val r = repo.recordPrice(asset.id, price, currency, "agent", PriceOrigin.AGENT_WEB, now())) {
             is WriteResult.Ok -> ToolResult("Fiyat yazıldı: $symbol ${plain(price)} $currency (internetten).", Effect.CHANGED)

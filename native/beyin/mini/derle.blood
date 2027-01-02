@@ -1,0 +1,356 @@
+/// Kaynaktan ara koda.
+namespace mini
+
+@derive(Copy, Eq)
+pub enum O { Const, GLoad, GStore, LLoad, LStore, Pop, Add, Sub, Mul, Div, Mod, Eq, Ne, Lt, Le, Gt, Ge, Not, Neg, Jmp, Jz, JzKeep, JnzKeep, Call, Host, Ret, List, Index, SetIndex, FnRef, Len, End, Obj, Get, Set, Dup, Dup2 }
+@derive(Copy) pub struct Ins { o: O, a: u16, b: u8 }
+pub enum K { N(f64), S(str), B(bool), Null }
+pub struct F { name: str, args: u8, locals: u8, code: Vec<Ins> }
+pub struct Prog { k: Vec<K>, globals: Vec<str>, keep: Vec<bool>, f: Vec<F> }
+
+/// Dilin hazır işlevleri: ad, en az ve en çok değer sayısı.
+pub fn host_find(n: str) -> Option<HostAt> {
+    for i in 0..NAMES.len() { if NAMES[i] == n { return .Some(HostAt { at: i, low: LOW[i], high: HIGH[i] }) } }
+    .None
+}
+@derive(Copy) pub struct HostAt { at: u64, low: u8, high: u8 }
+const NAMES: [str; 28] = ["title", "text", "big", "bar", "button", "check", "push", "remove", "round", "floor", "min", "max", "abs", "sqrt", "sin", "cos", "random", "fixed", "number", "today", "clock", "seconds", "field", "tool", "box", "ball", "plate", "label"]
+pub const LOW: [u8; 28] = [1, 1, 1, 2, 2, 3, 2, 2, 1, 1, 2, 2, 1, 1, 1, 1, 0, 2, 1, 0, 0, 0, 3, 2, 7, 7, 5, 4]
+pub const HIGH: [u8; 28] = [1, 1, 1, 2, 3, 4, 2, 2, 2, 1, 2, 2, 1, 1, 1, 1, 0, 2, 1, 0, 0, 0, 4, 3, 9, 7, 5, 4]
+
+struct Local { name: str, depth: u64 }
+@derive(Copy) struct Sig { at: u64, args: u8 }
+@derive(Copy) struct Var { global: bool, at: u64 }
+struct C { t: Vec<Tok>, i: u64, p: Prog, sig: Map<str, Sig>, inside: bool, loc: Vec<Local>, depth: u64, top: u64, code: Vec<Ins>, lvl: u64, keep: bool, loops: Vec<Loop> }
+struct Loop { out: Vec<u64>, again: Vec<u64>, depth: u64 }
+
+fn no<T>(c: C, m: str) -> T fails { Bad } { fail Bad { msg: "satır ${c.t[c.i].line}: $m" } }
+fn C.at_p(c: C, p: str) -> bool { c.t[c.i].kind == .P && c.t[c.i].text == p }
+fn C.eat(mut c: C, p: str) -> bool { if c.at_p(p) { c.i += 1; true } else { false } }
+fn C.word(mut c: C, w: str) -> bool { if c.t[c.i].kind == .Id && c.t[c.i].text == w { c.i += 1; true } else { false } }
+fn C.need(mut c: C, p: str) fails { Bad } { if !c.eat(p) { no<()>(c, "burada $p bekliyordum")? } }
+fn C.id(mut c: C) -> str fails { Bad } {
+    if c.t[c.i].kind != .Id { return no<str>(c, "burada bir ad bekliyordum")? }
+    c.i += 1
+    c.t[c.i - 1].text.clone()
+}
+fn C.e(mut c: C, o: O, a: u64) -> u64 { c.code.push(Ins { o, a: a.to_u16(), b: 0 }); c.code.len() - 1 }
+fn C.patch(mut c: C, at: u64) { let n = c.code.len().to_u16(); c.code[at].a = n }
+fn C.cst(mut c: C, move k: K) { c.p.k.push(move k); let n = c.p.k.len() - 1; let _ = c.e(.Const, n) }
+fn C.find(c: C, n: str) -> Option<Var> {
+    let i = c.loc.len()
+    while i > 0 { i -= 1; if c.loc[i].name == n { return .Some(Var { global: false, at: i }) } }
+    for g in 0..c.p.globals.len() { if c.p.globals[g] == n { return .Some(Var { global: true, at: g }) } }
+    .None
+}
+fn C.declare(mut c: C, n: str) -> Var fails { Bad } {
+    if c.inside {
+        if c.loc.len() >= 200 { return no<Var>(c, "çok fazla değişken")? }
+        let depth = c.depth
+        c.loc.push(Local { name: n.clone(), depth })
+        c.top = std.num.max(c.top, c.loc.len())
+        return Var { global: false, at: c.loc.len() - 1 }
+    }
+    if c.p.globals.contains(n) { return no<Var>(c, "bu ad zaten var")? }
+    if c.p.globals.len() >= 250 { return no<Var>(c, "çok fazla değişken")? }
+    c.p.globals.push(n.clone())
+    let keep = c.keep
+    c.p.keep.push(keep)
+    Var { global: true, at: c.p.globals.len() - 1 }
+}
+fn C.store(mut c: C, v: Var) { let _ = c.e(if v.global { .GStore } else { .LStore }, v.at) }
+fn C.load(mut c: C, v: Var) { let _ = c.e(if v.global { .GLoad } else { .LLoad }, v.at) }
+fn C.leave(mut c: C) { while c.loc.len() > 0 && c.loc[c.loc.len() - 1].depth >= c.depth { let n = c.loc.len() - 1; c.loc.truncate(n) }; c.depth -= 1 }
+fn C.deeper(mut c: C) fails { Bad } { c.lvl += 1; if c.lvl > 60 { no<()>(c, "çok iç içe")? } }
+
+fn C.block(mut c: C) fails { Bad } {
+    c.need("{")?
+    c.deeper()?
+    c.depth += 1
+    while !c.eat("}") { if c.t[c.i].kind == .Eof { no<()>(c, "} eksik")? }; c.stmt()? }
+    c.leave()
+    c.lvl -= 1
+}
+fn C.body(mut c: C) fails { Bad } { if c.at_p("{") { c.block()? } else { c.deeper()?; c.stmt()?; c.lvl -= 1 } }
+
+fn C.stmt(mut c: C) fails { Bad } {
+    if c.eat(";") { return }
+    c.keep = !(c.t[c.i].kind == .Id && c.t[c.i].text == "const")
+    if c.word("let") || c.word("const") || c.word("var") {
+        let n = c.id()?
+        let keep = c.keep
+        if c.eat("=") { c.expr()? } else { c.cst(.Null) }
+        c.keep = keep
+        let v = c.declare(n)?
+        c.store(v)
+        let _ = c.eat(";")
+        return
+    }
+    if c.word("if") {
+        c.need("(")?; c.expr()?; c.need(")")?
+        let a = c.e(.Jz, 0)
+        c.body()?
+        if c.word("else") { let b = c.e(.Jmp, 0); c.patch(a); c.body()?; c.patch(b) } else { c.patch(a) }
+        return
+    }
+    if c.word("while") {
+        let s = c.code.len()
+        c.loop_in()
+        c.need("(")?; c.expr()?; c.need(")")?
+        let a = c.e(.Jz, 0)
+        c.body()?
+        c.again_here()
+        let _ = c.e(.Jmp, s)
+        c.patch(a)
+        c.out_here()
+        return
+    }
+    if c.word("break") || c.word("continue") {
+        let out = c.t[c.i - 1].text == "break"
+        if c.loops.is_empty() { no<()>(c, "break ve continue yalnız döngü içinde olur")? }
+        let at = c.e(.Jmp, 0)
+        let k = c.loops.len() - 1
+        if out { c.loops[k].out.push(at) } else { c.loops[k].again.push(at) }
+        let _ = c.eat(";")
+        return
+    }
+    if c.word("for") { c.loop_for()?; return }
+    if c.word("return") {
+        if !c.inside { no<()>(c, "return yalnız işlev içinde olur")? }
+        if c.eat(";") || c.at_p("}") { c.cst(.Null) } else { c.expr()?; let _ = c.eat(";") }
+        let _ = c.e(.Ret, 0)
+        return
+    }
+    c.expr_stmt()?
+    let _ = c.eat(";")
+}
+
+fn C.loop_in(mut c: C) { let depth = c.depth; c.loops.push(Loop { out: [], again: [], depth }) }
+fn C.again_here(mut c: C) { let k = c.loops.len() - 1; for x in std.mem.take(mut c.loops[k].again) { c.patch(x) } }
+fn C.out_here(mut c: C) { let k = c.loops.len() - 1; for x in std.mem.take(mut c.loops[k].out) { c.patch(x) }; c.loops.truncate(k) }
+
+fn C.loop_for(mut c: C) fails { Bad } {
+    if !c.inside { no<()>(c, "for yalnız işlev içinde olur")? }
+    c.need("(")?
+    c.depth += 1
+    let of = c.i + 2 < c.t.len() && c.t[c.i].kind == .Id && c.t[c.i + 1].kind == .Id && c.t[c.i + 2].kind == .Id && c.t[c.i + 2].text == "of"
+    if of {
+        c.i += 1
+        let n = c.id()?
+        c.i += 1
+        c.expr()?; c.need(")")?
+        let list = c.declare(" l")?
+        c.store(list); c.cst(.N(0.0))
+        let ix = c.declare(" i")?
+        c.store(ix)
+        let v = c.declare(n)?
+        let s = c.code.len()
+        c.load(ix); c.load(list); let _ = c.e(.Len, 0); let _ = c.e(.Lt, 0)
+        let a = c.e(.Jz, 0)
+        c.load(list); c.load(ix); let _ = c.e(.Index, 0); c.store(v)
+        c.loop_in()
+        c.body()?
+        c.again_here()
+        c.load(ix); c.cst(.N(1.0)); let _ = c.e(.Add, 0); c.store(ix)
+        let _ = c.e(.Jmp, s)
+        c.patch(a)
+        c.out_here()
+    } else {
+        c.stmt()?
+        let s = c.code.len()
+        c.expr()?; c.need(";")?
+        let a = c.e(.Jz, 0)
+        let b = c.code.len()
+        c.expr_stmt()?
+        let step = c.code.slice(b, c.code.len())
+        c.code.truncate(b)
+        c.need(")")?
+        c.loop_in()
+        c.body()?
+        c.again_here()
+        // İçinde atlama olan adım kaydırılınca hedefi de kayar.
+        let shift = c.code.len() - b
+        for x in step {
+            let y = x
+            if y.o == .Jz || y.o == .Jmp || y.o == .JzKeep || y.o == .JnzKeep { y.a = (y.a.to_u64() + shift).to_u16() }
+            c.code.push(y)
+        }
+        let _ = c.e(.Jmp, s)
+        c.patch(a)
+        c.out_here()
+    }
+    c.leave()
+}
+
+fn C.expr_stmt(mut c: C) fails { Bad } {
+    let at = c.i
+    let len = c.code.len()
+    if c.t[c.i].kind == .Id {
+        c.un()?
+        let op = c.t[c.i].text.clone()
+        let sets = c.t[c.i].kind == .P && (op == "=" || op == "+=" || op == "-=" || op == "*=" || op == "/=" || op == "++" || op == "--")
+        if sets {
+            let last = c.code.pop() ?? Ins { o: .End, a: 0, b: 0 }
+            if last.o != .GLoad && last.o != .LLoad && last.o != .Index && last.o != .Get { no<()>(c, "buna değer verilmez")? }
+            c.i += 1
+            if op != "=" {
+                if last.o == .Index { let _ = c.e(.Dup2, 0) }
+                if last.o == .Get { let _ = c.e(.Dup, 0) }
+                c.code.push(last)
+            }
+            if op == "++" || op == "--" { c.cst(.N(1.0)) } else { c.expr()? }
+            if op == "+=" || op == "++" { let _ = c.e(.Add, 0) }
+            if op == "-=" || op == "--" { let _ = c.e(.Sub, 0) }
+            if op == "*=" { let _ = c.e(.Mul, 0) }
+            if op == "/=" { let _ = c.e(.Div, 0) }
+            let _ = c.e(match last.o { .GLoad => O.GStore, .LLoad => O.LStore, .Index => O.SetIndex, _ => O.Set }, last.a.to_u64())
+            return
+        }
+        c.i = at
+        c.code.truncate(len)
+    }
+    c.expr()?
+    let _ = c.e(.Pop, 0)
+}
+
+fn C.expr(mut c: C) fails { Bad } {
+    c.deeper()?
+    c.bin(0)?
+    if c.eat("?") { let a = c.e(.Jz, 0); c.expr()?; c.need(":")?; let b = c.e(.Jmp, 0); c.patch(a); c.expr()?; c.patch(b) }
+    c.lvl -= 1
+}
+@derive(Copy) struct Bin { level: u64, o: O }
+fn bin_of(p: str) -> Option<Bin> {
+    .Some(match p {
+        "||" => Bin { level: 1, o: .JnzKeep }, "&&" => Bin { level: 2, o: .JzKeep },
+        "==" | "===" => Bin { level: 3, o: .Eq }, "!=" | "!==" => Bin { level: 3, o: .Ne },
+        "<" => Bin { level: 4, o: .Lt }, "<=" => Bin { level: 4, o: .Le }, ">" => Bin { level: 4, o: .Gt }, ">=" => Bin { level: 4, o: .Ge },
+        "+" => Bin { level: 5, o: .Add }, "-" => Bin { level: 5, o: .Sub },
+        "*" => Bin { level: 6, o: .Mul }, "/" => Bin { level: 6, o: .Div }, "%" => Bin { level: 6, o: .Mod },
+        _ => { return .None }
+    })
+}
+fn C.bin(mut c: C, least: u64) fails { Bad } {
+    c.un()?
+    while c.t[c.i].kind == .P {
+        let .Some(b) = bin_of(c.t[c.i].text) else { break }
+        if b.level <= least { break }
+        c.i += 1
+        if b.level < 3 { let a = c.e(b.o, 0); let _ = c.e(.Pop, 0); c.bin(b.level)?; c.patch(a) } else { c.bin(b.level)?; let _ = c.e(b.o, 0) }
+    }
+}
+fn C.un(mut c: C) fails { Bad } {
+    c.deeper()?
+    if c.eat("!") { c.un()?; let _ = c.e(.Not, 0) } else if c.eat("-") { c.un()?; let _ = c.e(.Neg, 0) } else {
+        c.prim()?
+        while true {
+            if c.eat("[") { c.expr()?; c.need("]")?; let _ = c.e(.Index, 0) } else if c.eat(".") {
+                let n = c.id()?
+                if n == "length" { let _ = c.e(.Len, 0) } else if n == "push" { c.need("(")?; c.expr()?; c.need(")")?; c.code.push(Ins { o: .Host, a: 6, b: 2 }) } else if n == "toFixed" { c.need("(")?; c.expr()?; c.need(")")?; c.code.push(Ins { o: .Host, a: 17, b: 2 }) } else if c.at_p("(") { no<()>(c, ".$n() bu dilde yok")? } else { c.p.k.push(.S(n)); let k = c.p.k.len() - 1; let _ = c.e(.Get, k) }
+            } else { break }
+        }
+    }
+    c.lvl -= 1
+}
+/// Virgülle ayrılmış değerler; sayısını verir.
+fn C.values(mut c: C, end: str) -> u64 fails { Bad } {
+    let n = 0u64
+    while !c.eat(end) { c.expr()?; n += 1; if !c.eat(",") { c.need(end)?; break } }
+    if n > 200 { return no<u64>(c, "çok fazla değer")? }
+    n
+}
+fn C.prim(mut c: C) fails { Bad } {
+    let kind = c.t[c.i].kind
+    let s = c.t[c.i].text.clone()
+    let v = c.t[c.i].num
+    if kind == .Eof { no<()>(c, "burada bir değer bekliyordum")? }
+    c.i += 1
+    if kind == .Num { c.cst(.N(v)); return }
+    if kind == .Str { c.cst(.S(s)); return }
+    if kind == .P {
+        if s == "(" { c.expr()?; c.need(")")?; return }
+        if s == "[" { let n = c.values("]")?; let _ = c.e(.List, n); return }
+        if s == "{" {
+            let n = 0u64
+            while !c.eat("}") {
+                if c.t[c.i].kind != .Id && c.t[c.i].kind != .Str { no<()>(c, "burada bir ad bekliyordum")? }
+                c.i += 1
+                let name = c.t[c.i - 1].text.clone()
+                c.cst(.S(name))
+                c.need(":")?; c.expr()?
+                n += 1
+                if !c.eat(",") { c.need("}")?; break }
+            }
+            if n > 60 { no<()>(c, "çok fazla değer")? }
+            let _ = c.e(.Obj, n)
+            return
+        }
+        c.i -= 1
+        no<()>(c, "burada bir değer bekliyordum")?
+    }
+    if s == "Math" && c.at_p(".") && c.t[c.i + 1].kind == .Id { c.i += 1; c.prim()?; return }
+    if s == "function" || s == "new" || s == "class" { c.i -= 1; no<()>(c, "$s burada olmaz")? }
+    if s == "true" || s == "false" { c.cst(.B(s == "true")); return }
+    if s == "null" { c.cst(.Null); return }
+    if c.eat("(") {
+        let a = c.values(")")?.to_u8()
+        if c.sig.lookup(s) is .Some(f) {
+            if a != f.args { no<()>(c, "$s ${f.args} değer ister, $a verilmiş")? }
+            c.code.push(Ins { o: .Call, a: f.at.to_u16(), b: a })
+        } else if host_find(s) is .Some(h) {
+            if a < h.low || a > h.high { no<()>(c, "$s için değer sayısı yanlış")? }
+            c.code.push(Ins { o: .Host, a: h.at.to_u16(), b: a })
+        } else { no<()>(c, "$s diye bir işlev yok")? }
+        return
+    }
+    if c.find(s) is .Some(x) { c.load(x) } else if c.sig.lookup(s) is .Some(f) { let _ = c.e(.FnRef, f.at) } else { no<()>(c, "$s tanımlı değil")? }
+}
+
+pub fn compile(src: str) -> Prog fails { Bad } {
+    let t = lex(src)?
+    let sig = Map.new<str, Sig>()
+    let n = 1u64
+    for i in 0..t.len() {
+        if t[i].kind == .Id && t[i].text == "function" && t[i + 1].kind == .Id {
+            let a = 0u8
+            let j = i + 3
+            while j < t.len() && (t[j].kind == .Id || (t[j].kind == .P && t[j].text == ",")) { if t[j].kind == .Id && a < 200 { a += 1 }; j += 1 }
+            if sig.contains(t[i + 1].text) { fail Bad { msg: "satır ${t[i].line}: ${t[i + 1].text} iki kez yazılmış" } }
+            sig.insert(t[i + 1].text.clone(), Sig { at: n, args: a })
+            n += 1
+        }
+    }
+    if !sig.contains("view") { fail Bad { msg: "view işlevi yok" } }
+    for w in ["view", "tick", "tap", "step"] { if sig.lookup(w) is .Some(x) { if x.args != (if w == "step" { 2u8 } else { 0u8 }) { fail Bad { msg: "$w değer sayısı yanlış" } } } }
+    if n > 250 { fail Bad { msg: "çok fazla işlev" } }
+    let c = C { t: move t, i: 0, p: Prog { k: [], globals: [], keep: [], f: [] }, sig: move sig, inside: false, loc: [], depth: 0, top: 0, code: [], lvl: 0, keep: true, loops: [] }
+    let fs: Vec<F> = [F { name: "", args: 0, locals: 0, code: [] }]
+    while c.t[c.i].kind != .Eof {
+        if c.word("function") {
+            let name = c.id()?
+            c.need("(")?
+            c.inside = true
+            c.loc.clear()
+            c.top = 0
+            let a = 0u8
+            while !c.eat(")") { let p = c.id()?; let _ = c.declare(p)?; a += 1; if !c.eat(",") { c.need(")")?; break } }
+            let keep = std.mem.take(mut c.code)
+            c.block()?
+            c.cst(.Null)
+            let _ = c.e(.Ret, 0)
+            let code = std.mem.replace(mut c.code, move keep)
+            if code.len() > 60000 { fail Bad { msg: "işlev çok uzun" } }
+            fs.push(F { name, args: a, locals: c.top.to_u8(), code: move code })
+            c.inside = false
+            c.loc.clear()
+        } else { c.stmt()? }
+    }
+    let _ = c.e(.End, 0)
+    fs[0].code = std.mem.take(mut c.code)
+    if c.p.k.len() > 60000 || fs[0].code.len() > 60000 { fail Bad { msg: "çok uzun" } }
+    c.p.f = move fs
+    let out = Prog { k: [], globals: [], keep: [], f: [] }
+    std.mem.swap(mut out, mut c.p)
+    out
+}
+

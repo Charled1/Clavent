@@ -146,7 +146,7 @@
     <string name="opp_line_money">Masraf</string>
     <string name="opp_add_money">Masraf ekle</string>
     <string name="opp_add_time">Süre ekle</string>
-    <string name="opp_add_lira">Tutar, ₺</string>
+    <string name="opp_add_lira">Tutar, %1$s</string>
     <string name="opp_add_minutes">Dakika</string>
     <string name="opp_add_what">Ne için?</string>
     <string name="opp_cancel">Vazgeç</string>
@@ -187,11 +187,11 @@
     <string name="opp_sum_pocket">Cebine giren</string>
     <string name="opp_sum_time">%1$s emeğin</string>
     <string name="opp_sum_real">Gerçek sonuç</string>
-    <string name="opp_model_note">Köşe yaklaşık %1$s token harcadı. Fiyatını bilmediğim için toplama katmadım.</string>
+    <string name="opp_model_note">Köşe yaklaşık %1$s kullanım birimi harcadı. Fiyatını bilmediğim için toplama katmadım.</string>
     <string name="opp_trials">Denemeler</string>
     <string name="opp_set_money">Bir deneme en çok</string>
     <string name="opp_set_hour">Bir saatin değeri</string>
-    <string name="opp_set_note">İkisi de yeni denemede geçerli olur, sürenin planı değişmez. Ayda toplam 500 ₺ aşılmaz.</string>
+    <string name="opp_set_note">İkisi de yeni denemede geçerli olur, sürenin planı değişmez. Ayda toplam %1$s aşılmaz.</string>
     <string name="opp_home_trial">%1$d kişi geldi, %2$d gerekiyor</string>
     <string name="opp_stop_trial">Süren deneme de biter, bulduklarım kalır</string>
     <string name="opp_home_rest">Kararını bekliyor</string>

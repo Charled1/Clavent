@@ -1,6 +1,6 @@
 # ADR-0025: Vadeli grafik için Lightweight Charts
 
-Tarih: 2026-11-26 · Durum: kabul edildi.
+Tarih: 2026-11-26 · Durum: yerini ADR-0130 aldı.
 
 ## Bağlam
 Vadeli grafik sekmesi mum, RSI/MACD, zaman dilimi, yakınlaştırma ve ajan çizimlerini göstermeli; ağ bağlantısı

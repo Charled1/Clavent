@@ -7,6 +7,13 @@ import org.junit.Test
 
 /** A6: OCR backs up screen_read only when the accessibility tree has nothing usable, and never on a password screen. */
 class ScreenOcrFallbackTest {
+    @Test fun failedCaptureExplainsBothReadPathsAndPreservesTheTree() {
+        val result = ScreenOcrFallback.unavailable("original tree")
+        assertTrue(result.contains("accessibility"))
+        assertTrue(result.contains("OCR could not capture"))
+        assertTrue(result.endsWith("original tree"))
+    }
+
     private fun node(
         text: String? = null,
         desc: String? = null,

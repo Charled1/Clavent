@@ -2,7 +2,6 @@ package dev.clavent
 
 import dev.clavent.automation.TaskMemoryHook
 import dev.clavent.automation.TaskMemorySuggestion
-import dev.clavent.chat.DshMemoryCompleter
 import dev.clavent.engine.Capability
 import dev.clavent.engine.CapabilityCall
 import dev.clavent.engine.CapabilityClient
@@ -24,14 +23,14 @@ internal fun ClaventApp.memoryAuto(): MemoryAuto {
         MemoryAuto(
             store = userMemory,
             complete = { prompt ->
-                DshMemoryCompleter(dshEngine) { forgetExtractionSession(it) }.complete(prompt, light())
+                tasks.oneShot(prompt, null, light()).takeIf { it.ok }?.text?.trim()?.takeIf { it.isNotEmpty() }
             },
             autoLearn = { settings.autoLearn.value },
             silently = { settings.autoLearnSilently.value },
             useSaved = { settings.useSavedMemory.value },
         )
     // Remote embedding recall when the user picked a provider; anything else stays keyword recall.
-    val cache = EmbeddingCache()
+    val cache = embeddingCache
     auto.embedder = { texts -> embeddingVectors(cache, texts) }
     return auto
 }
@@ -47,7 +46,8 @@ private suspend fun ClaventApp.embeddingVectors(
         remote = {
             val spec = capabilitySpec(route.pick) ?: return@withCapabilityFallback null
             val call = CapabilityCall(spec, route.pick.model, dshProviders.key(spec.id))
-            cache.vectors("${spec.id}/${route.pick.model}", texts) { missing ->
+            val account = java.security.MessageDigest.getInstance("SHA-256").digest(call.key.orEmpty().toByteArray()).contentToString()
+            cache.vectors("${spec.id}/${spec.baseUrl}/${route.pick.model}/$account", texts) { missing ->
                 (CapabilityClient().embed(call, missing) as? CapabilityResult.Ok)?.value
             }
         },
@@ -86,9 +86,4 @@ internal fun taskMemoryHook(
             }
         }
     }
-}
-
-/** Forgets a finished extraction session (the untitled oneShot cleanup: history tombstone). */
-private fun ClaventApp.forgetExtractionSession(sessionId: String) {
-    runCatching { chat.history.delete(sessionId) }
 }

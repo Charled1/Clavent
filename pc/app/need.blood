@@ -1,0 +1,82 @@
+namespace clavent
+
+// What a job lacks (docs/design/ajan-getirir). The part that lacks it waits without a time limit and is written down as waiting,
+// Clavent brings the missing thing or the user says no, and the same part goes on by itself, once.
+
+pub const FFMPEG: str = "ffmpeg"
+
+/// What is missing for this part on this computer, or "".
+fn Desk.short_of(d: Desk, p: Part) -> str { if p.does == "film" && !d.ffmpeg { FFMPEG } else { "" } }
+
+/// A part cannot begin. With full approval what is free and known is fetched without a question; the user said so.
+fn Desk.needs(mut d: Desk, i: u64, j: u64, what: str) {
+    d.note(i, Note { at: d.now, kind: "needs", lane: d.works[i].lanes[j].id, a: what.clone() })
+    d.todo.push(.Down)
+    d.fetch_if_free()
+}
+
+fn Desk.waits_for(d: Desk, what: str) -> bool {
+    for w in d.works { for l in w.lanes { if l.lacks == what { return true } } }
+    false
+}
+
+/// Never before the computer was looked at, never again after it failed: then the user decides.
+fn Desk.fetch_if_free(mut d: Desk) { if d.full && d.tools_seen && !d.ffmpeg && !d.tool_failed && d.waits_for(FFMPEG) { d.fetch_tool() } }
+
+fn Desk.fetch_tool(mut d: Desk) {
+    if d.installing || d.ffmpeg { return }
+    d.installing = true
+    d.tool_failed = false
+    d.todo.push(.Ffmpeg)
+}
+
+/// It was fetched, or it was not.
+fn Desk.tool_came(mut d: Desk, there: bool) {
+    d.installing = false
+    d.ffmpeg = there
+    d.tool_failed = !there
+    if there { d.go_on_with(FFMPEG) }
+}
+
+/// Only the parts that waited for it; what is done stays as it is.
+fn Desk.go_on_with(mut d: Desk, what: str) {
+    for i in 0..d.works.len() { for j in 0..d.works[i].lanes.len() {
+        if d.works[i].lanes[j].lacks != what { continue }
+        let w: view Work = d.works[i]
+        let .Some(p) = w.part_of(j) else { continue }
+        if w.fed(p) is .Some(fed) { d.crew_begin(i, j, fed) }
+    } }
+}
+
+/// The user does without it: that part ends, the others keep what they made.
+fn Desk.do_without(mut d: Desk, lane: u64) {
+    let .Some((i, j)) = d.lane_at(lane) else { return }
+    if d.works[i].lanes[j].lacks == "" { return }
+    d.note(i, Note { at: d.now, kind: "ended", lane, a: guests.name(.Stopped) })
+    d.crew_ended(i, j)
+    if !d.crew_waits(i) { d.settle(i, d.review_waits(i) && d.all_well(i)) }
+    d.todo.push(.Down)
+}
+
+/// The card in the talk: what there is, the gap in it, and the two ways on.
+fn need_card(d: Desk, mut v: ui.View<Msg>, w: Work, l: Lane) {
+    if l.lacks == "" { return }
+    let many: u64 = if w.script() is .Some((_, s)) { s.scenes.len() } else { 0 }
+    let edge = v.style(ui.Style { bg: .Some(rgb(DEEP)), radius: 22.0, pad: ui.Insets.xy(16.0, 15.0), border_w: 5.0, border: .Some(rgb(BONE)) })
+    v.col("need${l.id}", ui.Box { gap: 9.0, style: edge }) { mut v =>
+        v.row("strip", ui.Box { gap: 6.0 }) { mut v =>
+            for k in 0..std.num.min<u64>(many, 4) {
+                let full = v.style(ui.Style { bg: .Some(rgb(if k % 2 == 0 { SUN } else { LINE })), radius: 8.0 })
+                v.row_ix(k, ui.Box { w: .Fixed(52.0), h: .Fixed(38.0), justify: .Center, align: .Center, style: full }) { mut v => words(mut v, "n", if k == 3 && many > 4 { "+${many - 3}" } else { "${k + 1}" }, 15.0, BOLD, BONE) }
+            }
+            let gap = v.style(ui.Style { radius: 8.0, border_w: 2.0, border: .Some(rgb(EYE)) })
+            v.row("gap", ui.Box { w: .Fixed(52.0), h: .Fixed(38.0), justify: .Center, align: .Center, style: gap }) { mut v => words(mut v, "q", "?", 17.0, BOLD, EYE) }
+        }
+        words(mut v, "h", if d.installing { d.t("Eksik programı kuruyorum", "Installing what is missing") } else { d.t("Videoyu birleştiremiyorum, bir program eksik", "I cannot join the video; a program is missing") }, 16.5, BOLD, BONE)
+        words(mut v, "p", if d.installing { d.t("FFmpeg açılan pencerede kuruluyor. Bitince kaldığım yerden birleştiririm.", "FFmpeg is being installed in the window that opened. When it is there I join the film from where I was.") } else if d.tool_failed { d.t("FFmpeg kurulamadı. İnternete ve boş yere bakıp yeniden dene ya da sahneleri ayrı al.", "FFmpeg could not be installed. Check the internet and free space and try again, or take the scenes as they are.") } else { d.t("Sahneler hazır. Ücretsiz FFmpeg’i kurunca kaldığım yerden birleştiririm.", "The scenes are ready. With the free FFmpeg installed I join them from where I was.") }, 14.5, READ, if d.tool_failed && !d.installing { BAD } else { DIM })
+        if !d.installing { v.row("b", ui.Box { gap: 8.0 }) { mut v =>
+            pill(mut v, "get", if d.tool_failed { d.t("Yeniden dene", "Try again") } else { d.t("Kur ve bitir", "Install and finish") }, true, true, .InstallFfmpeg)
+            pill(mut v, "no", d.t("Sahneleri ayrı ver", "Give me the scenes"), false, true, .DoWithout { lane: l.id })
+        } }
+    }
+}

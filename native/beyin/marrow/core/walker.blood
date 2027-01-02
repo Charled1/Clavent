@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: MPL-2.0
+/// A walking character: speed, facing and what it bumps into. How that looks is in `engine.act`.
+namespace engine.walker;
+
+@repr(C) @derive(Copy)
+pub struct Walker { x: f32, z: f32, vx: f32, vz: f32, facing: f32 }
+
+/// A round obstacle on the ground.
+@derive(Copy)
+pub struct Post { x: f32, z: f32, radius: f32 }
+
+/// A turned box on the ground, by its half sizes.
+@derive(Copy)
+pub struct Block { x: f32, z: f32, angle: f32, wide: f32, deep: f32 }
+
+pub const SPEED: f32 = 2.4
+/// A quick run.
+pub const RUN: f32 = 4.6
+/// How far the body reaches to each side.
+pub const BODY: f32 = 0.28
+const PI: f32 = 3.1415927
+
+pub fn start() -> Walker { Walker { x: 0.6, z: 3.4, vx: 0.0, vz: 0.0, facing: PI } }
+
+/// Metres a second.
+pub fn speed(w: Walker) -> f32 { (w.vx * w.vx + w.vz * w.vz).sqrt() }
+
+/// From standing at zero to full walking speed at one.
+pub fn pace(w: Walker) -> f32 {
+    let p = speed(w) / SPEED
+    if p > 1.0 { 1.0 } else { p }
+}
+
+/// Moves towards the wanted direction, whose length is a part of `fast`, from zero to one.
+pub fn step(mut w: Walker, wish_x: f32, wish_z: f32, fast: f32, dt: f32) {
+    let quick = if dt * 10.0 > 1.0 { 1.0 } else { dt * 10.0 }
+    w.vx = w.vx + (wish_x * fast - w.vx) * quick
+    w.vz = w.vz + (wish_z * fast - w.vz) * quick
+    w.x = w.x + w.vx * dt
+    w.z = w.z + w.vz * dt
+    if wish_x * wish_x + wish_z * wish_z > 0.0001 { face(mut w, wish_x, wish_z, dt) }
+}
+
+/// Turns towards a direction, the short way round.
+pub fn face(mut w: Walker, x: f32, z: f32, dt: f32) {
+    let quick = if dt * 10.0 > 1.0 { 1.0 } else { dt * 10.0 }
+    let gap = x.atan2(z) - w.facing
+    if gap > PI { gap = gap - 2.0 * PI }
+    if gap < -PI { gap = gap + 2.0 * PI }
+    w.facing = w.facing + gap * quick
+    if w.facing > PI { w.facing = w.facing - 2.0 * PI }
+    if w.facing < -PI { w.facing = w.facing + 2.0 * PI }
+}
+
+/// Between two steps of the game, for drawing. `t` runs from zero to one.
+pub fn between(a: Walker, b: Walker, t: f32) -> Walker {
+    let gap = b.facing - a.facing
+    if gap > PI { gap = gap - 2.0 * PI }
+    if gap < -PI { gap = gap + 2.0 * PI }
+    let w = b
+    w.x = a.x + (b.x - a.x) * t
+    w.z = a.z + (b.z - a.z) * t
+    w.facing = a.facing + gap * t
+    w
+}
+
+pub fn avoid_post(mut w: Walker, p: Post) {
+    let x = w.x - p.x
+    let z = w.z - p.z
+    let reach = p.radius + BODY
+    let d = (x * x + z * z).sqrt()
+    if d >= reach { return }
+    // Exactly in the middle there is no way out to prefer, so pick one.
+    let nx = if d > 0.0001 { x / d } else { 1.0f32 }
+    let nz = if d > 0.0001 { z / d } else { 0.0f32 }
+    w.x = p.x + nx * reach
+    w.z = p.z + nz * reach
+}
+
+pub fn avoid_block(mut w: Walker, b: Block) {
+    let s = b.angle.sin()
+    let c = b.angle.cos()
+    let x = (w.x - b.x) * c - (w.z - b.z) * s
+    let z = (w.x - b.x) * s + (w.z - b.z) * c
+    // The body is round, so it slides past a corner, and past the seam where two walls meet.
+    let near_x = if x < -b.wide { -b.wide } else if x > b.wide { b.wide } else { x }
+    let near_z = if z < -b.deep { -b.deep } else if z > b.deep { b.deep } else { z }
+    let d = ((x - near_x) * (x - near_x) + (z - near_z) * (z - near_z)).sqrt()
+    if d >= BODY { return }
+    if d > 0.0001 {
+        x = near_x + (x - near_x) / d * BODY
+        z = near_z + (z - near_z) / d * BODY
+    } else if b.wide - x.abs() < b.deep - z.abs() {
+        x = if x < 0.0 { -b.wide - BODY } else { b.wide + BODY }
+    } else {
+        z = if z < 0.0 { -b.deep - BODY } else { b.deep + BODY }
+    }
+    w.x = b.x + x * c + z * s
+    w.z = b.z - x * s + z * c
+}
+
+/// Keeps the character on a square ground.
+pub fn stay_within(mut w: Walker, half: f32) {
+    let edge = half - BODY
+    if w.x > edge { w.x = edge }
+    if w.x < -edge { w.x = -edge }
+    if w.z > edge { w.z = edge }
+    if w.z < -edge { w.z = -edge }
+}
+
+test "it walks where it is told, faces that way, and stops" {
+    let w = start()
+    let x = w.x
+    for _ in 0..60 { step(mut w, 1.0, 0.0, SPEED, 1.0 / 60.0) }
+    assert w.x > x + 1.5
+    assert (w.facing - PI / 2.0).abs() < 0.05
+    assert pace(w) > 0.95
+    for _ in 0..60 { step(mut w, 0.0, 0.0, SPEED, 1.0 / 60.0) }
+    assert pace(w) < 0.01
+}
+
+test "it slides along a tree and a turned house instead of entering them" {
+    let w = start()
+    let post = Post { x: 3.0, z: 3.45, radius: 0.4 }
+    let house = Block { x: 0.0, z: -1.0, angle: 0.35, wide: 2.0, deep: 1.7 }
+    for _ in 0..240 {
+        step(mut w, 1.0, 0.0, SPEED, 1.0 / 60.0)
+        avoid_post(mut w, post)
+        let x = w.x - post.x
+        let z = w.z - post.z
+        assert (x * x + z * z).sqrt() > 0.67
+    }
+    w = Walker { x: 0.1, z: -1.2, vx: 0.0, vz: 0.0, facing: 0.0 }
+    avoid_block(mut w, house)
+    let before = w
+    avoid_block(mut w, house)
+    assert (w.x - before.x).abs() < 0.001 && (w.z - before.z).abs() < 0.001
+    assert (before.x - 0.1).abs() + (before.z + 1.2).abs() > 1.0
+}
+
+test "a wall built from pieces is as smooth as one" {
+    // In either order: the piece ahead must not stop who is still held by the piece before it.
+    for way in [1.0f32, -1.0] {
+        let w = start()
+        w.x = -1.5 * way
+        w.z = 0.6
+        for _ in 0..240 {
+            step(mut w, 0.4 * way, -0.9, SPEED, 1.0 / 60.0)
+            for i in 0..4 { avoid_block(mut w, Block { x: i.to_f32() - 1.5, z: 0.0, angle: 0.0, wide: 0.5, deep: 0.2 }) }
+            assert w.z > 0.2 + BODY - 0.001 || w.x.abs() > 2.0
+        }
+        assert w.x * way > 1.5
+    }
+}
+
+test "drawing between two steps turns the short way round" {
+    let a = start()
+    let b = start()
+    a.facing = 3.1
+    b.facing = -3.1
+    b.x = a.x + 1.0
+    let w = between(a, b, 0.5)
+    assert (w.x - a.x - 0.5).abs() < 0.001
+    assert w.facing > 3.1 && w.facing < 3.2
+}

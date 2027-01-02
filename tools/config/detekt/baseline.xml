@@ -8,6 +8,7 @@
     <ID>ComplexCondition:NavRecorder.kt$NavRecorder$!success || broken || steps.size &lt; MIN_ROUTE_STEPS || lastEffect == null || lastEffect == Effect.NO_CHANGE</ID>
     <ID>ComplexCondition:NavRecorder.kt$NavRecorder$request == null || inTask || broken || typed || name !in RECORDED</ID>
     <ID>ComplexCondition:ScreenMemory.kt$ScreenMemory.Companion$pkg == ownPackage || pkg == launcher || pkg in NEVER || pkg in excluded</ID>
+    <ID>ComplexCondition:ScreenSeries.kt$ScreenSeries$hit == null &amp;&amp; step.target != null &amp;&amp; step.action != Action.SCROLL &amp;&amp; !outOfTime()</ID>
     <ID>ComplexCondition:ScreenSeries.kt$ScreenSeries$seeking &amp;&amp; found is SeriesTarget.Found.None &amp;&amp; waited &gt;= seekAfter &amp;&amp; !outOfTime()</ID>
     <ID>ComplexCondition:ScreenSeries.kt$ScreenSeries$shown.canBack &amp;&amp; moved &amp;&amp; now() - from &lt; TOTAL_MS / 3 &amp;&amp; !outOfTime()</ID>
     <ID>ComplexCondition:ScreenSeries.kt$ScreenSeries$shown.canForward &amp;&amp; moved &amp;&amp; rows.size &lt; MAX_ROWS &amp;&amp; !outOfTime()</ID>
@@ -29,12 +30,13 @@
     <ID>CyclomaticComplexMethod:MediaEnd.kt$fun mediaEndProblem( end: MediaEnd, baseUrl: String, ): String?</ID>
     <ID>CyclomaticComplexMethod:MediaGenerateTool.kt$MediaGenerateImageTool$override suspend fun run(args: Args): ToolResult</ID>
     <ID>CyclomaticComplexMethod:MediaVideoTools.kt$MediaGenerateVideoTool$override suspend fun run(args: Args): ToolResult</ID>
-    <ID>CyclomaticComplexMethod:NavRecorder.kt$NavRecorder$@Synchronized fun onCall( name: String, args: JsonObject, result: ToolResult, inTask: Boolean, refused: Boolean, target: Pair&lt;String?, UiNode&gt;?, pkgAfter: String?, )</ID>
+    <ID>CyclomaticComplexMethod:NavRecorder.kt$NavRecorder$@Synchronized fun onCall( name: String, args: JsonObject, result: ToolResult, inTask: Boolean, refused: Boolean, target: Pair&lt;String?, UiNode&gt;?, pkgAfter: String?, screenNodes: List&lt;UiNode&gt; = emptyList(), beforeScreen: String? = null, )</ID>
     <ID>CyclomaticComplexMethod:NavReplayer.kt$NavReplayer$private suspend fun run(step: NavStep): StopReason?</ID>
     <ID>CyclomaticComplexMethod:PhoneAccessibilityService.kt$PhoneAccessibilityService$fun listPage(displayId: Int = display): ListPage?</ID>
     <ID>CyclomaticComplexMethod:ScreenSeries.kt$ScreenSeries$private suspend fun collect(allowed: TaskCalls.Series): Stop?</ID>
     <ID>CyclomaticComplexMethod:ScreenSeries.kt$ScreenSeries$private suspend fun locate( step: SeriesStep, patience: Long, previous: SeriesStep?, allowed: TaskCalls.Series, ): Hit</ID>
     <ID>CyclomaticComplexMethod:ScreenSeries.kt$ScreenSeries$private suspend fun outcome( step: SeriesStep, result: ToolResult, allowed: TaskCalls.Series, /** The app that was in front before this step opened another; its own text must not pass for the new one's. */ before: String? = null, ): Stop?</ID>
+    <ID>CyclomaticComplexMethod:ScreenSeries.kt$ScreenSeries$private suspend fun run( step: SeriesStep, previous: SeriesStep?, allowed: TaskCalls.Series, ): Stop?</ID>
     <ID>CyclomaticComplexMethod:ScreenSession.kt$ScreenSession$suspend fun after( service: PhoneAccessibilityService, before: Read?, done: String, /** The tool's own read-back of its result (ADR-0040); null when it does not check. */ verify: (Read) -&gt; Verification? = { null }, ): ToolResult</ID>
     <ID>CyclomaticComplexMethod:SemanticMemoryTool.kt$ScreenMemorySearchTool$override suspend fun run(args: Args): ToolResult</ID>
     <ID>CyclomaticComplexMethod:SemanticMemoryTool.kt$SemanticMemorySearchTool$override suspend fun run(args: Args): ToolResult</ID>
@@ -68,7 +70,7 @@
     <ID>LongParameterList:FileRules.kt$FileWriteOps$( rules: FileRules, path: String, text: String, mode: String, line: Int?, overwrite: Boolean, )</ID>
     <ID>LongParameterList:LiveTouch.kt$LiveTouch.Companion$( display: Int, x: Int, y: Int, width: Int, height: Int, time: Long, )</ID>
     <ID>LongParameterList:MediaEndTools.kt$MediaEndSaveTool$( private val rulesLazy: Lazy&lt;FileRules&gt;, private val providers: () -&gt; List&lt;MediaProvider&gt;, private val hasStoragePermission: () -&gt; Boolean, private val http: MediaHttp, private val jobs: MediaVideoJobs, private val gate: MediaImageGate, private val ends: MediaEndStore, private val nowMs: () -&gt; Long = System::currentTimeMillis, )</ID>
-    <ID>LongParameterList:NavRecorder.kt$NavRecorder$( name: String, args: JsonObject, result: ToolResult, inTask: Boolean, refused: Boolean, target: Pair&lt;String?, UiNode&gt;?, pkgAfter: String?, )</ID>
+    <ID>LongParameterList:NavRecorder.kt$NavRecorder$( name: String, args: JsonObject, result: ToolResult, inTask: Boolean, refused: Boolean, target: Pair&lt;String?, UiNode&gt;?, pkgAfter: String?, screenNodes: List&lt;UiNode&gt; = emptyList(), beforeScreen: String? = null, )</ID>
     <ID>LongParameterList:PasswordFill.kt$( secrets: ProviderSecrets, financeExempt: () -&gt; Set&lt;String&gt;, session: ScreenSession, label: (String?) -&gt; String?, agent: AgentScreen?, audit: (String) -&gt; Unit, text: (Int, Array&lt;out Any&gt;) -&gt; String, )</ID>
     <ID>LongParameterList:PhoneAccessibilityService.kt$PhoneAccessibilityService$( x1: Float, y1: Float, x2: Float, y2: Float, plan: Gestures.DragPlan, displayId: Int, )</ID>
     <ID>LongParameterList:ScreenDiff.kt$ScreenDiff$( packageName: String?, appLabel: String?, readNumber: Int, beforeIds: List&lt;String&gt;, beforeNodes: List&lt;UiNode&gt;, afterIds: List&lt;String&gt;, afterNodes: List&lt;UiNode&gt;, maxChars: Int, )</ID>
@@ -76,7 +78,9 @@
     <ID>LongParameterList:SetOfMarks.kt$SetOfMarks$( ids: List&lt;String&gt;, nodes: List&lt;UiNode&gt;, regionLeft: Int, regionTop: Int, scaleX: Float, scaleY: Float, imageWidth: Int, imageHeight: Int, maxMarks: Int = 60, )</ID>
     <ID>LongParameterList:VideoAssembleTool.kt$VideoAssembleTool$( output: File, targetW: Int, targetH: Int, plan: List&lt;Pair&lt;Int, Long&gt;&gt;, bitmaps: List&lt;Bitmap&gt;, colorFormat: Int, )</ID>
     <ID>NestedBlockDepth:MediaHttp.kt$UrlConnectionMediaHttp$override fun getBytes( url: String, headers: Map&lt;String, String&gt;, ): ByteArray</ID>
+    <ID>NestedBlockDepth:NavPath.kt$fun screenMap( paths: List&lt;NavPath&gt;, pkg: String, ): ScreenMap</ID>
     <ID>NestedBlockDepth:NotifyTools.kt$ChatScreenWatch$suspend fun await( pkg: String?, from: String?, ): ToolResult?</ID>
+    <ID>NestedBlockDepth:ScreenSeries.kt$ScreenSeries$private suspend fun locate( step: SeriesStep, patience: Long, previous: SeriesStep?, allowed: TaskCalls.Series, ): Hit</ID>
     <ID>NestedBlockDepth:VideoAssembleTool.kt$VideoAssembleTool$private fun encodeAudioTrack(pcm: PcmAudio): Pair&lt;MediaFormat, List&lt;EncodedSample&gt;&gt;</ID>
     <ID>SpreadOperator:DeviceTools.kt$BrightnessSetTool$(*DeviceCommands.brightness(if (auto) null else percent).toTypedArray())</ID>
     <ID>SwallowedException:AppTools.kt$&lt;no name provided&gt;$e: ActivityNotFoundException</ID>

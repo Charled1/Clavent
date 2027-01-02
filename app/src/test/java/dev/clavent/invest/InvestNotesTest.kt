@@ -127,6 +127,7 @@ class InvestNotesTest {
         val written: String? = "Model notu",
     ) {
         var ran: String? = null
+        var told = emptyMap<String, LocalDate>()
         val notified = mutableListOf<String>()
         val fallback = mutableListOf<List<String>>()
         val prompts = mutableListOf<String>()
@@ -144,6 +145,8 @@ class InvestNotesTest {
                 notify = { notified += it },
                 enqueueFallback = { fallback += it },
                 fixedText = { r -> "sabit:${r::class.simpleName}" },
+                told = { told },
+                markTold = { told = it },
             )
     }
 
@@ -166,6 +169,28 @@ class InvestNotesTest {
             assertEquals(listOf("Model notu"), r.notified)
             assertEquals(listOf("ALL" to "Model notu"), r.repo.notes)
             assertEquals(listOf(listOf("THYAO")), r.fallback)
+        }
+
+    @Test fun theSameThingIsNotToldTwiceADay() =
+        runBlocking {
+            val r = Rig(stale = true)
+            for (t in listOf("2026-11-26T10:05", "2026-11-26T20:05", "2026-11-28T10:05")) r.notes.tick(at(t))
+            assertEquals(1, r.notified.size)
+            r.notes.tick(at("2026-11-29T10:05"))
+            assertEquals(2, r.notified.size)
+        }
+
+    @Test fun aMorningWithoutTodaysFundPriceIsNotAGap() =
+        runBlocking {
+            val r = Rig(stale = false)
+            val fund = AssetRow(2, AssetClass.FUND, "TTE", "TTE", "TRY")
+            val priced = PriceRow(1, 2, at("2026-11-25T18:40"), BigDecimal.TEN, "TRY", "tefas", PriceOrigin.FEED)
+            val held = AssetView(fund, h, priced, BigDecimal.TEN, BigDecimal.ONE, false, null)
+            r.repo.v = r.repo.v.copy(classes = listOf(ClassView(AssetClass.FUND, BigDecimal.TEN, BigDecimal.ONE, 100.0, null, null, listOf(held), false)))
+            r.notes.tick(at("2026-11-26T10:05"))
+            assertTrue(r.fallback.isEmpty())
+            r.notes.tick(at("2026-11-26T20:05"))
+            assertEquals(listOf(listOf("TTE")), r.fallback)
         }
 
     @Test fun noRulesNoNotificationButSlotMarked() =

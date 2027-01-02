@@ -11,7 +11,7 @@
     <string name="budget_see_all">See all</string>
     <string name="budget_empty_records">No records in this period</string>
     <string name="budget_week_title">Week of %1$s</string>
-    <string name="budget_amount_tl">%1$s TL</string>
+    <string name="budget_amount_tl">%1$s</string>
     <string name="budget_add_title">New record</string>
     <string name="budget_edit_title">Edit record</string>
     <string name="budget_field_amount">Amount (TL)</string>
@@ -48,8 +48,8 @@
     <string name="channel_budget">Budget limits</string>
     <string name="notify_desc_budget">Once when a category reaches 80 percent and once when it passes its monthly limit.</string>
     <string name="budget_limit_notif_title">Budget limit</string>
-    <string name="budget_limit_notif_80">%1$s: %2$s of %3$s TL spent this month (80%%).</string>
-    <string name="budget_limit_notif_100">%1$s passed its limit: %2$s of %3$s TL this month.</string>
+    <string name="budget_limit_notif_80">%1$s: %2$s of %3$s spent this month (80%%).</string>
+    <string name="budget_limit_notif_100">%1$s passed its limit: %2$s of %3$s this month.</string>
     <string name="budget_limits_title">Limits</string>
     <string name="budget_limits_empty">No limits yet. Set one so you hear before a category runs over.</string>
     <string name="budget_limit_sheet_title">Monthly limit: %1$s</string>
@@ -60,10 +60,10 @@
     <string name="budget_recurring_row">Recurring (%1$d)</string>
     <string name="budget_recurring_empty">No recurring records. Turn on \"Repeat every month\" when saving a record, or add one here.</string>
     <string name="budget_recurring_new">Add recurring</string>
-    <string name="budget_recurring_line">%1$s TL · day %2$d · next %3$s</string>
+    <string name="budget_recurring_line">%1$s · day %2$d · next %3$s</string>
     <string name="budget_recurring_day">Day of month (1–31)</string>
     <string name="budget_recurring_delete">Delete recurring</string>
-    <string name="budget_recurring_pending_line">%1$s · %2$s TL · %3$s</string>
+    <string name="budget_recurring_pending_line">%1$s · %2$s · %3$s</string>
     <string name="budget_recurring_add">Add</string>
     <string name="budget_recurring_skip">Skip this time</string>
     <string name="budget_recurring_approve_title">Add recurring record?</string>
@@ -72,5 +72,5 @@
     <string name="budget_source_recurring">↻ Recurring</string>
     <string name="budget_repeat_monthly">Repeat every month</string>
     <string name="budget_last6_title">Last 6 months</string>
-    <string name="budget_last6_increase">%1$s +%2$s TL vs last month</string>
+    <string name="budget_last6_increase">%1$s +%2$s vs last month</string>
 </resources>

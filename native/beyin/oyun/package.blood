@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+Package {
+    name: "oyun"
+    entry: "oyun.exports"
+    caps: []
+    deps: [Dep { name: "engine", caps: [] }, Dep { name: "mini", caps: [] }]
+    ffi: Ffi { symbols: ["engine_*", "oyun_*"], common: Link { c_sources: ["kanca.c"] } }
+}

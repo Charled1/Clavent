@@ -73,7 +73,7 @@ fun miniappTools(
         MiniAppStorageClearTool(store),
         MiniAppKvGetTool(store),
         MiniAppKvSetTool(store),
-    )
+    ) + miniSourceTools(store.workspaceApps)
 
 internal class MiniAppListTool(
     private val store: MiniAppStore,
@@ -177,7 +177,8 @@ internal class MiniAppInstallTool(
         description =
             """
             Install or update a mini app (ADR-0061) from its development folder under
-            workspace/apps/<source>: the folder must hold index.html and manifest.json, at most
+            workspace/apps/<source>: the folder must hold app.mini (light, no browser, the usual choice; read
+            miniapp_guide first) or index.html (a web page, only for what app.mini cannot do), and manifest.json, at most
             ${MiniAppLimits.MAX_FILES} files and ${MiniAppLimits.MAX_BYTES} bytes, no symbolic links.
             The manifest declares id, name, version (three numeric parts), an optional one-line
             description (at most ${MiniAppManifests.MAX_DESCRIPTION_CHARS} characters, shown under the
@@ -189,11 +190,12 @@ internal class MiniAppInstallTool(
             {"id":"fatura","name":"Fatura Takip","version":"1.0.0","description":"Faturaları tek listede","icon":"receipt","tools":["notif_read","notify"],"network":{"hosts":["api.example.com"]}}
             Updating keeps the previous version under versions/ (last ${MiniAppLimits.KEEP_VERSIONS});
             pass expectedVersion with the currently installed version to refuse a stale overwrite.
+            A mini app works only while it is on the screen; something that must run by itself is a task (chore), not a mini app.
             Policy: always asks on the phone.
             """.trimIndent(),
         build = {
             string("name", "Mini app id; must match the manifest id", required = true)
-            string("source", "Folder under workspace/apps holding index.html and manifest.json", required = true)
+            string("source", "Folder under workspace/apps holding app.mini or index.html, and manifest.json", required = true)
             string("expectedVersion", "Currently installed version; rejects the install when it differs")
         },
     ) {

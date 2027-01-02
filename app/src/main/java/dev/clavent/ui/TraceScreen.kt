@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
 import dev.clavent.budget.ui.MoneySection
@@ -165,9 +166,9 @@ private fun DayRibbon(runs: List<TraceRun>) {
         val least = 4.dp.toPx()
         // Oldest first, so that what is happening now lies on top; what went wrong is never covered.
         runs.sortedBy { it.startedAt }.sortedBy { it.end == DidEnd.HALF }.forEach { run ->
-            val from = Instant.ofEpochMilli(run.startedAt).atZone(zone).toLocalTime().toSecondOfDay() / DAY_S
-            val wide = (run.lasted(System.currentTimeMillis().coerceAtMost(run.startedAt + MOST_MS)) / 1000f / DAY_S * (size.width - 2 * pad)).coerceAtLeast(least)
-            val x = (pad + from * (size.width - 2 * pad)).coerceAtMost(size.width - pad - wide)
+            val from = Instant.ofEpochMilli(run.startedAt).atZone(zone).toLocalTime().toSecondOfDay()
+            val wide = axis(run.lasted(System.currentTimeMillis().coerceAtMost(run.startedAt + MOST_MS)) / 1000f, DAY_S, size.width - 2 * pad).coerceAtLeast(least)
+            val x = axis(from, DAY_S, size.width - pad, pad).coerceAtMost(size.width - pad - wide)
             val color =
                 when (run.end) {
                     DidEnd.RUNNING -> c.accent
@@ -282,6 +283,7 @@ private fun DidSteps(
                 if (step.ms >= WORTH_MS) Text(durationText(step.ms), style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)
             }
         }
+        shown.pace?.let { PaceLine(it.steps, it.again, it.tool, it.times) }
         if (shown.tokens > 0) {
             val n = shown.tokens.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             Text(pluralStringResource(R.plurals.tokens, n, n), style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)

@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   plan:
+    if: github.repository == 'Charled1/Clavent'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}

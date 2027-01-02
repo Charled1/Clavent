@@ -25,9 +25,9 @@ import java.time.ZoneOffset
 class ModelPickerTest {
     @Test fun aProviderIsCalledByItsName() {
         val specs = listOf(ProviderSpec("opengo", "OpenCode Go", "https://example.com", "openai", listOf("m")))
-        assertEquals("OpenCode Go", providerName("opengo", specs, "DeepSeek hesabın"))
-        assertEquals("DeepSeek hesabın", providerName(DshRoute.DEFAULT.provider, specs, "DeepSeek hesabın"))
-        assertEquals("a removed provider keeps its id", "gone", providerName("gone", specs, "DeepSeek hesabın"))
+        assertEquals("OpenCode Go", providerName("opengo", specs))
+        assertEquals(DshRoute.DEFAULT.provider, providerName(DshRoute.DEFAULT.provider, specs))
+        assertEquals("gone", providerName("gone", specs))
     }
 
     @Test fun everyToolTheUserCanAllowHasWords() {

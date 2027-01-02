@@ -4,7 +4,7 @@
     <string name="agent_tree_stop_all">Stop all</string>
     <string name="agent_tree_stop_all_title">Stop every helper?</string>
     <string name="agent_tree_stop_all_body">Every helper and background job that is running stops. I go on with what they brought so far.</string>
-    <string name="agent_tree_tokens_value">Tokens: %1$s</string>
+    <string name="agent_tree_tokens_value">Usage units: %1$s</string>
     <plurals name="helpers_working">
         <item quantity="one">%1$d helper of mine is working.</item>
         <item quantity="other">%1$d helpers of mine are working.</item>
@@ -24,7 +24,7 @@
     <string name="helpers_none">I called no helpers in this chat.</string>
     <string name="helpers_none_desc">When a job splits into branches I call helpers; here you see who does what.</string>
     <string name="helpers_next">I will gather what they bring and write the answer myself.</string>
-    <string name="helpers_used">Tokens they used together: %1$s.</string>
+    <string name="helpers_used">Usage units they used together: %1$s.</string>
     <string name="helpers_over">I gathered what they brought.</string>
     <string name="helpers_me">Me</string>
     <string name="helpers_me_working">Gathering what they bring</string>
@@ -41,5 +41,4 @@
     </plurals>
     <string name="helpers_open">See the result</string>
     <string name="helpers_close">Close</string>
-    <string name="helpers_limits">At most %1$d helpers work at once, and helpers can call helpers up to %2$d levels deep. You can change both in Settings.</string>
 </resources>

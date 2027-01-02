@@ -88,11 +88,12 @@ internal class ChatParkedTurn(
      * cleared). Park it again — the record stays until the turn actually ends, so dying again
      * before acting does not lose it a second time.
      */
+    @Synchronized
     fun restore(id: String) {
         val restored = _turn.value == null && dshChat && store.find(id) != null && sink.restoreParkedTurn()
         if (restored) {
             _turn.value = InterruptedTurn(id)
-            sink.addInterruptedNotice()
+            if ((store.find(id)?.deferredUntil ?: 0L) <= System.currentTimeMillis()) sink.addInterruptedNotice()
         }
     }
 }

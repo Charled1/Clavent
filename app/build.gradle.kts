@@ -1,9 +1,4 @@
-import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
-import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
 import org.gradle.testing.jacoco.tasks.JacocoReport
-import java.io.ByteArrayInputStream
-import java.net.URI
-import java.security.MessageDigest
 import java.util.Properties
 import java.util.zip.ZipFile
 
@@ -45,7 +40,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.clavent"
+        // Bugünkü Clavent'in yanına kurulur, onun verisine dokunmaz.
+        applicationId = "dev.clavent.yeni"
         // ADR-0104: only explicitly requested personal APKs include the keyless sports route.
         val personalSports = providers.gradleProperty("personalSports").orNull == "true"
         buildConfigField("boolean", "PERSONAL_SPORTS", personalSports.toString())
@@ -108,7 +104,6 @@ android {
 
     buildFeatures {
         compose = true
-        aidl = true
         buildConfig = true
     }
 
@@ -142,7 +137,7 @@ android {
     }
 
     packaging {
-        // DSH native libraries must be extracted on install; legacy proot binaries are no longer shipped.
+        // The terminal executable must be extracted on install.
         jniLibs {
             useLegacyPackaging = true
             excludes +=
@@ -301,41 +296,7 @@ dependencies {
     androidTestImplementation(libs.room.testing)
 }
 
-fun download(url: String): ByteArray = URI(url).toURL().openStream().use { it.readBytes() }
-
-fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-
 val jniDir = layout.projectDirectory.dir("src/main/jniLibs/arm64-v8a")
-// ---- Embedded dsh engine: DSH-Android prebuilt Node runtime (Apache-2.0, see NOTICE) ----
-// Pinned to DSH_REF 283a6eafeba171f744951c0d4f3182e47f8f197f; the tag is `native/prebuilt.sh key` for that commit.
-
-val dshNativeTag = "native-node24.22.1-c5b68634a6"
-val dshNativeSha256 = "0296ea617f56333bde16bf152806ac624605dd18142fb92b94f7f196723cde76"
-val dshNativeUrl = "https://github.com/jackwener/DSH-Android/releases/download/$dshNativeTag/$dshNativeTag.tar.gz"
-
-val fetchDshNative by tasks.registering {
-    description = "Downloads DSH-Android's prebuilt libnode/libdshengine/libdshnode/rg into jniLibs."
-    outputs.dir(jniDir)
-    onlyIf { !jniDir.file("libnode.so").asFile.exists() || !jniDir.file("libdshengine.so").asFile.exists() }
-    doLast {
-        val dir = jniDir.asFile.apply { mkdirs() }
-        val tarball = download(dshNativeUrl)
-        check(sha256(tarball) == dshNativeSha256) { "DSH native tarball SHA256 mismatch" }
-        TarArchiveInputStream(GzipCompressorInputStream(ByteArrayInputStream(tarball))).use { tar ->
-            while (true) {
-                val entry = tar.nextEntry ?: break
-                if (entry.isFile && entry.name.startsWith("arm64-v8a/") && entry.name.endsWith(".so")) {
-                    dir.resolve(entry.name.substringAfterLast('/')).writeBytes(tar.readBytes())
-                }
-            }
-        }
-        listOf("libnode.so", "libdshengine.so", "libdshnode.so", "libc++_shared.so", "librg.so", "libdsh_flock.so").forEach {
-            check(dir.resolve(it).exists()) { "$it missing from DSH native tarball" }
-        }
-    }
-}
-
-tasks.named("preBuild") { dependsOn(fetchDshNative) }
 
 // ---- Rust media forge (ADR-0056): the .so is git-ignored and built by native/forge/build-android.ps1 ----
 // A release without it installs fine but every forge tool (doc_create, image_chart, archive_create, …)
@@ -393,14 +354,13 @@ val verifyReleaseNativeLibs by tasks.registering {
                 "(verifyReleaseNativeLibs runs as its finalizer)."
         }
         val requiredLibs =
-            listOf("libclavent_forge.so", "libjnidispatch.so", "libnode.so", "libdshengine.so", "libdshnode.so")
+            listOf("libclavent_forge.so", "libbeyin.so", "libclavent_brain.so", "liboyun.so", "libclavent_game.so", "libclavent_terminal.so", "libjnidispatch.so")
         val entries = ZipFile(releaseApk).use { zip -> zip.entries().asSequence().map { it.name }.toSet() }
         val missing = requiredLibs.filter { "lib/arm64-v8a/$it" !in entries }
         check(missing.isEmpty()) {
             "Release APK ${releaseApk.name} is missing native libraries: ${missing.joinToString()}. " +
                 "Every lib/arm64-v8a entry of ${requiredLibs.joinToString()} must be packaged; rebuild the " +
-                "missing library into jniLibs (native/forge/build-android.ps1 for libclavent_forge.so, " +
-                ":app:fetchDshNative for the DSH libraries)."
+                "missing library into jniLibs (native/forge/build-android.ps1 for libclavent_forge.so)."
         }
         // The .so alone is not enough: JNA and the UniFFI bindings resolve classes by name at runtime, so R8
         // must keep them unrenamed (proguard-rules.pro). 2026-12-13: the libs were packaged but R8 renamed
@@ -420,62 +380,3 @@ val verifyReleaseNativeLibs by tasks.registering {
 }
 
 tasks.matching { it.name == "assembleRelease" }.configureEach { finalizedBy(verifyReleaseNativeLibs) }
-
-// ---- Embedded chart library (ADR-0025): pinned npm tarball, extracted into assets ----
-val lightweightChartsUrl = "https://registry.npmjs.org/lightweight-charts/-/lightweight-charts-4.2.0.tgz"
-val lightweightChartsSha256 = "f509b4d65c69ccd93981dc6e12ed9a871cb637e2ea9a1d7077e0f2940dde9b9f"
-val lightweightChartsJsSha256 = "46fc69534ec098f095bbcd1d9a26d693d39a8b9eeff7343536765b3dd28c2bdf"
-val chartDir = layout.projectDirectory.dir("src/main/assets/chart")
-val lightweightChartsJs = chartDir.file("lightweight-charts.standalone.production.js")
-
-val fetchLightweightCharts by tasks.registering {
-    description = "Downloads the pinned Lightweight Charts standalone build into assets/chart."
-    inputs.property("url", lightweightChartsUrl)
-    inputs.property("sha256", lightweightChartsSha256)
-    outputs.file(lightweightChartsJs)
-    onlyIf { !lightweightChartsJs.asFile.exists() || sha256(lightweightChartsJs.asFile.readBytes()) != lightweightChartsJsSha256 }
-    doLast {
-        val tar = download(lightweightChartsUrl)
-        check(sha256(tar) == lightweightChartsSha256) { "Lightweight Charts SHA256 mismatch" }
-        val dir = lightweightChartsJs.asFile.apply { parentFile.mkdirs() }
-        TarArchiveInputStream(GzipCompressorInputStream(ByteArrayInputStream(tar))).use { archive ->
-            while (true) {
-                val entry = archive.nextEntry ?: break
-                if (entry.isFile && entry.name == "package/dist/lightweight-charts.standalone.production.js") {
-                    dir.writeBytes(archive.readBytes())
-                }
-            }
-        }
-        check(lightweightChartsJs.asFile.isFile) { "Lightweight Charts standalone file missing from tarball" }
-        check(
-            sha256(lightweightChartsJs.asFile.readBytes()) == lightweightChartsJsSha256,
-        ) { "Lightweight Charts standalone SHA256 mismatch" }
-    }
-}
-
-tasks.named("preBuild") { dependsOn(fetchLightweightCharts) }
-
-// ---- Embedded dsh engine: JS bundle (engine/, DSH-Android js/ subset @ DSH_REF + claude-phone patches) ----
-// node engine/scripts/build-engine.mjs: npm ci from the committed lockfile, patches, prune, deterministic zip.
-// Runs only when an input under engine/ changes (tests excluded); needs Node >= 22.19 and the npm registry.
-
-val engineSrc = rootProject.layout.projectDirectory.dir("engine")
-val engineAssets = layout.projectDirectory.dir("src/main/assets")
-
-val buildDshEngine by tasks.registering(Exec::class) {
-    description = "Builds the dsh engine bundle (engine.zip + engine.sha256) into assets."
-    // The Gradle :engine module shares this directory (src/, build/, config/, build.gradle.kts are
-    // Kotlin-module files, not JS bundle inputs — excluding them also avoids implicit-dependency
-    // validation against the module's own ktlint/detekt/test outputs).
-    inputs.files(
-        fileTree(engineSrc) {
-            exclude("test/**", "node_modules/**", "build/**", "src/**", "config/**", "build.gradle.kts")
-        },
-    ).withPathSensitivity(PathSensitivity.RELATIVE)
-    outputs.file(engineAssets.file("engine.zip"))
-    outputs.file(engineAssets.file("engine.sha256"))
-    workingDir = rootProject.projectDir
-    commandLine("node", "engine/scripts/build-engine.mjs", "--out", engineAssets.asFile.absolutePath)
-}
-
-tasks.named("preBuild") { dependsOn(buildDshEngine) }

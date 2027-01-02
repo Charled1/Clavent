@@ -74,6 +74,6 @@ class WrittenDigestPrefs(private val prefs: SharedPreferences) {
     private fun parsedTime(value: String?): String? {
         val time =
             value?.trim()?.let { runCatching { LocalTime.parse(it, timeFormat) }.getOrNull() }
-        return time?.let { "%02d:%02d".format(it.hour, it.minute) }
+        return time?.let { "%02d:%02d".format(java.util.Locale.ROOT, it.hour, it.minute) }
     }
 }

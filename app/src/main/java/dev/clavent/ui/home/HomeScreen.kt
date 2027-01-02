@@ -221,7 +221,6 @@ internal fun HomeScreen(
             jobs = { onNavigate(Destination.AUTOMATION) },
             area = { key -> openArea(context, key, onNavigate) },
             edit = { editing = true },
-            personal = { app.chat.openMain() },
             map = onMap,
             yes = { ask ->
                 when (ask.kind) {
@@ -270,7 +269,7 @@ private fun rememberHabit(app: ClaventApp): TodayHabitCard? {
 }
 
 @Composable
-private fun greeting(
+internal fun greeting(
     now: LocalTime,
     userName: String,
 ): String {
@@ -287,14 +286,14 @@ private fun greeting(
 }
 
 /** An area's name and where a tap leads; the calendar is another app. */
-private class AreaPlace(
+internal class AreaPlace(
     val name: Int,
     val to: Destination?,
     val icon: ImageVector,
     val hue: AreaHue,
 )
 
-private val AREAS =
+internal val AREA_PLACES =
     mapOf(
         "budget" to AreaPlace(R.string.nav_budget, Destination.BUDGET, CpIcons.Wallet, AreaHue.VIOLET),
         "futures" to AreaPlace(R.string.nav_futures, Destination.FUTURES, CpIcons.Candles, AreaHue.GREEN),
@@ -304,11 +303,23 @@ private val AREAS =
         "tasks" to AreaPlace(R.string.tile_tasks, Destination.AUTOMATION, CpIcons.Clock, AreaHue.BLUE),
         "lists" to AreaPlace(R.string.tile_lists, Destination.CHECKLISTS, CpIcons.List, AreaHue.VIOLET),
         "memory" to AreaPlace(R.string.nav_memory, Destination.MEMORY, CpIcons.Notebook, AreaHue.BLUE),
-        "invest" to AreaPlace(R.string.home_card_invest, Destination.BUDGET, CpIcons.Chart, AreaHue.BLUE),
+        "invest" to AreaPlace(R.string.home_card_invest, Destination.INVEST, CpIcons.Chart, AreaHue.BLUE),
         "calendar" to AreaPlace(R.string.home_card_calendar, null, CpIcons.Calendar, AreaHue.AMBER),
         "notifications" to AreaPlace(dev.clavent.proactive.R.string.proactive_title, Destination.PROACTIVE, CpIcons.Bell, AreaHue.PINK),
         "miniapps" to AreaPlace(R.string.apps_title, Destination.APPS, CpIcons.Layers, AreaHue.GREEN),
         "opportunity" to AreaPlace(R.string.opp_title, Destination.OPPORTUNITY, CpIcons.Bulb, AreaHue.AMBER),
+        "social" to AreaPlace(R.string.sm_title, Destination.SOCIAL, CpIcons.Share, AreaHue.PINK),
+        // No page of their own: what was done there stands in the record.
+        "travel" to AreaPlace(R.string.areas_travel, Destination.LEDGER, CpIcons.Notebook, AreaHue.BLUE),
+        "shopping" to AreaPlace(R.string.work_area_shopping, Destination.LEDGER, CpIcons.Notebook, AreaHue.GREEN),
+        "news" to AreaPlace(R.string.work_area_news, Destination.LEDGER, CpIcons.Notebook, AreaHue.AMBER),
+        "research" to AreaPlace(R.string.areas_research, Destination.LEDGER, CpIcons.Notebook, AreaHue.VIOLET),
+        "mail" to AreaPlace(R.string.areas_mail, Destination.LEDGER, CpIcons.Notebook, AreaHue.BLUE),
+        "docs" to AreaPlace(R.string.areas_docs, Destination.LEDGER, CpIcons.Notebook, AreaHue.VIOLET),
+        "code" to AreaPlace(R.string.areas_code, Destination.LEDGER, CpIcons.Notebook, AreaHue.GREEN),
+        "browser" to AreaPlace(R.string.work_area_browser, Destination.LEDGER, CpIcons.Notebook, AreaHue.BLUE),
+        "habits" to AreaPlace(R.string.work_area_habits, Destination.PROACTIVE, CpIcons.Bell, AreaHue.PINK),
+        "archive" to AreaPlace(R.string.work_area_archive, Destination.MEMORY, CpIcons.Notebook, AreaHue.AMBER),
     )
 
 @Composable
@@ -326,6 +337,7 @@ private fun areas(
     val resumed = rememberResumeCount()
     LaunchedEffect(resumed) { app.goals.refresh() }
     val corner by app.opportunity.corner.store.state.collectAsState()
+    val posts by app.social.posts.collectAsState()
     if ("opportunity" in on) LaunchedEffect(Unit) { app.opportunity.open() }
     val portfolio by rememberPortfolio(app)
     val invested = portfolio?.takeIf { !hidden && it.classes.isNotEmpty() }?.let { InvestFormat.tl(it.totalTry) }
@@ -334,7 +346,7 @@ private fun areas(
     return HomeCards.visible(on).map { key ->
         HomeArea(
             key,
-            stringResource(AREAS.getValue(key).name),
+            stringResource(AREA_PLACES.getValue(key).name),
             when (key) {
                 "budget" -> facts.budget(r.day)
                 "futures" -> facts.futures(r.positions)
@@ -346,6 +358,7 @@ private fun areas(
                 "memory" -> facts.memory(r.memories)
                 "invest" -> invested
                 "opportunity" -> facts.opportunity(corner)
+                "social" -> facts.social(posts.posts)
                 "notifications" -> facts.unseen(cards.count { !it.seen })
                 else -> null
             },
@@ -357,7 +370,7 @@ internal fun openArea(
     context: Context,
     key: String,
     navigate: (Destination) -> Unit,
-) = AREAS.getValue(key).to?.let(navigate) ?: openCalendar(context)
+) = AREA_PLACES.getValue(key).to?.let(navigate) ?: openCalendar(context)
 
 /** What the areas have to say today, for the menu: the day page's own words. An area with nothing recorded is left out. */
 @Composable
@@ -369,6 +382,9 @@ internal fun rememberAreaLines(
     val hidden by app.mainMoneyPrefs.hideAmounts.collectAsState()
     val doc by app.goals.goals.store.state.collectAsState()
     val readings by app.goals.readings.collectAsState()
+    val tasks by app.tasks.tasks.collectAsState()
+    val corner by app.opportunity.corner.store.state.collectAsState()
+    val posts by app.social.posts.collectAsState()
     val reads by produceState(AreaReads(), open) {
         if (open) {
             value = withContext(Dispatchers.IO) { readAreas(app) }
@@ -383,8 +399,16 @@ internal fun rememberAreaLines(
         "health" to facts.health(reads),
         "sports" to facts.sports(reads),
         "goals" to facts.goals(doc.goals, readings, now.toLocalDate()),
+        "tasks" to tasks.count { it.enabled }.takeIf { it > 0 }?.let { context.resources.getQuantityString(R.plurals.day_task_count, it, it) },
+        "lists" to facts.lists(reads.lists),
+        "memory" to facts.memory(reads.memories),
+        "opportunity" to facts.opportunity(corner),
+        "social" to facts.social(posts.posts),
     ).mapNotNull { (key, line) -> line?.let { key to it } }.toMap()
 }
+
+@Composable
+internal fun areaName(key: String): String = stringResource(AREA_PLACES.getValue(key).name)
 
 /** The chosen areas that stand around the face: the same first ones the day page shows. */
 @Composable
@@ -392,10 +416,10 @@ internal fun universeAreas(): List<UniverseArea> {
     val context = LocalContext.current
     val settings = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     val on = remember { HomeCards.decode(settings.getString(HomeCards.KEY, null)) }
-    return homeAreas(on).map { key -> AREAS.getValue(key).let { UniverseArea(key, stringResource(it.name), it.icon, it.hue) } }
+    return homeAreas(on).map { key -> AREA_PLACES.getValue(key).let { UniverseArea(key, stringResource(it.name), it.icon, it.hue) } }
 }
 
-private fun openCalendar(context: Context) {
+internal fun openCalendar(context: Context) {
     runCatching {
         context.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
@@ -456,7 +480,7 @@ private fun EditAreas(
                         Modifier.fillMaxWidth().toggleable(key in on, role = Role.Checkbox) { toggle(key) }.heightIn(min = Space.touch),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(stringResource(AREAS.getValue(key).name), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(AREA_PLACES.getValue(key).name), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                         if (key in on) Icon(CpIcons.Check, null, Modifier.size(20.dp), tint = Cp.colors.accentText)
                     }
                 }

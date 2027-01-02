@@ -33,16 +33,17 @@ object RecurringCatchUp {
         return months.map { dateIn(it, r.day) }
     }
 
-    /** The next date [r] will be due after what is already added or skipped. */
+    /** The next date [r] will be due after what is already added or skipped; null once its last month is behind. */
     fun next(
         r: Recurring,
         today: LocalDate,
-    ): LocalDate {
+    ): LocalDate? {
         due(r, today).firstOrNull()?.let { return it }
         val after = r.lastPosted?.plusMonths(1)?.let { if (it.isBefore(r.start)) r.start else it } ?: r.start
         val ym = if (after.isBefore(YearMonth.from(today))) YearMonth.from(today) else after
         val d = dateIn(ym, r.day)
-        return if (d.isBefore(today)) dateIn(ym.plusMonths(1), r.day) else d
+        val next = if (d.isBefore(today)) dateIn(ym.plusMonths(1), r.day) else d
+        return next.takeIf { r.end == null || !YearMonth.from(it).isAfter(r.end) }
     }
 
     /** "Repeat every month" on a saved record: same day each month, starting after the record's own month. */

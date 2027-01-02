@@ -168,10 +168,16 @@ class ModelDiscovery {
             this.versionName = versionName
         }
 
+        /** The header OpenCode's gateway (opencode.ai) refuses requests without; null for every other service. */
+        fun sessionHeader(baseUrl: String): String? {
+            val host = runCatching { URI(baseUrl.trim()).host }.getOrNull()?.lowercase() ?: return null
+            return if (host == "opencode.ai" || host.endsWith(".opencode.ai")) "x-opencode-session" else null
+        }
+
         private val USER_AGENT get() = "clavent/$versionName"
 
         /**
-         * Headers every check sends. Like the engine (AppLayerPatch.sessionHeaderFor), OpenCode's gateway gets a session id;
+         * Headers every check sends. OpenCode's gateway gets a session id;
          * a check has no session, so it is a fresh random one each time (nothing linkable is sent).
          */
         fun requestHeaders(
@@ -180,7 +186,7 @@ class ModelDiscovery {
         ): Map<String, String> =
             buildMap {
                 put("User-Agent", USER_AGENT)
-                AppLayerPatch.sessionHeaderFor(spec.baseUrl)?.let { name ->
+                sessionHeader(spec.baseUrl)?.let { name ->
                     val bytes = ByteArray(16).also(SecureRandom()::nextBytes)
                     put(name, bytes.joinToString("") { "%02x".format(it) })
                 }
@@ -211,7 +217,8 @@ class ModelDiscovery {
 
         /** The message field of an OpenAI / Anthropic / gateway error body; plain text and HTML pages give none. */
         private fun reason(body: String): String? {
-            val root = runCatching { Json.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return null
+            // Google wraps its error in a list.
+            val root = runCatching { Json.parseToJsonElement(body).let { if (it is JsonArray) it.firstOrNull() else it } as? JsonObject }.getOrNull() ?: return null
 
             fun JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
             val error = root["error"]

@@ -26,6 +26,7 @@ internal fun ChatRun.onStreamEvent(
             is StreamEvent.UserMessageId,
             is StreamEvent.UserDelivered,
             is StreamEvent.Retrying,
+            is StreamEvent.Pace,
             -> true
             else -> false
         }
@@ -36,7 +37,7 @@ internal fun ChatRun.onStreamEvent(
         is StreamEvent.Init -> {
             sessionId = e.sessionId
             sessionKnown(e.sessionId)
-            turnTrace.step("engine", "dsh", e.sessionId)
+            turnTrace.step("engine", "clavent", e.sessionId)
             if (chat.currentRun.value === this) chat.prefs.edit().putString("session", e.sessionId).apply()
             if (e.slashCommands.isNotEmpty()) chat.commandList.value = e.slashCommands.distinct().sorted()
             if (e.mcpServers.isNotEmpty()) chat.mcpServerList.value = e.mcpServers
@@ -105,6 +106,10 @@ internal fun ChatRun.onStreamEvent(
             add(ChatItem.Reasoning(key(), e.text))
         }
         is StreamEvent.Retrying -> Unit // shown from [retryingNow] while the turn chat.runs
+        is StreamEvent.Pace -> {
+            paceNow.value = e
+            turnTrace.pace(e)
+        }
         is StreamEvent.PlanMode -> planModeOn.value = e.active
         is StreamEvent.Job -> itemList.update { upsertJob(it, e.info, ::key).takeLast(ChatSession.WINDOW_CAP) }
         is StreamEvent.Done -> {
@@ -185,6 +190,10 @@ internal fun ChatRun.finishTurn(e: StreamEvent.Done) {
     // The usage meter (M-8): one row per turn.
     val used = turnRoute ?: route().route
     chat.onTurnEnd(used.provider, used.model, e.costUsd, e.tokens)
+    estimate?.let { expected ->
+        if (!stopped) add(ChatItem.Notice(key(), context.getString(R.string.route_actual, expected, e.costUsd?.let { "USD $it" } ?: context.getString(R.string.route_no_price))))
+    }
+    estimate = null
     turnTrace.finish(e.tokens, e.costUsd, e.isError, stopped = stopped)
     val evidence = turnEvidence(itemList.value)
     val uncertain = evidence.needsCheck

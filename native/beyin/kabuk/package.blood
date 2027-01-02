@@ -1,0 +1,1 @@
+Package { name: "kabuk", entry: "kabuk.main", caps: [.Fs, .Stdio, .Env, .Clock, .Scheduler], deps: [Dep { name: "beyin", caps: [] }] }

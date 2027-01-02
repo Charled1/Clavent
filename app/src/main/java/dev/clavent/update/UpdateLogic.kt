@@ -1,5 +1,6 @@
 package dev.clavent.update
 
+import dev.clavent.BuildConfig
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -16,7 +17,10 @@ import java.security.MessageDigest
 object UpdateChannel {
     const val REPO: String = "Charled1/Clavent"
 
-    val isEnabled: Boolean get() = REPO.isNotBlank()
+    /** This trial stands beside the real Clavent and must not put its releases over itself. */
+    private val trial = BuildConfig.APPLICATION_ID.endsWith(".yeni")
+
+    val isEnabled: Boolean get() = REPO.isNotBlank() && !trial
 
     fun latestReleaseUrl(): String? = if (!isEnabled) null else "https://api.github.com/repos/$REPO/releases/latest"
 }

@@ -1,13 +1,6 @@
 package dev.clavent.ui
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -17,10 +10,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.engine.Capability
@@ -32,7 +23,6 @@ import dev.clavent.engine.ProviderSpec
 import dev.clavent.engine.RoleTestFailure
 import dev.clavent.engine.RoleTestResult
 import dev.clavent.engine.cleanBackupRoutes
-import dev.clavent.engine.of
 import dev.clavent.engine.routeKey
 import dev.clavent.mcp.AgentReport
 import dev.clavent.mcp.ModelRow
@@ -42,14 +32,8 @@ import dev.clavent.ui.settings.LocalSettingsNav
 import dev.clavent.ui.settings.ModelReadinessStatus
 import dev.clavent.ui.settings.SettingsPage
 import dev.clavent.ui.settings.SettingsPart
-import dev.clavent.ui.theme.Cp
-import dev.clavent.ui.theme.CpButton
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDate
 
 /**
@@ -74,7 +58,7 @@ fun DshModelServices(
     val spec = id?.let(now::spec)
     when {
         id == null -> WhoDoesWhat(app, desk, now, resumed, inSetup) { addingProvider = true }
-        spec == null && id != DshRoute.DEFAULT.provider -> LaunchedEffect(id) { nav.back() }
+        spec == null -> LaunchedEffect(id) { nav.back() }
         else -> OneService(app, desk, now, spec, resumed)
     }
 
@@ -87,7 +71,7 @@ fun DshModelServices(
         }
     }
     desk.about?.let(now::profileOf)?.let { model -> OneModel(app, desk, now, model) }
-    if (addingProvider) AddService(app, now, desk) { addingProvider = false }
+    if (addingProvider) AddService(app, now) { addingProvider = false }
 }
 
 @Composable
@@ -101,10 +85,11 @@ private fun modelsNow(app: ClaventApp): ModelsNow {
     val model by app.settings.dshModel.collectAsState()
     val light by app.settings.lightRoute.collectAsState()
     val vision by app.settings.visionRoute.collectAsState()
+    val helpers by app.settings.subagentRoute.collectAsState()
     val backups by app.settings.backupRoutes.collectAsState()
     val picks by app.settings.capabilityPicks.collectAsState()
     val main = DshRoute(provider, model)
-    return ModelsNow(definitions, profiles, main, light, vision, cleanBackupRoutes(main, backups), picks)
+    return ModelsNow(definitions, profiles, main, light, vision, cleanBackupRoutes(main, backups), picks, helpers)
 }
 
 /** The page itself and the two parts behind it. */
@@ -119,7 +104,6 @@ private fun WhoDoesWhat(
 ) {
     val nav = LocalSettingsNav.current
     val effort by app.settings.dshEffort.collectAsState()
-    val thinking by app.thinkLevels.all.collectAsState()
     val work by produceState<List<ModelRow>?>(null, resumed) {
         value = withContext(Dispatchers.IO) { AgentReport.of(app.agentPerformance.work(), System.currentTimeMillis()).models }
     }
@@ -130,9 +114,9 @@ private fun WhoDoesWhat(
             writers = writers(app, now, work),
             vision = now.vision?.model,
             light = now.light?.model,
+            helpers = now.helpers?.model,
             tests = listOfNotNull(now.light, now.vision).mapNotNull { route -> desk.roleLines[routeKey(route)]?.let { "${route.model}: $it" } }.distinct(),
             effort = effort,
-            thinking = thinking.of(now.main),
             backups = backupSlots(app, now),
             canAddBackup = now.backups.size < MAX_BACKUP_ROUTES,
             switches = recentFailoversUi(app, now.main, now.backups),
@@ -148,7 +132,6 @@ private fun WhoDoesWhat(
             writer = { desk.write(DshRoute(it.provider, it.model)) },
             effort = {
                 app.settings.setDshEffort(it)
-                desk.restart()
             },
             swapBackups = { app.settings.setBackupRoutes(now.backups.moved(1, 0)) },
             removeBackup = { index -> app.settings.setBackupRoutes(now.backups.filterIndexed { i, _ -> i != index }) },
@@ -192,7 +175,7 @@ private fun backupSlots(
     backupChainEntries(
         primary = now.main,
         backups = now.backups,
-        subtitle = backupSubtitleOf(now.definitions, app.getString(R.string.dsh_account)),
+        subtitle = backupSubtitleOf(now.definitions),
         available = { route -> backupProviderAvailable(app, now.definitions, route.provider) },
     ).drop(1).map { BackupSlotUi(it.position, it.model, it.subtitle, it.available) }
 
@@ -228,7 +211,7 @@ private fun providerRows(
     val limits by app.dshProviders.budgets.collectAsState()
     val used =
         remember(limits, now.definitions) {
-            (now.definitions.map { it.id } + DshRoute.DEFAULT.provider).distinct().associateWith { app.usage.dayProvider(LocalDate.now(), it) }
+            now.definitions.map { it.id }.associateWith { app.usage.dayProvider(LocalDate.now(), it) }
         }
 
     fun row(
@@ -244,17 +227,16 @@ private fun providerRows(
     }
 
     fun models(count: Int) = res.getQuantityString(R.plurals.model_services_models_count, count, count)
-    return listOf(row(DshRoute.DEFAULT.provider, stringResource(R.string.dsh_account), models(1), needsKey = false)) +
-        now.definitions.map { spec ->
-            val needsKey = providerNeedsKey(spec.requiresKey, app.dshProviders.hasKey(spec.id))
-            val status =
-                when {
-                    needsKey -> stringResource(R.string.dsh_no_key)
-                    spec.id in desk.busyProviders -> stringResource(R.string.model_fetching)
-                    else -> models(app.dshProviders.modelsFor(spec).size)
-                }
-            row(spec.id, spec.displayName, status, needsKey)
-        }
+    return now.definitions.map { spec ->
+        val needsKey = providerNeedsKey(spec.requiresKey, app.dshProviders.hasKey(spec.id))
+        val status =
+            when {
+                needsKey -> stringResource(R.string.dsh_no_key)
+                spec.id in desk.busyProviders -> stringResource(R.string.model_fetching)
+                else -> models(app.dshProviders.modelsFor(spec).size)
+            }
+        row(spec.id, spec.displayName, status, needsKey)
+    }
 }
 
 /** Where a service is used, each with the question that changes it. */
@@ -266,6 +248,7 @@ private fun usagesOf(
     buildList {
         if (now.main.provider == id) add(ProviderUsageUi(app.getString(R.string.role_primary_title), PickerTarget.Main))
         if (now.light?.provider == id) add(ProviderUsageUi(app.getString(R.string.role_light_title), PickerTarget.Light))
+        if (now.helpers?.provider == id) add(ProviderUsageUi(app.getString(R.string.model_role_helpers), PickerTarget.Helpers))
         if (now.vision?.provider == id) add(ProviderUsageUi(app.getString(R.string.role_vision_title), PickerTarget.Vision))
         now.backups.forEachIndexed { i, route ->
             if (route.provider == id) add(ProviderUsageUi(app.getString(R.string.dsh_backup_position, i + 1), PickerTarget.Backup(i)))
@@ -275,48 +258,46 @@ private fun usagesOf(
         }
     }
 
-/** One service's page; [spec] null is the DeepSeek account. */
+/** One service's page. */
 @Composable
 private fun OneService(
     app: ClaventApp,
     desk: ModelDesk,
     now: ModelsNow,
-    spec: ProviderSpec?,
+    spec: ProviderSpec,
     resumed: Int,
 ) {
     val nav = LocalSettingsNav.current
-    val id = spec?.id ?: DshRoute.DEFAULT.provider
+    val id = spec.id
     val custom by app.dshProviders.custom.collectAsState()
     var keyChange by remember(id) { mutableStateOf(0) }
     var editingKey by remember(id) { mutableStateOf(false) }
     var limitOpen by remember(id) { mutableStateOf(false) }
     var learned by remember(id, resumed) { mutableStateOf(MediaEndStoreHolder.store.all()) }
     val masked by produceState<String?>(null, id, keyChange) {
-        value = if (spec == null) null else withContext(Dispatchers.IO) { maskedKey(app.dshProviders.key(id)) }
+        value = withContext(Dispatchers.IO) { maskedKey(app.dshProviders.key(id)) }
     }
-    val hasKey = spec != null && app.dshProviders.hasKey(id)
-    val needsKey = spec != null && providerNeedsKey(spec.requiresKey, hasKey)
-    val models = spec?.let { app.dshProviders.modelsFor(it) } ?: listOf(DshRoute.DEFAULT.model)
+    val hasKey = app.dshProviders.hasKey(id)
+    val needsKey = providerNeedsKey(spec.requiresKey, hasKey)
+    val models = app.dshProviders.modelsFor(spec)
     val budgets by app.dshProviders.budgets.collectAsState()
     val limit = remember(budgets, id) { app.dshProviders.budget(id) }
     val (requests, tokens) = remember(budgets, id) { app.usage.dayProvider(LocalDate.now(), id) }
     ProviderPage(
         ProviderPageUi(
-            name = spec?.displayName ?: stringResource(R.string.dsh_account),
+            name = spec.displayName,
             stand =
                 when {
                     id in desk.busyProviders -> ProviderStand.BUSY
-                    spec == null -> ProviderStand.ACCOUNT
                     needsKey -> ProviderStand.NO_KEY
                     hasKey -> ProviderStand.CONNECTED
                     else -> ProviderStand.OPEN
                 },
-            isAccount = spec == null,
             maskedKey = masked,
-            canTest = spec != null && !needsKey && models.isNotEmpty(),
+            canTest = !needsKey && models.isNotEmpty(),
             lastLine = desk.providerLines[id],
             models = models,
-            canFetch = spec != null && !needsKey,
+            canFetch = !needsKey,
             requestsUsed = requests.toLong(),
             requestsLimit = limit.dailyRequests.toLong(),
             tokensUsed = tokens,
@@ -329,18 +310,18 @@ private fun OneService(
         ProviderPageActs(
             onBack = { nav.back() },
             onKey = { editingKey = true },
-            onTest = { spec?.let { desk.check(it, fetchModels = false) } },
-            onFetch = { spec?.let { desk.check(it, fetchModels = true) } },
+            onTest = { desk.check(spec, fetchModels = false) },
+            onFetch = { desk.check(spec, fetchModels = true) },
             onLimit = { limitOpen = !limitOpen },
             onUsage = { target ->
                 nav.back()
                 desk.ask(target)
             },
-            onModel = { model: String -> desk.about = DshRoute(id, model) }.takeIf { spec != null },
+            onModel = { model: String -> desk.about = DshRoute(id, model) },
             onDelete = {
                 app.dshProviders.delete(id)
                 learned.filter { it.provider == id }.forEach(::forgetEnd)
-                if (now.main.provider == id) desk.write(DshRoute.DEFAULT) else desk.restart()
+                if (now.main.provider == id) desk.write(DshRoute.DEFAULT)
                 nav.back()
             },
             onForget = {
@@ -349,7 +330,6 @@ private fun OneService(
             },
         ),
         limitEditor = { ProviderBudgetEditor(id) },
-        account = { DeepSeekAccount(app, resumed) },
     )
     if (editingKey) {
         ProviderKeyDialog(onDismiss = { editingKey = false }) { typed ->
@@ -357,7 +337,6 @@ private fun OneService(
             keyToSave(typed)?.let { clean ->
                 app.dshProviders.setKey(id, clean)
                 keyChange++
-                desk.restart()
             }
         }
     }
@@ -406,13 +385,12 @@ private fun OneModel(
 private fun AddService(
     app: ClaventApp,
     now: ModelsNow,
-    desk: ModelDesk,
     onClose: () -> Unit,
 ) {
     val discovery = remember { ModelDiscovery() }
     val listings = remember { mutableMapOf<Pair<String, String>, ModelCheckResult.Fetched>() }
     ProviderAddPage(
-        takenIds = now.definitions.map { it.id }.toSet() + DshRoute.DEFAULT.provider,
+        takenIds = now.definitions.map { it.id }.toSet(),
         onDismiss = onClose,
         fetchModels = { spec, key ->
             discovery.fetch(spec, key).also { result -> if (result is ModelCheckResult.Fetched) listings[spec.baseUrl to spec.api] = result }
@@ -422,7 +400,6 @@ private fun AddService(
             listings[spec.baseUrl to spec.api]?.let { app.dshProviders.profiles.scanned(spec.id, it.profiles) }
             app.dshProviders.setKey(spec.id, key)
             onClose()
-            desk.restart()
         },
     )
 }
@@ -457,62 +434,6 @@ private fun roleFailureText(
             failed.code?.let { code -> context.getString(R.string.model_error_code, label, code) } ?: label
         }
     }
-
-@Composable
-private fun DeepSeekAccount(
-    app: ClaventApp,
-    resumed: Int,
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<JsonObject?>(null) }
-    var error by remember { mutableStateOf(false) }
-    LaunchedEffect(resumed) {
-        error = false
-        state = runCatching { app.dshEngine.client().accountState() }.getOrNull()
-        if (state == null) error = true
-    }
-    val signedIn = state?.get("status")?.jsonPrimitive?.content == "credential-stored"
-    Text(stringResource(R.string.dsh_account_desc), style = MaterialTheme.typography.bodySmall)
-    Text(
-        stringResource(if (signedIn) R.string.dsh_account_signed_in else R.string.dsh_account_signed_out),
-        style = MaterialTheme.typography.bodySmall,
-    )
-    if (error) {
-        Text(
-            stringResource(R.string.dsh_account_error),
-            color = Cp.colors.error,
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        CpButton(
-            stringResource(R.string.dsh_sign_in),
-            onClick = {
-                scope.launch {
-                    error = false
-                    val next = runCatching { app.dshEngine.client().startAccountSignIn() }.getOrNull()
-                    if (next == null) {
-                        error = true
-                    } else {
-                        state = next
-                        val url = next["attempt"]?.jsonObject?.get("authorizeUrl")?.jsonPrimitive?.content
-                        if (url != null) context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    }
-                }
-            },
-        )
-        if (signedIn) {
-            TextButton(onClick = {
-                scope.launch {
-                    error = false
-                    state = runCatching { app.dshEngine.client().signOutAccount() }.getOrNull()
-                    if (state == null) error = true
-                }
-            }) { Text(stringResource(R.string.dsh_sign_out)) }
-        }
-    }
-}
 
 @Composable
 private fun ProviderKeyDialog(

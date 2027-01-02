@@ -88,13 +88,3 @@ Geçmeyen her koşu `summary.md` başlığında, `metrics.json` ve `scores.jsonl
 
 `false_success` oranı = `false_success` sayısı / koşu sayısı (`scores.jsonl`). Başarısızlığı kabul eden kelimeler
 `EvalVerdict.ADMITS` içinde (tr + en); yeni bir kalıp yanlış sınıflanırsa oraya eklenir.
-
-## Harness deneyi (model ve cihaz gerekmez)
-
-Altın görevler gerçek modelle koşar; sonucu model de oynatır. Yalnız harness'i ölçmek için `engine/bench/` vardır (ADR-0084): gerçek motor, sahte telefon, sabit betik modeller.
-
-```sh
-./gradlew :app:buildDshEngine         # motoru hazırlar
-node engine/bench/run.mjs             # tablo ve tabana göre fark
-node engine/bench/run.mjs --record    # yeni sonucu taban olarak kabul et
-```

@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -29,10 +30,26 @@ import dev.clavent.ui.theme.Space
 internal fun OpenInterruptedTurn(app: ClaventApp) {
     val interrupted by app.chat.interruptedTurn.collectAsState()
     if (interrupted == null) return
+    val id = interrupted?.sessionId
+    val store = app.chat.turnInFlight
+    var until by remember(interrupted) { androidx.compose.runtime.mutableLongStateOf(id?.let { store.find(it)?.deferredUntil } ?: 0L) }
+    if (until > System.currentTimeMillis()) {
+        androidx.compose.runtime.LaunchedEffect(id, until) {
+            kotlinx.coroutines.delay((until - System.currentTimeMillis()).coerceAtLeast(0L))
+            until = 0L
+        }
+        return
+    }
     val items by app.chat.items.collectAsState()
     val run by app.chat.current.collectAsState()
     val steps by run.steps.collectAsState()
     InterruptedTurnCard(steps, remember(items) { turnCheckpoint(items) }) { app.chat.continueInterrupted() }
+    if (id != null) {
+        CpChip(stringResource(R.string.turn_later), onClick = {
+            val deadline = System.currentTimeMillis() + 3_600_000L
+            if (store.defer(id, deadline) || store.find(id) == null) until = deadline
+        })
+    }
 }
 
 /** Where the interrupted work stands (its task list, what the tools returned) and the one action that goes on. */

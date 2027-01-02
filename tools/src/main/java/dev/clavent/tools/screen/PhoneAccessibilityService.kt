@@ -138,6 +138,9 @@ class PhoneAccessibilityService : AccessibilityService() {
         if (onMain) onUserScreenEvent() else LiveTouches.change(on)
         // Re-lock after Clavent's unlock (ADR-0042): a tap, scroll or typing on the user's screen counts as them using it.
         if (onMain && event.eventType in USER_INPUT_EVENTS) onUserInput()
+        if (onMain && event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            demonstration?.let { recordDemonstrationClick(it, event) }
+        }
     }
 
     /** Before Android 13 an event does not say which display it came from; with a second one open its window tells. */
@@ -614,6 +617,8 @@ class PhoneAccessibilityService : AccessibilityService() {
         @Volatile var screenActiveFlow: StateFlow<Boolean>? = null
 
         /** User input on the main screen (the app's relock watcher, G2/A1 seam). */
+        @Volatile var demonstration: dev.clavent.navpaths.Demonstration? = null
+
         @Volatile var onUserInput: () -> Unit = {}
     }
 }
@@ -623,3 +628,21 @@ internal fun displayOfWindow(
     windowId: Int,
     windowsByDisplay: Map<Int, List<Int>>,
 ): Int = windowsByDisplay.entries.firstOrNull { windowId in it.value }?.key ?: Display.DEFAULT_DISPLAY
+
+/** Receives only clicks from the primary display. Never retain a node or its text. */
+fun recordDemonstrationClick(
+    demo: dev.clavent.navpaths.Demonstration,
+    event: AccessibilityEvent,
+) {
+    if (event.eventType != AccessibilityEvent.TYPE_VIEW_CLICKED) return
+    val pkg = event.packageName?.toString() ?: return
+    if (demo.accepts(pkg) && !event.isPassword) {
+        val node = event.source ?: return
+        try {
+            if (node.packageName?.toString() == pkg) demo.click(pkg, node.viewIdResourceName, node.isEditable || node.isPassword)
+        } finally {
+            @Suppress("DEPRECATION")
+            node.recycle()
+        }
+    }
+}

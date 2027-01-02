@@ -34,6 +34,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
 import dev.clavent.budget.ui.MoneyLine
@@ -130,17 +131,16 @@ private fun Week(
             .pointerInput(days) { detectTapGestures { at -> pick(days[(at.x / size.width * days.size).toInt().coerceIn(0, days.lastIndex)]) } },
     ) {
         val middle = size.height / 2
-        val step = size.width / days.size
         val most = nets.values.mapNotNull { it?.let(::abs) }.maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
         drawLine(c.borderStrong, Offset(0f, middle), Offset(size.width, middle), 1.dp.toPx())
         days.forEachIndexed { i, d ->
-            val x = step * (i + 0.5f)
+            val x = axis(i + 0.5f, days.size, size.width)
             val v = nets[d]
             if (v == null) {
                 drawCircle(c.labelTertiary, 3.dp.toPx(), Offset(x, middle))
                 return@forEachIndexed
             }
-            val tall = (abs(v) / most * 26.dp.toPx()).toFloat().coerceAtLeast(2.dp.toPx())
+            val tall = axis(abs(v), most, 26.dp.toPx()).coerceAtLeast(2.dp.toPx())
             val wide = 26.dp.toPx()
             drawPath(bar(x - wide / 2, if (v >= 0) middle - tall else middle, wide, tall), if (v >= 0) c.success else c.warn, alpha = if (d == chosen) 1f else 0.6f)
             val gone = tall + 9.dp.toPx()
@@ -197,7 +197,7 @@ private fun Costs(
             val from = size.width * 0.36f
             val wide = size.width * 0.38f
 
-            fun x(v: Double) = (from + (v - low) / span * wide).toFloat()
+            fun x(v: Double) = axis(v, span, from + wide, from, low)
             drawLine(c.borderStrong, Offset(x(0.0), 0f), Offset(x(0.0), size.height), 1.dp.toPx())
             (rows + Triple(left, m.net, true)).forEachIndexed { i, (name, v, whole) ->
                 val y = (32 * i + 6).dp.toPx()

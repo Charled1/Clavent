@@ -19,14 +19,15 @@ class OneHomeTest {
 
     @Test fun `the app opens on the home page`() {
         val main = src("MainActivity.kt")
-        assertTrue("app.chat.newChat(" in main)
-        assertFalse("app.chat.openMain(" in main)
+        assertTrue("app.chat.goHome(" in main)
+        // Every page asks in the one chat; a chat beside it is only ever the user's own wish.
+        assertFalse("newChat(" in main.replace("req.newChat", ""))
     }
 
-    @Test fun `back goes from the day to the universe and from a chat home`() {
+    @Test fun `back goes from the map to the day and from a chat home`() {
         val chat = sourceText("src/main/java/dev/clavent/ui/ChatScreen.kt")
-        assertTrue("if (showWelcome) day = false else app.chat.newChat()" in chat)
-        assertFalse("app.chat.openMain()" in chat)
+        assertTrue("if (showWelcome) day = true else app.chat.goHome()" in chat)
+        assertEquals("only the user's own command opens a chat beside it", 1, Regex("app\\.chat\\.newChat\\(").findAll(chat).count())
     }
 
     @Test fun `the goals tile follows its setting`() {

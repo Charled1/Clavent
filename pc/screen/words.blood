@@ -1,0 +1,129 @@
+namespace screen
+
+// What an agent is told about a window, and what it may not see or do there. No window is touched here.
+
+/// A name for the sort of a thing; "" is one not worth telling unless it says something.
+fn sort_of(kind: i32) -> str {
+    match kind {
+        50000 => "button", 50002 => "checkbox", 50003 => "combobox", 50004 => "field", 50005 => "link", 50007 => "item", 50008 => "list"
+        50011 => "menuitem", 50013 => "radio", 50015 => "slider", 50016 => "spinner", 50019 => "tab", 50024 => "treeitem", 50025 => "custom"
+        50030 => "document", 50031 => "splitbutton", 50029 => "row", 50035 => "header", 50020 => "text", _ => ""
+    }
+}
+
+/// It can be tapped or written in.
+pub fn Item.usable(i: Item) -> bool { i.kind != 50020 && i.kind != 50008 && sort_of(i.kind) != "" }
+
+/// How a thing is found again in a later reading.
+@derive(Eq)
+pub struct Mark { n: u64, kind: i32, name: str, auto: str, nth: u64, of: u64, place: Box = Box {} }
+
+priv fn same(a: Item, kind: i32, name: str, auto: str) -> bool { a.kind == kind && a.name == name && a.auto == auto }
+
+/// The mark of the thing at `k`, with the number 1.
+fn mark_at(items: [Item], k: u64) -> Mark {
+    let i: view Item = items[k]
+    let nth: u64 = 0
+    let of: u64 = 0
+    for j in 0..items.len() { if same(items[j], i.kind, i.name, i.auto) { if j < k { nth += 1 }; of += 1 } }
+    Mark { n: 1, kind: i.kind, name: i.name.clone(), auto: i.auto.clone(), nth, of, place: i.place }
+}
+
+/// What the agent reads: one line for each thing, with the number it is called by. And the marks behind the numbers.
+pub fn tell(items: [Item], most: u64) -> (str, Vec<Mark>) {
+    let out = ""
+    let marks: Vec<Mark> = []
+    let left: u64 = 0
+    for k in 0..items.len() {
+        let i: view Item = items[k]
+        let sort = sort_of(i.kind)
+        if i.off || (sort == "" && i.name == "") || i.place.w <= 0 { continue }
+        if !i.usable() && i.name.trim() == "" { continue }
+        if sort == "" { continue }
+        if marks.len() >= most { left += 1; continue }
+        let m = mark_at(items, k)
+        m.n = marks.len() + 1
+        let n = m.n
+        marks.push(m)
+        out.push("$n $sort \"${flat(i.name, 200)}\"")
+        if i.secret { out.push(" (password, closed)") }
+        else if i.value != "" && i.value != i.name { out.push(" = \"${flat(i.value, if i.kind == 50030 { 6000 } else { 500 })}\"") }
+        if i.state != "" { out.push(" [${i.state}]") }
+        if i.focused { out.push(" [focused]") }
+        if !i.enabled { out.push(" [disabled]") }
+        out.push("\n")
+    }
+    if left > 0 { out.push("($left more things are not listed; scroll or use a name.)\n") }
+    (out, marks)
+}
+
+priv fn flat(s: str, most: u64) -> str {
+    let one = s.replace("\r\n", "\\n").replace("\r", "\\n").replace("\n", "\\n").replace("\"", "'")
+    if one.len() <= most { return one }
+    "${one[0..one.floor_char_boundary(most)]}…"
+}
+
+pub enum Found { One { at: u64 }, None, Many }
+
+/// The thing a number or a name means in this fresh reading. Anything doubtful is not found rather than guessed.
+pub fn find(items: [Item], marks: [Mark], target: str) -> Found {
+    let t = target.trim()
+    let n = std.num.parse_u64(t) ?? 0
+    if n > 0 {
+        for m in marks {
+            if m.n != n { continue }
+            let all: Vec<u64> = [k for k in 0..items.len() if same(items[k], m.kind, m.name, m.auto)]
+            if all.len() == 0 { return .None }
+            if all.len() != m.of { return .Many }
+            return .One { at: all[m.nth] }
+        }
+        return .None
+    }
+    if t == "" { return .None }
+    let all: Vec<u64> = [k for k in 0..items.len() if items[k].usable() && !items[k].off && items[k].name.trim().lower() == t.lower()]
+    if all.len() == 0 { all = [k for k in 0..items.len() if items[k].kind == 50008 && !items[k].off && items[k].name.trim().lower() == t.lower()] }
+    if all.len() == 0 { .None } else if all.len() == 1 { .One { at: all[0] } } else { .Many }
+}
+
+priv fn holds(words: str, list: str) -> bool {
+    let all = " "
+    for c in fold(words).chars() { let s = ""; s.push_char(c); all.push(if ".,;:!?()[]{}<>/\\|\"'`-_–—·•=&#@\t\r\n".contains(s) { " " } else { s }) }
+    all.push(" ")
+    for one in list.split("|") { if all.contains(if one.ends_with("*") { " ${one[0..one.len() - 1]}" } else { " $one " }) { return true } }
+    false
+}
+
+/// Small letters, with the Turkish ones written plainly.
+priv fn fold(s: str) -> str {
+    let t = s.replace("İ", "i").replace("I", "i").replace("ı", "i").lower()
+    for (a, b) in [("ş", "s"), ("ğ", "g"), ("ü", "u"), ("ö", "o"), ("ç", "c"), ("â", "a")] { t = t.replace(a, b) }
+    t
+}
+
+/// Why nobody reads or touches this window, or "". `mine` is Clavent's own process.
+pub fn closed(p: Pane, mine: u32) -> str {
+    if p.pid == mine || p.program == "clavent" { return "Clavent itself" }
+    // A window of the administrator, and the one that asks for the administrator.
+    if p.program == "?" || holds(p.program, "consent|credentialuibroker|logonui|lockapp|securityhealthsystray|sechealthui") { return "a Windows security window" }
+    // A command typed there would pass by the question every command needs.
+    if p.class == "ConsoleWindowClass" || p.class.starts_with("CASCADIA_HOSTING") || p.class == "mintty" || holds(p.program, "cmd|powershell|powershell ise|pwsh|windowsterminal|conhost|openconsole|mintty|bash|wsl|regedit|mmc|taskmgr|wt|alacritty|wezterm gui|putty") { return "a terminal or a system tool" }
+    if holds("${p.program} ${p.title}", "keepass*|1password*|bitwarden*|lastpass*|dashlane*|enpass*|nordpass*|keeper|proton pass|protonpass*|roboform*|sifre yoneticisi|password manager|passwords|parolalar|sifreler") { return "a password manager" }
+    if holds("${p.program} ${p.title}", MONEY) { return "a bank or money window" }
+    ""
+}
+
+const MONEY: str = "bank|banka|bankasi|banking|bankaciligi|netbank|internet subesi|ziraat*|garanti bbva|garanti|akbank*|yapi kredi*|is bankasi|isbank*|halkbank*|vakifbank*|denizbank*|qnb*|teb|ing|enpara*|papara*|paypal*|binance*|btcturk*|paribu*|coinbase*|kraken|bybit*|metamask*|ledger live|trust wallet|wise|revolut*|iyzico*|stripe|hsbc*|kuveyt turk|albaraka*|sekerbank*|fibabanka*|odeabank*|midas|matriks*|metatrader*|tradingview*|e devlet|turkiye gov tr|gib gov tr|borsa*|wallet|cuzdan*|odeme|checkout|payment*"
+
+/// A page in a browser tells where it is only in its address field.
+pub fn closed_page(items: [Item]) -> str {
+    for i in items { if (i.kind == 50004 || i.kind == 50030) && !i.secret && i.value.len() < 2000 && (i.value.contains(".") && !i.value.contains(" ")) && holds(i.value, MONEY) { return "a bank or money window" } }
+    ""
+}
+
+/// This tap sends, deletes, buys or installs, so the user is asked first.
+pub fn heavy(name: str) -> bool {
+    holds(name, "gonder*|send|yolla|paylas*|share|post|yayinla*|publish|tweet|reply|yanitla|sil|delete|remove|kaldir|discard|bosalt|empty|erase|format|bicimlendir|satin|satin al|buy|purchase|ode|odeme yap|pay|order|siparis*|sepete ekle|checkout|subscribe|abone ol|kur|install|yukle|uninstall|run|calistir|onayla|confirm|accept|kabul et|sign in|giris yap|oturum ac|log in|sign out|cikis yap|transfer*|havale|eft|submit|apply|basvur|unfollow|block|engelle")
+}
+
+/// Money changes hands here: what full approval does not cover.
+pub fn paying(name: str) -> bool { holds(name.replace("_", " ").replace("-", " "), "satin|satin al|buy|purchase|ode|odeme*|pay|payment*|order|siparis*|sepete ekle|checkout|subscribe|subscription*|abone ol|transfer*|havale|eft|charge|invoice*|refund*|withdraw*|kart bilgisi") }

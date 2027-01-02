@@ -47,6 +47,70 @@ class NavPathsTest {
     private var config = DecisionConfig(enabled = true)
     private val nav = NavPaths({ store }, { config }, { null }, now = { clock })
 
+    @Test fun demonstrationOnlyKeepsExplicitSafeControlsWhileArmed() {
+        var time = 0L
+        val demo = Demonstration { time }
+        demo.click(wa, "$wa:id/before", false)
+        demo.begin(wa)
+        demo.click("another", "another:id/open", false)
+        demo.click(wa, "$wa:id/password", false)
+        demo.click(wa, "$wa:id/private", true)
+        demo.click(wa, "$wa:id/history", false)
+        assertTrue(demo.stop().single().contains(":id/history"))
+        demo.click(wa, "$wa:id/after", false)
+        assertTrue(demo.stop().isEmpty())
+        demo.begin(wa)
+        time = 60_000_000_000L
+        assertTrue(!demo.accepts(wa))
+    }
+
+    @Test fun changedRouteRequiresConfirmationAndKeepsTheNewTarget() =
+        runBlocking {
+            recordTurn("history", "open", "old")
+            nav.endTurn(true)
+            nav.setState(store.rows.single().id, RouteState.SUSPENDED)
+            recordTurn("history", "open", "new")
+            nav.endTurn(true)
+            assertTrue(nav.candidates("history").isEmpty())
+            val correction = nav.list().single { "new" in it.labels() }
+            nav.setState(correction.id, RouteState.ACTIVE)
+            assertEquals(correction.id, nav.candidates("history").single().id)
+        }
+
+    @Test fun twoPathsShareOneScreenAndClearingMapKeepsTheRoutes() =
+        runBlocking {
+            for (start in listOf("left", "right")) {
+                val steps = listOf(start, "shared").map { NavStep(StepKind.TAP, wa, screen = it) }
+                store.upsert(NavPath(pkg = wa, request = start, steps = steps, createdAt = clock, lastUsedAt = clock))
+            }
+            val map = screenMap(nav.list(), wa)
+            assertEquals(3, map.screens.size)
+            assertEquals(2, map.edges.size)
+            nav.deleteMap(wa)
+            assertTrue(screenMap(nav.list(), wa).screens.isEmpty())
+            assertEquals(2, nav.list().size)
+        }
+
+    @Test fun sameRequestStaysScopedToEachPackageAndVersion() =
+        runBlocking {
+            val versions = mutableMapOf(wa to 1L, "org.example.app" to 2L)
+            val routes = NavPaths({ store }, { config }, { null }, now = { clock }, versionOf = versions::get)
+            for (pkg in versions.keys) {
+                routes.beginTurn("open history")
+                for (label in listOf("open", "history")) {
+                    routes.recorder.onCall("screen_tap", noArgs, ToolResult("ok", Effect.CHANGED), false, false, pkg to node(label), pkg)
+                }
+                routes.endTurn(true)
+            }
+            val both = routes.candidates("open history")
+            assertEquals(versions.keys, both.map { it.pkg }.toSet())
+            assertTrue(both.all { path -> path.steps.all { it.pkg == path.pkg && it.packageVersion == versions[path.pkg] } })
+            versions[wa] = 3L
+            assertEquals("org.example.app", routes.candidates("open history").single().pkg)
+            versions.clear()
+            assertTrue(routes.candidates("open history").isEmpty())
+        }
+
     private fun node(label: String) = UiNode(TV, label, null, viewId = null, left = 0, top = 0, right = 1, bottom = 1)
 
     private val noArgs = JsonObject(emptyMap())

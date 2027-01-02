@@ -16,6 +16,6 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="6dp"
         android:text="@string/clavent_live"
-        android:textColor="#F2EEFF"
+        android:textColor="#E4E0D5"
         android:textSize="14sp" />
 </LinearLayout>

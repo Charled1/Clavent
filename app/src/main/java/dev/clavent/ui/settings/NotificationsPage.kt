@@ -17,10 +17,11 @@ import dev.clavent.R
 import dev.clavent.keepalive.DashPrefsStore
 import dev.clavent.notify.NotificationChannels
 import dev.clavent.notify.NotifyKind
+import dev.clavent.notify.QuietHours
 import dev.clavent.ui.theme.searchAnchor
 
-internal const val DEFAULT_FROM = "22:00"
-internal const val DEFAULT_TO = "08:00"
+internal const val DEFAULT_FROM = QuietHours.NIGHT_FROM
+internal const val DEFAULT_TO = QuietHours.NIGHT_TO
 
 /**
  * Bütün bildirimler (spec 2026-11-28-notify-kinds-design): what the helper reports on its own, every kind with its system

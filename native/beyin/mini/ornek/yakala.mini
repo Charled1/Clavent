@@ -1,0 +1,31 @@
+let rekor = 0
+const hiz = 3
+let x = 0
+let puan = 0
+let can = 3
+let toplar = []
+function basla() { puan = 0; can = 3; toplar = []; for (let i = 0; i < 5; i++) { toplar.push({ x: random() * 6 - 3, y: 8 + i * 3 }) } }
+function tap() { if (can <= 0) { basla() } }
+function step(dt, parmak) {
+  if (toplar.length == 0) { basla() }
+  x += (parmak - x) * min(1, dt * 12)
+  if (can <= 0) { return }
+  for (const t of toplar) {
+    t.y -= dt * (hiz + puan * 0.1)
+    if (t.y < 0.7) {
+      if (abs(t.x - x) < 1) { puan += 1; rekor = max(rekor, puan) } else { can -= 1 }
+      t.y = 14 + random() * 3
+      t.x = random() * 6 - 3
+    }
+  }
+}
+function view() {
+  box(0, -0.3, 0, 8, 0.6, 4, 0.42, 0.55, 0.45)
+  box(x, 0.3, 0, 1.8, 0.5, 1.2, 0.9, 0.81, 0.52)
+  for (const t of toplar) { ball(t.x, t.y, 0, 0.8, 0.9, 0.46, 0.35) }
+  plate(0.04, 0.03, 0.92, 0.08, 0.8)
+  label(0.09, 0.07, 0.035, `Puan ${puan}`)
+  label(0.4, 0.07, 0.035, `Rekor ${rekor}`)
+  label(0.76, 0.07, 0.035, `Can ${can}`)
+  if (can <= 0) { label(0.24, 0.42, 0.06, "Oyun bitti"); label(0.2, 0.5, 0.03, "Yeniden için dokun") }
+}

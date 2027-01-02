@@ -55,4 +55,28 @@ class TriggerTest {
         assertTrue(s.delete(t.id))
         assertTrue(s.all().isEmpty())
     }
+
+    @Test fun aPlanMadeAfterItsHourWaitsForItsNextDay() {
+        val dir = java.nio.file.Files.createTempDirectory("plan").toFile()
+        val zone = java.time.ZoneId.of("Europe/Istanbul")
+        var clock = java.time.LocalDateTime.of(2026, 12, 31, 14, 0)
+        val store = TaskStore(dir) { clock.atZone(zone).toInstant() }
+
+        fun due() = store.all().single().let { Schedule.dueNow(it, clock, false, zone) }
+        store.upsert(AgentTask(id = "a", name = "News", prompt = "x", trigger = Trigger("daily", time = "08:00")))
+        assertFalse(due())
+        clock = java.time.LocalDateTime.of(2027, 1, 1, 8, 0)
+        assertTrue(due())
+        // Late is still better than never for a plan that was already on.
+        clock = clock.plusHours(3)
+        assertTrue(due())
+        // Off and on again after the hour: the user did not ask for a run now.
+        store.update("a") { it.copy(enabled = false) }
+        store.update("a") { it.copy(enabled = true) }
+        assertFalse(due())
+        // The same minute counts.
+        store.update("a") { it.copy(trigger = Trigger("daily", time = "11:00")) }
+        assertTrue(due())
+        dir.deleteRecursively()
+    }
 }

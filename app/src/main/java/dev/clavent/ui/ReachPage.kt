@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.*
 import dev.clavent.mcp.*
 import dev.clavent.ui.settings.*
@@ -55,7 +56,7 @@ internal fun ReachPage(resumed: Int) {
                 try {
                     val result =
                         BulkUndo.undoAll(picked) { name, args ->
-                            ToolRegistry.liveHandler?.call(name, args) ?: failed(ErrorCode.UNAVAILABLE, "phone-mcp is not ready")
+                            ToolRegistry.liveHandler?.call(name, args) ?: failed(ErrorCode.UNAVAILABLE, "Phone tools are not ready")
                         }
                     results = results + result.items
                 } finally {
@@ -126,7 +127,7 @@ internal fun ReachContent(
                     Canvas(Modifier.fillMaxWidth().height(28.dp)) {
                         drawLine(c.borderStrong, Offset(0f, center.y), Offset(size.width, center.y), 1.dp.toPx())
                         actions.sortedBy { it.status == WhatDidIStatus.REFUSED }.forEach {
-                            val x = it.at.atZone(day.now.zone).toLocalTime().toSecondOfDay() / (day.end * 3600f) * size.width
+                            val x = axis(it.at.atZone(day.now.zone).toLocalTime().toSecondOfDay(), day.end * 3600, size.width)
                             val denied = it.status == WhatDidIStatus.REFUSED
                             val top = Offset(x, center.y - 9.dp.toPx())
                             val bottom = Offset(x, center.y + 9.dp.toPx())

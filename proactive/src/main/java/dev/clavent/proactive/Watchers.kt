@@ -2,8 +2,10 @@ package dev.clavent.proactive
 
 import dev.clavent.automation.AgentTask
 import dev.clavent.automation.Trigger
+import dev.clavent.country.Home
 import dev.clavent.invest.AssetClass
 import java.math.BigDecimal
+import java.util.Locale
 
 /**
  * The ready-made watchers of spec §5.3: ordinary feed tasks with fixed ids, so the Settings switch can add and remove
@@ -19,8 +21,8 @@ object Watchers {
             id = TRENDS_ID,
             name = "Gündem",
             prompt =
-                "Web araçlarını kullanarak bugün Türkiye'de ve X'te (Twitter) en çok konuşulan konuları bul. " +
-                    "En fazla 5 madde yaz; her madde tek satır, konu ve neden konuşulduğu. Kaynak uydurma; bulamadığın konuyu yazma.",
+                "Use the web tools to find what people in ${Home.now.name(Locale.ENGLISH)} and on X (Twitter) talk about most today. " +
+                    "At most 5 points, one line each: the topic and why it is talked about. Invent no source; leave out what you cannot find. Write in ${Home.now.language}.",
             trigger = Trigger("daily", time = "09:00"),
             deliver = AgentTask.DELIVER_FEED,
         )

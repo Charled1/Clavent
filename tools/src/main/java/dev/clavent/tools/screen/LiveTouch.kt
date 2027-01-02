@@ -8,6 +8,7 @@ import android.graphics.Path
 import android.graphics.Point
 import android.os.SystemClock
 import android.view.View
+import dev.clavent.brain.Motion
 import dev.clavent.tools.R
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -68,6 +69,10 @@ internal class LiveBorder(context: Context) : View(context) {
     /** The live talk's thread: from its strip to the touched place. */
     private val thread = Path()
 
+    /** What Blood computes for the thread and for the mark; the order stands in hareket.blood. */
+    private val way = DoubleArray(6)
+    private val look = DoubleArray(5)
+
     /** With a thread the mark stays long enough to be followed with the eye. */
     private fun lasting() = if (LiveDock.anchor.value != null) THREAD_MS else LiveTouch.DURATION
 
@@ -81,15 +86,15 @@ internal class LiveBorder(context: Context) : View(context) {
         val radius = 22f * density
         val fx = from.x.toFloat() - origin[0]
         val fy = from.y.toFloat() - origin[1]
-        val side = if (x > width / 2f) -1f else 1f
-        val lane = (x + side * radius * 2.4f).coerceIn(radius, width - radius)
-        val middle = y + (fy - y) * 0.55f
-        val turn = if (fy > y) 1f else -1f
         thread.rewind()
-        thread.moveTo(fx, fy)
-        thread.cubicTo(fx, fy - (fy - middle) * 0.6f, lane, middle + (fy - middle) * 0.5f, lane, middle)
-        thread.lineTo(lane, y + turn * radius * 1.4f)
-        thread.quadTo(lane, y, x + side * radius, y)
+        val ends = doubleArrayOf(fx.toDouble(), fy.toDouble(), x.toDouble(), y.toDouble(), width.toDouble(), radius.toDouble())
+        if (Motion.draw(Motion.Picture.THREAD, ends, way)) {
+            val lane = way[0].toFloat()
+            thread.moveTo(fx, fy)
+            thread.cubicTo(fx, way[1].toFloat(), lane, way[2].toFloat(), lane, way[3].toFloat())
+            thread.lineTo(lane, way[4].toFloat())
+            thread.quadTo(lane, y, way[5].toFloat(), y)
+        }
         paint.style = Paint.Style.STROKE
         paint.strokeCap = Paint.Cap.ROUND
         paint.strokeWidth = 3f * density
@@ -116,11 +121,13 @@ internal class LiveBorder(context: Context) : View(context) {
         val age = now - event.time
         if (event.display != 0 || age !in 0 until lasting()) return
         val progress = age.toFloat() / lasting()
-        val motion = ValueAnimator.areAnimatorsEnabled()
-        val opacity = (255 * (1f - progress * progress)).toInt()
         getLocationOnScreen(origin)
         val x = targetX.toFloat() - origin[0]
         val y = targetY.toFloat() - origin[1]
+        val place = doubleArrayOf(x.toDouble(), y.toDouble(), width.toDouble(), progress.toDouble(), density.toDouble())
+        val drawn = Motion.draw(Motion.Picture.TOUCH, place, look)
+        val motion = drawn && ValueAnimator.areAnimatorsEnabled()
+        val opacity = if (drawn) (255 * look[0]).toInt() else 255
         LiveDock.anchor.value?.let { from ->
             drawThread(canvas, from, x, y, opacity)
             if (motion) postInvalidateOnAnimation() else postInvalidateDelayed(lasting() - age)
@@ -130,7 +137,7 @@ internal class LiveBorder(context: Context) : View(context) {
         paint.strokeWidth = 2f * density
         paint.color = 0xffa899ff.toInt()
         paint.alpha = opacity
-        canvas.drawCircle(x, y, density * (if (motion) 7f + 22f * progress else 12f), paint)
+        canvas.drawCircle(x, y, if (motion) look[1].toFloat() else 12f * density, paint)
         paint.style = Paint.Style.FILL
         paint.color = 0xff37266b.toInt()
         paint.alpha = opacity
@@ -139,15 +146,10 @@ internal class LiveBorder(context: Context) : View(context) {
         paint.alpha = opacity
         canvas.drawCircle(x, y, 3.5f * density, paint)
         if (motion) {
-            val side = if (x < width / 2f) 1f else -1f
-            val above = if (y > 96f * density) -1f else 1f
-            val travel = (1f - progress * 3f).coerceAtLeast(0f)
-            val dx = side * density * (26f + 22f * travel * travel)
-            val dy = above * density * (28f + 10f * travel + 7f * progress)
             val half = (22f * density).toInt()
             canvas.save()
-            canvas.translate(x + dx, y + dy)
-            canvas.rotate(-side * (6f + 12f * travel))
+            canvas.translate(look[2].toFloat(), look[3].toFloat())
+            canvas.rotate(look[4].toFloat())
             sprite?.apply {
                 setBounds(-half, -half, half, half)
                 this.alpha = opacity

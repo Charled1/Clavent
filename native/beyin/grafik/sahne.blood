@@ -1,0 +1,267 @@
+/// Mum grafiğinin sahnesi: ölçek, eksen, mum, RSI, MACD, çizim ve imleç. Kabuk yalnız çıkan listeyi boyar;
+/// sayıyı ve saati kullanıcının diliyle o yazar.
+///
+/// Girdi: genişlik, yükseklik, nokta yoğunluğu, ilk mum, görünen mum, imleç x (NaN: yok), mum, çizgi, çizim sayısı;
+/// sonra mumlar (saniye, açılış, yüksek, düşük, kapanış), çizgiler (tür, fiyat), çizimler (tür, nokta sayısı, saniye ve fiyat).
+/// Çıktı: BAS sayı (seçili mum, RSI, MACD farkı, ondalık, RSI üstü, MACD üstü), sonra altı sayılık işler.
+namespace grafik
+
+const BAS: u64 = 6
+// İşler: tür, x1, y1, x2, y2, renk. Yazılarda x2 değer, y2 ondalık ya da kaynak sırası.
+const DUZ: f64 = 1.0
+const KUTU: f64 = 2.0
+const SAYI: f64 = 3.0
+const SAAT: f64 = 4.0
+const AD: f64 = 5.0
+const KESIK: f64 = 6.0
+const NOKTALI: f64 = 7.0
+const ETIKET: f64 = 8.0
+// Renkler.
+const IZGARA: f64 = 0.0
+const YAZI: f64 = 1.0
+const ARTI: f64 = 2.0
+const EKSI: f64 = 3.0
+const VURGU: f64 = 4.0
+const CIZIM: f64 = 5.0
+const IMLEC: f64 = 6.0
+
+fn koy(mut o: Vec<f64>, tur: f64, a: f64, b: f64, c: f64, d: f64, renk: f64) { o.push(tur); o.push(a); o.push(b); o.push(c); o.push(d); o.push(renk) }
+
+struct Alan { en: f64, ust: f64, alt: f64, dip: f64, tepe: f64 }
+fn Alan.y(a: Alan, v: f64) -> f64 { grafik.eksen(v, a.dip, a.tepe - a.dip, a.alt, a.ust, 0) }
+
+/// Çizgiyi alana kırpar (Liang-Barsky). Tamamı dışarıdaysa hiçbir şey koymaz.
+fn kirp(mut o: Vec<f64>, a: Alan, tur: f64, x1: f64, y1: f64, x2: f64, y2: f64, renk: f64) {
+    let t0 = 0.0f64
+    let t1 = 1.0f64
+    let dx = x2 - x1
+    let dy = y2 - y1
+    for k in 0..4 {
+        let p = if k == 0 { -dx } else if k == 1 { dx } else if k == 2 { -dy } else { dy }
+        let q = if k == 0 { x1 } else if k == 1 { a.en - x1 } else if k == 2 { y1 - a.ust } else { a.alt - y1 }
+        if p == 0.0 { if q < 0.0 { return } }
+        else if p < 0.0 { t0 = enb(t0, q / p) }
+        else { t1 = enk(t1, q / p) }
+    }
+    if !(t0 <= t1) { return }
+    koy(mut o, tur, x1 + t0 * dx, y1 + t0 * dy, x1 + t1 * dx, y1 + t1 * dy, renk)
+}
+
+/// 1, 2, 5 dizisinden adım ve onu yazmaya yeten ondalık sayısı.
+struct Adim { boy: f64, ondalik: f64 }
+fn adim(aralik: f64, adet: f64) -> Adim {
+    let ham = aralik / adet
+    if !(ham > 0.0) { return Adim { boy: 1.0, ondalik: 0.0 } }
+    let m = 1.0f64
+    let d = 0.0f64
+    while m > ham && d < 12.0 { m = m / 10.0; d += 1.0 }
+    while m * 10.0 <= ham && m < 1000000000000000.0 { m = m * 10.0 }
+    if m * 5.0 <= ham { Adim { boy: m * 5.0, ondalik: d } }
+    else if m * 2.0 <= ham { Adim { boy: m * 2.0, ondalik: d } }
+    else { Adim { boy: m, ondalik: d } }
+}
+
+/// Saniyenin mum sırasındaki yeri; iki mum arasında ve uçların dışında oranla bulunur.
+fn sira(g: [f64], mum: u64, adet: u64, t: f64) -> f64 {
+    if adet < 2 { return 0.0 }
+    let a = 0u64
+    let b = adet - 1
+    while b - a > 1 { let o = (a + b) / 2; if g[mum + o * 5] <= t { a = o } else { b = o } }
+    let x = g[mum + a * 5]
+    let boy = g[mum + b * 5] - x
+    if boy <= 0.0 { a.to_f64() } else { a.to_f64() + (t - x) / boy }
+}
+
+fn taban(x: f64) -> u64 { if x <= 0.0 { 0 } else { x.floor().to_u64() } }
+
+/// Kaydırma ve yakınlaştırma: parmağın altındaki mum yerinde kalır, görünüm verinin dışına çıkmaz.
+pub fn gorunum(ilk: f64, adet: f64, toplam: f64, kay: f64, yakin: f64, odak: f64, en: f64, mut o: [f64]) -> i32 {
+    if o.len() != 2 || !(toplam > 0.0) || !(en > 0.0) || !(yakin > 0.0) || !(adet > 0.0) { return 0 }
+    let yer = odak / en
+    let sabit = ilk + yer * adet
+    let yeni = enb(enk(adet / yakin, toplam), enk(12.0, toplam))
+    let bas = sabit - yer * yeni - kay / en * yeni
+    o[0] = enb(0.0, enk(bas, toplam - yeni))
+    o[1] = yeni
+    1
+}
+
+/// Yazılan sayı adedi; girdi bozuksa 0, yer yetmezse -1.
+pub fn sahne(g: [f64], mut cikti: [f64]) -> i64 {
+    if g.len() < 9 { return 0 }
+    let w = g[0]
+    let h = g[1]
+    let dp = g[2]
+    let ilk = g[3]
+    let gorunen = g[4]
+    let imlec = g[5]
+    let n = taban(g[6])
+    let cizgi = taban(g[7])
+    let cizim = taban(g[8])
+    let mum = 9u64
+    if n == 0 || n > 100000 || cizgi > 10000 || cizim > 10000 || !(dp > 0.0) || !(gorunen > 0.0) || !(ilk >= 0.0) { return 0 }
+    let c0 = mum + n * 5
+    let d0 = c0 + cizgi * 2
+    if g.len() < d0 { return 0 }
+    let sag = 58.0 * dp
+    let alt = 20.0 * dp
+    let bosluk = 10.0 * dp
+    let en = w - sag
+    let boy = h - alt - 2.0 * bosluk
+    if !(en > 20.0 * dp) || !(boy > 60.0 * dp) { return 0 }
+
+    let kapanis = Vec.with_capacity<f64>(n)
+    for i in 0..n { kapanis.push(g[mum + i * 5 + 4]) }
+    let r = Vec.filled<f64>(n, 0.0)
+    let m3 = Vec.filled<f64>(n * 3, 0.0)
+    rsi(kapanis, 14, mut r)
+    macd(kapanis, 12, 26, 9, mut m3)
+
+    let a = taban(ilk)
+    if a >= n { return 0 }
+    let b = taban((ilk + gorunen).ceil())
+    if b > n { b = n }
+    if b <= a { b = a + 1 }
+    let dip = g[mum + a * 5 + 3]
+    let tepe = g[mum + a * 5 + 2]
+    let uc = 0.0f64
+    for i in a..b {
+        dip = enk(dip, g[mum + i * 5 + 3])
+        tepe = enb(tepe, g[mum + i * 5 + 2])
+        if var_mi(m3[i * 3 + 2]) { uc = enb(uc, mutlak(m3[i * 3 + 2])) }
+    }
+    let pay = if tepe > dip { (tepe - dip) * 0.08 } else { enb(mutlak(tepe) * 0.005, 0.000001) }
+    let fiyat = Alan { en: en, ust: 0.0, alt: boy * 0.66, dip: dip - pay, tepe: tepe + pay }
+    let ra = Alan { en: en, ust: fiyat.alt + bosluk, alt: fiyat.alt + bosluk + boy * 0.17, dip: 0.0, tepe: 100.0 }
+    let yuk = if uc > 0.0 { uc * 1.1 } else { 1.0 }
+    // Başlık sütunların üstüne binmesin diye üstte bir satır boş kalır.
+    let ma = Alan { en: en, ust: ra.alt + bosluk + 14.0 * dp, alt: ra.alt + bosluk + boy * 0.17, dip: -yuk, tepe: yuk }
+
+    let o: Vec<f64> = Vec.with_capacity<f64>(4096)
+    // Etiketlerin yeri: eksen sayısı altlarında kalmasın.
+    let dolu: Vec<f64> = []
+    let ad = adim(fiyat.tepe - fiyat.dip, 5.0)
+    let yaz = ad.ondalik
+    // Bir ondalık fazlası: son fiyat iki ızgara çizgisinin arasındadır.
+    let ince = if yaz < 2.0 { 2.0 } else { yaz + 1.0 }
+    let k = (fiyat.dip / ad.boy).ceil()
+    while k * ad.boy < fiyat.tepe {
+        let y = fiyat.y(k * ad.boy)
+        koy(mut o, DUZ, 0.0, y, en, y, IZGARA)
+        k += 1.0
+    }
+    for s in [30.0f64, 70.0f64] {
+        koy(mut o, KESIK, 0.0, ra.y(s), en, ra.y(s), IZGARA)
+        koy(mut o, SAYI, en + 6.0 * dp, ra.y(s), s, 0.0, YAZI)
+    }
+    koy(mut o, DUZ, 0.0, ma.y(0.0), en, ma.y(0.0), IZGARA)
+    koy(mut o, SAYI, en + 6.0 * dp, ma.y(0.0), 0.0, 0.0, YAZI)
+
+    let aralik = en / gorunen
+    let atla = taban((64.0 * dp / aralik).ceil())
+    if atla == 0 { atla = 1 }
+    for i in a..b {
+        if i % atla != 0 { continue }
+        let x = (i.to_f64() - ilk + 0.5) * aralik
+        if x < 24.0 * dp || x > en - 24.0 * dp { continue }
+        koy(mut o, DUZ, x, 0.0, x, fiyat.alt, IZGARA)
+        koy(mut o, SAAT, x, h - alt * 0.5, g[mum + i * 5], 0.0, YAZI)
+    }
+
+    let yarim = enb(aralik * 0.35, 0.5)
+    for i in a..b {
+        let x = (i.to_f64() - ilk + 0.5) * aralik
+        let p = mum + i * 5
+        let acilis = g[p + 1]
+        let son = g[p + 4]
+        let renk = if son >= acilis { ARTI } else { EKSI }
+        let sol = enb(0.0, x - yarim)
+        let sa = enk(en, x + yarim)
+        if x >= 0.0 && x <= en { koy(mut o, DUZ, x, fiyat.y(g[p + 2]), x, fiyat.y(g[p + 3]), renk) }
+        if sa > sol {
+            let y1 = fiyat.y(enb(acilis, son))
+            let y2 = fiyat.y(enk(acilis, son))
+            koy(mut o, KUTU, sol, y1, sa, enb(y2, y1 + 1.0), renk)
+            let f = m3[i * 3 + 2]
+            if var_mi(f) {
+                let z = ma.y(0.0)
+                let y = ma.y(f)
+                koy(mut o, KUTU, sol, enk(y, z), sa, enb(enb(y, z), enk(y, z) + 1.0), if f >= 0.0 { ARTI } else { EKSI })
+            }
+        }
+        if i > 0 && var_mi(r[i]) && var_mi(r[i - 1]) { kirp(mut o, ra, DUZ, x - aralik, ra.y(r[i - 1]), x, ra.y(r[i]), VURGU) }
+    }
+
+    for i in 0..cizgi {
+        let y = fiyat.y(g[c0 + i * 2 + 1])
+        if !(y >= fiyat.ust && y <= fiyat.alt) { continue }
+        let tur = g[c0 + i * 2]
+        let renk = if tur == 1.0 { EKSI } else if tur == 2.0 { ARTI } else { VURGU }
+        koy(mut o, KESIK, 0.0, y, en, y, renk)
+        koy(mut o, AD, 6.0 * dp, y, 0.0, i.to_f64(), renk)
+        koy(mut o, ETIKET, en, y, g[c0 + i * 2 + 1], ince, renk)
+        dolu.push(y)
+    }
+    let q = d0
+    for i in 0..cizim {
+        if q + 2 > g.len() { return 0 }
+        let tur = g[q]
+        let nk = taban(g[q + 1])
+        let p = q + 2
+        if nk > 10000 || p + nk * 2 > g.len() { return 0 }
+        q = p + nk * 2
+        if nk == 0 { continue }
+        let adi = (cizgi + i).to_f64()
+        if tur == 0.0 {
+            for j in 1..nk {
+                let x1 = (sira(g, mum, n, g[p + j * 2 - 2]) - ilk + 0.5) * aralik
+                let x2 = (sira(g, mum, n, g[p + j * 2]) - ilk + 0.5) * aralik
+                kirp(mut o, fiyat, DUZ, x1, fiyat.y(g[p + j * 2 - 1]), x2, fiyat.y(g[p + j * 2 + 1]), CIZIM)
+            }
+        } else {
+            let yson = fiyat.y(g[p + nk * 2 - 1])
+            if tur == 2.0 {
+                if nk < 2 { continue }
+                let y1 = fiyat.y(g[p + 1])
+                if y1 >= fiyat.ust && y1 <= fiyat.alt { koy(mut o, NOKTALI, 0.0, y1, en, y1, CIZIM) }
+            }
+            if yson >= fiyat.ust && yson <= fiyat.alt {
+                koy(mut o, if tur == 2.0 { NOKTALI } else { DUZ }, 0.0, yson, en, yson, CIZIM)
+                koy(mut o, AD, 6.0 * dp, yson, 0.0, adi, CIZIM)
+            }
+        }
+    }
+
+    let son = g[mum + (n - 1) * 5 + 4]
+    let ys = fiyat.y(son)
+    if ys >= fiyat.ust && ys <= fiyat.alt { koy(mut o, ETIKET, en, ys, son, ince, if son >= g[mum + (n - 1) * 5 + 1] { ARTI } else { EKSI }); dolu.push(ys) }
+    let secili = n - 1
+    if imlec == imlec {
+        secili = taban(ilk + enb(0.0, enk(imlec, en)) / aralik)
+        if secili < a { secili = a }
+        if secili >= b { secili = b - 1 }
+        let x = enb(0.0, enk(en, (secili.to_f64() - ilk + 0.5) * aralik))
+        koy(mut o, KESIK, x, 0.0, x, ma.alt, IMLEC)
+        let y = fiyat.y(g[mum + secili * 5 + 4])
+        koy(mut o, KESIK, 0.0, y, en, y, IMLEC)
+        koy(mut o, ETIKET, en, y, g[mum + secili * 5 + 4], ince, IMLEC)
+        dolu.push(y)
+    }
+    k = (fiyat.dip / ad.boy).ceil()
+    while k * ad.boy < fiyat.tepe {
+        let y = fiyat.y(k * ad.boy)
+        let bos = y > 7.0 * dp && y < fiyat.alt - 7.0 * dp
+        for d in dolu { if mutlak(d - y) < 14.0 * dp { bos = false } }
+        if bos { koy(mut o, SAYI, en + 6.0 * dp, y, k * ad.boy, yaz, YAZI) }
+        k += 1.0
+    }
+    if cikti.len() < o.len() + BAS { return -1 }
+    cikti[0] = secili.to_f64()
+    cikti[1] = r[secili]
+    cikti[2] = m3[secili * 3 + 2]
+    cikti[3] = ince
+    cikti[4] = ra.ust
+    cikti[5] = ma.ust - 14.0 * dp
+    for i in 0..o.len() { cikti[BAS + i] = o[i] }
+    (o.len() + BAS).to_i64()
+}

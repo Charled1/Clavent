@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.clavent.R
 import dev.clavent.tools.miniapp.MiniAppManifest
 import dev.clavent.tools.miniapp.MiniAppManifests
@@ -244,8 +247,17 @@ internal fun MiniAppWeb(
             }
         }
     AndroidView(factory = { web }, modifier = modifier)
-    DisposableEffect(web) {
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(web, owner) {
+        // Off the screen it rests: a mini app never works on its own.
+        val watch =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_PAUSE) web.onPause()
+                if (event == Lifecycle.Event.ON_RESUME) web.onResume()
+            }
+        owner.lifecycle.addObserver(watch)
         onDispose {
+            owner.lifecycle.removeObserver(watch)
             client.port?.close()
             web.stopLoading()
             web.webViewClient = WebViewClient()

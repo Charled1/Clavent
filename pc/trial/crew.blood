@@ -1,0 +1,91 @@
+namespace trial
+
+// By hand: a whole crew with real agents (DENEME.md). `trial crew <crew> <agent:model,…> <job file> <empty folder> [broken]`
+// gives the agents to the parts in turn and lets Clavent do its own; `broken` names a part that gets a model nobody has, to see it fail for real.
+
+fn run_crew(given: Vec<str>) -> u8 needs { std.sys.Process, std.sys.Fs, std.sys.Env, std.sys.Clock, std.sys.Stdio, std.tasks.Tasks } {
+    let at = given[4].replace("\\", "/")
+    let d = clavent.Desk { home: at.clone(), now: (std.time.wall_ns() / 1_000_000).to_u64() }
+    std.sys.Fs.make_dir_all("$at/isler") catch { std.sys.IoError { .. } => return 2 }
+    std.sys.Fs.make_dir_all("$at/kopyalar") catch { std.sys.IoError { .. } => return 2 }
+    let .Some(was) = d.crew_of(given[1]) else { return 2 }
+    let crew = was.clone()
+    let hands: Vec<(str, str)> = []
+    for h in given[2].split(",") { let cut = h.find(":") ?? h.len(); hands.push((h[0..cut].clone(), if cut < h.len() { h[cut + 1..h.len()].clone() } else { "" })) }
+    for c in guests.known_clis() {
+        let wanted = false
+        for h in hands { if h.0 == c.id { wanted = true } }
+        if !wanted { continue }
+        let agent = c.agent()
+        let is = guests.ready(agent, at)
+        say("${c.id} ${is.version} ${is.signed_in}")
+        d.seen.push(clavent.Seen { cli: c.clone(), agent, asked: true, is })
+    }
+    let turn: u64 = 0
+    for k in 0..crew.parts.len() {
+        if crew.parts[k].does != "" { continue }
+        crew.parts[k].who = hands[turn % hands.len()].0.clone()
+        crew.parts[k].model = if given.len() > 5 && given[5] == crew.parts[k].id { "no-such-model" } else { hands[turn % hands.len()].1.clone() }
+        turn += 1
+    }
+    d.crews.push(crew)
+    let env = guests.whole_env([])
+    d.ffmpeg = clavent.find_tool("ffmpeg", env) != ""
+    d.speaks = clavent.windows_speaks(true)
+    d.on(.PickCrew { id: given[1].clone() })
+    d.on(.Write { text: std.sys.decode_utf8_lossy(std.sys.Fs.read(given[3]) catch { std.sys.IoError { .. } => return 2 }) })
+    d.on(.Send)
+    if d.works.len() == 0 { say("could not begin"); return 1 }
+    let orders = std.sync.Channel.new<clavent.Do>(0)
+    let chores = std.sync.Channel.new<clavent.Errand>(0)
+    let news = std.sync.Channel.new<clavent.Heard>(0)
+    let chosen = std.sync.Channel.new<clavent.Chore>(0)
+    let stops = std.sync.Channel.new<u64>(0)
+    let own = (std.sys.Process.self_path() catch { _ => "" }).clone()
+    let began = d.now
+    let log = ""
+    scope {
+        let worker = fork { clavent.hands(orders, news, [own.clone(), "--tools"], "$at/masa") }
+        let clerk = fork { clavent.errands(chores, news, "$at/kopyalar", env, guests.Hub { gh: [] }) }
+        let maker = fork { clavent.makers(chosen, stops, news, clavent.Studio { env: env.clone() }) }
+        let quiet: u64 = 0
+        loop {
+            d.now = (std.time.wall_ns() / 1_000_000).to_u64()
+            let heard = false
+            loop {
+                let .Some(h) = news.try_recv().ok() else { break }
+                heard = true
+                d.heard(h)
+            }
+            let cards: Vec<(u64, str)> = [(c.id, "${c.agent}: ${c.ask.tool} ${clavent.short(c.ask.summary, 160)}") for c in d.gate.cards]
+            for (id, what) in cards { say("  ? $what -> no"); d.on(.Allow { card: id, yes: false }) }
+            let todo = std.mem.take(mut d.todo)
+            for t in todo { match t {
+                .Hand { what } => { let _ = orders.try_send(what.clone()) }
+                .Errand { what } => { let _ = chores.try_send(what.clone()) }
+                .Chore { what } => { let _ = chosen.try_send(what.clone()) }
+                .Halt { run } => { let _ = stops.try_send(run) }
+                // The window can open the folder afterwards as its home (CLAVENT_HOME) and show the run.
+                .Save { work, note } => { log.push(std.sys.decode_utf8_lossy(clavent.note_line(note))); guests.whole_file("$at/isler/$work.jsonl", log) catch { std.sys.IoError { .. } => {} }; if ["fed", "kept", "ended", "started"].to_vec().contains(note.kind) { let part = if d.works[0].lane(note.lane) is .Some(j) { d.works[0].lanes[j].part.clone() } else { "" }; say("${(d.now - began) / 1000}s $part ${note.kind} ${clavent.short(note.a, 60)} ${clavent.short(note.b, 200)}") } }
+                _ => {}
+            } }
+            quiet = if heard || todo.len() > 0 || d.busy() > 0 { 0 } else { quiet + 1 }
+            if quiet > 150 { break }
+            std.time.sleep(std.time.millis(20))
+        }
+        let _ = orders.try_send(.Leave)
+        orders.close()
+        chores.close()
+        chosen.close()
+        worker.join_ok()
+        clerk.join_ok()
+        maker.join_ok()
+    }
+    for l in d.works[0].lanes { say("= ${l.part} ${l.cli} ${l.model} ${guests.name(l.how)} files ${l.files} read ${l.read} wrote ${l.wrote} ${l.spent / 1000}s") }
+    orders.release()
+    chores.release()
+    chosen.release()
+    stops.release()
+    news.release()
+    0
+}

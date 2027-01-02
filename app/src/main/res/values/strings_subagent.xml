@@ -14,7 +14,7 @@
     </plurals>
     <string name="subagent_templates_new">Add a new helper</string>
     <string name="subagent_templates_note">A helper never gets broader access than I have.</string>
-    <string name="subagent_templates_next_launch">Changes apply the next time the engine starts.</string>
+    <string name="subagent_templates_next_launch">Changes apply from the next message.</string>
     <string name="subagent_templates_unrestricted">May use every tool</string>
     <string name="subagent_template_edit">Edit</string>
     <string name="subagent_template_new_title">A new helper</string>

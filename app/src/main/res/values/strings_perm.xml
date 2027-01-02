@@ -4,4 +4,14 @@
     <string name="perm_ask_note">Android will ask next. You can take it back any time in Settings.</string>
     <string name="perm_ask_later">Not now</string>
     <string name="perm_ask_allow">Allow</string>
+    <string name="perm_card_title">I can\'t see your calendar</string>
+    <string name="perm_card_text">Allow it and I go on with your question from here.</string>
+    <string name="perm_card_blocked">Android no longer asks for this. Open the app\'s page, then Permissions, then Calendar.</string>
+    <string name="perm_card_ready">The calendar is open to me now.</string>
+    <string name="perm_card_allow">Allow the calendar</string>
+    <string name="perm_card_open">Open the app\'s page</string>
+    <string name="perm_card_go_on">Go on</string>
+    <string name="perm_card_myself">I\'ll tell you myself</string>
+    <string name="perm_card_myself_line">"The hours I am busy: "</string>
+    <string name="perm_card_no">Not now</string>
 </resources>

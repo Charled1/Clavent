@@ -16,8 +16,8 @@
     <string name="proactive_prompt_campaign">Is this offer worth it for me? %1$s</string>
     <string name="proactive_title_bill">Bill: %1$s</string>
     <string name="proactive_prompt_bill">Tell me about this bill and its due date: %1$s</string>
-    <string name="proactive_title_month_saving">You spent ₺%1$s this month</string>
-    <string name="proactive_body_month_saving">At this pace your estimated month-end saving is ₺%1$s</string>
+    <string name="proactive_title_month_saving">You spent %1$s this month</string>
+    <string name="proactive_body_month_saving">At this pace your estimated month-end saving is %1$s</string>
     <string name="proactive_prompt_month_saving">Summarize my budget for this month and where I can save.</string>
     <string name="proactive_title_real_balance">Real futures balance: %1$s USDT</string>
     <string name="proactive_body_real_balance">Change: %1$s%%</string>
@@ -90,9 +90,9 @@
     <string name="proactive_why_notified">I showed it as a notification too.</string>
     <string name="proactive_why_feed_only">I sent no notification, it only stood here.</string>
     <string name="night_card_title">Overnight check · %1$s, on the charger</string>
-    <string name="night_all_good">Self-check: all good (engine, phone-mcp and Shizuku up)</string>
-    <string name="night_engine_down">Self-check: the engine was not running</string>
-    <string name="night_mcp_down">Self-check: phone-mcp was not running</string>
+    <string name="night_all_good">Self-check: all good (thinking, phone tools and Shizuku work)</string>
+    <string name="night_engine_down">Self-check: a part of the app did not load, I could not think</string>
+    <string name="night_mcp_down">Self-check: the phone tools were not running</string>
     <string name="night_shizuku_down">Self-check: Shizuku was down; screen and shell tools may not work</string>
     <string name="night_events">Today: %1$d calendar events, the first at %2$s</string>
     <string name="night_no_events">Today: nothing in the calendar</string>
@@ -127,4 +127,7 @@
     <string name="draft_source_label">Source notification (untrusted)</string>
     <string name="draft_reminder_create">Create reminder</string>
     <string name="draft_tool_unavailable">Clavent is not ready yet; try again in a moment.</string>
+    <string name="follow_up_title">Review a time-sensitive request</string>
+    <string name="follow_up_body">A notification from %1$s may need a response. Check it before deciding.</string>
+    <string name="follow_up_prompt">Help me plan a follow-up for a notification from %1$s. Ask me to confirm the task and time before scheduling anything.</string>
 </resources>

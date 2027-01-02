@@ -11,9 +11,10 @@ import dev.clavent.engine.RoleTestFailure
 import dev.clavent.engine.RoleTestResult
 import dev.clavent.engine.RoleToolTest
 import dev.clavent.setup.FirstModel
+import kotlinx.coroutines.delay
 
 /** Why a key did not lead to a model that answers; each has one sentence that says what to do. */
-internal enum class ConnectSnag { WRONG_KEY, NO_NET, LIMIT, NO_MODEL, SERVICE }
+internal enum class ConnectSnag { WRONG_KEY, NO_NET, LIMIT, NO_MODEL, SERVICE, REFUSED }
 
 internal sealed interface Connected {
     data class Yes(
@@ -22,12 +23,17 @@ internal sealed interface Connected {
         val profiles: Map<String, ModelProfile>,
     ) : Connected
 
-    data class No(val snag: ConnectSnag) : Connected
+    /** [why] is the service's own short reason, never the key. */
+    data class No(
+        val snag: ConnectSnag,
+        val why: String? = null,
+    ) : Connected
 }
 
 /** Tries a key for real: asks the service for its models, then has one of them answer and use a tool. */
 internal class ModelConnect(
     private val fetch: suspend (ProviderSpec, String) -> ModelCheckResult,
+    private val pause: suspend (Long) -> Unit = { delay(it) },
     private val test: suspend (ProviderSpec, String, String) -> RoleTestResult,
 ) {
     suspend fun connect(key: String): Connected {
@@ -35,26 +41,45 @@ internal class ModelConnect(
         val listed =
             when (val answer = fetch(spec, key)) {
                 is ModelCheckResult.Fetched -> answer
-                is ModelCheckResult.Failed -> return Connected.No(listSnag(answer))
+                is ModelCheckResult.Failed -> return Connected.No(listSnag(answer), answer.detail)
                 is ModelCheckResult.Tested -> return Connected.No(ConnectSnag.SERVICE)
             }
-        var snag = ConnectSnag.NO_MODEL
+        var no = Connected.No(ConnectSnag.NO_MODEL)
         for (model in FirstModel.toTry(listed.models)) {
-            when (val answer = test(spec, model, key)) {
+            when (val answer = patient { test(spec, model, key) }) {
                 is RoleTestResult.Passed ->
                     return Connected.Yes(FirstModel.talkers(listed.models), model, listed.profiles.mapKeys { FirstModel.bare(it.key) })
                 is RoleTestResult.Failed -> {
                     if (answer.kind == RoleTestFailure.NETWORK) return Connected.No(ConnectSnag.NO_NET)
-                    if (answer.kind == RoleTestFailure.QUOTA) snag = ConnectSnag.LIMIT
+                    // A spent allowance is what waiting mends, so it is told before anything another model said.
+                    if (no.snag != ConnectSnag.LIMIT) no = Connected.No(testSnag(answer), answer.detail)
                 }
             }
         }
-        return Connected.No(snag)
+        return no
+    }
+
+    /** A crowded model is asked once more after a moment. */
+    private suspend fun patient(ask: suspend () -> RoleTestResult): RoleTestResult {
+        val first = ask()
+        if (first !is RoleTestResult.Failed || (first.code ?: 0) < SERVER) return first
+        pause(AGAIN_MS)
+        return ask()
     }
 
     companion object {
         private const val BAD_REQUEST = 400
         private const val TOO_MANY = 429
+        private const val SERVER = 500
+        private const val AGAIN_MS = 2_000L
+
+        internal fun testSnag(failed: RoleTestResult.Failed): ConnectSnag =
+            when {
+                failed.kind == RoleTestFailure.QUOTA -> ConnectSnag.LIMIT
+                failed.kind == RoleTestFailure.TIMEOUT || (failed.code ?: 0) >= SERVER -> ConnectSnag.SERVICE
+                failed.code != null -> ConnectSnag.REFUSED
+                else -> ConnectSnag.NO_MODEL
+            }
 
         /** Google answers a wrong key with 400: the list is asked with nothing else that could be wrong. */
         internal fun listSnag(failed: ModelCheckResult.Failed): ConnectSnag =
@@ -84,7 +109,6 @@ internal class ModelConnect(
             app.dshProviders.profiles.update(id, found.model) { it.copy(probes = it.probes + mapOf(ModelFeature.CHAT to true, ModelFeature.TOOLS to true)) }
             app.settings.setDshProvider(id)
             app.settings.setDshModel(found.model)
-            app.dshEngine.stop()
         }
     }
 }

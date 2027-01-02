@@ -91,5 +91,7 @@ class MedCoreTest {
         // Dec 1-5 at 09:15 are past at Dec 5 14:00: 3 taken of 5.
         assertEquals(60, MedSchedule.adherence(ramipril, logs, at(1, 0), at(5, 14), zone))
         assertNull(MedSchedule.adherence(ramipril, logs, at(5, 10), at(5, 11), zone))
+        // At 10:00 today's dose is due since 09:15 and still waits: 3 taken of 4, not of 5.
+        assertEquals(75, MedSchedule.adherence(ramipril, logs, at(1, 0), at(5, 10), zone))
     }
 }

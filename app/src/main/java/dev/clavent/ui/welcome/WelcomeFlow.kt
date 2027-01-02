@@ -5,8 +5,8 @@ internal enum class WelcomeStage {
     /** The waking and "Merhaba, ben Clavent." */
     HELLO,
 
-    /** Only talk, or use the phone too. */
-    WAY,
+    /** What to begin with: only the picked areas come first, and the first questions are about them. */
+    AREAS,
 
     /** Why a service is needed and how Google's free one is got. */
     SERVICE,
@@ -17,10 +17,13 @@ internal enum class WelcomeStage {
     /** Another service, on the model page. */
     OTHER,
 
+    /** Only talk, or use the phone too. */
+    WAY,
+
     /** The permissions for using the phone, in the detailed setup. */
     PHONE,
 
-    /** The first job. */
+    /** The first question; its answer comes with the card that opens the area. */
     FIRST,
 
     /** The detailed setup, for somebody who knows it. */
@@ -32,22 +35,23 @@ internal object WelcomeFlow {
     fun back(stage: WelcomeStage): WelcomeStage? =
         when (stage) {
             WelcomeStage.HELLO -> null
-            WelcomeStage.WAY, WelcomeStage.DETAIL -> WelcomeStage.HELLO
-            WelcomeStage.SERVICE -> WelcomeStage.WAY
+            WelcomeStage.AREAS, WelcomeStage.DETAIL -> WelcomeStage.HELLO
+            WelcomeStage.SERVICE -> WelcomeStage.AREAS
             WelcomeStage.KEY, WelcomeStage.OTHER -> WelcomeStage.SERVICE
-            WelcomeStage.PHONE, WelcomeStage.FIRST -> stage
+            WelcomeStage.WAY, WelcomeStage.PHONE, WelcomeStage.FIRST -> stage
         }
 
-    fun afterModel(usesPhone: Boolean): WelcomeStage = if (usesPhone) WelcomeStage.PHONE else WelcomeStage.FIRST
+    fun afterWay(usesPhone: Boolean): WelcomeStage = if (usesPhone) WelcomeStage.PHONE else WelcomeStage.FIRST
 
     /** The thread at the top: how much of the way is behind. */
     fun progress(stage: WelcomeStage): Float =
         when (stage) {
             WelcomeStage.HELLO, WelcomeStage.DETAIL -> 0f
-            WelcomeStage.WAY -> 0.2f
+            WelcomeStage.AREAS -> 0.2f
             WelcomeStage.SERVICE, WelcomeStage.OTHER -> 0.4f
             WelcomeStage.KEY -> 0.6f
-            WelcomeStage.PHONE -> 0.8f
+            WelcomeStage.WAY -> 0.7f
+            WelcomeStage.PHONE -> 0.85f
             WelcomeStage.FIRST -> 1f
         }
 }

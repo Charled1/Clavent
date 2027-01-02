@@ -58,7 +58,8 @@ class ProactiveFeed(
         all.map {
             when {
                 it.id != id || it.dismissed -> it
-                explicit && it.kind == Kinds.CAMPAIGN -> it.copy(dismissed = true, campaignDismissedAt = clock())
+                explicit && it.kind == Kinds.CAMPAIGN -> it.copy(dismissed = true, campaignDismissedAt = clock(), passed = true)
+                explicit -> it.copy(dismissed = true, passed = true)
                 else -> it.copy(dismissed = true)
             }
         },
@@ -67,6 +68,17 @@ class ProactiveFeed(
     /** Only deliberate dismissals in the feed count, never housekeeping or muting. */
     @Synchronized
     internal fun campaignsPaused(now: Long): Boolean = all.count { card -> card.campaignDismissedAt?.let { now - it in 0L until DAY_MS } == true } >= 2
+
+    /** The newest card of a kind the user passed over twice: time to ask once whether it should stop. Null = nothing to ask. */
+    @Synchronized
+    fun tired(): ProactiveCard? {
+        val quiet = muted()
+        return all.filter { it.passed && it.kind !in quiet }.groupBy { it.kind }.values.firstOrNull { it.size >= 2 }?.first()
+    }
+
+    /** The user keeps the kind; it is asked again only after two more are passed over. */
+    @Synchronized
+    fun keep(kind: String) = save(all.map { if (it.kind == kind && it.passed) it.copy(passed = false) else it })
 
     @Synchronized
     fun markAllSeen() {

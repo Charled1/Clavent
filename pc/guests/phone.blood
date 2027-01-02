@@ -1,0 +1,240 @@
+namespace guests
+
+// The line to the user's phone. No server of ours stands between: the phone calls this computer at home or over Tailscale.
+// A square code carries the address and a secret that is good once; from it both sides make the key of this one phone.
+// Every message is sealed with ChaCha20-Poly1305, so whoever listens on the network reads nothing and can say nothing.
+//
+// One message a connection. A frame is its length (4 bytes, highest first), "CLV1", the length of the phone's name for itself
+// (1 byte), that name, 12 bytes used once, and the sealed words. The answer comes the same way, bound to the question.
+
+pub const LINK_PORT: u16 = 8791
+const FRAME_MOST: u64 = 1_048_576
+const MARK: str = "CLV1"
+/// How long a phone may take for its question, and the window for the answer.
+const PATIENCE: u64 = 4_000_000_000
+
+pub struct PhoneKey { id: str, key: str }
+
+pub enum PhoneOrder {
+    /// These phones may call; with none of them and no secret the port is shut.
+    Phones { keys: Vec<PhoneKey>, secret: str }
+    /// `turn` is the question it answers; an answer that comes too late goes to nobody else.
+    Reply { turn: u64, words: str }
+}
+
+pub enum PhoneNews {
+    /// Where it listens, or why it does not.
+    Open { at: Vec<str>, port: u16, words: str }
+    /// A new phone that knew the secret; `key` is what it uses from now on.
+    Paired { turn: u64, id: str, key: str, words: str }
+    Asks { turn: u64, id: str, words: str }
+}
+
+pub fn hex_of(bytes: [u8]) -> str {
+    let s = ""
+    for b in bytes { for n in [b.to_u64() / 16, b.to_u64() % 16] { s.push("0123456789abcdef"[n..n + 1]) } }
+    s
+}
+
+pub fn from_hex(s: str) -> Vec<u8> {
+    let out: Vec<u8> = []
+    if s.len() % 2 != 0 { return out }
+    for i in 0..s.len() / 2 { out.push((std.num.parse_u64_radix(s[i * 2..i * 2 + 2], 16) ?? return []).to_u8()) }
+    out
+}
+
+pub fn new_secret() -> str needs { std.sys.Random } { hex_of((std.sys.Random.bytes(32) catch { _ => [] }).view_of()) }
+
+/// The key of one phone: from the secret it saw and its own name.
+pub fn key_from(secret: str, id: str) -> str {
+    let s = from_hex(secret)
+    if s.len() != 32 || id == "" { return "" }
+    let prk = std.crypto.hkdf_sha256_extract(std.bytes.of_str("clavent-link-1").view_of(), s.view_of())
+    hex_of((std.crypto.hkdf_sha256_expand(prk, std.bytes.of_str(id).view_of(), 32) catch { _ => [] }).view_of())
+}
+
+priv fn aad(up: bool, id: str, nonce: [u8]) -> str { if up { "clavent-1|up|$id" } else { "clavent-1|down|$id|${hex_of(nonce)}" } }
+
+/// Sealed words, the nonce before them; empty when the key is none.
+pub fn seal(key: str, nonce: Vec<u8>, about: str, words: str) -> Vec<u8> {
+    let k = from_hex(key)
+    if k.len() != 32 || nonce.len() != 12 { return [] }
+    let kk = [0u8; 32]
+    let nn = [0u8; 12]
+    for i in 0u64..32 { kk[i] = k[i] }
+    for i in 0u64..12 { nn[i] = nonce[i] }
+    let out = std.bytes.Bytes.new()
+    std.crypto.chacha20_poly1305_seal(kk, nn, std.bytes.of_str(about).view_of(), std.bytes.of_str(words).view_of(), mut out) catch { _ => return [] }
+    let all = nonce.clone()
+    for b in out.view_of() { all.push(b) }
+    all
+}
+
+/// None when it was not sealed with this key for this purpose.
+pub fn unseal(key: str, about: str, body: [u8]) -> Option<str> {
+    let k = from_hex(key)
+    if k.len() != 32 || body.len < 28 { return .None }
+    let kk = [0u8; 32]
+    let nn = [0u8; 12]
+    for i in 0u64..32 { kk[i] = k[i] }
+    for i in 0u64..12 { nn[i] = body[i] }
+    let out = std.bytes.Bytes.new()
+    std.crypto.chacha20_poly1305_open(kk, nn, std.bytes.of_str(about).view_of(), body[12..body.len], mut out) catch { _ => return .None }
+    .Some(std.sys.decode_utf8_lossy(out.view_of().to_vec()))
+}
+
+/// A whole frame, without its length, taken apart: who, and nonce with the sealed words.
+pub struct Frame { id: str, body: Vec<u8> }
+
+pub fn frame_of(id: str, body: Vec<u8>) -> Vec<u8> {
+    let all: Vec<u8> = []
+    let n = 5 + id.len() + body.len()
+    for shift in [24u64, 16, 8, 0] { all.push(((n >> shift) % 256).to_u8()) }
+    for b in std.bytes.of_str(MARK).view_of() { all.push(b) }
+    all.push((id.len() % 256).to_u8())
+    for b in std.bytes.of_str(id).view_of() { all.push(b) }
+    for b in body { all.push(b) }
+    all
+}
+
+pub fn read_frame(raw: [u8]) -> Option<Frame> {
+    if raw.len < 6 || std.sys.decode_utf8_lossy(raw[0..4].to_vec()) != MARK { return .None }
+    let n = raw[4].to_u64()
+    if n == 0 || raw.len < 5 + n { return .None }
+    let id = std.sys.decode_utf8_lossy(raw[5..5 + n].to_vec())
+    for c in id.chars() { let one = ""; one.push_char(c); if !"0123456789abcdef".contains(one) { return .None } }
+    .Some(Frame { id, body: raw[5 + n..raw.len].to_vec() })
+}
+
+/// What the square code says. The phone's own camera opens it with Clavent.
+pub fn pair_link(secret: str, port: u16, at: Vec<str>, name: str) -> str {
+    let all = "clavent://pc?k=$secret&p=$port&a=${std.text.join(at, ",")}&n="
+    std.enc.push_percent(mut all, name, .Component)
+    all
+}
+
+/// Tailscale's address first, for it works away from home as well.
+pub fn link_addresses(all: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = []
+    for far in [true, false] { for a in all {
+        let second = std.num.parse_u64(a.split(".").get_cloned(1) ?? "") ?? 0
+        let tail = a.starts_with("100.") && second >= 64 && second < 128
+        let home = a.starts_with("192.168.") || a.starts_with("10.") || (a.starts_with("172.") && second >= 16 && second < 32)
+        if (if far { tail } else { home }) && out.len() < 4 { out.push(a.clone()) }
+    } }
+    out
+}
+
+priv struct Desk1 { keys: Vec<PhoneKey> = [], secret: str = "", turn: u64 = 0, reply: Option<str> = .None, gone: bool = false }
+
+/// Takes one order if there is one; false when nothing came within the time.
+priv fn hear_order(mut d: Desk1, wanted: std.sync.Channel<PhoneOrder>, within: u64) -> bool {
+    match wanted.recv_timeout(within) {
+        .Ok(o) => { match o { .Phones { keys, secret } => { d.keys = keys.clone(); d.secret = secret.clone() }, .Reply { turn, words } => if turn == d.turn { d.reply = .Some(words.clone()) } }; true }
+        .Err(e) => { if !(e is .Timeout) { d.gone = true }; false }
+    }
+}
+
+/// Listens while a phone may call. `only_here` is for tests: nothing but this computer reaches it, on a free port.
+pub fn phone_line(wanted: std.sync.Channel<PhoneOrder>, out: std.sync.Channel<PhoneNews>, only_here: bool = false) needs { std.sys.Net, std.sys.Clock, std.sys.Random } {
+    let d = Desk1 {}
+    loop {
+        while !d.gone && d.keys.len() == 0 && d.secret == "" { let _ = hear_order(mut d, wanted, 3_600_000_000_000) }
+        if d.gone { return }
+        try { stand(mut d, wanted, out, only_here)? } catch { std.sys.IoError { kind, .. } => {
+            let _ = out.try_send(.Open { at: [], port: 0, words: kind.message() })
+            // Another program may hold the port for a while.
+            let _ = hear_order(mut d, wanted, 5_000_000_000)
+        } }
+    }
+}
+
+priv fn stand(mut d: Desk1, wanted: std.sync.Channel<PhoneOrder>, out: std.sync.Channel<PhoneNews>, only_here: bool) needs { std.sys.Net, std.sys.Clock, std.sys.Random } fails { std.sys.IoError } {
+    let l = std.sys.Net.listen(if only_here { std.sys.SocketAddr.localhost(0) } else { std.sys.SocketAddr.unspecified(LINK_PORT) }, std.sys.ListenOptions { backlog: 16 })?
+    defer { std.sys.Net.close_quiet(move l) }
+    std.sys.Net.set_nonblocking(l, true)?
+    let mine: Vec<str> = [a.text() for a in std.sys.Net.local_addrs() catch { std.sys.IoError { .. } => [] }]
+    let _ = out.try_send(.Open { at: link_addresses(mine), port: std.sys.Net.local_port(l)?, words: "" })
+    loop {
+        // Waiting for an order is also the pause between two looks at the door.
+        let _ = hear_order(mut d, wanted, 60_000_000)
+        if d.gone || (d.keys.len() == 0 && d.secret == "") { return }
+        loop {
+            let s = std.sys.Net.accept_nonblocking(l) catch { std.sys.IoError { .. } => break }
+            try { serve_phone(mut d, s, wanted, out)? } catch { std.sys.IoError { .. } => {} }
+            std.sys.Net.close_quiet(move s)
+        }
+    }
+}
+
+priv fn serve_phone(mut d: Desk1, s: std.os.Fd, wanted: std.sync.Channel<PhoneOrder>, out: std.sync.Channel<PhoneNews>) needs { std.sys.Net, std.sys.Clock, std.sys.Random } fails { std.sys.IoError } {
+    let until = std.sys.Clock.now() + PATIENCE
+    let raw = std.bytes.Bytes.new()
+    let need: u64 = 4
+    loop {
+        if raw.len() >= need {
+            if need > 4 { break }
+            let h = raw.view_of()
+            need = 4 + (((h[0].to_u64() * 256 + h[1].to_u64()) * 256 + h[2].to_u64()) * 256 + h[3].to_u64())
+            if need < 10 || need > FRAME_MOST { return }
+            continue
+        }
+        let n = std.sys.Net.recv_upto(s, mut raw, 65536) catch { e => {
+            if !(e.kind is .WouldBlock) || std.sys.Clock.now() > until { fail e }
+            std.sys.Clock.sleep(std.time.millis(4))
+            continue
+        } }
+        if n == 0 { return }
+    }
+    let .Some(f) = read_frame(raw.view_of()[4..need]) else { return }
+    let about = aad(true, f.id, [])
+    let key = ""
+    for k in d.keys { if k.id == f.id { key = k.key.clone() } }
+    let words = unseal(key, about, f.body.view_of())
+    d.turn += 1
+    let turn = d.turn
+    let news = if words is .Some(w) { PhoneNews.Asks { turn, id: f.id.clone(), words: w.clone() } } else {
+        // The same phone may be paired anew while the user looks at the code.
+        if d.secret == "" { return }
+        key = key_from(d.secret, f.id)
+        let .Some(w) = unseal(key, about, f.body.view_of()) else { return }
+        d.secret = ""
+        d.keys.retain({ k => k.id != f.id })
+        d.keys.push(PhoneKey { id: f.id.clone(), key: key.clone() })
+        PhoneNews.Paired { turn, id: f.id.clone(), key: key.clone(), words: w.clone() }
+    }
+    d.reply = .None
+    let _ = out.try_send(news)
+    let late = std.sys.Clock.now() + PATIENCE
+    while d.reply is .None && !d.gone && std.sys.Clock.now() < late { let _ = hear_order(mut d, wanted, 50_000_000) }
+    let .Some(said) = d.reply else { return }
+    let once = std.sys.Random.bytes(12) catch { _ => return }
+    let answer = std.bytes.Bytes.from_vec(frame_of(f.id, seal(key, once, aad(false, f.id, f.body.view_of()[0..12]), said)))
+    let sent: u64 = 0
+    let end = std.sys.Clock.now() + PATIENCE
+    while sent < answer.len() {
+        sent += std.sys.Net.send_from(s, answer, sent) catch { e => {
+            if !(e.kind is .WouldBlock) || std.sys.Clock.now() > end { fail e }
+            std.sys.Clock.sleep(std.time.millis(4))
+            continue
+        } }
+    }
+    std.sys.Net.shutdown_write(s)?
+}
+
+/// Asks as a phone would; for tests.
+pub fn call_line(port: u16, id: str, key: str, words: str) -> Option<str> needs { std.sys.Net, std.sys.Random } {
+    let once = std.sys.Random.bytes(12) catch { _ => return .None }
+    let raw = std.bytes.Bytes.new()
+    try { carry(port, frame_of(id, seal(key, once, aad(true, id, []), words)), mut raw)? } catch { std.sys.IoError { .. } => return .None }
+    if raw.len() < 10 { return .None }
+    let .Some(f) = read_frame(raw.view_of()[4..raw.len()]) else { return .None }
+    unseal(key, aad(false, id, once.view_of()), f.body.view_of())
+}
+
+priv fn carry(port: u16, what: Vec<u8>, mut raw: std.bytes.Bytes) needs { std.sys.Net } fails { std.sys.IoError } {
+    let c = std.sys.Net.connect(std.sys.SocketAddr.localhost(port), .None)?
+    defer { std.sys.Net.close_quiet(move c) }
+    std.sys.Net.send(c, what.view_of())?
+    while std.sys.Net.recv(c, mut raw)? > 0 {}
+}

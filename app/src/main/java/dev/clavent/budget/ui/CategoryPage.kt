@@ -14,6 +14,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.clavent.R
 import dev.clavent.assistant.SuggestionRules
+import dev.clavent.budget.Money
+import dev.clavent.country.Home
 import dev.clavent.money.CategoryStory
 import dev.clavent.money.MoneyView
 import dev.clavent.ui.theme.CpButton
@@ -95,7 +97,7 @@ private fun head(
 }
 
 /** Below ten lira a difference is not worth a headline. */
-private const val NOTICE = 1_000L
+private val NOTICE: Long get() = (Home.now.pocket / 5) * Money.one
 
 @Composable
 private fun where(

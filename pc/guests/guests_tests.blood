@@ -1,0 +1,368 @@
+namespace guests
+
+// What every connected program must do alike. A stand-in answers; no model is called and nothing is paid.
+
+priv fn rig(tongue: Tongue, how: str) -> Agent {
+    let script = match tongue { .Claude => "fake/claude.py", .Codex => "fake/codex.py", .Acp => "fake/acp.py" }
+    Agent { program: [if std.os.target() is .Windows { "python" } else { "python3" }, script, how.clone()], open: if tongue is .Acp { ["acp"] } else { [] }, tongue }
+}
+
+priv fn begin(tongue: Tongue, how: str, model: str = "", resume: str = "") -> Job needs { std.sys.Process, std.sys.Env } fails { std.sys.IoError } {
+    Job.open(rig(tongue, how), Start { folder: ".", brief: "Şu işi çöz: ığüşöç İ", model: model.clone(), resume: resume.clone() })?
+}
+
+priv fn rest(move job: Job) -> Vec<Event> needs { std.sys.Process, std.sys.Clock } {
+    let all: Vec<Event> = []
+    while !job.done { for e in job.step() { all.push(e.clone()) } }
+    all.push(job.finish())
+    all
+}
+
+priv fn all(tongue: Tongue, how: str, model: str = "", resume: str = "") -> Vec<Event> needs { std.sys.Process, std.sys.Clock, std.sys.Env } fails { std.sys.IoError } {
+    rest(begin(tongue, how, model, resume)?)
+}
+
+/// How it ended and its last words.
+priv fn end_of(events: Vec<Event>) -> (End, str) {
+    if events.len() > 0 && events[events.len() - 1] is .Ended { how, text } { return (how, text.clone()) }
+    (.Failed, "no end")
+}
+
+priv fn said(events: Vec<Event>) -> Vec<str> {
+    let out: Vec<str> = []
+    for e in events { if e is .Said { text, partial: false } { out.push(text.clone()) } }
+    out
+}
+
+const ALL: [Tongue; 3] = [.Claude, .Codex, .Acp]
+
+test "a job runs in order, in Turkish, with the asked model" {
+    provide { std.sys.Host } {
+        for t in ALL {
+            let events = all(t, "duz", "haiku")?
+            assert events[0] is .Started { model: "haiku", .. }
+            let tool = match t { .Claude => "Read", .Codex => "command", .Acp => "read" }
+            let cost = if t is .Codex { "" } else { "0.25" }
+            assert events.contains(.Said { text: "Yanıt", partial: true })
+            let whole: Vec<Event> = []
+            for e in events { if !(e is .Said { partial: true, .. }) { whole.push(e.clone()) } }
+            assert whole[1] == .Did { tool, summary: "çalışma/ığüşöç.txt" }
+            assert whole[2] == .Said { text: "Yanıt: Şu işi çöz: ığüşöç İ", partial: false }
+            assert whole[3] == .Used { read: 10, wrote: 5, cost }
+            assert whole[4] == .Ended { how: .Done, text: "Yanıt: Şu işi çöz: ığüşöç İ" }
+            assert whole.len() == 5
+        }
+    }
+}
+
+test "an earlier session is taken up again" {
+    provide { std.sys.Host } {
+        for t in ALL { assert all(t, "duz", "", "eski-oturum")?[0] is .Started { session: "eski-oturum", .. } }
+    }
+}
+
+test "broken and unknown lines are told and the job goes on" {
+    provide { std.sys.Host } {
+        for t in ALL {
+            let events = all(t, "bozuk")?
+            let unknown: u64 = 0
+            for e in events { if e is .Unknown { .. } { unknown += 1 } }
+            assert unknown == 4
+            assert end_of(events).0 == .Done
+        }
+    }
+}
+
+test "a program that dies half way is a failure with its own words" {
+    provide { std.sys.Host } {
+        for t in ALL {
+            let events = all(t, "olur")?
+            assert said(events) == ["başladım"]
+            let (how, words) = end_of(events)
+            assert how == .Failed
+            assert words.contains("disk doldu")
+        }
+    }
+}
+
+test "a line of a megabyte comes whole and a flood of errors does not freeze it" {
+    provide { std.sys.Host } {
+        for t in ALL {
+            assert said(all(t, "uzun")?)[0].len() == 2_000_000
+            assert end_of(all(t, "gurultu")?).0 == .Done
+        }
+    }
+}
+
+test "the plan's limit, a failure and a missing login are told apart" {
+    provide { std.sys.Host } {
+        for t in ALL {
+            assert end_of(all(t, "sinir")?).0 == .Limit
+            assert end_of(all(t, "hata")?).0 == .Failed
+            assert !ready(rig(t, "girissiz"), ".").signed_in
+        }
+        for t in [Tongue.Codex, Tongue.Acp] { assert end_of(all(t, "girissiz")?).0 == .SignedOut }
+    }
+}
+
+test "a word added while it works is heard, and refused afterwards" {
+    provide { std.sys.Host } {
+        for t in ALL {
+            let job = begin(t, "soz")?
+            let told = false
+            let events: Vec<Event> = []
+            while !job.done {
+                for e in job.step() {
+                    events.push(e.clone())
+                    if !told && e is .Said { .. } { told = job.tell(.Say { text: "bir de şunu" }) }
+                }
+            }
+            assert told
+            assert !job.tell(.Say { text: "geç kaldım" })
+            assert job.finish() == .Ended { how: .Done, text: "son: bir de şunu" }
+        }
+    }
+}
+
+/// Runs until the stand-in names the child it started.
+priv fn child_of(mut job: Job) -> u32 needs { std.sys.Process, std.sys.Clock } {
+    while !job.done {
+        for e in job.step() { if e is .Said { text, .. } { return std.num.parse_u32(text.replace("cocuk ", "")) ?? 0 } }
+    }
+    0
+}
+
+priv fn lives(pid: u32) -> bool needs { std.sys.Process } {
+    let cmd = std.sys.argv_command([if std.os.target() is .Windows { "python" } else { "python3" }, "fake/lives.py", "$pid"])
+    let out = std.sys.run_bytes(cmd, 100) catch { std.sys.IoError { .. } => return true }
+    !(out.status is .Code { code: 0 })
+}
+
+test "stop ends the program and what it started" {
+    provide { std.sys.Host } {
+        for (t, how) in [(Tongue.Claude, "bekle"), (Tongue.Codex, "bekle"), (Tongue.Codex, "inat"), (Tongue.Acp, "bekle"), (Tongue.Acp, "inat")] {
+            let job = begin(t, how)?
+            let child = child_of(mut job)
+            let before = lives(child)
+            job.tell(.Stop)
+            let (ended, _) = end_of(rest(move job))
+            assert before
+            assert ended == .Stopped
+            assert !lives(child)
+        }
+    }
+}
+
+test "a child left behind by a dead program does not hold the job open" {
+    provide { std.sys.Host } {
+        for t in ALL {
+            let job = begin(t, "yetim")?
+            let child = child_of(mut job)
+            assert end_of(rest(move job)).0 == .Failed
+            assert !lives(child)
+        }
+    }
+}
+
+test "ready tells the version and the way in, and a missing program is said" {
+    provide { std.sys.Host } {
+        assert ready(rig(.Claude, "duz"), ".") == Ready { version: "0.0.0 (sahte)", signed_in: true, how: "claude.ai" }
+        assert ready(rig(.Codex, "duz"), ".") == Ready { version: "sahte-codex 0.0.0", signed_in: true, how: "chatgpt" }
+        assert ready(Agent { program: ["yok-boyle-bir-program"], tongue: .Claude }, ".") == Ready {}
+        assert ready(rig(.Acp, "duz"), ".") == Ready { version: "sahte-acp 0.0.0", signed_in: true, how: "" }
+        assert models(rig(.Acp, "duz"), ".") == [Model { id: "a/1", name: "A" }, Model { id: "haiku", name: "H" }]
+        assert models(rig(.Codex, "duz"), ".") == [Model { id: "a", name: "A" }, Model { id: "b", name: "B" }]
+    }
+}
+
+test "a job that would spend a key instead of the plan is stopped at once" {
+    provide { std.sys.Host } {
+        let events = all(.Claude, "anahtar")?
+        assert events == [.Ended { how: .Key, text: "ANTHROPIC_API_KEY" }]
+    }
+}
+
+test "the login is never skipped and the job is not on the command line" {
+    let args = program_arguments(.Claude, Start { folder: ".", brief: "gizli iş", model: "opus" })
+    let line = std.text.join(args, " ")
+    assert line.contains("--permission-mode default --permission-prompt-tool stdio --model opus")
+    for bad in ["--bare", "bypass", "gizli", "dangerously"] { assert !line.contains(bad) }
+}
+
+priv fn guarded(tongue: Tongue, how: str, mut gate: Gate, allow: str) -> (Vec<str>, str) needs { std.sys.Process, std.sys.Clock, std.sys.Env } fails { std.sys.IoError } {
+    let job = begin(tongue, how)?
+    let seen: Vec<str> = []
+    while !job.done {
+        for e in job.step() {
+            let .Asks { ask } = e else { continue }
+            if gate.take(1, "Kodcu", ".", ask, std.sys.Clock.now()) is .Some(w) { job.tell(w.order); continue }
+            seen.push("${ask.tool}:${ask.summary}")
+            let id = gate.cards[0].id
+            if gate.answer(id, allow.contains(ask.tool)) is .Some(w) {
+                let first = job.tell(w.order)
+                let second = job.tell(w.order)
+                assert first && !second
+            }
+        }
+    }
+    (seen, end_of([job.finish()]).1)
+}
+
+test "questions carry what they are about, and what is never allowed gets no card" {
+    provide { std.sys.Host } {
+        let gate = Gate {}
+        let (seen, told) = guarded(.Claude, "sorar", mut gate, "Bash")?
+        assert seen == ["Bash:git push", "Write:C:/disari/a.txt"]
+        assert told == "[{\"behavior\": \"allow\", \"updatedInput\": {\"command\": \"git push\"}}, {\"behavior\": \"deny\", \"message\": \"The user did not allow this.\"}, {\"behavior\": \"deny\", \"message\": \"Clavent never allows this: power.\"}]"
+        let (asked, heard) = guarded(.Codex, "sorar", mut gate, "command permission")?
+        assert asked == ["command:git push", "file:a.txt", "permission:"]
+        assert heard.replace(" ", "") == "[[71,{\"decision\":\"accept\"}],[\"72\",{\"decision\":\"decline\"}],[73,{\"permissions\":{\"network\":{\"enabled\":true}},\"scope\":\"turn\"}]]"
+        let (third, answers) = guarded(.Acp, "sorar", mut gate, "execute")?
+        assert third == ["execute:git push", "edit:C:/disari/a.txt"]
+        assert answers == "[{\"outcome\": \"selected\", \"optionId\": \"bir-kez\"}, {\"outcome\": \"selected\", \"optionId\": \"olmaz\"}, {\"outcome\": \"cancelled\"}]"
+        assert gate.cards.len() == 0
+    }
+}
+
+priv fn question(id: str, command: str = "git push", path: str = "") -> Ask {
+    Ask { id: id.clone(), tool: "t", summary: "", detail: "", command: command.clone(), paths: if path == "" { [] } else { [path.clone()] } }
+}
+
+priv fn refused(w: Option<Word>) -> str { if w is .Some(Word { order: .Answer { id, allow: false, .. }, .. }) { id.clone() } else { "" } }
+
+test "the gate takes the first answer, says no to silence and closes with a no" {
+    let g = Gate { wait: 100 }
+    assert g.take(1, "a", ".", question("q1"), 0) is .None
+    assert g.take(2, "b", ".", question("q2"), 50) is .None
+    assert g.take(2, "b", ".", question("q3"), 60) is .None
+    let id = g.cards[0].id
+    assert g.answer(id, true) is .Some(Word { job: 1, order: .Answer { allow: true, .. } })
+    assert g.answer(id, true) is .None
+    assert g.tick(149).len() == 0
+    let late = g.tick(150)
+    assert late.len() == 1
+    assert late[0].order is .Answer { id: "q2", allow: false, .. }
+    g.take(3, "c", ".", question("q4"), 60)
+    g.gone(3)
+    assert g.cards.len() == 1
+    assert g.close().len() == 1
+    assert refused(g.take(1, "a", ".", question("q5"), 200)) == "q5"
+}
+
+test "some things no card can allow" {
+    let wrong: Vec<str> = []
+    for c in [
+        "format D: /q", "echo select disk 0 | diskpart", "vssadmin delete shadows /all", "shutdown /s /t 0", "rm -rf /", "rm -rf ~/",
+        "cd x && rm -rf \"C:\\\"", "rd /s /q C:\\Users", "Remove-Item -Recurse -Force $$env:USERPROFILE", "claude -p x --dangerously-skip-permissions",
+        "type C:\\Users\\a\\.codex\\auth.json", "reg delete HKLM\\Software\\X /f", "Set-MpPreference -DisableRealtimeMonitoring $$true",
+        "powershell -c \"Remove-Item -Recurse C:\\\"", "C:\\Windows\\System32\\shutdown.exe /s", "sudo rm -rf /*", "cat ~/.ssh/id_ed25519", "rm -rf /c/",
+    ] { if never(question("1", c)) == "" { wrong.push(c.clone()) } }
+    for c in [
+        "rm -rf build", "rd /s /q build\\cikti", "rm ~/notlar/a.txt", "git commit -m \"format the code; reboot-safe\"", "npm run format",
+        "dd if=a of=b", "cat ~/.ssh/id_ed25519.pub", "prettier --write . && del \"\"", "echo \"shutdown /s\"",
+    ] { if never(question("1", c)) != "" { wrong.push(c.clone()) } }
+    assert wrong == []
+    assert never(question("1", "", "C:\\Users\\a\\.claude\\.credentials.json")) == "a login file"
+    assert never(question("1", "", "C:\\is\\a.txt")) == ""
+}
+
+test "a planner's command that only looks is known from one that may change something" {
+    let wrong: Vec<str> = []
+    for c in [
+        "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -Command 'Get-ChildItem -Force -Name'", "powershell -NoProfile -Command \"Get-Content -Raw a.txt; rg -n foo src | Select-Object -First 5\"",
+        "git status --short && git log -5", "ls -la src", "git diff HEAD~1",
+    ] { if !only_looks(question("1", c)) { wrong.push(c.clone()) } }
+    for c in [
+        "", "mv a.txt b.txt", "ls > a.txt", "ls; mv a b", "git push", "git branch x", "git diff --output=a.txt", "git -c core.pager=x log", "rg --pre=calc foo", "powershell -Command \"Set-Content a.txt b\"",
+        "powershell -Command \"ls | foreach { mv _ b }\"", "powershell -EncodedCommand AAAA", "bash -c \"bash -c 'ls'\"", "cat \"$$(mv a b)\"", "ls\nmv a b", "type C:\\Users\\a\\.codex\\auth.json", "node x.js", "sort -o a b",
+        "powershell -Command \"Get-Content a | Out-File b\"", "powershell -File x.ps1 -Command ls", "cmd /c \"move a b\"",
+    ] { if only_looks(question("1", c)) { wrong.push(c.clone()) } }
+    assert wrong == []
+}
+
+test "trust is kept and not inherited, and a wrapper is opened up" {
+    provide { std.sys.Host } {
+        let base = "${std.sys.Env.var("TEMP") ?? "/tmp"}/clavent-guests-${std.sys.Clock.now()}"
+        std.sys.Fs.make_dir_all("$base/iş/içerisi")?
+        std.sys.Fs.make_dir_all("$base/bin")?
+        std.sys.Fs.make_dir_all("$base/paket")?
+        let t = Trust.load("$base/güven.json")
+        assert !t.holds("$base/iş")
+        t.add("$base/iş")?
+        let again = Trust.load("$base/güven.json")
+        assert again.holds("$base/iş")
+        assert again.holds("$base/iş/içerisi/..")
+        assert !again.holds("$base/iş/içerisi")
+        std.sys.Fs.write("$base/paket/ajan.exe", [120])?
+        assert find_in("ajan", "$base/bin", base, true) == ""
+        std.sys.Fs.write("$base/bin/ajan.cmd", "@ECHO off\r\n\"%dp0%\\node.exe\"\r\n\"%dp0%\\..\\paket\\ajan.exe\" %*\r\n".into_bytes().into_vec())?
+        assert find_in("ajan", "$base/bin", base, true).replace("\\", "/").ends_with("/paket/ajan.exe")
+        assert find_in("ajan", "$base/yok;$base/paket", base, true) == "$base/paket/ajan.exe"
+        std.sys.Fs.remove_tree(base)?
+    }
+}
+
+test "a program that is not in the list is added by describing it" {
+    provide { std.sys.Host } {
+        let file = "${std.sys.Env.var("TEMP") ?? "/tmp"}/clavent-clis-${std.sys.Clock.now()}.json"
+        assert load_clis(file) == known_clis()
+        let mine = Cli { id: "benim", name: "Benim", program: "benim", open: ["--acp"] }
+        let fake = Cli { id: "claude", name: "Sahte", program: "baska" }
+        std.sys.Fs.write(file, std.json.encode<Vec<Cli>>([mine.clone(), fake]).into_bytes().into_vec())?
+        let all = load_clis(file)
+        std.sys.Fs.remove(file)?
+        assert all.len() == known_clis().len() + 1
+        assert all[all.len() - 1] == mine
+        let taken: u64 = 0
+        for c in all {
+            if c.id == "claude" { taken += 1; assert c.program == "baska" }
+            assert c.id == "benim" || c.id == "claude" || (c.login != "" && c.terms != "")
+        }
+        assert taken == 1
+    }
+}
+
+test "an older program without a model list says so, and one that cannot resume fails" {
+    provide { std.sys.Host } {
+        assert end_of(all(.Acp, "modelsiz", "haiku")?).0 == .Failed
+        assert all(.Acp, "eski", "haiku")?[0] is .Started { model: "haiku", .. }
+        assert end_of(all(.Acp, "unutkan", "", "x")?).0 == .Failed
+    }
+}
+
+test "versions are compared by their numbers" {
+    assert version_in("2.1.358 (Claude Code)") == "2.1.358"
+    assert version_in("opencode v2.6.7") == "2.6.7"
+    assert newer("2.7.0", "opencode v2.6.7")
+    assert newer("0.181.0", "codex-cli 0.99.9")
+    assert !newer("1.19.6", "2.6.7") && !newer("2.6.7", "v2.6.7") && !newer("", "1.0") && !newer("2.0", "bilinmiyor")
+}
+
+test "installing and signing in use the maker's own commands" {
+    for c in known_clis() { assert c.install != "" && c.login.starts_with("${c.program} ") }
+    let all = install_command("winget install X")
+    assert all[0] == "powershell" && all[all.len() - 1].contains(r"winget install X; if ($LASTEXITCODE)")
+    assert install_command("").len() == 0
+    let found = Agent { program: ["C:/a b/agy.exe"], tongue: .Acp }
+    assert login_command(found, "agy login") == ["C:/a b/agy.exe", "login"]
+    assert login_command(Agent { program: [], tongue: .Acp }, "agy login").len() == 0
+    assert user_path("\r\nHKEY_CURRENT_USER\\Environment\r\n    Path    REG_EXPAND_SZ    %USERPROFILE%\\x;C:\\a b\r\n", "C:/u") == "C:/u\\x;C:\\a b"
+    assert user_path("", "C:/u") == ""
+}
+
+test "a program may read its own long answers, and nothing beside them" {
+    let here = "C:\\Users\\a\\.local\\share\\opencode\\tool-output\\tool_1"
+    assert own_paper(Ask { id: "1", tool: "search", summary: "", detail: "", paths: [here.clone()] })
+    assert !own_paper(Ask { id: "1", tool: "edit", summary: "", detail: "", paths: [here.clone()] })
+    assert !own_paper(Ask { id: "1", tool: "read", summary: "", detail: "", paths: [here.clone(), "C:/Users/a/x"] })
+    assert !own_paper(Ask { id: "1", tool: "read", summary: "", detail: "", paths: ["$here/../../auth.json"] })
+}
+
+test "a picture Codex made is told of with its place, when it is done" {
+    let t = Talk.open(.Codex, Start { folder: "C:/p", brief: "x" })
+    t.session = "s"
+    for (method, item) in [("item/started", "{\"type\":\"imageGeneration\",\"id\":\"1\",\"status\":\"in_progress\",\"result\":\"\"}"), ("item/completed", "{\"type\":\"imageGeneration\",\"id\":\"1\",\"status\":\"completed\",\"result\":\"AAAA\",\"savedPath\":\"C:\\\\r\\\\a.png\"}"), ("item/completed", "{\"type\":\"imageGeneration\",\"id\":\"2\",\"status\":\"failed\",\"result\":\"\",\"savedPath\":null,\"failure\":{\"type\":\"usageLimitExceeded\"}}")] {
+        t.hear("{\"method\":\"$method\",\"params\":{\"threadId\":\"s\",\"item\":$item}}".into_bytes().into_vec())
+    }
+    assert t.events.len() == 2 && t.events[0] == .Painted { path: "C:\\r\\a.png" } && t.events[1] == .Did { tool: "image", summary: "usageLimitExceeded" }
+}

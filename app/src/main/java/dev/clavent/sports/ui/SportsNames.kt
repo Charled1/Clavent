@@ -5,6 +5,7 @@ import dev.clavent.R
 import dev.clavent.sports.Game
 import dev.clavent.sports.GameState
 import dev.clavent.sports.NotifyLevel
+import dev.clavent.sports.Off
 import dev.clavent.sports.Sport
 
 /**
@@ -23,6 +24,14 @@ fun periodClock(
         else -> text(R.string.sports_quarter, arrayOf(g.period, g.clock))
     }
 }
+
+@StringRes
+fun offName(off: Off): Int =
+    when (off) {
+        Off.POSTPONED -> R.string.sports_off_postponed
+        Off.CANCELLED -> R.string.sports_off_cancelled
+        Off.SUSPENDED -> R.string.sports_off_suspended
+    }
 
 @StringRes
 fun sportName(s: Sport): Int =

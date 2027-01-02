@@ -71,6 +71,7 @@ class ExplicitMemoryToolsTest {
                 put(
                     key,
                     when (value) {
+                        is Boolean -> JsonPrimitive(value)
                         is Int -> JsonPrimitive(value)
                         is Long -> JsonPrimitive(value)
                         else -> JsonPrimitive(value.toString())
@@ -142,6 +143,28 @@ class ExplicitMemoryToolsTest {
         name: String,
         vararg values: Pair<String, Any>,
     ) = runBlocking { tools.getValue(name).execute(args(*values), context) }
+
+    @Test fun exactLinksCanBeRemovedWithoutMixingNames() {
+        fun fact(text: String) = store.saved { store.save(MemoryKind.FACT, text) }
+        val first = fact("Alex from sales")
+        val second = fact("Alex from logistics")
+        val document = fact("Invoice for shipment")
+        val task = fact("Check shipment")
+
+        fun link(
+            a: UserMemory,
+            b: UserMemory,
+            remove: Boolean = false,
+        ) = run("memory_link", "from" to a.id, "to" to b.id, "remove" to remove)
+        assertEquals(Effect.CHANGED, link(second, document).effect)
+        assertEquals(Effect.CHANGED, link(document, task).effect)
+        val found = run("memory_list", "linkedTo" to document.id).text
+        assertTrue(second.id in found && task.id in found && first.id !in found)
+        assertEquals(Effect.CHANGED, link(document, task, true).effect)
+        assertFalse(task.id in run("memory_list", "linkedTo" to document.id).text)
+        assertTrue(store.delete(document.id))
+        assertTrue(store.all().all { it.links.isEmpty() })
+    }
 
     @Test
     fun aSimilarMemoryIsShownBeforeASecondOneIsSaved() {

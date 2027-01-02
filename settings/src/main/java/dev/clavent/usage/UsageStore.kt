@@ -49,6 +49,16 @@ class UsageStore(private val file: File) {
     }
 
     @Synchronized
+    fun recentCosts(): Map<Pair<String, String>, Double> =
+        load().filter { it.at >= System.currentTimeMillis() - KEEP_MS }
+            .groupBy { it.provider to it.model }
+            .mapNotNull { (route, records) ->
+                val recent = records.takeLast(20)
+                val prices = recent.mapNotNull { it.cost?.takeIf { amount -> amount.isFinite() && amount >= 0 } }
+                if (prices.size == recent.size) route to prices.average() else null
+            }.toMap()
+
+    @Synchronized
     fun add(entry: Entry) {
         val pruned =
             (load() + entry)
@@ -72,6 +82,10 @@ class UsageStore(private val file: File) {
         val of = load().filter { it.day() == day }
         return of.size to of.sumOf { it.tokens }
     }
+
+    /** What the services said this day cost, in dollars; null when none of them said. */
+    @Synchronized
+    fun dayCost(day: LocalDate): Double? = load().filter { it.day() == day }.mapNotNull { it.cost }.takeIf { it.isNotEmpty() }?.sum()
 
     /** (requests, tokens) of one calendar day for one provider; "" provider never matches a real id. */
     @Synchronized

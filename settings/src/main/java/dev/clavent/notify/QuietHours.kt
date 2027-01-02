@@ -15,12 +15,16 @@ object QuietHours {
     const val KEY_TO = "quietTo"
     const val KEY_ENABLED = "quietEnabled"
 
-    /** A switch the user set wins; before E3 there was none, so two saved times meant "on". */
+    /** The night unless the user chose otherwise. */
+    const val NIGHT_FROM = "23:00"
+    const val NIGHT_TO = "07:00"
+
+    /** A switch the user set wins. Without one the night is quiet; a time that cannot be read means nothing was chosen. */
     fun enabled(
         stored: Boolean?,
         from: String?,
         to: String?,
-    ): Boolean = stored ?: (parse(from) != null && parse(to) != null)
+    ): Boolean = stored ?: ((from == null || parse(from) != null) && (to == null || parse(to) != null))
 
     fun active(
         now: LocalDateTime,
@@ -33,8 +37,8 @@ object QuietHours {
         prefs: SharedPreferences,
         now: LocalDateTime = LocalDateTime.now(),
     ): Boolean {
-        val from = prefs.getString(KEY_FROM, null)
-        val to = prefs.getString(KEY_TO, null)
+        val from = prefs.getString(KEY_FROM, null) ?: NIGHT_FROM
+        val to = prefs.getString(KEY_TO, null) ?: NIGHT_TO
         val stored = if (prefs.contains(KEY_ENABLED)) prefs.getBoolean(KEY_ENABLED, false) else null
         return active(now, enabled(stored, from, to), from, to)
     }
@@ -42,7 +46,7 @@ object QuietHours {
     fun format(
         h: Int,
         m: Int,
-    ): String = "%02d:%02d".format(h, m)
+    ): String = "%02d:%02d".format(java.util.Locale.ROOT, h, m)
 
     fun parse(s: String?): Pair<Int, Int>? {
         val parts = s?.trim()?.split(":")?.takeIf { it.size == 2 } ?: return null

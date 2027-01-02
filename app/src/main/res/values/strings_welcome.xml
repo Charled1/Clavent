@@ -39,11 +39,15 @@
     <string name="welcome_snag_net">I could not reach the internet. Check your connection and try again.</string>
     <string name="welcome_snag_limit">The key is right but its free use is spent for now. Try again a little later.</string>
     <string name="welcome_snag_model">The key is right but no model that suits me answered. Try again a little later or add another service.</string>
+    <string name="welcome_snag_refused">Google knows the key but turned the request down. Its own reason is below.</string>
+    <string name="welcome_snag_said">Google\'s answer: %1$s</string>
     <string name="welcome_snag_service">Google\'s service does not answer right now. Try again a little later.</string>
-    <string name="welcome_first_title">Give me a first job</string>
-    <string name="welcome_first_body">Tap one and I do it right away.</string>
+    <string name="welcome_first_title">Ask me</string>
+    <string name="welcome_first_body">Tap one. The answer comes with a card, and a tap on the card opens that area.</string>
     <string name="welcome_job_remind">Remind me to drink water at 9 tomorrow</string>
     <string name="welcome_job_goal">Suggest a small goal for this week</string>
     <string name="welcome_job_what">Tell me what you can do</string>
     <string name="welcome_first_home">Show me your home first</string>
+    <string name="welcome_later">Skip for now</string>
+    <string name="welcome_first_later">I need a model to answer you. You can add one at any time in Settings, Models.</string>
 </resources>

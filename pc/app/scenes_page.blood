@@ -1,0 +1,108 @@
+namespace clavent
+
+// The scenes of a video on the stage, and what a crew still needs for voice, music and film.
+
+/// Why a part cannot be done here, and the way out.
+fn lacking(d: Desk, mut v: ui.View<Msg>, p: Part) {
+    if p.does == "film" {
+        words(mut v, "off", d.t("Birleştirmek için ücretsiz FFmpeg gerekir. Şimdi kurabilirsin ya da sırası gelince sorarım.", "Joining needs the free FFmpeg. Install it now, or I ask when its turn comes."), 14.0, READ, EYE)
+        pill(mut v, "ff", if d.installing { d.t("Açılan pencerede kuruluyor", "Installing in the window that opened") } else { d.t("FFmpeg kur", "Install FFmpeg") }, true, !d.installing, .InstallFfmpeg)
+        return
+    }
+    words(mut v, "off", if p.does == "voice" { d.t("Windows’ta bu dilin sesi kurulu değil. Ses kur ya da aşağıdan Google anahtarını ekle.", "Windows has no voice for this language. Install one, or add a Google key below.") } else { d.t("Google anahtarı ister. Anahtar yokken ekip bu parça olmadan çalışır.", "Needs a Google key. Without one the crew works without this part.") }, 14.0, READ, EYE)
+}
+
+/// Google's key, where a crew can use it.
+fn google_row(d: Desk, mut v: ui.View<Msg>, c: Crew) {
+    let uses = false
+    for p in c.parts { if p.needs == "google" || p.does == "voice" { uses = true } }
+    if uses { key_row(d, mut v) }
+}
+
+fn key_row(d: Desk, mut v: ui.View<Msg>) {
+    let there = d.keys.contains("google")
+    v.row("google", ui.Box { gap: 10.0, align: .Center }) { mut v =>
+        if there { pill(mut v, "gone", d.t("Google anahtarını sil", "Delete the Google key"), false, true, .DropGoogle) }
+        else { pill(mut v, "take", d.t("Google anahtarını panodan al", "Take the Google key from the clipboard"), false, !d.google_busy, .TakeGoogle) }
+        v.col("t", ui.Box { w: .Fill }) { mut v =>
+            let said = if d.google_busy { d.t("Google’a soruyorum", "Asking Google") } else if d.google_trouble != "" { match d.google_trouble {
+                "form" => d.t("Panoda anahtar yok. aistudio.google.com/apikey sayfasından kopyala.", "There is no key on the clipboard. Copy it from aistudio.google.com/apikey.")
+                "no answer" | "curl" => d.t("Google cevap vermedi, anahtar eklenmedi.", "Google did not answer, so the key was not added.")
+                "lock" => d.t("Anahtar saklanamadı.", "The key could not be kept.")
+                _ => d.t("Google bu anahtarı kabul etmedi.", "Google did not accept this key.")
+            } } else if there { d.t("Google anahtarı var, Windows hesabınla kilitli.", "The Google key is here, locked with your Windows account.") } else { d.t("Müzik ve daha doğal bir ses için. Ekranda gösterilmez.", "For music and a more natural voice. It is not shown.") }
+            words(mut v, "s", said, 14.0, READ, if d.google_trouble != "" && !d.google_busy { BAD } else { DIM })
+        }
+    }
+}
+
+fn scenes_part(a: App, mut v: ui.View<Msg>, w: Work, room: f32) {
+    let d: view Desk = a.desk
+    let .Some((j, s)) = w.script() else { return }
+    let film = false
+    if w.crew is .Some(c) { for p in c.parts { if p.does == "film" { film = true } } }
+    if !film { return }
+    let still = w.lanes[j].stand is .Ended
+    if d.scene is .Some((k, one)) { if k < s.scenes.len() { scene_form(a, mut v, w, k, one, still, room); return } }
+    let across: u64 = if room > 900.0 { 5 } else { 4 }
+    let wide = (room - 10.0 * (across - 1).to_f32()) / across.to_f32()
+    let n: u64 = 0
+    while n < s.scenes.len() {
+        v.row("sc$n", ui.Box { gap: 10.0 }) { mut v =>
+            for k in n..std.num.min<u64>(n + across, s.scenes.len()) {
+                let box = v.style(ui.Style { bg: .Some(rgb(DEEP)), hover_bg: .Some(rgb(CARD)), radius: 14.0, pad: ui.Insets.all(8.0) })
+                v.col("s$k", ui.Box { w: .Fixed(wide), gap: 6.0, style: box }) { mut v =>
+                    shot(a, mut v, w, k, wide - 16.0)
+                    words(mut v, "n", "${k + 1}. ${span_text(s.scenes[k].seconds * 1000, d.tr)}", 13.5, BOLD, EYE)
+                    words(mut v, "t", short(if s.scenes[k].say == "" { s.scenes[k].show.clone() } else { s.scenes[k].say.clone() }, 70), 13.5, READ, BONE)
+                }
+                v.on_click(.EditScene { at: k })
+            }
+        }
+        n += across
+    }
+    words(mut v, "sh", d.t("Bir sahneye dokun, yalnız onu değiştir. Ötekiler yeniden yapılmaz.", "Press a scene to change only that one. The others are not made again."), 13.5, READ, DIM)
+}
+
+/// The picture of a scene, or the place where it will be.
+priv fn shot(a: App, mut v: ui.View<Msg>, w: Work, k: u64, wide: f32) {
+    for p in a.small { if p.work == w.id && p.scene == k { v.image("i", ui.Size { w: wide, h: wide * 9.0 / 16.0 }, p.id); return } }
+    let empty = v.style(ui.Style { bg: .Some(rgb(CHOSEN)), radius: 8.0 })
+    v.rect("i", ui.Box { w: .Fixed(wide), h: .Fixed(wide * 9.0 / 16.0), style: empty })
+}
+
+priv fn scene_form(a: App, mut v: ui.View<Msg>, w: Work, k: u64, s: Scene, still: bool, room: f32) {
+    let d: view Desk = a.desk
+    let box = v.style(panel(DEEP, 18.0, 16.0, 14.0))
+    v.row("form$k", ui.Box { gap: 16.0, style: box }) { mut v =>
+        let side = std.num.min<f32>(room * 0.36, 340.0)
+        v.col("p", ui.Box { w: .Fixed(side), gap: 9.0 }) { mut v =>
+            shot(a, mut v, w, k, side)
+            let can = if w.painter() is .Some(j) { w.lanes[j].stand is .Ended && w.lanes[j].print != "" } else { false }
+            pill(mut v, "again", d.t("Başka görsel yaptır", "Have another picture made"), false, can, .SceneAgain { at: k })
+        }
+        v.col("t", ui.Box { w: .Fill, gap: 8.0 }) { mut v =>
+            words(mut v, "h", d.t("${k + 1}. sahne", "Scene ${k + 1}"), 16.0, BOLD, BONE)
+            words(mut v, "wh", d.t("Ekranda ne var", "What is seen"), 14.0, FIRM, DIM)
+            let one = box_style(mut v, s.show)
+            v.field("show", "", s.show, ui.FieldSpec { h: .Fixed(44.0), style: one }, { move t => let n = s.clone(); n.show = t; Msg.SetScene { scene: n } })
+            words(mut v, "yh", d.t("Ne söyleniyor", "What is said"), 14.0, FIRM, DIM)
+            let two = box_style(mut v, s.say)
+            v.field("say", d.t("Boşsa sessiz geçer", "Silent when empty"), s.say, ui.FieldSpec { h: .Fixed(44.0), style: two }, { move t => let n = s.clone(); n.say = t; Msg.SetScene { scene: n } })
+            v.row("sec", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                let less = s.clone()
+                less.seconds = std.num.max<u64>(s.seconds, 2) - 1
+                let more = s.clone()
+                more.seconds = std.num.min<u64>(s.seconds + 1, 900)
+                pill(mut v, "less", "−", false, s.seconds > 1, .SetScene { scene: less })
+                words(mut v, "s", span_text(s.seconds * 1000, d.tr), 15.0, BOLD, BONE)
+                pill(mut v, "more", "+", false, true, .SetScene { scene: more })
+                words(mut v, "sn", d.t("Söz daha uzunsa sahne uzar.", "A longer sentence makes the scene longer."), 13.5, READ, DIM)
+            }
+            v.row("end", ui.Box { gap: 8.0 }) { mut v =>
+                pill(mut v, "keep", d.t("Kaydet ve yenile", "Save and make again"), true, still && (s.show.trim() != "" || s.say.trim() != ""), .KeepScene)
+                pill(mut v, "no", d.t("Vazgeç", "Cancel"), false, true, .CloseScene)
+            }
+        }
+    }
+}

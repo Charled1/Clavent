@@ -142,10 +142,14 @@ fun GoalSheet(
             shown?.let { p ->
                 Column(Modifier.fillMaxWidth().clip(Radius.md).background(Cp.colors.bgModule).padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                     Text(stringResource(R.string.mm_goal_order_note, p.view.goal.priority), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary)
-                    Text(stringResource(R.string.mm_goal_preview, MainMoneyLabels.amount(p.view.saved, hidden), p.percent), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelPrimary)
+                    Text(
+                        stringResource(R.string.mm_goal_preview, MainMoneyLabels.withUnit(p.view.saved, hidden), p.percent),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Cp.colors.labelPrimary,
+                    )
                     p.monthlyNeeded?.let {
                         Text(
-                            stringResource(R.string.mm_goal_preview_monthly, MainMoneyLabels.amount(it, hidden)),
+                            stringResource(R.string.mm_goal_preview_monthly, MainMoneyLabels.withUnit(it, hidden)),
                             style = MaterialTheme.typography.bodySmall,
                             color = Cp.colors.labelPrimary,
                         )

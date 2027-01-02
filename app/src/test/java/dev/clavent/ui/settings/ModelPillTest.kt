@@ -18,7 +18,6 @@ class ModelPillTest {
     @Test fun `a failed, keyless or signed-out route is unavailable, never untried`() {
         assertEquals(ModelPill.UNAVAILABLE, modelPill(engineAlive = true, readiness = Readiness.LAST_FAILED))
         assertEquals(ModelPill.UNAVAILABLE, modelPill(engineAlive = true, readiness = Readiness.KEY_NEEDED))
-        assertEquals(ModelPill.UNAVAILABLE, modelPill(engineAlive = true, readiness = Readiness.SIGN_IN_NEEDED))
         assertEquals(ModelPill.UNAVAILABLE, modelPill(engineAlive = true, readiness = Readiness.ENGINE_FAILED))
     }
 }

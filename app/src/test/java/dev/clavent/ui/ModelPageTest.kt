@@ -86,7 +86,6 @@ class ModelPageTest {
         ProviderPageUi(
             name = "OpenCode Go",
             stand = ProviderStand.CONNECTED,
-            isAccount = false,
             maskedKey = "••••••••7f2c",
             canTest = true,
             lastLine = "Bağlantı tamam · 320 ms",

@@ -22,18 +22,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
+import dev.clavent.brain.Motion
+import dev.clavent.crew.CrewInk
 import dev.clavent.ui.chat.drawCompanion
 import java.time.LocalDate
-import kotlin.math.sin
 
 /** The Clavent launch animation runs at most once a day and can be skipped. */
 object ClaventSplash {
@@ -50,12 +49,12 @@ object ClaventSplash {
     ): Boolean = coldStart && !animationsOff && last != today
 
     /** Brightness of each star (0..1) at [ms]; each takes a third of the star phase. */
-    fun stars(ms: Long): List<Float> = (0 until 3).map { i -> ((ms * 3f - i * STAR_MS) / STAR_MS).coerceIn(0f, 1f) }
+    fun stars(ms: Long): List<Float> = (0 until 3).map { i -> axis(ms * 3f, STAR_MS, 1f, origin = i * STAR_MS, clip = true) }
 
-    fun name(ms: Long): Float = ((ms - NAME_FROM) / (NAME_TO - NAME_FROM)).coerceIn(0f, 1f)
+    fun name(ms: Long): Float = axis(ms, NAME_TO - NAME_FROM, 1f, origin = NAME_FROM, clip = true)
 
     /** The whole splash's opacity: solid, then fading into the chat. */
-    fun veil(ms: Long): Float = (1f - (ms - NAME_TO) / (TOTAL_MS - NAME_TO)).coerceIn(0f, 1f)
+    fun veil(ms: Long): Float = axis(ms, TOTAL_MS - NAME_TO, 0f, 1f, NAME_TO, clip = true)
 }
 
 @Composable
@@ -68,7 +67,7 @@ fun ClaventSplashOverlay(onDone: () -> Unit) {
     }
     val label = stringResource(R.string.splash_name)
     Box(
-        Modifier.fillMaxSize().alpha(ClaventSplash.veil(ms)).background(Color.Black)
+        Modifier.fillMaxSize().alpha(ClaventSplash.veil(ms)).background(CrewInk.ink)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDone)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -82,16 +81,13 @@ fun ClaventSplashOverlay(onDone: () -> Unit) {
                 center + Offset(0f, size.height * 0.22f * lift),
                 size.height * (1f - 0.4f * lift),
                 progress * 0.16f,
-                flap = sin(progress * 6.28f) * 10f,
+                flap = Motion.wave(progress * 6.28f) * 10f,
             )
         }
         Text(
             label,
             Modifier.offset(y = 72.dp).alpha(ClaventSplash.name(ms)),
-            color = Color.White,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Light,
-            letterSpacing = 8.sp,
+            color = CrewInk.bone,
             style = MaterialTheme.typography.titleLarge,
         )
     }

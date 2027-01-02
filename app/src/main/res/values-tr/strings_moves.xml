@@ -1,5 +1,5 @@
 <resources>
-    <string name="move_tl">%1$s\u00a0₺</string>
+    <string name="move_tl">%1$s</string>
     <string name="move_pair">%1$s, %2$s</string>
     <string name="move_payment">%1$s, %2$s, ödeme var</string>
     <string name="move_delete">%1$s, %2$s, %3$s</string>
@@ -25,11 +25,9 @@
     <string name="move_receipt">fişten</string>
     <string name="move_recurring">düzenli</string>
     <string name="move_import">içe aktarıldı</string>
-    <string name="iv_head">Koyduğun %1$s bugün %2$s</string>
     <string name="iv_gain">En çok %1$s kazandırdı.</string>
     <string name="iv_loss">En çok %1$s kaybettirdi.</string>
     <string name="iv_even">Değeri koyduğun parayla aynı.</string>
-    <string name="iv_unknown">Bazı fiyatlar eksik. Toplam değer bilinmiyor.</string>
     <string name="iv_missing">Fiyat bilinmiyor</string>
     <string name="iv_bars">Kim kazandırdı, kim kaybettirdi</string>
     <string name="iv_mix">Dağılım ve hedefin</string>

@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: MPL-2.0
+/// The C interface of a game. It is the same in every example except for the game's name: a host in
+/// `platform/` calls these, and `scene.blood` answers. The compiler wants exports in the game's own package.
+namespace oyun.exports;
+
+/// Returns the whole length even when the name does not fit, so the host can say so.
+fn write_name(name: str, mut out: [u8]) -> u32 {
+    if name.len() <= out.len() { for i in 0..name.len() { out[i] = name.byte(i) } }
+    name.len().to_u32()
+}
+
+/// How much memory the host keeps for the scene, so it survives a lost window.
+@export("engine_state_size")
+pub fn state_size() -> u64 { std.mem.size_of<oyun.scene.State>() }
+
+/// `touch` is 1 on a touch screen. `language` is the two letters of the player's language, such as `en`, as
+/// first letter * 256 + second.
+@export("engine_open")
+pub fn open(mut s: oyun.scene.State, touch: u32, language: u32) needs { oyun.scene.Kabuk } { oyun.scene.open(mut s, touch, language) }
+
+/// Forgets held fingers and keys. Call it when the window is lost.
+@export("engine_release")
+pub fn release(mut s: oyun.scene.State) { oyun.scene.release(mut s) }
+
+/// A finger or mouse event. `phase`: 0 down, 1 move, 2 up. `x` and `y` are in screen heights.
+@export("engine_pointer")
+pub fn pointer(mut s: oyun.scene.State, id: u32, phase: u32, x: f32, y: f32) { oyun.scene.pointer(mut s, id, phase, x, y) }
+
+/// The keyboard's direction: x to the right, y towards the player, each from -1 to 1, and
+/// twice that while Shift is held.
+@export("engine_keys")
+pub fn keys(mut s: oyun.scene.State, x: f32, y: f32) { oyun.scene.keys(mut s, x, y) }
+
+/// The back button of a phone or Escape. Returns 1 if the game used it.
+@export("engine_back")
+pub fn back(mut s: oyun.scene.State) -> u32 { if oyun.scene.back(mut s) { 1 } else { 0 } }
+
+/// The game's name, for the folder of its save.
+@export("engine_name")
+pub fn name(mut out: [u8]) -> u32 { write_name(oyun.scene.NAME, mut out) }
+
+/// Writes what should outlive the game and returns the size, zero for nothing, or
+/// `engine.save.TOO_BIG`.
+@export("engine_save")
+pub fn save(s: oyun.scene.State, mut out: [u8]) -> u32 needs { oyun.scene.Kabuk } { oyun.scene.save(s, mut out) }
+
+/// Restores a freshly opened scene. Returns 1, or 0 for a damaged file, which changes nothing.
+@export("engine_load")
+pub fn load(mut s: oyun.scene.State, file: [u8]) -> u32 {
+    if !engine.save.good(file) { return 0 }
+    oyun.scene.load(mut s, file)
+    1
+}
+
+/// Returns 1 when the game wants to be saved now. The host also saves when the player leaves.
+@export("engine_save_due")
+pub fn save_due(mut s: oyun.scene.State) -> u32 { if oyun.scene.save_due(mut s) { 1 } else { 0 } }
+
+/// How loud everything should be now, from zero to one.
+@export("engine_volume")
+pub fn volume(s: oyun.scene.State) -> f32 { oyun.scene.volume(s) }
+
+/// Above one comes closer. For a mouse wheel.
+@export("engine_zoom")
+pub fn zoom(mut s: oyun.scene.State, factor: f32) { oyun.scene.zoom(mut s, factor) }
+
+@export("engine_frame")
+pub fn frame(
+    mut s: oyun.scene.State, dt: f32, aspect: f32, rigs: [engine.rig.Rig], baked: [engine.space.Mat4], font: [engine.font.Glyph],
+    mut view: engine.draw.View, mut joints: [engine.space.Mat4], mut out: [engine.draw.Draw], mut flat: [engine.ui.Quad], mut puffs: [engine.puff.Puff],
+) -> u32 needs { oyun.scene.Kabuk } { oyun.scene.frame(mut s, dt, aspect, rigs, baked, font, mut view, mut joints, mut out, mut flat, mut puffs) }
+
+@export("engine_cues")
+pub fn cues(mut s: oyun.scene.State, mut out: [engine.sound.Cue]) -> u32 { oyun.scene.cues(mut s, mut out) }
+
+/// Writes built-in mesh `id` and returns its vertex count, or zero past the last one.
+@export("engine_mesh")
+pub fn mesh(id: u32, mut out: [engine.draw.Vertex]) -> u32 { engine.draw.mesh(id, mut out) }
+
+@export("engine_shade_size")
+pub fn shade_size() -> u32 { engine.draw.SHADE_SIZE }
+
+/// Writes the file name of model `id` and returns its length, or zero past the last model.
+@export("engine_asset")
+pub fn asset(id: u32, mut out: [u8]) -> u32 { write_name(oyun.scene.model_name(id), mut out) }
+
+/// Like `engine_asset`, for sounds.
+@export("engine_sound_asset")
+pub fn sound_asset(id: u32, mut out: [u8]) -> u32 { write_name(oyun.scene.sound_name(id), mut out) }
+
+/// Like `engine_asset`, for the one font.
+@export("engine_font_asset")
+pub fn font_asset(mut out: [u8]) -> u32 { write_name(oyun.scene.font_name(), mut out) }
+
+/// Width and height of the picture that holds the letters.
+@export("engine_font_size")
+pub fn font_size() -> u32 { engine.font.SIZE }
+
+/// The next six open files; see `engine.files` for what they return.
+@export("engine_model")
+pub fn model(file: [u8], mut out: [engine.draw.Vertex]) -> i32 { engine.files.model(file, mut out) }
+
+@export("engine_picture_size")
+pub fn picture_size(file: [u8], id: u32, mut size: engine.draw.Size) -> i32 { engine.files.picture_size(file, id, mut size) }
+
+@export("engine_picture")
+pub fn picture(file: [u8], id: u32, mut raw: [u8], mut out: [u8]) -> i32 { engine.files.picture(file, id, mut raw, mut out) }
+
+@export("engine_rig")
+pub fn rig(file: [u8], mut rig: engine.rig.Rig, mut out: [engine.space.Mat4]) -> i32 { engine.files.rig(file, mut rig, mut out) }
+
+@export("engine_font")
+pub fn font(file: [u8], mut out: [engine.font.Glyph], mut picture: [u8]) -> i32 { engine.files.font(file, mut out, mut picture) }
+
+@export("engine_sound_read")
+pub fn sound_read(id: u32, file: [u8], mut about: engine.sound.Sound, mut out: [f32]) -> i32 {
+    engine.files.sound(file, mut about, if oyun.scene.loops(id) { 1u32 } else { 0u32 }, mut out)
+}
+
+/// `rate` is samples a second.
+@export("engine_mixer_open")
+pub fn mixer_open(mut m: engine.sound.Mixer, rate: f32) { m = oyun.scene.mixer(rate) }
+
+/// Writes the next stretch of stereo sound. Runs on the audio thread, which owns `m`.
+@export("engine_mix")
+pub fn mix(mut m: engine.sound.Mixer, sounds: [engine.sound.Sound], bank: [f32], cues: [engine.sound.Cue], volume: f32, mut out: [f32]) {
+    engine.sound.mix(mut m, sounds, bank, cues, volume, mut out)
+}

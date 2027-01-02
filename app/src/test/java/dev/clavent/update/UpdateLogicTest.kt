@@ -1,5 +1,6 @@
 package dev.clavent.update
 
+import dev.clavent.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -71,8 +72,11 @@ class UpdateLogicTest {
     }
 
     @Test fun `the release channel asks the project's own repository`() {
-        assertTrue(UpdateChannel.isEnabled)
-        assertEquals("https://api.github.com/repos/Charled1/Clavent/releases/latest", UpdateChannel.latestReleaseUrl())
+        assertEquals("Charled1/Clavent", UpdateChannel.REPO)
+        // The trial beside it never looks for a release to put over itself.
+        val trial = BuildConfig.APPLICATION_ID.endsWith(".yeni")
+        assertEquals(!trial, UpdateChannel.isEnabled)
+        assertEquals("https://api.github.com/repos/Charled1/Clavent/releases/latest".takeIf { !trial }, UpdateChannel.latestReleaseUrl())
     }
 
     @Test fun `sha256 file in the user-test-build format parses`() {

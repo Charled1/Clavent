@@ -375,4 +375,85 @@ class MemoryQualityTest {
         val reply = "```json\n[\n  {\n    \"kind\": \"fact\",\n    \"text\": \"İki kedisi var\"\n  }\n]\n```"
         assertEquals("İki kedisi var", LearningMemoryAuto.parseCandidates(reply).single().text)
     }
+
+    @Test fun forgottenRecordCannotReturnFromSearchOrNewSummaries() {
+        val fact = saved("Prefers morning train departures", MemoryKind.PREFERENCE)
+        val tmp = java.nio.file.Files.createTempDirectory("digest-test").toFile()
+        try {
+            val raw = FileDigestStore { tmp }
+            val day = LocalDate.of(2026, 10, 10)
+            raw.write(day, "Report: ${fact.text}. Other facts from the day.")
+            assertTrue(store.delete(fact.id))
+            val fresh = UserMemoryStore(secrets) { clock++ }
+            val guarded = RecallDigests(raw, fresh)
+            assertNull(guarded.read(day))
+            assertNull(guarded.latest())
+            assertTrue(guarded.search("morning").isEmpty())
+            assertTrue(guarded.all().isEmpty())
+            assertTrue(runCatching { guarded.write(day, fact.text) }.isFailure)
+            guarded.write(day, "The garden has purple flowers.")
+            assertTrue(guarded.read(day)!!.contains("garden"))
+        } finally {
+            tmp.deleteRecursively()
+        }
+    }
+
+    @Test fun savedChatOriginIsExactAndSurvivesCorrection() {
+        assertEquals("", chatMemorySource("../other"))
+        assertEquals("", chatMemorySource("a".repeat(150)))
+        val old = saved("Prefers trains", MemoryKind.PREFERENCE)
+        store.setSource(old.id, chatMemorySource("abc-123"))
+        store.save(old.kind, "Prefers ferries", old.id)
+        val row = UserMemoryStore(secrets) { clock++ }.all().single()
+        assertEquals("chat:abc-123", row.source)
+        assertEquals(row.source, row.changes.single().source)
+        assertEquals("user_edit", row.changes.single().reason)
+    }
+
+    @Test fun userCorrectionSurvivesRestartAndStaleDeletionIsRefused() {
+        val old = saved("Prefers morning train departures", MemoryKind.PREFERENCE)
+        store.setSource(old.id, "task:travel")
+        val text = "Prefers evening train departures"
+        store.save(old.kind, text, old.id)
+        val reopened = UserMemoryStore(secrets) { clock++ }
+        val current = reopened.all().single()
+        val change = current.changes.single()
+        assertEquals("task:travel", change.source)
+        assertEquals("user_edit", change.reason)
+        assertEquals(current.updatedAt, change.at)
+        assertFalse(reopened.deleteIfUnchanged(old))
+        val offered = learn(auto("""[{"kind":"preference","text":"Prefers afternoon train departures"}]"""))
+        assertEquals(old.id, offered.single().replacesId)
+        assertEquals(text, store.all().single().text)
+        assertTrue(reopened.deleteIfUnchanged(current))
+        val again = UserMemoryStore(secrets) { clock++ }
+        assertTrue(again.isForgotten(text))
+        assertTrue(MemoryAuto(again, complete = { null }, useSaved = { true }).recall("train departures").isEmpty())
+        assertTrue(learn(auto("""[{"kind":"preference","text":"Prefers evening train departures"}]""")).isEmpty())
+        assertTrue(again.all().isEmpty())
+    }
+
+    @Test fun sameReadReusesVectorsOnlyWithinOneAccountAndSourceSnapshot() =
+        runBlocking {
+            var calls = 0
+            val cache = EmbeddingCache()
+
+            suspend fun read(
+                account: String,
+                source: String,
+            ) = cache.vectors(account, listOf("query", source)) { texts ->
+                calls++
+                texts.map { listOf(1.0) }
+            }
+            read("a", "one")
+            read("a", "one")
+            assertEquals(1, calls)
+            read("a", "two")
+            read("b", "two")
+            assertEquals(3, calls)
+            assertEquals(2, cache.release())
+            assertEquals(0, cache.release())
+            read("b", "two")
+            assertEquals(4, calls)
+        }
 }

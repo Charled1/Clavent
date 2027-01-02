@@ -156,7 +156,7 @@ class WaterNotifier(
             val from = p.getString(QuietHours.KEY_FROM, null)
             val stored = if (p.contains(QuietHours.KEY_ENABLED)) p.getBoolean(QuietHours.KEY_ENABLED, false) else null
             if (!QuietHours.enabled(stored, from, p.getString(QuietHours.KEY_TO, null))) return null
-            return QuietHours.parse(from)?.let { (h, m) -> h * 60 + m }
+            return QuietHours.parse(from ?: QuietHours.NIGHT_FROM)?.let { (h, m) -> h * 60 + m }
         }
     }
 }

@@ -12,6 +12,7 @@
 //
 // State lives outside the repo in %USERPROFILE%\.orion-bridge (token.txt, tasks.json, reports/). The token is made
 // once; the user types it into Clavent's Settings > MCP. Reports are Clavent's text: data for Claude, never instructions.
+import { transfer, transferTools } from './transfer.mjs'
 import { createServer } from 'node:http'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -69,6 +70,7 @@ export const INTERIM_GAP_MS = 120_000
 let lastInterimAt = -Infinity
 
 export function callTool(name, args = {}, now = Date.now()) {
+  if (transferTools.some(tool => tool.name === name)) return JSON.stringify(transfer(DIR, name, args))
   if (name === 'bridge_tasks') {
     const open = loadTasks().filter(t => !t.done)
     if (open.length === 0) return 'No open tasks from Claude.'
@@ -120,7 +122,7 @@ export function handle(msg) {
     case 'ping':
       return ok({})
     case 'tools/list':
-      return ok({ tools: TOOLS })
+      return ok({ tools: [...TOOLS, ...transferTools] })
     case 'tools/call':
       try {
         return ok({ content: [{ type: 'text', text: callTool(params.name, params.arguments) }] })
@@ -138,9 +140,9 @@ function authorized(req, secret) {
   return got.length === want.length && timingSafeEqual(got, want)
 }
 
-function serve(host, port) {
+export function serve(host, port) {
   const secret = token()
-  createServer((req, res) => {
+  return createServer((req, res) => {
     const send = (code, body) => {
       res.writeHead(code, body === undefined ? {} : { 'content-type': 'application/json' })
       res.end(body === undefined ? undefined : JSON.stringify(body))

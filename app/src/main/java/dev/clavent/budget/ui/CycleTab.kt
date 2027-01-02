@@ -1,13 +1,22 @@
 package dev.clavent.budget.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,13 +24,22 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.budget.Due
 import dev.clavent.budget.MainMoneySnapshot
+import dev.clavent.budget.Money
 import dev.clavent.budget.db.CategoryRow
+import dev.clavent.country.Home
 import dev.clavent.money.CycleOutlook
 import dev.clavent.money.FoundPayment
 import dev.clavent.money.MoneyView
@@ -30,8 +48,11 @@ import dev.clavent.money.PlanMove
 import dev.clavent.money.RaisedPayment
 import dev.clavent.money.Slip
 import dev.clavent.money.Trial
+import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpFilterChip
+import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.CpSlider
+import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -66,7 +87,10 @@ internal class MoneyActions(
     val ask: (prompt: String) -> Unit,
 )
 
-/** Dönem: from one pay to the next. One conclusion, the line, what would change it, where the money is, what comes next. */
+/**
+ * The user's own account at a glance: what is there, what today still has, what comes next and where it went. The agents
+ * keep it; everything to think over (what if, the plan, the fund, the goals) waits folded below.
+ */
 @Composable
 internal fun CycleTab(
     view: MoneyView,
@@ -85,16 +109,13 @@ internal fun CycleTab(
             return@Column
         }
         val now = remember(view) { view.outlook() }
+        Account(view, look)
         MoneyHeadline(headline(view, now, look))
         MoneyText(underline(view, now, look))
         MoneyQuestions(view, look, act)
         pending()
         NextMove(view, look, act)
-        WhatIf(view, now, name, look, act)
-        PlanLine(view, look, act)
-        Pockets(view, look, act)
-        FreedomSection(view, look)
-        Noticed(view, name, look, act)
+        Coming(view, look, act)
         val spent = view.categories.filter { it.spent > 0 }.take(TOP)
         if (spent.isNotEmpty()) {
             MoneySection(
@@ -102,15 +123,59 @@ internal fun CycleTab(
                 stringResource(R.string.money_where_text).takeIf { spent.any { (it.usual ?: 0) > 0 } },
             ) { CategoryBars(spent, name, look) { act.open(MoneyRoute.CATEGORY + it) } }
         }
-        Coming(view, look, act)
-        GoalLines(goals, view.today, look, act)
+        Noticed(view, name, look, act)
+        Column(Modifier.padding(top = Space.xxl)) {
+            Fold(stringResource(R.string.money_fold_if)) { WhatIf(view, now, name, look, act) }
+            Fold(stringResource(R.string.money_fold_plan)) {
+                PlanLine(view, look, act)
+                Pockets(view, look, act)
+                FreedomSection(view, look)
+            }
+            Fold(stringResource(R.string.money_fold_goals)) { GoalLines(goals, view.today, look, act) }
+        }
     }
 }
 
-private const val TOP = 6
+/** What stands in the account, without what is in the fund. */
+@Composable
+private fun Account(
+    view: MoneyView,
+    look: MoneyLook,
+) {
+    val c = Cp.colors
+    Column(Modifier.fillMaxWidth().padding(top = Space.sm).clip(Radius.lg).background(c.bgLayer2).padding(Space.lg)) {
+        Text(stringResource(R.string.area_card_money), style = MaterialTheme.typography.bodyMedium, color = c.labelSecondary)
+        Text(look.lira(view.account), style = MaterialTheme.typography.headlineLarge, color = c.labelPrimary)
+        if (view.inFund > 0) Text(stringResource(R.string.money_account_fund, look.lira(view.inFund)), style = MaterialTheme.typography.bodyMedium, color = c.labelSecondary)
+    }
+}
+
+/** A part to think over: closed until it is wanted, and as it was left when the page is turned. */
+@Composable
+internal fun Fold(
+    title: String,
+    start: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val c = Cp.colors
+    var open by rememberSaveable(title) { mutableStateOf(start) }
+    val state = stringResource(if (open) R.string.fold_open else R.string.fold_closed)
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.semantics { stateDescription = state }.heightIn(min = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = c.labelPrimary)
+        Icon(CpIcons.ChevronRight, null, Modifier.size(20.dp).rotate(if (open) 90f else 0f), tint = c.labelSecondary)
+    }
+    if (open) Column(Modifier.padding(bottom = Space.lg)) { content() }
+    HorizontalDivider(color = c.border)
+}
+
+private const val TOP = 4
+private const val COMING = 3
 
 /** Ten lira: the texts round to it, so less is no difference. */
-private const val NOTICE = 1_000.0
+private val NOTICE: Double get() = Home.now.pocket / 5.0 * Money.one
 
 @Composable
 private fun headline(
@@ -124,6 +189,8 @@ private fun headline(
         now.missing > 0 -> stringResource(if (paid) R.string.money_head_missing else R.string.money_head_missing_month, look.about(now.missing))
         view.cycle.late -> stringResource(R.string.money_head_late, sum)
         now.daysLeft == 1 -> stringResource(R.string.money_head_last, sum)
+        now.over > 0 -> pluralStringResource(R.plurals.money_head_over, now.daysLeft - 1, look.about(now.over), now.daysLeft - 1, sum)
+        view.pool.todaySpent > 0 -> stringResource(R.string.money_head_today, look.about(now.todayLeft), sum)
         paid -> pluralStringResource(R.plurals.money_head, now.daysLeft, now.daysLeft, sum)
         else -> pluralStringResource(R.plurals.money_head_month, now.daysLeft, now.daysLeft, sum)
     }
@@ -209,15 +276,15 @@ private const val HALF = 50
 internal fun scaleEnd(free: Long): Int {
     val lira = free / MoneyLook.LIRA * 5 / 4
     val step = stepOf(lira.toInt())
-    return ((lira / step + 1) * step).toInt().coerceAtLeast(1_000)
+    return ((lira / step + 1) * step).toInt().coerceAtLeast(Home.now.pocket * 20)
 }
 
 internal fun stepOf(lira: Int): Int =
     when {
-        lira <= 5_000 -> 50
-        lira <= 20_000 -> 100
-        lira <= 60_000 -> 500
-        else -> 1_000
+        lira <= Home.now.pocket * 100 -> Home.now.pocket
+        lira <= Home.now.pocket * 400 -> Home.now.pocket * 2
+        lira <= Home.now.pocket * 1_200 -> Home.now.pocket * 10
+        else -> Home.now.pocket * 20
     }
 
 @Composable
@@ -235,7 +302,13 @@ private fun whatIfText(
     if (then.missing > 0) return stringResource(R.string.money_if_missing, look.about(then.missing))
     // The daily number may stay as it is, for example when only a habit is cut: then it is not worth a sentence.
     val (left, was) = look.about(then.perDay) to look.about(now.perDay)
-    val perDay = if (left == was) null else stringResource(R.string.money_if_day, left, was)
+    val perDay =
+        when {
+            then.over > 0 -> pluralStringResource(R.plurals.money_if_over, then.daysLeft - 1, look.about(then.over), then.daysLeft - 1, was, left)
+            left != was -> stringResource(R.string.money_if_day, left, was)
+            then.todayLeft != now.todayLeft -> stringResource(R.string.money_if_today, look.about(then.todayLeft), left)
+            else -> null
+        }
     val after = then.risk ?: return perDay ?: stringResource(R.string.money_if_day_same, left)
     val risk =
         when {
@@ -266,7 +339,7 @@ private fun Coming(
     val dues = view.pool.dues.sortedBy { it.day }
     MoneySection(stringResource(R.string.money_dues_title)) {
         if (dues.isEmpty()) MoneyText(stringResource(R.string.money_sub_none))
-        dues.forEach { due ->
+        dues.take(COMING).forEach { due ->
             MoneyLine(
                 due.label,
                 look.weekday(due.day).let { if (due.guess) stringResource(R.string.money_due_guess, it) else it },

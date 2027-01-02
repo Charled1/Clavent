@@ -34,6 +34,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -100,6 +102,14 @@ fun CpIconButton(
     }
 }
 
+/** Something that hangs under one screen's own header, wherever that screen draws it: the area's two views. */
+class UnderTitle(
+    val title: String,
+    val content: @Composable () -> Unit,
+)
+
+val LocalUnderTitle = compositionLocalOf<UnderTitle?> { null }
+
 /** Screen header: optional leading button, a one-line title, trailing actions. 56 dp tall, no elevation. */
 @Composable
 fun CpTopBar(
@@ -110,6 +120,14 @@ fun CpTopBar(
     /** A small second line under the title (the chat: "Clavent · model · mode"). */
     subtitle: String? = null,
 ) {
+    val under = LocalUnderTitle.current?.takeIf { it.title == title }
+    if (under != null) {
+        Column(modifier.fillMaxWidth()) {
+            CompositionLocalProvider(LocalUnderTitle provides null) { CpTopBar(title, Modifier, leading, actions, subtitle) }
+            under.content()
+        }
+        return
+    }
     Row(
         modifier.fillMaxWidth().height(56.dp).padding(horizontal = Space.xs),
         verticalAlignment = Alignment.CenterVertically,

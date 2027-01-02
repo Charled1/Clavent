@@ -21,9 +21,10 @@ class TurnInFlightStore(private val dir: File) {
         sessionId: String,
         userMessageId: String?,
         startedAtMillis: Long,
+        deferredUntil: Long = 0,
     ) {
         val file = fileOf(sessionId) ?: return
-        val content = "$startedAtMillis\n${userMessageId.orEmpty()}\n"
+        val content = "$startedAtMillis\n${userMessageId.orEmpty()}\n" + if (deferredUntil > 0) "$deferredUntil\n" else ""
         runCatching {
             dir.mkdirs()
             val tmp = File(dir, "$sessionId.turn.tmp")
@@ -48,6 +49,16 @@ class TurnInFlightStore(private val dir: File) {
         }
     }
 
+    @Synchronized
+    fun defer(
+        sessionId: String,
+        until: Long,
+    ): Boolean {
+        val record = find(sessionId) ?: return false
+        mark(sessionId, record.userMessageId, record.startedAtMillis, until)
+        return find(sessionId)?.deferredUntil == until
+    }
+
     fun find(sessionId: String): TurnInFlight? {
         val lines =
             fileOf(sessionId)?.takeIf { it.isFile }?.let { f -> runCatching { f.readLines() }.getOrNull() }
@@ -56,7 +67,7 @@ class TurnInFlightStore(private val dir: File) {
             null
         } else {
             val messageId = lines.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
-            TurnInFlight(sessionId, messageId, startedAt)
+            TurnInFlight(sessionId, messageId, startedAt, lines.getOrNull(2)?.toLongOrNull() ?: 0)
         }
     }
 
@@ -65,6 +76,12 @@ class TurnInFlightStore(private val dir: File) {
         (dir.listFiles { f -> f.extension == "turn" } ?: emptyArray())
             .mapNotNull { find(it.nameWithoutExtension) }
             .sortedBy { it.startedAtMillis }
+
+    /** A single entry per chat, excluding active and deferred turns. No message content. */
+    fun due(
+        now: Long,
+        busy: Set<String>,
+    ): Set<String> = leftover().filter { it.deferredUntil <= now && it.sessionId !in busy }.mapTo(linkedSetOf()) { it.sessionId }
 
     private fun fileOf(id: String): File? {
         return if (VALID.matches(id) && id != "." && id != "..") File(dir, "$id.turn") else null
@@ -82,4 +99,5 @@ data class TurnInFlight(
     val sessionId: String,
     val userMessageId: String?,
     val startedAtMillis: Long,
+    val deferredUntil: Long = 0,
 )

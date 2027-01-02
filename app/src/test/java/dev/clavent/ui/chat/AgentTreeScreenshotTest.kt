@@ -7,7 +7,6 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.chat.JobInfo
 import dev.clavent.chat.SubagentRow
 import dev.clavent.chat.buildAgentTree
-import dev.clavent.engine.AgentLimits
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
@@ -64,9 +63,9 @@ class AgentTreeScreenshotTest {
         ClaventTheme(theme) { Surface(Modifier.page(), color = pageGround, contentColor = Cp.colors.labelPrimary) { content() } }
     }
 
-    @Test fun dark() = shoot("dark") { AgentTreeContent(working, now, limits = AgentLimits()) }
+    @Test fun dark() = shoot("dark") { AgentTreeContent(working, now) }
 
-    @Test fun light() = shoot("light", AppSettings.Theme.LIGHT) { AgentTreeContent(working, now, limits = AgentLimits()) }
+    @Test fun light() = shoot("light", AppSettings.Theme.LIGHT) { AgentTreeContent(working, now) }
 
     @Test
     @Config(qualifiers = "tr-w390dp-h1500dp-xhdpi", fontScale = 1.5f)

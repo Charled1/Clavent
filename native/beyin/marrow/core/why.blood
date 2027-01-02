@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: MPL-2.0
+/// What the numbers of the `need` checks mean, for people.
+namespace engine.why;
+
+/// Why a file was refused and what to do about it. `at` is the number in `engine.glb.Unsupported`.
+pub fn reason(at: u32) -> str {
+    match at {
+        1 | 2 | 3 | 4 => "this is not a whole binary glTF 2.0 file. Export as glTF Binary (.glb), not .gltf",
+        5 => "it needs a glTF extension, most often mesh or picture compression. Export again without compression",
+        10 | 11 | 12 | 13 | 14 => "its mesh data is compressed, sparse, in an outside file or damaged. Export again without compression",
+        20 => "it holds lines, points or triangle strips. Only plain triangles are drawn",
+        21 | 22 => "a mesh has no normals. Export with normals",
+        23 | 24 | 26 => "the triangle list of a mesh is damaged",
+        25 => "it has too many triangles for one model; the host draws up to 21,845. Split or simplify it",
+        27 | 28 => "the bone weights of a mesh are missing or not in the usual form",
+        29 | 52 => "the skeleton has more than 72 bones. Remove finger, face and helper bones",
+        30 => "its objects are nested more than 32 deep, or in a circle",
+        31 => "a picture uses a second UV map or a moved UV map. Use the first map and bake the change into it",
+        32 => "a picture is set to stop at its edge or to mirror. Pictures always repeat here, so set it to repeat",
+        33 => "it uses more than 16 pictures. Join pictures, or split the model",
+        34 => "a picture is not PNG, or lies outside the file. Export with PNG pictures",
+        35 => "a picture reaches past the end of the file",
+        36 => "a mesh with a picture has no usable UV map",
+        40 | 41 | 42 | 43 | 44 | 45 | 46 => "the skeleton or its animation is in a form the engine does not read. Export with sampled, linear keys",
+        48 => "a clip is too long",
+        49 => "the clips are too long together",
+        50 => "it has more than 24 clips. Export only those the game plays",
+        51 | 53 => "the skeleton has no bones or no usable rest pose",
+        62 => "a picture is empty or larger than 2048 x 2048. Make it smaller",
+        63 => "a picture is not a plain 8-bit PNG in grey, colour or colour with alpha. Save it without a palette and without interlacing",
+        80 | 81 => "this is not a whole .wav file",
+        82 => "the sound is not 16-bit PCM. Convert it to 16-bit .wav",
+        83 | 84 => "the sound is not mono or stereo between 4 and 96 kHz",
+        85 => "the sound is empty or too long",
+        98 => "this is not a TrueType font. Fonts with .otf outlines are not read",
+        100 => "the font has no Unicode table",
+        101 | 102 | 103 => "the font has too many or too large letters for one picture. Cut it down to the letters the game uses",
+        _ => if at >= 60 && at < 80 { "a PNG picture is damaged" } else if at >= 90 && at < 104 { "the font is damaged, or too detailed" } else { "it has a part the engine does not know" },
+    }
+}
+
+test "every group of checks has its own words" {
+    assert reason(34) != reason(35) && reason(70) == reason(77) && reason(95) != reason(77)
+    assert reason(999).len() > 0
+}

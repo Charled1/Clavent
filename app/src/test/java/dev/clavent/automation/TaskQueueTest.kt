@@ -33,6 +33,16 @@ class TaskQueueTest {
         triggerKey = triggerKey,
     )
 
+    @Test fun urgentRunsFirstWithoutPreemptionAndKeepsFifoAcrossReload() {
+        val store = queue()
+        val running = store.enqueue(request("writing"))
+        store.markRunning(running.id)
+        for (id in listOf("a", "b", "u1", "u2")) store.enqueue(request(id).copy(urgent = id.startsWith("u")))
+        val restored = queue()
+        assertEquals(TaskRunState.RUNNING, restored.runs.value.single { it.id == running.id }.state)
+        assertEquals(listOf("u1", "u2", "a", "b"), restored.pending().map { it.taskId })
+    }
+
     @Test fun attentionSurvivesRestartWithoutInferringItFromText() {
         val store = queue()
         for (attention in listOf(true, false)) {

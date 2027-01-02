@@ -125,8 +125,6 @@ Piper voice is bundled or fetched. Any future voice addition needs its own audit
 
 | Asset | License | Source | Risk |
 |---|---|---|---|
-| Lightweight Charts standalone build (`assets/chart/lightweight-charts.standalone.production.js`), pinned npm 4.2.0 + SHA-256 in `app/build.gradle.kts` (`fetchLightweightCharts`) | Apache-2.0 (TradingView) | `licenses.json`, root `NOTICE` | needs attribution |
-| `assets/chart/chart.js`, `index.html` | Project's own JS glue (unlicensed until §0 resolved) | — | OK |
 | `assets/engine.zip` | See §5 | built by `:app:buildDshEngine` | see §5 |
 | `assets/licenses.json` | Project data file (the in-app attribution list itself) | — | OK (but stale, §8) |
 | `assets/knowledge/*.md`, `assets/skill-library/*.md`, `assets/dsh-skills/vadeli-analiz/SKILL.md`, `assets/home_ideas/*.json` | Project's own content (unlicensed until §0 resolved) | — | OK |
@@ -145,7 +143,6 @@ using another's logo/wordmark as the app's own brand is not. Findings:
 | **Google / ML Kit / Android** | ML Kit features; platform references | Nominative; the license risk is the ML Kit SDK itself (§1), not the name | OK (name) / RISK (SDK, §1) |
 | **OpenAI** | Provider labels "OpenAI uyumlu (chat)", "OpenAI Responses" | Compatibility naming for user-configured endpoints | OK |
 | **DeepSeek / DSH** | Engine bundle includes a `dsh-brand` package; user-facing assistant name is "Orion" | Whether the shipped engine displays DeepSeek branding in-app is **unverified** in this audit | unverified |
-| **TradingView** | Lightweight Charts credit in `NOTICE` only; no TradingView branding in the chart UI found | Apache-2.0 attribution duty only | OK (attribution per §6) |
 | **ESPN / EuroLeague / TVF** | Removed from sports in Job A on this branch; historical mentions remain in `docs/adr/0046*`/`0067` only | No shipped code or strings reference them as sources anymore | OK |
 | **live-football-api** | New BYOK empty-state strings (`sports_no_key` in values + values-tr) name the provider the user must supply a key for | Nominative | OK |
 | **beIN Sports etc.** | Only in test fixtures (`SportsToolsTest` sample TV string) | Not shipped | OK |

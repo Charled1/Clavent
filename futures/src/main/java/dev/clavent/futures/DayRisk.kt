@@ -18,6 +18,9 @@ data class DayRisk(
     /** What a new trade may still put at risk today. */
     val free: Double get() = limit - lost - risk
 
+    /** Too little to speak of: half a dollar, and less on a small account, where half a dollar can be most of the day's limit. */
+    val small: Double get() = minOf(0.5, limit * 0.05)
+
     companion object {
         /** Null while the account or its value at the start of the day is unknown. */
         fun of(

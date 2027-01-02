@@ -125,7 +125,7 @@ class SuggestionEngine(
         ev: LearnEvent,
     ) {
         val type = SuggestionLearning.typeOf(s) ?: return
-        runCatching { saveLearnEvents(SuggestionLearning.record(learnEvents(), type, ev, LocalDate.now())) }
+        runCatching { saveLearnEvents(SuggestionLearning.record(learnEvents(), type, ev, LocalDate.now(), java.time.LocalTime.now().hour)) }
             .onFailure { DiagLog.error(TAG, "learn", it) }
     }
 
@@ -152,7 +152,7 @@ class SuggestionEngine(
     private suspend fun publish() =
         mutex.withLock {
             runCatching {
-                val resting = SuggestionLearning.suppressed(runCatching(learnEvents).getOrNull(), LocalDate.now())
+                val resting = SuggestionLearning.restingAt(runCatching(learnEvents).getOrNull(), LocalDate.now(), java.time.LocalTime.now().hour)
                 mergeSuggestions(SuggestionRules.evaluate(inputs()), shownClaude(), dismissals::isDismissed).filter {
                     SuggestionLearning.typeOf(it) !in resting
                 }

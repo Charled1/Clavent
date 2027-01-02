@@ -1,11 +1,6 @@
 package dev.clavent.goals
 
 import dev.clavent.chat.ChatItem
-import dev.clavent.engine.AgentLimits
-import dev.clavent.exam.EXAM
-import dev.clavent.exam.ExamRules
-import dev.clavent.opportunity.LOOK
-import dev.clavent.opportunity.OppWork
 import dev.clavent.signal.Area
 import dev.clavent.signal.Share
 
@@ -27,18 +22,6 @@ object GoalTalk {
         fullApproval: Boolean,
         askUnderFull: Boolean,
     ): Boolean = !fullApproval || askUnderFull
-
-    /** A goal's turn, a look of the opportunity corner and a job of the exam get fewer steps than a task the user asked for, and never more than the user's own limit. */
-    fun limits(
-        taskId: String,
-        user: AgentLimits,
-    ): AgentLimits =
-        when {
-            taskId.startsWith(RUN) -> user.copy(stepLimit = minOf(user.stepLimit, TurnLimits.CALLS))
-            taskId.startsWith(EXAM) -> user.copy(stepLimit = minOf(user.stepLimit, ExamRules.CALLS))
-            taskId.startsWith(LOOK) -> user.copy(stepLimit = minOf(user.stepLimit, OppWork.CALLS))
-            else -> user
-        }
 
     /** Health follows its own switch, off until the user turns it on; the other areas follow what Proaktif may show the model. */
     fun tells(

@@ -4,4 +4,14 @@
     <string name="perm_ask_note">Sırada Android soracak. İstediğin zaman Ayarlar\'dan geri alabilirsin.</string>
     <string name="perm_ask_later">Şimdi değil</string>
     <string name="perm_ask_allow">İzin ver</string>
+    <string name="perm_card_title">Takvimini göremiyorum</string>
+    <string name="perm_card_text">İzin verirsen soruna kaldığım yerden devam ederim.</string>
+    <string name="perm_card_blocked">Android bunu artık sormuyor. Uygulama sayfasını aç, İzinler’den Takvim’i seç.</string>
+    <string name="perm_card_ready">Takvimini artık görebiliyorum.</string>
+    <string name="perm_card_allow">Takvim izni ver</string>
+    <string name="perm_card_open">Uygulama sayfasını aç</string>
+    <string name="perm_card_go_on">Devam et</string>
+    <string name="perm_card_myself">Saatleri ben söyleyeyim</string>
+    <string name="perm_card_myself_line">"Dolu olduğum saatler: "</string>
+    <string name="perm_card_no">Vazgeç</string>
 </resources>

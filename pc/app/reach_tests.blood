@@ -1,0 +1,103 @@
+namespace clavent
+
+priv fn use_of(id: str, tool: str = "screen_read") -> guests.Use { guests.Use { id: id.clone(), tool: tool.clone(), window: 7 } }
+
+priv fn two_works() -> Desk {
+    let d = Desk { now: 1000 }
+    for n in 1u64..3 {
+        let w = Work { id: n }
+        w.hear(Note { at: 1, kind: "work", a: "C:/x", b: "iş" })
+        w.hear(Note { at: 1, kind: "lane", lane: n * 10, a: "claude", c: "C:/x" })
+        d.works.push(w)
+    }
+    d
+}
+
+/// What the worker and the programs were told since the last time.
+priv fn told_out(mut d: Desk) -> Vec<str> {
+    let all: Vec<str> = []
+    for t in std.mem.take(mut d.todo) { match t {
+        .See { what } => match what { .Use { lane, use, granted, allowed, done } => all.push("use $lane ${use.id} ${std.text.join(granted, ",")} $allowed $done"), .Free => all.push("free"), .Again => all.push("again") }
+        .Hand { what } => match what { .Reply { lane, id, words, .. } => all.push("reply $lane $id ${words[0..std.num.min<u64>(words.len(), 12)]}"), .Tell { .. } => all.push("tell"), _ => {} }
+        _ => {}
+    } }
+    all
+}
+
+test "a program is opened to one job by the user's yes" {
+    let d = two_works()
+    d.heard(.Uses { lane: 10, use: use_of("a") })
+    assert told_out(mut d) == ["use 10 a  false 0"]
+    d.heard(.Seen { lane: 10, id: "a", how: .Needs { program: "notepad", title: "Adsız" } })
+    assert told_out(mut d).len() == 0 && d.gate.cards.len() == 1 && d.works[0].lanes[0].stand is .Asking
+    d.on(.Allow { card: d.gate.cards[0].id, yes: true })
+    assert told_out(mut d) == ["use 10 a notepad false 0"]
+    d.heard(.Seen { lane: 10, id: "a", how: .Words { words: "Here it is." } })
+    assert told_out(mut d) == ["reply 10 a Here it is."]
+    // The other job has to ask for itself.
+    d.heard(.Event { lane: 10, event: .Ended { how: .Done, text: "" } })
+    d.heard(.Uses { lane: 20, use: use_of("b") })
+    assert told_out(mut d).contains("use 20 b  false 0")
+}
+
+test "no means no, and the step is not done" {
+    let d = two_works()
+    d.heard(.Uses { lane: 10, use: use_of("a", "screen_act") })
+    d.heard(.Seen { lane: 10, id: "a", how: .Asks { program: "whatsapp", title: "x", what: "Gönder", done: 2 } })
+    let _ = told_out(mut d)
+    assert d.gate.cards[0].ask.summary == "Gönder"
+    d.on(.Allow { card: d.gate.cards[0].id, yes: false })
+    assert told_out(mut d) == ["reply 10 a The user did"] && d.reach.grants.len() == 0
+}
+
+test "one agent at a time, the next when the first has ended or rests" {
+    let d = two_works()
+    d.heard(.Uses { lane: 10, use: use_of("a") })
+    d.heard(.Uses { lane: 20, use: use_of("b") })
+    assert told_out(mut d) == ["use 10 a  false 0"]
+    d.heard(.Seen { lane: 10, id: "a", how: .Words { words: "ok" } })
+    assert told_out(mut d) == ["reply 10 a ok"]
+    d.now += 31_000
+    d.on(.Tick)
+    assert told_out(mut d) == ["free", "use 20 b  false 0"]
+}
+
+test "the user's hand stops it, and the rest goes on after the user's word" {
+    let d = two_works()
+    d.reach.grants.push(Grant { work: 1, program: "notepad" })
+    d.heard(.Uses { lane: 10, use: use_of("a", "screen_act") })
+    let _ = told_out(mut d)
+    d.heard(.Seen { lane: 10, id: "a", how: .Touched { done: 3 } })
+    assert d.reach.held_off && told_out(mut d) == ["free"]
+    d.heard(.Uses { lane: 20, use: use_of("b") })
+    d.on(.Tick)
+    assert told_out(mut d).len() == 0
+    d.on(.GoOn)
+    assert told_out(mut d) == ["again", "use 10 a notepad false 3"]
+}
+
+test "closed means closed" {
+    let d = two_works()
+    d.on(.Screen { yes: false })
+    d.heard(.Uses { lane: 10, use: use_of("a") })
+    assert told_out(mut d) == ["reply 10 a The user clo"] && !d.may_see(0, 0)
+}
+
+test "two windows of one program are one question, for a yes and for a no" {
+    for yes in [true, false] {
+        let d = two_works()
+        for id in ["a", "b"] {
+            d.heard(.Uses { lane: 10, use: use_of(id.clone()) })
+            d.heard(.Seen { lane: 10, id: id.clone(), how: .Needs { program: "notepad", title: id.clone() } })
+        }
+        let _ = told_out(mut d)
+        assert d.gate.cards.len() == 1
+        d.on(.Allow { card: d.gate.cards[0].id, yes })
+        if yes {
+            assert told_out(mut d) == ["use 10 a notepad false 0"]
+            d.heard(.Seen { lane: 10, id: "a", how: .Words { words: "Here it is." } })
+            assert told_out(mut d).contains("use 10 b notepad false 0")
+        } else { assert told_out(mut d).len() == 2 }
+        assert d.reach.asked.len() == 0
+    }
+}

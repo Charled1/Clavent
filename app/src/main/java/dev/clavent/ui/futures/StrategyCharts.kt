@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import kotlin.math.abs
@@ -72,7 +73,7 @@ internal fun StrategyCurve(
         val right = size.width - inset
         val ends = partEnds(parts.map { it.points.size })
 
-        fun y(value: Double) = (inset + area * (1 - (value - low) / span)).toFloat()
+        fun y(value: Double) = axis(value, span, inset, inset + area, low)
         drawLine(
             c.borderStrong,
             Offset(0f, y(0.0)),
@@ -140,7 +141,7 @@ internal fun LuckGauge(
             )
         }
         Canvas(Modifier.fillMaxWidth().height(28.dp)) {
-            fun x(value: Double) = (size.width * (value + reach) / (2 * reach)).toFloat()
+            fun x(value: Double) = axis(value, 2 * reach, size.width, origin = -reach)
             val tone = if (proven) c.accent else c.labelSecondary
             val middle = size.height / 2
             val corner = CornerRadius(8.dp.toPx())
@@ -240,7 +241,7 @@ internal fun SealedHistoryPicture(modifier: Modifier = Modifier) {
             drawLine(c.border, Offset(0f, y), Offset(size.width, y), 1.dp.toPx(), pathEffect = dash)
         }
 
-        fun y(level: Float) = size.height * (1 - level)
+        fun y(level: Float) = axis(level, 1, 0f, size.height)
         PICTURE.zipWithNext().forEachIndexed { i, (open, close) ->
             val x = step * (i + 1)
             if (x > seal - step / 2) return@forEachIndexed

@@ -3,7 +3,7 @@
     <!-- channel_tasks/channel_reminders duplicate the app copies (NotificationChannels reads them there, G2/A1). -->
     <string name="channel_tasks">Otomasyon sonuçları</string>
     <string name="channel_reminders">Hatırlatmalar</string>
-    <string name="task_engine_closed">Görev motoru, görev bitmeden durdu.</string>
+    <string name="task_engine_closed">İş bitmeden yarıda kaldı.</string>
     <string name="queue_full">Görev kuyruğu dolu. Bir çalışmanın bitmesini bekle.</string>
     <string name="queue_error">Görev kuyruğa alınamadı. Hiçbir şey başlatılmadı.</string>
     <string name="reminder_title">Hatırlatma</string>

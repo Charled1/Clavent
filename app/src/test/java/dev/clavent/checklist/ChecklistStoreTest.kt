@@ -2,7 +2,6 @@ package dev.clavent.checklist
 
 import dev.clavent.settings.ProviderSecrets
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,15 +36,26 @@ class ChecklistStoreTest {
         assertTrue(secrets.values.getValue(ChecklistStore.KEY).contains("Daily"))
     }
 
-    @Test fun keepsOnlyTenVersionsAndThirtyLists() {
+    @Test fun keepsTenVersionsAndNeverPushesAListOut() {
         val store = ChecklistStore(FakeSecrets())
         var item = store.upsert("History", "0")
         repeat(15) { item = store.upsert("History", "${it + 1}", existingId = item.id) }
         assertEquals(10, store.all().single().versions.size)
-        repeat(35) { store.upsert("List $it", "content $it") }
+        repeat(ChecklistStore.MAX_LISTS - 1) { store.upsert("List $it", "content $it") }
+        assertTrue(runCatching { store.upsert("One more", "x") }.exceptionOrNull() is ChecklistFullException)
         val all = store.all()
-        assertEquals(30, all.size)
-        assertFalse(all.any { it.title == "History" })
+        assertEquals(ChecklistStore.MAX_LISTS, all.size)
+        assertTrue(all.any { it.title == "History" })
+    }
+
+    @Test fun tickingALineIsNoNewVersion() {
+        val store = ChecklistStore(FakeSecrets())
+        val item = store.upsert("Shop", "- [ ] milk\n- [ ] eggs")
+        store.upsert("Shop", "- [x] milk\n- [ ] eggs", existingId = item.id)
+        assertEquals(1, store.all().single().versions.size)
+        assertEquals("- [x] milk\n- [ ] eggs", store.all().single().versions.single().content)
+        store.upsert("Shop", "- [x] milk\n- [ ] eggs\n- [ ] tea", existingId = item.id)
+        assertEquals(2, store.all().single().versions.size)
     }
 
     @Test fun staleEditorCannotOverwriteANewerVersion() {

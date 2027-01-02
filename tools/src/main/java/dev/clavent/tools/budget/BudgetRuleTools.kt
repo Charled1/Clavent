@@ -58,7 +58,7 @@ class BudgetLimitTool(
         }
         onChange()
         return ToolResult(
-            if (amount == null) "$category limiti kaldırıldı." else "$category için aylık limit ${Money.format(amount)} TL.",
+            if (amount == null) "$category limiti kaldırıldı." else "$category için aylık limit ${Money.format(amount)} ${Money.unit}.",
             Effect.CHANGED,
         )
     }

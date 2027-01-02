@@ -1,0 +1,196 @@
+namespace clavent
+
+// The page where the user makes their agents, and the card of a job nobody fits.
+
+pub const LOOKS: [str; 7] = ["claude", "codex", "opencode", "antigravity", "copilot", "grok", "other"]
+const GAVE_SHOWN: u64 = 8
+
+/// "Testçi" or "Claude Code, Yazan": how a lane is named where several stand together.
+pub fn lane_label(d: Desk, w: Work, l: Lane) -> str {
+    let name = d.lane_name(l)
+    if l.from != 0 { return if w.lane(l.from) is .Some(k) { d.t("$name, ${d.lane_name(w.lanes[k])} istedi", "$name, for ${d.lane_name(w.lanes[k])}") } else { name } }
+    if l.part == PLAN { return d.t("$name, plan", "$name, planning") }
+    let others: u64 = 0
+    for o in w.lanes { if o.from == 0 && o.part != PLAN { others += 1 } }
+    if is_version(l.part) || others < 2 { return name }
+    if w.crew is .Some(c) { if c.part(l.part) is .Some(k) { return "$name, ${c.parts[k].name}" } }
+    "$name, ${part_name(d, l.part)}"
+}
+
+fn model_name(d: Desk, cli: str, model: str) -> str {
+    if model == "" { return d.t("Programın seçimi", "The program's choice") }
+    if d.seen_of(cli) is .Some(i) { for m in d.seen[i].models { if m.id == model { return m.name.clone() } } }
+    model.clone()
+}
+
+fn team_page(a: App, mut v: ui.View<Msg>, room: f32) {
+    let d: view Desk = a.desk
+    if d.form is .Some(f) { mate_form(a, mut v, room, f); return }
+    words(mut v, "p", d.t("Her birinin işi ve modeli ayrı. Aynı modelden birkaç tane de olur. Çalışan bir ajan yardımcı isterse iş önce bunlara gider.", "Each has its own job and model, and several may share a model. When a working agent wants a helper, the job goes to these first."), 15.0, READ, DIM)
+    let across: u64 = if room > 900.0 { 3 } else { 2 }
+    let w = (room - 12.0 * (across - 1).to_f32()) / across.to_f32()
+    let n: u64 = 0
+    while n <= d.team.mates.len() {
+        v.row_ix(n, ui.Box { gap: 12.0 }) { mut v =>
+            for i in n..std.num.min<u64>(n + across, d.team.mates.len() + 1) {
+                if i == d.team.mates.len() {
+                    let add = v.style(ui.Style { radius: 18.0, border_w: 1.5, border: .Some(rgb(0x66719c)), hover_bg: .Some(rgb(DEEP)), pad: ui.Insets.all(16.0) })
+                    v.col("new", ui.Box { w: .Fixed(w), gap: 4.0, style: add }) { mut v =>
+                        words(mut v, "t", d.t("+ Yeni ajan", "+ New agent"), 16.0, BOLD, BONE)
+                        words(mut v, "s", d.t("Adını, işini ve modelini seç", "Choose its name, job and model"), 14.0, READ, DIM)
+                    }
+                    v.on_click(.Edit { id: "" })
+                    continue
+                }
+                let m: view guests.Mate = d.team.mates[i]
+                let able = d.able("@${m.id}")
+                let box = v.style(panel(DEEP, 18.0, 14.0, 12.0))
+                v.col("m${m.id}", ui.Box { w: .Fixed(w), gap: 8.0, style: box }) { mut v =>
+                    v.row("h", ui.Box { gap: 11.0, align: .Center }) { mut v =>
+                        v.image("p", ui.Size { w: 46.0, h: 53.0 }, a.pic(if m.look == "" { m.cli } else { m.look }, if able { .Awake } else { .Asleep }, false))
+                        v.col("t", ui.Box { w: .Fill, gap: 1.0 }) { mut v =>
+                            words(mut v, "n", m.name, 16.0, BOLD, BONE)
+                            words(mut v, "j", if m.job == "" { d.t("İşi yazılmamış, yalnız sen seçersen çalışır", "No job written; it works only when you choose it") } else { m.job.clone() }, 14.0, READ, DIM)
+                        }
+                    }
+                    words(mut v, "w", "${d.name_of(m.cli)}, ${model_name(d, m.cli, m.model)}", 14.0, FIRM, BONE)
+                    if !able { words(mut v, "a", d.t("Programı şimdi hazır değil", "Its program is not ready now"), 14.0, READ, BAD) }
+                    v.row("b", ui.Box { gap: 7.0 }) { mut v =>
+                        pill(mut v, "e", d.t("Değiştir", "Change"), false, true, .Edit { id: m.id.clone() })
+                        pill(mut v, "c", d.t("Bir tane daha", "One more"), false, true, .Twin { id: m.id.clone() })
+                    }
+                }
+            }
+        }
+        n += across
+    }
+    words(mut v, "rh", d.t("Hiçbiri uymazsa", "When none of them fits"), 15.0, BOLD, BONE)
+    v.row("rule", ui.Box { gap: 7.0 }) { mut v =>
+        chip(mut v, "ask", d.t("Bana sor", "Ask me"), d.team.rule == "ask", ui.ImageId.none(), .Rule { rule: "ask" })
+        chip(mut v, "helper", d.t("Yardımcı açılabilir", "A helper may be opened"), d.team.rule == "helper", ui.ImageId.none(), .Rule { rule: "helper" })
+        chip(mut v, "main", d.t("Karar ana ajanın", "The main agent decides"), d.team.rule == "main", ui.ImageId.none(), .Rule { rule: "main" })
+    }
+    words(mut v, "ra", match d.team.rule {
+        "helper" => d.t("İsteyen ajanın aynısından bir yardımcı açılır, Kayıt’a yazılır.", "A helper like the one who asks is opened and written in the log.")
+        "main" => d.t("İsteyen ajan ya kendi yapar ya da bir yardımcı ister.", "The one who asks does it itself or wants a helper.")
+        _ => d.t("İş durur, kime gideceğini sen söylersin.", "The job stops and you say who gets it.")
+    }, 14.0, READ, DIM)
+    if d.team.mates.len() == 0 { words(mut v, "off", d.t("Ekibin boşken programlar kendi yardımcılarını eskisi gibi açar.", "While you have no agents here, the programs open their own helpers as before."), 14.0, READ, DIM) }
+    words(mut v, "gh", d.t("Son işler: kim kime verdi", "Lately: who handed what to whom"), 15.0, BOLD, BONE)
+    let shown: u64 = 0
+    for work in d.works {
+        for k in 0..work.gave.len() {
+            if shown >= GAVE_SHOWN { return }
+            gave_row(d, mut v, work, work.gave[work.gave.len() - 1 - k], "g$shown")
+            shown += 1
+        }
+    }
+    if shown == 0 { words(mut v, "none", d.t("Henüz kimse iş vermedi.", "Nobody has handed on a job yet."), 14.5, READ, DIM) }
+}
+
+fn gave_row(d: Desk, mut v: ui.View<Msg>, w: Work, g: Gave, key: str) {
+    let from = if w.lane(g.from) is .Some(k) { d.lane_name(w.lanes[k]) } else { "" }
+    let why = match g.why {
+        "named" => d.t("Ajan adıyla istedi", "Asked for by name")
+        "words" => d.t("İşi ona uyuyor", "The job fits it")
+        "helper" => d.t("Uyan yoktu, yardımcı açıldı", "Nobody fitted, a helper was opened")
+        "user" => d.t("Sen seçtin", "You chose")
+        "self" => d.t("Kendisi yapsın dedin", "You said: itself")
+        _ => d.t("Uyan yoktu, karar onun", "Nobody fitted; its own choice")
+    }
+    let row = v.style(panel(DEEP, 14.0, 13.0, 8.0))
+    v.row(key, ui.Box { gap: 10.0, align: .Center, style: row }) { mut v =>
+        v.col("t", ui.Box { w: .Fill, gap: 1.0 }) { mut v =>
+            words(mut v, "n", if g.to == "" { from } else { "$from → ${g.to}" }, 14.5, BOLD, BONE)
+            words(mut v, "j", short(g.job, 90), 14.0, READ, DIM)
+        }
+        words(mut v, "w", why, 13.5, FIRM, if g.why == "named" || g.why == "words" { GOOD } else { EYE })
+    }
+}
+
+priv fn mate_form(a: App, mut v: ui.View<Msg>, room: f32, f: guests.Mate) {
+    let d: view Desk = a.desk
+    v.row("top", ui.Box { gap: 20.0 }) { mut v =>
+        v.image("p", ui.Size { w: 130.0, h: 150.0 }, a.pic(if f.look == "" { f.cli } else { f.look }, .Awake, true))
+        v.col("t", ui.Box { w: .Fill, gap: 7.0 }) { mut v =>
+            words(mut v, "nh", d.t("Adı", "Name"), 14.0, FIRM, DIM)
+            let name_box = box_style(mut v, f.name)
+            v.field("name", d.t("Testçi", "Tester"), f.name, ui.FieldSpec { h: .Fixed(44.0), style: name_box }, { move s => Msg.MateName { text: s } })
+            words(mut v, "jh", d.t("İşi", "What it is for"), 14.0, FIRM, DIM)
+            let job_box = box_style(mut v, f.job)
+            v.field("job", d.t("Test yazar, hatayı yeniden üretir", "Writes tests, reproduces bugs"), f.job, ui.FieldSpec { h: .Fixed(44.0), style: job_box }, { move s => Msg.MateJob { text: s } })
+        }
+    }
+    words(mut v, "lh", d.t("Görünüşü", "How it looks"), 15.0, BOLD, BONE)
+    v.row("looks", ui.Box { gap: 7.0 }) { mut v =>
+        for id in LOOKS {
+            let on = (if f.look == "" { f.cli } else { f.look }) == id
+            let s = v.style(ui.Style { radius: 14.0, border_w: 2.0, border: .Some(rgb(if on { EYE } else { LINE })), hover_bg: .Some(rgb(CARD)), pad: ui.Insets.xy(7.0, 5.0) })
+            v.row("l$id", ui.Box { w: .Hug, style: s }) { mut v => v.image("p", ui.Size { w: 38.0, h: 44.0 }, a.pic(id, .Awake, false)) }
+            v.on_click(.MateLook { id: id.clone() })
+        }
+    }
+    words(mut v, "ch", d.t("Programı", "Its program"), 15.0, BOLD, BONE)
+    let can: Vec<u64> = [i for i in 0..d.seen.len() if d.seen[i].is.signed_in || d.seen[i].cli.id == f.cli]
+    let wide: Vec<f32> = [v.measure_text(d.seen[i].cli.name, font(14.5, FIRM)) + 55.0 for i in can]
+    for row in lines_of(wide, 7.0, room) {
+        v.row("c${row[0]}", ui.Box { gap: 7.0 }) { mut v =>
+            for k in row { let c: view guests.Cli = d.seen[can[k]].cli; chip(mut v, c.id, c.name, f.cli == c.id, a.pic(c.id, .Awake, false), .MateCli { cli: c.id.clone() }) }
+        }
+    }
+    words(mut v, "mh", d.t("Modeli", "Model"), 15.0, BOLD, BONE)
+    model_chips(d, mut v, room, f.cli, f.model, { id => Msg.MateModel { id: id.clone() } })
+    v.row("end", ui.Box { gap: 8.0, pad: ui.Insets { left: 0.0, top: 8.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+        pill(mut v, "keep", d.t("Kaydet", "Save"), true, d.can_keep(), .KeepMate)
+        pill(mut v, "close", d.t("Vazgeç", "Cancel"), false, true, .CloseMate)
+        if f.id != "" { v.space(); pill(mut v, "drop", d.t("Ekipten çıkar", "Remove"), false, true, .DropMate { id: f.id.clone() }) }
+    }
+}
+
+/// The program's own choice and every model it told us of.
+fn model_chips(d: Desk, mut v: ui.View<Msg>, room: f32, cli: str, chosen: str, to: |str| -> Msg) {
+    let .Some(at) = d.seen_of(cli) else { return }
+    let all: view Vec<guests.Model> = d.seen[at].models
+    let own = d.t("Programın seçimi", "The program's choice")
+    let widths: Vec<f32> = [v.measure_text(own, font(14.5, FIRM)) + 31.0]
+    for m in all { widths.push(v.measure_text(m.name, font(14.5, FIRM)) + 31.0) }
+    for row in lines_of(widths, 7.0, room) {
+        v.row("m${row[0]}", ui.Box { gap: 7.0 }) { mut v =>
+            for i in row {
+                if i == 0 { chip(mut v, "own", own, chosen == "", ui.ImageId.none(), to("")) }
+                else { chip(mut v, all[i - 1].id, all[i - 1].name, chosen == all[i - 1].id, ui.ImageId.none(), to(all[i - 1].id.clone())) }
+            }
+        }
+    }
+}
+
+/// An agent wants a helper and nobody fits: the user says who.
+fn want_card(d: Desk, mut v: ui.View<Msg>, l: Lane, g: guests.Give, room: f32) {
+    let box = v.style(panel(CARD, 18.0, 16.0, 15.0))
+    v.col("want${g.id}", ui.Box { gap: 8.0, style: box }) { mut v =>
+        words(mut v, "h", d.t("Bu işi kim yapsın?", "Who should do this?"), 16.5, BOLD, BONE)
+        words(mut v, "p", d.t("${d.lane_name(l)} bir yardımcı istiyor, ekibinde buna uyan yok.", "${d.lane_name(l)} wants a helper, and none of your agents fits."), 14.5, READ, DIM)
+        let code = v.style(panel(DEEP, 10.0, 11.0, 9.0))
+        v.col("c", ui.Box { gap: 4.0, style: code }) { mut v =>
+            words(mut v, "j", g.job, 14.5, FIRM, BONE)
+            words(mut v, "b", cut(g.brief, 600), 14.0, READ, DIM)
+        }
+        let all: Vec<(str, str)> = [("@${m.id}", m.name.clone()) for m in d.team.mates if d.able("@${m.id}")]
+        all.push(("helper", d.t("Yardımcı açsın", "Open a helper")))
+        all.push(("", d.t("Kendisi yapsın", "Itself")))
+        let widths: Vec<f32> = [v.measure_text(a.1, font(14.5, FIRM)) + 36.0 for a in all]
+        for row in lines_of(widths, 8.0, room - 32.0) {
+            v.row("r${row[0]}", ui.Box { gap: 8.0 }) { mut v => for i in row { pill(mut v, "w$i", all[i].1, false, true, .Hand { call: g.id.clone(), to: all[i].0.clone() }) } }
+        }
+    }
+}
+
+/// Under a racer's card: how much it changed, and the choice.
+fn race_result(d: Desk, mut v: ui.View<Msg>, w: Work, l: Lane) {
+    if l.joining { words(mut v, "r", d.t("Ölçüyorum", "Measuring"), 14.0, READ, DIM); return }
+    let .Some(j) = l.joint else { return }
+    if j.trouble != "" { words(mut v, "r", cut(j.trouble, 200), 14.0, READ, BAD); return }
+    let (plus, minus) = sums(j)
+    words(mut v, "r", if j.files.len() == 0 { d.t("Hiçbir dosya değişmedi", "No file changed") } else { d.t("${j.files.len()} dosya, +$plus −$minus", "${j.files.len()} files, +$plus −$minus") }, 14.5, FIRM, GOOD)
+    if j.files.len() > 0 { let on = w.only == l.part; pill(mut v, "pick", if on { d.t("Seçildi", "Chosen") } else { d.t("Bunu seç", "Choose this") }, on, true, .Select { lane: l.id }) }
+}

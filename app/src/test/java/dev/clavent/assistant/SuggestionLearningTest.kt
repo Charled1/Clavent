@@ -9,6 +9,13 @@ import java.time.LocalDate
 class SuggestionLearningTest {
     private val today = LocalDate.of(2026, 11, 14)
 
+    @Test fun sameHourDismissalsAllowLaterRefresh() {
+        var json: String? = null
+        for (day in 3L downTo 1L) json = SuggestionLearning.record(json, "tip", LearnEvent.DISMISSED, today.minusDays(day), 9)
+        assertEquals(setOf("tip"), SuggestionLearning.restingAt(json, today, 9))
+        assertTrue(SuggestionLearning.restingAt(json, today, 10).isEmpty())
+    }
+
     private fun events(vararg e: Triple<String, LearnEvent, LocalDate>): String? = e.fold(null as String?) { json, (type, ev, day) -> SuggestionLearning.record(json, type, ev, day) }
 
     private fun dismiss(

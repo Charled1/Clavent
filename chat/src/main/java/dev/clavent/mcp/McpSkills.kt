@@ -172,7 +172,7 @@ class McpSkills(
         } else if (!overwriteDraft && drafts.list().any { it.name == preview.name }) {
             ImportResult.NEEDS_REPLACE
         } else if (
-            drafts.save(preview.name, preview.description, preview.body, SkillSource.IMPORTED) == SkillDrafts.Saved
+            drafts.importPreview(preview) == SkillDrafts.Saved
         ) {
             ImportResult.SAVED
         } else {

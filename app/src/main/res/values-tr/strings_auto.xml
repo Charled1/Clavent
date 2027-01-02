@@ -32,7 +32,7 @@
     <string name="bg_back">Clavent\'e geri gönder</string>
     <string name="bg_nothing">Taşınacak uygulama yok.</string>
     <string name="guard_a11y">Ekran kontrolünü koru</string>
-    <string name="guard_a11y_desc">Bazı uygulamalar (ör. DSH) kendi erişilebilirlik servisini yeniden açarken diğerlerini düşürür. Shizuku ile Clavent bir dakika içinde kendini geri ekler, kimseyi silmez.</string>
+    <string name="guard_a11y_desc">Bazı uygulamalar kendi erişilebilirlik servisini yeniden açarken diğerlerini düşürür. Shizuku ile Clavent bir dakika içinde kendini geri ekler, kimseyi silmez.</string>
     <string name="finance_exempt_title">Finans sandığım uygulamalar</string>
     <string name="finance_exempt_desc">Adına bakıp bunları banka ya da finans uygulaması saydım. Öyle olmayanı açarsan ekranını kontrol edebilirim.</string>
     <string name="tpl_briefing">Sabah brifingi</string>

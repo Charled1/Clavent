@@ -32,6 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import dev.clavent.R
+import dev.clavent.budget.Money
+import dev.clavent.country.Home
 import dev.clavent.invest.AssetClass
 import dev.clavent.invest.InvestFormat
 import dev.clavent.invest.InvestRepo
@@ -98,7 +100,7 @@ fun TradeSheet(
     fun save() {
         if (saving) return
         val side = if (sell) TradeSide.SELL else TradeSide.BUY
-        val parsed = TradeForm.parse(qty, price, fee, date, LocalDate.now(), tryPriced = cls != AssetClass.FUND && currencyForNewAsset(cls, symbol) == "TRY").getOrNull()
+        val parsed = TradeForm.parse(qty, price, fee, date, LocalDate.now(), tryPriced = cls != AssetClass.FUND && currencyForNewAsset(cls, symbol) == Money.code).getOrNull()
         val sym = symbol.trim().uppercase()
         if (parsed == null || sym.isEmpty()) {
             error = R.string.invest_bad_form
@@ -194,7 +196,7 @@ private fun TradeTotalPreview(
     fee: String,
     sell: Boolean,
 ) {
-    val tryPrice = cls != AssetClass.FUND && currencyForNewAsset(cls, symbol) == "TRY"
+    val tryPrice = cls != AssetClass.FUND && currencyForNewAsset(cls, symbol) == Money.code
     tradeTotal(qty, price, fee, tryPrice, LocalDate.now(), sell)?.let { total ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -216,7 +218,7 @@ private fun TradeTotalPreview(
 private fun tradeTotalText(
     total: BigDecimal,
     currency: String,
-): String = if (currency == "TRY") "${InvestFormat.price(total)} ₺" else "${InvestFormat.price(total)} $currency"
+): String = if (currency == Home.now.currency.currencyCode) "${InvestFormat.price(total)} ${Money.sign}" else "${InvestFormat.price(total)} $currency"
 
 @Composable
 private fun NumberField(

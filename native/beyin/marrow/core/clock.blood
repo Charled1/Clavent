@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MPL-2.0
+/// A game loop with a fixed step: the rules run sixty times a second whatever the screen does, and
+/// the picture is drawn between the last two steps. The same input gives the same game everywhere.
+namespace engine.clock;
+
+pub const STEP: f32 = 1.0 / 60.0
+const LONGEST: f32 = 0.1
+
+/// `spare` is time that has passed on screen but not yet in the game.
+@repr(C) @derive(Copy)
+pub struct Clock { spare: f32 }
+
+pub fn start() -> Clock { Clock { spare: 0.0 } }
+
+/// Adds `dt` seconds and returns how many steps to run now. After a pause the game goes on from
+/// where it stopped instead of rushing to catch up.
+pub fn advance(mut c: Clock, dt: f32) -> u32 {
+    c.spare = c.spare + (if dt > LONGEST { LONGEST } else if dt > 0.0 { dt } else { 0.0f32 })
+    let steps = 0u32
+    while c.spare >= STEP {
+        c.spare = c.spare - STEP
+        steps += 1
+    }
+    steps
+}
+
+/// How far the picture is from the step before last (zero) to the last one (one).
+pub fn part(c: Clock) -> f32 { c.spare / STEP }
+
+test "fast and slow screens run the same number of steps" {
+    for rate in [30u32, 60, 90, 144] {
+        let c = start()
+        let steps = 0u32
+        for _ in 0..(rate * 2) {
+            steps += advance(mut c, 1.0 / rate.to_f32())
+            assert part(c) >= 0.0 && part(c) < 1.0
+        }
+        assert steps >= 119 && steps <= 120
+    }
+}
+
+test "a long pause is not caught up" {
+    let c = start()
+    assert advance(mut c, 60.0) <= 6
+    assert advance(mut c, -1.0) == 0
+}

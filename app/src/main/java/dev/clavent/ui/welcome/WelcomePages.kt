@@ -150,6 +150,7 @@ internal fun ServicePage(
     onOpen: () -> Unit,
     onHaveKey: () -> Unit,
     onOther: () -> Unit,
+    onLater: () -> Unit,
 ) = WelcomePage(
     stringResource(R.string.welcome_service_title),
     stringResource(R.string.welcome_service_body),
@@ -158,6 +159,7 @@ internal fun ServicePage(
         WelcomeButton(stringResource(R.string.welcome_service_open), onClick = onOpen)
         WelcomeLink(stringResource(R.string.welcome_service_have), onHaveKey)
         WelcomeLink(stringResource(R.string.welcome_service_other), onOther)
+        WelcomeLink(stringResource(R.string.welcome_later), onLater)
     },
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
@@ -219,6 +221,8 @@ internal class KeyActs(
     val type: (String) -> Unit = {},
     val tryIt: () -> Unit = {},
     val reopen: () -> Unit = {},
+    val other: () -> Unit = {},
+    val later: () -> Unit = {},
     val name: (String) -> Unit = {},
     val next: () -> Unit = {},
 )
@@ -237,7 +241,15 @@ internal fun KeyPage(
             ui.key.isBlank() -> WelcomeButton(stringResource(R.string.welcome_key_paste), onClick = acts.paste)
             else -> WelcomeButton(stringResource(R.string.welcome_key_try), busy = ui.busy, onClick = acts.tryIt)
         }
-        if (!ui.connected) WelcomeLink(stringResource(R.string.welcome_key_reopen), acts.reopen)
+        if (!ui.connected) {
+            // A key that did not work must not lock anybody out: another service, or none for now.
+            if (ui.note == null || ui.busy) {
+                WelcomeLink(stringResource(R.string.welcome_key_reopen), acts.reopen)
+            } else {
+                WelcomeLink(stringResource(R.string.welcome_service_other), acts.other)
+                WelcomeLink(stringResource(R.string.welcome_later), acts.later)
+            }
+        }
     },
 ) {
     if (ui.connected) {
@@ -283,23 +295,27 @@ private fun FirstWords(words: String?) {
 @Composable
 internal fun FirstJobPage(
     jobs: List<String>,
+    /** Without a model nothing can answer yet: the page says where one is added. */
+    connected: Boolean,
     onJob: (String) -> Unit,
     onHome: () -> Unit,
 ) = WelcomePage(
     stringResource(R.string.welcome_first_title),
-    stringResource(R.string.welcome_first_body),
+    stringResource(if (connected) R.string.welcome_first_body else R.string.welcome_first_later),
     WelcomeFlow.progress(WelcomeStage.FIRST),
     buttons = { WelcomeButton(stringResource(R.string.welcome_first_home), onClick = onHome) },
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        jobs.forEach { job ->
-            Text(
-                job,
-                Modifier.fillMaxWidth().clip(Radius.panel).panelFill().panelLine(Radius.panel)
-                    .selectable(false, role = Role.Button) { onJob(job) }.heightIn(min = Space.touch).padding(Space.lg),
-                style = MaterialTheme.typography.titleMedium,
-                color = Cp.colors.labelPrimary,
-            )
+        if (connected) {
+            jobs.forEach { job ->
+                Text(
+                    job,
+                    Modifier.fillMaxWidth().clip(Radius.panel).panelFill().panelLine(Radius.panel)
+                        .selectable(false, role = Role.Button) { onJob(job) }.heightIn(min = Space.touch).padding(Space.lg),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Cp.colors.labelPrimary,
+                )
+            }
         }
     }
 }

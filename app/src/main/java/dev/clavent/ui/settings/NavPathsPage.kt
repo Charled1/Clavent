@@ -46,10 +46,45 @@ private fun NavPathsPage(
 ) {
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
+    var teaching by remember { mutableStateOf<String?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.DisposableEffect(nav) {
+        onDispose { nav.demonstration.stop() }
+    }
 
     fun reload() = scope.launch { onChange(runCatching { nav.list() }.getOrDefault(emptyList())) }
 
     FormPage(stringResource(R.string.nav_routes), onClose) {
+        routes.flatMap { route -> route.steps.mapNotNull { it.pkg } }.distinct().forEach { pkg ->
+            if (teaching == pkg) {
+                MoneyText(stringResource(R.string.demo_explain, nav.appName(pkg)))
+                MoneyGo(stringResource(R.string.demo_stop), Modifier) {
+                    val steps = nav.demonstration.stop()
+                    teaching = null
+                    val saved =
+                        steps.isNotEmpty() && dev.clavent.chat.SkillDrafts(context.filesDir).save(
+                            "demo-" + java.util.UUID.randomUUID().toString().take(12),
+                            "User demonstration in $pkg", steps.joinToString("\n"),
+                        ) == dev.clavent.chat.SkillDrafts.Saved
+                    android.widget.Toast.makeText(context, if (saved) R.string.demo_saved else R.string.demo_empty, android.widget.Toast.LENGTH_LONG).show()
+                }
+            } else if (teaching == null && nav.canDemonstrate(pkg)) {
+                MoneyGo(stringResource(R.string.demo_begin, nav.appName(pkg)), Modifier) {
+                    nav.demonstration.begin(pkg)
+                    teaching = pkg
+                }
+            }
+            val map = dev.clavent.navpaths.screenMap(routes, pkg)
+            if (map.screens.isNotEmpty()) {
+                MoneyText(stringResource(R.string.nav_map_stats, nav.appName(pkg), map.screens.size, map.edges.size))
+                MoneyGo(stringResource(R.string.nav_map_delete), Modifier) {
+                    scope.launch {
+                        nav.deleteMap(pkg)
+                        reload()
+                    }
+                }
+            }
+        }
         NavPathLines(
             routes,
             nav::appName,
@@ -98,7 +133,7 @@ internal fun NavPathLines(
     if (routes.isEmpty()) MoneyText(stringResource(R.string.nav_empty))
     routes.forEach { route ->
         val stopped = route.state == RouteState.SUSPENDED
-        MoneySection(route.request, route.labels().joinToString(" › ")) {
+        MoneySection(route.request + if (route.state == RouteState.ACTIVE) "  /route ${route.id}" else "", route.labels().joinToString(" › ")) {
             Text(
                 stringResource(
                     R.string.nav_stands,

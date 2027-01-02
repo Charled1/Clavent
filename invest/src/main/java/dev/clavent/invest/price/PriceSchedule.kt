@@ -1,15 +1,15 @@
 package dev.clavent.invest.price
 
+import dev.clavent.country.Home
 import dev.clavent.invest.AssetClass
-import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
 
 /**
- * When a class needs a new price (spec "Fiyatlar", model-free): crypto every 15 minutes; BIST, gold and commodities
- * hourly while Borsa Istanbul is open and once a day otherwise; funds once a day after 18:30; deposits never.
- * Times are Istanbul local time, the phone's own clock.
+ * When a class needs a new price (spec "Fiyatlar", model-free): crypto every 15 minutes; shares, gold and commodities
+ * hourly while the market is open and once a day otherwise; funds once a day after 18:30; deposits never.
+ * Times are the country's own; its market is taken to be open 10:00 to 18:30 as in Istanbul, since only the pace of asking hangs on it.
  */
 object PriceSchedule {
     private val OPEN: LocalTime = LocalTime.of(10, 0)
@@ -18,7 +18,7 @@ object PriceSchedule {
     private val FUND_GRACE: LocalTime = LocalTime.of(20, 0)
 
     fun marketOpen(now: LocalDateTime): Boolean =
-        now.dayOfWeek != DayOfWeek.SATURDAY && now.dayOfWeek != DayOfWeek.SUNDAY && !now.toLocalTime().isBefore(OPEN) &&
+        now.dayOfWeek !in Home.now.weekend && !now.toLocalTime().isBefore(OPEN) &&
             now.toLocalTime().isBefore(CLOSE)
 
     fun due(
@@ -39,7 +39,7 @@ object PriceSchedule {
     /**
      * A price is stale when it should have been refreshed by now and was not (spec: "could not be updated that day"),
      * with a grace period so a check right after the open or before the evening fund run does not cry wolf: crypto
-     * older than 2 hours; a fund missing yesterday's evening price after 20:00; BIST, gold and commodities older than
+     * older than 2 hours; a fund missing yesterday's evening price after 20:00; shares, gold and commodities older than
      * 26 hours, or older than 3 hours once the market has been open for 90 minutes. Deposits never.
      */
     fun stale(

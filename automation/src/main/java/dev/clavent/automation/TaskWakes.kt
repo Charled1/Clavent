@@ -1,5 +1,6 @@
 package dev.clavent.automation
 
+import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.content.Intent
 import android.content.IntentFilter
@@ -132,14 +133,15 @@ internal suspend fun TaskRunner.schedulerTick(now: LocalDateTime) {
 }
 
 /**
- * The run's wake lock, bounded by the engine timeout plus a minute of margin (perf/keepalive-idle B):
- * [withShortWakeLock] releases it in finally, so the bound is only a backstop, never the plan.
+ * The run's wake lock lives as long as the run: work has no time limit, and [withShortWakeLock] releases the lock in
+ * finally, however the run ends.
  */
+@SuppressLint("WakelockTimeout")
 internal fun TaskRunner.taskWakeLock(): WakeLockHandle {
     val lock =
         context.getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "clavent:task")
-    lock.acquire(TaskRunner.WAKE_TIMEOUT_MS)
+    lock.acquire()
     return WakeLockHandle { if (lock.isHeld) runCatching { lock.release() } }
 }
 

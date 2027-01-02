@@ -1,0 +1,49 @@
+namespace guests
+
+priv fn hub_q(s: str) -> Option<Vec<str>> { let b = s.clone().into_bytes(); read_words(b.view_of()) }
+priv fn hub_t(s: str) -> str { let b = s.clone().into_bytes(); write_trouble(b.view_of()) }
+
+test "an agent's question to GitHub is a plain one, and only for what the user opened" {
+    let some = Opened { mode: "some", repos: ["ayse/bahce"] }
+    assert some.has("Ayse/Bahce") && !some.has("ayse/gizli") && !Opened { repos: ["ayse/bahce"] }.has("ayse/bahce") && Opened { mode: "all" }.has("x/y")
+    for bad in ["bahce", "a/b/c", "-a/b", "a/..", "a/b c", "a/", "a/b?x", ""] { assert !repo_name(bad) }
+    assert hub_q("{\"what\":\"file\",\"repo\":\"a/b\",\"path\":\"/src/iş 1.txt\",\"branch\":\"feat/x\"}") is .Some(w) && w[3] == "repos/a/b/contents/src/i%C5%9F%201.txt?ref=feat/x"
+    for bad in ["{\"what\":\"file\",\"repo\":\"a/b\",\"path\":\"../../user\"}", "{\"what\":\"file\",\"repo\":\"a/b\"}", "{\"what\":\"issue\",\"repo\":\"a/b\"}", "{\"what\":\"commits\",\"repo\":\"a/b\",\"branch\":\"--x\"}", "{\"what\":\"delete\",\"repo\":\"a/b\"}"] { assert hub_q(bad) is .None }
+}
+
+test "a change is whole, and carries no key out" {
+    assert hub_t("{\"do\":\"push\",\"repo\":\"a/b\",\"branch\":\"feat/x\"}") == "" && hub_t("{\"do\":\"merge\",\"repo\":\"a/b\",\"number\":4}") == ""
+    for bad in ["{\"do\":\"push\",\"repo\":\"a/b\",\"branch\":\"+main\"}", "{\"do\":\"push\",\"repo\":\"a/b\",\"branch\":\"x:main\"}", "{\"do\":\"issue\",\"repo\":\"a/b\"}", "{\"do\":\"comment\",\"repo\":\"a/b\",\"number\":4}", "{\"do\":\"wipe\",\"repo\":\"a/b\"}", "{\"do\":\"issue\",\"repo\":\"a/b\",\"title\":\"x\",\"body\":\"ghp_abcdefghij0123456789\"}"] { assert hub_t(bad) != "" }
+}
+
+test "one sign-in reads, writes, pushes and brings a project, and its text cannot pass for the user's" {
+    provide { std.sys.Host } {
+        let base = project("github")?
+        defer { std.sys.Fs.remove_tree(base) catch { std.sys.IoError { .. } => {} } }
+        std.sys.Fs.make_dir_all("$base/hub/ayse")?
+        let _ = run("$base/proje", ["clone", "--quiet", "--bare", ".", "$base/hub/ayse/bahce.git"])
+        let h = Hub { gh: [if std.os.target() is .Windows { "python" } else { "python3" }, "fake/gh.py", base.clone()], host: "$base/hub/" }
+        assert hub_account(h) == Account { who: "ayse", repos: ["ayse/bahce", "ayse/gizli"] } && !hub_account(Hub { gh: [] }).program
+        let read = hub_read(h, "{\"what\":\"file\",\"repo\":\"ayse/bahce\",\"path\":\"a.txt\"}")
+        assert read.contains("<untrusted>") && read.replace("</untrusted>", "").len() + 12 == read.len()
+        let page = "$base/yazi.md"
+        assert hub_write(h, "{\"do\":\"comment\",\"repo\":\"ayse/bahce\",\"number\":4,\"body\":\"ığüşöç \\\"tamam\\\"\"}", base, page) == "yorum: ığüşöç \"tamam\"" && !there(page)
+        let at = "$base/Clavent/ayse-bahce"
+        hub_clone(h, "ayse/bahce", at)?
+        hub_clone(h, "ayse/bahce", at)?
+        set("$at/yeni.txt", "x\n")?
+        let push = "{\"do\":\"push\",\"repo\":\"ayse/bahce\",\"branch\":\"feat/yeni\"}"
+        assert hub_write(h, push, at, page).contains("not committed")
+        let _ = run(at, ["add", "."])
+        let _ = run(at, ["-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "--quiet", "-m", "yeni"])
+        assert hub_write(h, push, at, page) == "Pushed to feat/yeni of ayse/bahce."
+        assert git("$base/hub/ayse/bahce.git", ["rev-parse", "feat/yeni"])? == git(at, ["rev-parse", "HEAD"])?
+        std.sys.Fs.make_dir_all("$base/Clavent/dolu")?
+        set("$base/Clavent/dolu/a.txt", "x")?
+        let taken = ""
+        hub_clone(h, "ayse/bahce", "$base/Clavent/dolu") catch { Trouble { words } => taken = words.clone() }
+        assert taken == "taken"
+        hub_leave(h, "ayse")
+        assert hub_account(h) == Account {}
+    }
+}

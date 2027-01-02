@@ -1,0 +1,31 @@
+namespace guests
+
+/// The folders the user said they trust. A connected program runs a folder's own hooks and servers without asking, so the
+/// first job in a folder waits for this answer. Each folder is asked by itself; trusting one says nothing about those in it.
+pub struct Trust { file: str, folders: Vec<str> = [] }
+
+pub fn Trust.load(file: str) -> Trust needs { std.sys.Fs } {
+    let saved = std.sys.Fs.read(file) catch { std.sys.IoError { .. } => [] }
+    let folders = std.json.decode_bytes<Vec<str>>(saved.view_of()) catch { _ => [] }
+    Trust { file: file.clone(), folders }
+}
+
+/// The folder itself, not a link that could later point somewhere else.
+pub fn Trust.holds(t: Trust, folder: str) -> bool needs { std.sys.Fs } {
+    let real = std.sys.Fs.resolve(folder) catch { std.sys.IoError { .. } => return false }
+    t.folders.contains(real)
+}
+
+pub fn Trust.drop(mut t: Trust, folder: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    t.folders.retain({ f => f != folder })
+    whole_file(t.file, std.json.encode<Vec<str>>(t.folders))?
+}
+
+pub fn Trust.add(mut t: Trust, folder: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let real = std.sys.Fs.resolve(folder)?
+    if t.folders.contains(real) { return }
+    t.folders.push(real)
+    let next = "${t.file}.new"
+    std.sys.Fs.write(next, std.json.encode<Vec<str>>(t.folders).into_bytes().into_vec())?
+    std.sys.Fs.rename(next, t.file)?
+}

@@ -1,0 +1,171 @@
+namespace clavent
+
+// A video on a computer without FFmpeg: the gap is shown, the program comes, and only the joining is done, once.
+
+priv fn gap_desk(full: bool) -> Desk {
+    let d = film_desk()
+    d.keys = []
+    d.works.clear()
+    d.open = 0
+    d.keeper = true
+    d.heard(.Tools { ffmpeg: false, speaks: true, google: false })
+    d.full = full
+    d.trusted = [d.folder.clone()]
+    d.on(.Write { text: "Kısa bir video" })
+    d.on(.Send)
+    let _ = film_runs(mut d)
+    film_ends(mut d, "text", SCENES_SAID)
+    let _ = film_runs(mut d)
+    film_ends(mut d, "sound", "Ses")
+    film_ends(mut d, "picture", "Görseller")
+    d
+}
+
+/// How often the installer was asked for; the other orders are carried out.
+priv fn gap_runs(mut d: Desk) -> (u64, str) {
+    let n: u64 = 0
+    let made = ""
+    for _ in 0..8 { for t in std.mem.take(mut d.todo) { match t {
+        .Ffmpeg => n += 1
+        .Errand { what } => match what {
+            .Lay { lane, part, .. } => d.heard(.Copied { lane, folder: "C:/c/ekipler/1/$part" })
+            .Keep { lane, note, .. } => d.heard(.Kept { lane, print: "${note.part}-${d.now}", files: ["x"] })
+            _ => {}
+        }
+        .Chore { what } => if what is .Make { what } { made.push(what.does) }
+        _ => {}
+    } } }
+    (n, made)
+}
+
+/// The desk after Clavent was closed: nothing but what was written down.
+priv fn reopened(d: Desk, lines: Vec<Note>) -> Desk {
+    let e = Desk { now: d.now + 1000, home: "C:/c", speaks: true, keeper: true }
+    let w = Work { id: d.works[0].id }
+    for n in lines { w.hear(n) }
+    e.works.push(w)
+    e.open = d.works[0].id
+    e
+}
+
+test "without FFmpeg the joining waits with a card, nothing is fetched unasked, and after installing it runs once" {
+    let d = gap_desk(false)
+    let (asked, made) = gap_runs(mut d)
+    let film = film_lane(d, "film")
+    assert asked == 0 && made == "" && d.works[0].lanes[film].lacks == FFMPEG && d.works[0].lanes[film].stand is .Waiting
+    // The list does not call it finished.
+    assert !d.crew_stuck(0) && d.works[0].front() == film
+    d.on(.InstallFfmpeg)
+    d.on(.InstallFfmpeg)
+    let (again, _) = gap_runs(mut d)
+    assert again == 1 && d.installing
+    d.heard(.Found { id: FFMPEG, program: "C:/ffmpeg.exe" })
+    d.heard(.Found { id: FFMPEG, program: "C:/ffmpeg.exe" })
+    let (_, now) = gap_runs(mut d)
+    assert now == "film" && d.works[0].lanes[film].lacks == ""
+    film_ends(mut d, "film", "film.mp4 hazır")
+    let (_, after) = gap_runs(mut d)
+    assert after == "" && d.busy() == 0
+}
+
+test "with full approval it is fetched at once and only once; a failed install is not tried again by itself" {
+    let d = gap_desk(true)
+    let (asked, _) = gap_runs(mut d)
+    assert asked == 1
+    d.heard(.Found { id: FFMPEG, program: "" })
+    let (again, made) = gap_runs(mut d)
+    assert again == 0 && made == "" && d.tool_failed && d.works[0].lanes[film_lane(d, "film")].lacks == FFMPEG
+    d.on(.InstallFfmpeg)
+    let (third, _) = gap_runs(mut d)
+    assert third == 1
+    d.heard(.Found { id: FFMPEG, program: "x" })
+    let (_, now) = gap_runs(mut d)
+    assert now == "film"
+}
+
+test "doing without it ends that part alone, and what the others made stays" {
+    let d = gap_desk(false)
+    let _ = gap_runs(mut d)
+    let film = film_lane(d, "film")
+    d.on(.DoWithout { lane: d.works[0].lanes[film].id })
+    let _ = gap_runs(mut d)
+    assert d.works[0].lanes[film].how is .Stopped && d.works[0].lanes[film].lacks == "" && d.works[0].lanes[film_lane(d, "sound")].print != ""
+    d.heard(.Found { id: FFMPEG, program: "x" })
+    let (_, made) = gap_runs(mut d)
+    assert made == "" && !d.crew_waits(0)
+    // "Stop everything" means this too: nothing begins when the program arrives.
+    let e = gap_desk(true)
+    let _ = gap_runs(mut e)
+    e.on(.StopAll)
+    e.heard(.Found { id: FFMPEG, program: "x" })
+    let (_, none) = gap_runs(mut e)
+    assert none == "" && e.busy() == 0
+}
+
+test "closed while it was being installed: the next window finds it and does only the joining" {
+    let d = film_desk()
+    d.todo.clear()
+    d.keys = []
+    d.works.clear()
+    d.open = 0
+    d.heard(.Tools { ffmpeg: false, speaks: true, google: false })
+    let lines: Vec<Note> = []
+    d.on(.Write { text: "Kısa bir video" })
+    d.on(.Send)
+    for part in ["", "text", "sound", "picture"] {
+        if part != "" { film_ends(mut d, part, if part == "text" { SCENES_SAID } else { "Hazır" }) }
+        for _ in 0..6 { for t in std.mem.take(mut d.todo) { match t {
+            .Save { note, .. } => lines.push(note.clone())
+            .Errand { what } => match what {
+                .Lay { lane, part, .. } => d.heard(.Copied { lane, folder: "C:/c/ekipler/1/$part" })
+                .Keep { lane, note, .. } => d.heard(.Kept { lane, print: "${note.part}-${d.now}", files: ["x"] })
+                _ => {}
+            }
+            _ => {}
+        } } }
+    }
+    let e = reopened(d, lines)
+    assert e.works[0].lanes[film_lane(e, "film")].lacks == FFMPEG && !e.crew_stuck(0)
+    // A second window of the same job leaves it alone.
+    let two = reopened(d, lines)
+    two.keeper = false
+    two.heard(.Tools { ffmpeg: true, speaks: true, google: false })
+    let (_, none) = gap_runs(mut two)
+    assert none == ""
+    e.heard(.Tools { ffmpeg: true, speaks: true, google: false })
+    let (_, made) = gap_runs(mut e)
+    assert made == "film"
+}
+
+test "a program that went away while Clavent was open is missed in the same way" {
+    let d = film_desk()
+    d.keys = []
+    d.works.clear()
+    d.open = 0
+    d.on(.Write { text: "Kısa bir video" })
+    d.on(.Send)
+    let _ = film_runs(mut d)
+    film_ends(mut d, "text", SCENES_SAID)
+    let _ = film_runs(mut d)
+    film_ends(mut d, "sound", "Ses")
+    film_ends(mut d, "picture", "Görseller")
+    assert kinds(film_runs(mut d)) == "film"
+    d.heard(.Event { lane: film_id(d, "film"), event: .Ended { how: .Failed, text: trouble_words("no ffmpeg", d.tr) } })
+    assert !d.ffmpeg && d.works[0].lanes[film_lane(d, "film")].lacks == FFMPEG
+}
+
+test "the card tells the user who is away, and is drawn in all its states" {
+    let d = gap_desk(false)
+    d.tell_user(false)
+    let _ = gap_runs(mut d)
+    d.todo.clear()
+    d.tell_user(false)
+    let _ = d.todo.len()
+    let (what, more) = d.stand_of(0)
+    assert what.starts_with("asks lacks") && more.contains("FFmpeg")
+    for (on, failed) in [(false, false), (true, false), (false, true)] {
+        d.installing = on
+        d.tool_failed = failed
+        seen_well(App { desk: d.clone(), trust: guests.Trust { file: "" } })
+    }
+}

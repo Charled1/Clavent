@@ -25,10 +25,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.chat.SubagentCard
 import dev.clavent.chat.SubagentState
+import dev.clavent.crew.AgentFace
+import dev.clavent.crew.CREW_WORDS
+import dev.clavent.engine.Crew
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Radius
 import dev.clavent.ui.theme.Space
@@ -50,7 +54,7 @@ fun SubagentCardsBar(app: ClaventApp) {
         cards.forEach { card -> SubagentRowCard(card, onOpen = { openTree = true }) { confirm = card } }
     }
     // Stitch 33: tapping a card opens the background-agent tree; Durdur still asks first, below.
-    if (openTree) AgentTreeDialog(app.chat, onClose = { openTree = false }, limits = app.settings.agentLimits.value)
+    if (openTree) AgentTreeDialog(app.chat, onClose = { openTree = false })
     confirm?.let { card ->
         AlertDialog(
             onDismissRequest = { confirm = null },
@@ -80,18 +84,23 @@ private fun SubagentRowCard(
             .padding(horizontal = Space.md, vertical = Space.sm),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // An agent of the crew comes on stage with its own face and its name in the user's language.
+            val who = Crew.all.firstOrNull { it.name == card.name }?.id
+            if (who != null) AgentFace(who, 34.dp, Modifier.padding(end = Space.md), awake = !stopped, moving = !stopped)
             Column(Modifier.weight(1f)) {
                 Text(
-                    card.name,
+                    CREW_WORDS[who]?.let { stringResource(it.name) } ?: card.name,
                     style = MaterialTheme.typography.labelLarge,
                     color = Cp.colors.labelPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    stringResource(if (stopped) R.string.subagent_stopped else R.string.subagent_running),
+                    if (stopped) stringResource(R.string.subagent_stopped) else card.doing ?: stringResource(R.string.subagent_running),
                     style = MaterialTheme.typography.labelSmall,
                     color = Cp.colors.labelSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (!stopped) TextButton(onClick = onStop) { Text(stringResource(R.string.subagent_stop)) }

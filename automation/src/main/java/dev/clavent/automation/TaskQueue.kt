@@ -40,6 +40,7 @@ data class TaskRunRequest(
     val originSession: String? = null,
     /** A goal's work turn (ADR-0106): its own list of tools and nothing added, no result notification, never run again by hand. */
     val quiet: Boolean = false,
+    val urgent: Boolean = false,
 )
 
 @Serializable
@@ -67,7 +68,7 @@ class TaskQueueCorruptException(message: String, cause: Throwable? = null) : Ill
 class TaskQueueFullException(message: String = "task queue is full") : IllegalStateException(message)
 
 /**
- * Durable FIFO queue plus bounded run ledger. A crashed RUNNING item is failed, never silently re-executed.
+ * Durable priority queue (FIFO within each priority) plus bounded run ledger. A crashed RUNNING item is failed, never silently re-executed.
  *
  * The persisted history is read lazily on first access ([ensureLoaded]), never in the constructor: the queue
  * is built while the app starts on the main thread, and the first real access (the runner's IO loop, a tool
@@ -149,7 +150,7 @@ class TaskQueue(
     /** Oldest queued first; the persisted list itself is newest first for the UI. */
     fun pending(): List<QueuedTaskRun> {
         ensureLoaded()
-        return _runs.value.filter { it.state == TaskRunState.QUEUED }.sortedBy(QueuedTaskRun::sequence)
+        return _runs.value.filter { it.state == TaskRunState.QUEUED }.sortedWith(compareByDescending<QueuedTaskRun> { it.request.urgent }.thenBy { it.sequence })
     }
 
     @Synchronized

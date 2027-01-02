@@ -131,7 +131,7 @@ object LearnedRules {
             is Cond.IndicatorAbove -> indicator(ctx)?.let { if (it > value) Match.YES else Match.NO } ?: Match.UNKNOWN
             is Cond.IndicatorBelow -> indicator(ctx)?.let { if (it < value) Match.YES else Match.NO } ?: Match.UNKNOWN
             is Cond.HourRange -> {
-                val hour = Instant.ofEpochMilli(ctx.atMs).atZone(TradingDay.ZONE).hour
+                val hour = Instant.ofEpochMilli(ctx.atMs).atZone(TradingDay.zone).hour
                 val inRange = if (fromHour <= toHour) hour in fromHour..toHour else hour >= fromHour || hour <= toHour
                 if (inRange) Match.YES else Match.NO
             }

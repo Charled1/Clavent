@@ -64,16 +64,19 @@ class ScreenSession(
     @Volatile var last: Read? = null
         private set
 
-    private val target = AtomicReference<Pair<String?, UiNode>?>(null)
+    data class TargetSnapshot(val pkg: String?, val node: UiNode, val screen: String?)
+
+    private val target = AtomicReference<TargetSnapshot?>(null)
 
     /** The element a screen tool is about to act on, for route recording (İş 4b). */
     fun putTarget(
         pkg: String?,
         node: UiNode,
-    ) = target.set(pkg to node)
+        nodes: List<UiNode> = emptyList(),
+    ) = target.set(TargetSnapshot(pkg, node, dev.clavent.navpaths.screenKey(nodes)))
 
     /** Takes the last put target and clears it, so a later call never sees a stale one. */
-    fun takeTarget(): Pair<String?, UiNode>? = target.getAndSet(null)
+    fun takeTarget(): TargetSnapshot? = target.getAndSet(null)
 
     /** Consecutive reads whose tree has nothing usable; reset by any read that sees something actionable. */
     @Volatile private var blindReads = 0

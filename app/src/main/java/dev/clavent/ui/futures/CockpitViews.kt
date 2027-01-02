@@ -489,7 +489,7 @@ internal fun EntryDeadline(
 }
 
 private fun clock(at: Long): String =
-    Instant.ofEpochMilli(at).atZone(TradingDay.ZONE)
+    Instant.ofEpochMilli(at).atZone(TradingDay.zone)
         .format(DateTimeFormatter.ofPattern("HH:mm"))
 
 private const val GRID_COLUMNS = 5

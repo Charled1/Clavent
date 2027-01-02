@@ -7,7 +7,9 @@ import android.content.pm.PackageManager
 import androidx.annotation.StringRes
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.ToolResult
+import dev.clavent.policy.TaskCalls
 import dev.clavent.tools.R
+import kotlinx.coroutines.currentCoroutineContext
 
 /**
  * ADR-0044: a tool that needs a runtime permission asks for it on first use. The phone shows Android's own dialog
@@ -38,6 +40,45 @@ object PermissionGate {
 
     fun declinedText(what: String): String =
         "PERMISSION_DECLINED: the user said not now to access to $what today. Do not ask for it again today; try another way without it, or tell the user what you could not do."
+
+    /** The permissions a card in the chat can ask for, by the word its line carries (ADR-0152). */
+    private val CARDS = mapOf("calendar" to Manifest.permission.READ_CALENDAR)
+    private val CARD_LINE = Regex("""^PERMISSION_CARD ([a-z_]+):""")
+
+    /** The permission a finished step is waiting for; null for any other result. */
+    fun cardOf(result: String): String? = CARD_LINE.find(result)?.groupValues?.get(1)?.let(CARDS::get)
+
+    /** The step stopped at a missing permission, before it touched anything. */
+    fun onlyMissing(result: String): Boolean = cardOf(result) != null || result.startsWith("PERMISSION_DECLINED:") || result.startsWith("PERMISSION_MISSING:")
+
+    /**
+     * What a reading tool answers without its permission: in a chat the app draws a card that asks for it, and the question
+     * goes on once it is given. Nothing waits inside the call. Background work has nobody to ask.
+     */
+    suspend fun card(
+        context: Context,
+        kind: String,
+        what: String,
+    ): ToolResult {
+        val perm = CARDS.getValue(kind)
+        val background = currentCoroutineContext()[TaskCalls.Grant] != null
+        return ToolResult(cardText(kind, what, background, PermissionDeclines.of(context).declinedToday(listOf(perm))), Effect.NEEDS_USER)
+    }
+
+    fun cardText(
+        kind: String,
+        what: String,
+        background: Boolean,
+        declined: Boolean,
+    ): String =
+        when {
+            background -> "PERMISSION_MISSING: Clavent has no access to $what and nobody is here to give it. Do not guess; say what you could not look up."
+            declined -> declinedText(what)
+            else ->
+                "PERMISSION_CARD $kind: Clavent has no access to $what. The app now shows a card in the chat that asks for it. Say in one short sentence " +
+                    "that you cannot see it yet and end your turn: no guess, no way through Settings. Once the user allows it you are told to go on. " +
+                    "If you work for another agent, tell it to call this tool itself."
+        }
 
     fun refusal(perms: List<String>): String? = perms.firstOrNull { it !in ALLOWED }?.let { "$it cannot be asked by a tool" }
 

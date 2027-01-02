@@ -52,4 +52,6 @@
     <string name="miniapp_network_detail_reads">Bu mini uygulama telefondan veri okuyabilir ve okuduğunu şu adreslere gönderebilir:\n%1$s</string>
     <string name="web_ask_title">"%1$s" tıklansın mı?</string>
     <string name="web_ask_detail">%1$s sayfasında "%2$s" tıklanacak.</string>
+    <string name="explicit_link">Bu kayıtlar bağlansın mı?</string>
+    <string name="explicit_unlink">Kayıtlar arasındaki bağlantı kaldırılsın mı?</string>
 </resources>

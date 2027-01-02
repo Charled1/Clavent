@@ -214,7 +214,9 @@ object MindScan {
     ): List<Finding> {
         val timed = inputs.events.filter { !it.allDay && it.end > it.start }.sortedBy { it.start }
         val feedback = Answer.feedback(answers, Area.CALENDAR, inputs.today)
-        return timed.zipWithNext().filter { (a, b) -> b.start < a.end && a.title != b.title }.map { (a, b) ->
+        // A long event may run into one that is not its neighbour in the list.
+        val pairs = timed.flatMapIndexed { i, a -> timed.drop(i + 1).takeWhile { it.start < a.end }.filter { it.title != a.title }.map { a to it } }
+        return pairs.filter { (a, b) -> inputs.now == null || minOf(a.end, b.end) > inputs.now }.map { (a, b) ->
             val due = ChronoUnit.DAYS.between(inputs.today, b.start.toLocalDate()).toInt()
             Finding(
                 id = "clash:${a.id}:${b.id}:${b.start.toEpochSecond(ZoneOffset.UTC)}",
@@ -230,7 +232,7 @@ object MindScan {
         }
     }
 
-    internal fun clock(t: LocalDateTime): String = "%02d:%02d".format(t.hour, t.minute)
+    internal fun clock(t: LocalDateTime): String = "%02d:%02d".format(java.util.Locale.ROOT, t.hour, t.minute)
 
     /** New ranges said out loud, and the finished ones judged. One open week per series; one month end per month. */
     fun predict(

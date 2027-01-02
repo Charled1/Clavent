@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyChoice
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
@@ -143,7 +144,7 @@ private fun Past(
             val low = minOf(-1.5, rows.minOf { it.first } - 0.2)
             val high = maxOf(1.5, rows.maxOf { it.first } + 0.2)
 
-            fun x(v: Double) = ((v - low) / (high - low) * size.width).toFloat()
+            fun x(v: Double) = axis(v, high - low, size.width, origin = low)
             val floor = size.height - 24.dp.toPx()
             val cell = 10.dp.toPx()
             val bins = (size.width / cell).toInt()
@@ -191,9 +192,9 @@ private fun Curve(
             val reach = maxOf(0.7, abs(belief.avg) + 3 * belief.error)
             val floor = size.height - 24.dp.toPx()
 
-            fun x(v: Double) = ((v + reach) / (2 * reach) * size.width).toFloat()
+            fun x(v: Double) = axis(v, 2 * reach, size.width, origin = -reach)
 
-            fun y(v: Double) = (floor - exp(-((v - belief.avg) / belief.error).let { it * it } / 2) * (floor - 40.dp.toPx())).toFloat()
+            fun y(v: Double) = axis(exp(-((v - belief.avg) / belief.error).let { it * it } / 2), 1, 40.dp.toPx(), floor)
 
             fun part(
                 from: Double,

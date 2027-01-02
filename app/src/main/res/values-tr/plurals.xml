@@ -10,8 +10,8 @@
         <item quantity="other">%d tur</item>
     </plurals>
     <plurals name="tokens">
-        <item quantity="one">%d token</item>
-        <item quantity="other">%d token</item>
+        <item quantity="one">%d kullanım birimi</item>
+        <item quantity="other">%d kullanım birimi</item>
     </plurals>
     <plurals name="chats_deleted">
         <item quantity="one">%d sohbet silindi</item>
@@ -67,8 +67,8 @@
         <item quantity="other">%d model</item>
     </plurals>
     <plurals name="budget_tokens_used">
-        <item quantity="one">%1$s / %2$s token</item>
-        <item quantity="other">%1$s / %2$s token</item>
+        <item quantity="one">%1$s / %2$s kullanım birimi</item>
+        <item quantity="other">%1$s / %2$s kullanım birimi</item>
     </plurals>
     <plurals name="budget_requests_used">
         <item quantity="one">%1$s / %2$s istek</item>
@@ -124,5 +124,13 @@
     <plurals name="sports_games_day">
         <item quantity="one">%d maç var.</item>
         <item quantity="other">%d maç var.</item>
+    </plurals>
+    <plurals name="attach_arriving">
+        <item quantity="one">%d dosya alınıyor…</item>
+        <item quantity="other">%d dosya alınıyor…</item>
+    </plurals>
+    <plurals name="attach_arriving_send">
+        <item quantity="one">%d dosya alınıyor, bitince gönderirim…</item>
+        <item quantity="other">%d dosya alınıyor, bitince gönderirim…</item>
     </plurals>
 </resources>

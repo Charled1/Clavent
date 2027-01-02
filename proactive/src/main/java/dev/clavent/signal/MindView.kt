@@ -81,6 +81,8 @@ data class MindInputs(
     val events: List<EventRecord> = emptyList(),
     /** Series key → its single records, newest first; a series without any shows its days instead. */
     val records: Map<String, List<Evidence>> = emptyMap(),
+    /** The hour of the look; a clash that is already over is no news. */
+    val now: LocalDateTime? = null,
     /** The balance a finished month closed with; null while unknown. */
     val closing: (LocalDate) -> Double? = { null },
 )

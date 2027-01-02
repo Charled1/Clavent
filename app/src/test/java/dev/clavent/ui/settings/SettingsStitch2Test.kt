@@ -109,7 +109,6 @@ class SettingsStitch2Test {
         assertTrue(R.string.about_setup in SETTINGS_ITEMS.getValue(SettingsPage.ABOUT))
         assertTrue(R.string.diag_layers in SETTINGS_ITEMS.getValue(SettingsPage.DIAGNOSTICS))
         assertTrue(R.string.diag_log_title in SETTINGS_ITEMS.getValue(SettingsPage.DIAGNOSTICS))
-        assertTrue(R.string.diag_crashes_title in SETTINGS_ITEMS.getValue(SettingsPage.DIAGNOSTICS))
     }
 
     private fun src(path: String) = File("src/main/java/dev/clavent/$path").readText()
@@ -118,7 +117,6 @@ class SettingsStitch2Test {
         val page = src("ui/settings/McpSkillsPage.kt")
         listOf(
             "TokenStore.rotate(context)",
-            "app.dshEngine.stop()",
             "setServerEnabled(server.id, on)",
             "mcp.deleteServer(server.id)",
             "setSkillEnabled(name, on)",
@@ -161,11 +159,9 @@ class SettingsStitch2Test {
         assertTrue(page.contains("SettingsPage.FEEDBACK"))
     }
 
-    @Test fun `diagnostics keeps crash guard, repair, nano, report and log actions`() {
+    @Test fun `diagnostics keeps nano, report and log actions`() {
         val screen = src("ui/DiagnosticsScreen.kt")
         listOf(
-            "engineCrashLoopPanel(",
-            "RepairEngineButton(app)",
             "NanoPanel()",
             "loadDiagnostics(context)",
             "DiagLog.clear()",
@@ -175,12 +171,6 @@ class SettingsStitch2Test {
         val cards = src("ui/settings/DiagnosticsCards.kt")
         listOf("NanoProbe.status()", "NanoProbe.download", "NanoProbe.benchmark")
             .forEach { assertTrue("nano panel misses $it", cards.contains(it)) }
-        val panel = src("ui/settings/EngineCrashLoopPanel.kt")
-        listOf("crashGuard.allowOneRetry()", "R.string.engine_crash_loop_retry", "crashGuard.recentCrashes()")
-            .forEach { assertTrue("crash panel misses $it", panel.contains(it)) }
-        val repair = src("ui/settings/RepairEngineButton.kt")
-        listOf("tasks.running", "chat.busy", "app.repairEngine()")
-            .forEach { assertTrue("repair button misses $it", repair.contains(it)) }
     }
 
     @Test fun `every new stitch string the four pages use is defined in both languages`() {
@@ -191,7 +181,6 @@ class SettingsStitch2Test {
                 "src/main/java/dev/clavent/ui/settings/AboutPage.kt",
                 "src/main/java/dev/clavent/ui/settings/DiagnosticsCards.kt",
                 "src/main/java/dev/clavent/ui/DiagnosticsScreen.kt",
-                "src/main/java/dev/clavent/ui/settings/EngineCrashLoopPanel.kt",
             )
         val pattern = Regex("""R\.string\.((?:mcp_|appearance_|about_|diag_)[a-z_0-9]+)""")
         val used =

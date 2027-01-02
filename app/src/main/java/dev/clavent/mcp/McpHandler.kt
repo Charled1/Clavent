@@ -4,6 +4,7 @@ import dev.clavent.diag.DiagLog
 import dev.clavent.policy.Decision
 import dev.clavent.policy.PolicyEngine
 import dev.clavent.policy.TaskCalls
+import dev.clavent.tools.screen.ScreenHandover
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
@@ -41,6 +42,7 @@ class McpHandler(
     private val stoppedText: () -> String = { "The user stopped this action while it was paused; it did not run." },
     /** R25: a tool's own run time before it is cut off (approval waits excluded; see [RunDeadline.limitFor]). */
     private val runLimitMs: Long = RunDeadline.LIMIT_MS,
+    private val pendingWrites: PendingWrites? = null,
 ) : McpRequestHandler {
     private val tools = tools.associateBy { it.name }
     private val attempts = CallAttempts()
@@ -54,6 +56,9 @@ class McpHandler(
         // Tasarım 5 · şablon "Dene": the trial keeps only these tools in its allow-list.
         readOnlyNames = tools.filter { it.risk == Risk.READ }.map { it.name }.toSet()
     }
+
+    /** Every tool as it is offered now. */
+    val all: List<PhoneTool> = tools
 
     /** Risk of a tool by name, or null when there is no such tool (the connector gate fails closed on null). */
     fun riskOf(name: String): Risk? = tools[name]?.risk
@@ -250,14 +255,23 @@ class McpHandler(
                 turn?.session != null -> "chat:${turn.generation}"
                 else -> null
             }
+        val ticket = ScreenHandover.shared.ticket()
         // Reserve before the approval wait: two concurrent writes must not produce two cards.
         val execute: suspend () -> CallOutcome = {
             when (val decision = policy.check(tool, clean)) {
                 is Decision.Deny -> CallOutcome(ToolResult("Denied by policy: ${decision.reason}", Effect.FAILED), true)
                 is Decision.NeedsUser -> CallOutcome(ToolResult(decision.reason, Effect.NEEDS_USER), true)
-                Decision.Allow ->
-                    repeatRefusal(tool, clean)?.let { CallOutcome(it, true) }
-                        ?: CallOutcome(admitted(tool, name, clean), false)
+                Decision.Allow -> {
+                    val run: suspend (Boolean) -> CallOutcome = { retry ->
+                        repeatRefusal(tool, clean, retry)?.let { CallOutcome(it, true) }
+                            ?: CallOutcome(admitted(tool, name, clean, ticket), false)
+                    }
+                    if (tool.risk == Risk.READ || pendingWrites == null) {
+                        run(false)
+                    } else {
+                        pendingWrites.guard(name, clean, run)
+                    }
+                }
             }
         }
         val outcome = if (scope == null) execute() else attempts.run(scope, tool, clean, execute)
@@ -295,6 +309,7 @@ class McpHandler(
     private suspend fun repeatRefusal(
         tool: PhoneTool,
         args: JsonObject,
+        pending: Boolean,
     ): ToolResult? {
         if (tool.risk == Risk.READ) return null
         val owner = owner()
@@ -302,7 +317,7 @@ class McpHandler(
             val hint = readBack.hint(tool.name, currentCoroutineContext()[TaskCalls.Grant])
             return ToolResult("$READ_BEFORE_REPEAT $hint", Effect.FAILED)
         }
-        if (!ledger.contains(owner, tool.name, args)) return null
+        if (!pending && !ledger.contains(owner, tool.name, args)) return null
         if (currentCoroutineContext()[TaskCalls.Grant] != null) {
             return ToolResult("Repeating an action whose result was unknown needs the user.", Effect.NEEDS_USER)
         }
@@ -321,6 +336,7 @@ class McpHandler(
         tool: PhoneTool,
         name: String,
         args: JsonObject,
+        ticket: Long,
     ): ToolResult {
         // Policy may have waited on an approval card. Recheck immediately before the side effect starts.
         if (!grantIsLive(currentCoroutineContext()[TaskCalls.Grant])) {
@@ -346,7 +362,17 @@ class McpHandler(
                 } else {
                     // The lease closes the check/execute race: revocation blocks new leases and waits for this
                     // admitted call to finish before unregister() returns.
-                    grant.withLease { runTool(tool, args) } ?: expired
+                    grant.withLease {
+                        val screen = name.startsWith("screen_") || name == "app_open"
+                        val gate = ScreenHandover.shared
+                        if (screen && !gate.permits(ticket, grant, name == "screen_read")) {
+                            ToolResult("The user took over. Wait for the user to send the app back, then call screen_read before acting.", Effect.NEEDS_USER)
+                        } else {
+                            runTool(tool, args).also {
+                                if (name == "screen_read" && it.effect == Effect.NO_CHANGE) gate.observed(ticket, grant)
+                            }
+                        }
+                    } ?: expired
                 }
             } catch (e: CancellationException) {
                 // Cut off mid-run: the side effect may have happened. Recorded without suspending.

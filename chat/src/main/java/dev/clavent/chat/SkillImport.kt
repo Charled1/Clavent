@@ -47,7 +47,21 @@ object SkillImport {
         val warnings: List<Warning>,
         val ignoredKeys: List<String>,
         val fromPackage: Boolean,
+        val declaredSource: String? = null,
+        val version: String? = null,
+        val permissions: String? = null,
     )
+
+    fun export(draft: SkillDrafts.Draft): String {
+        fun field(
+            i: Int,
+            fallback: String,
+        ) = draft.declarations.getOrNull(i)?.lineSequence()?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() } ?: fallback
+        return "---\nname: ${draft.name}\ndescription: ${draft.description}\nsource: ${field(
+            0,
+            "Clavent",
+        )}\nversion: ${field(1, draft.hash)}\npermissions: ${field(2, "unspecified")}\n---\n\n${draft.body}\n"
+    }
 
     sealed interface Result {
         data class Ok(val preview: Preview) : Result
@@ -121,7 +135,12 @@ object SkillImport {
         }
         if (SHELL_WORDS.containsMatchIn(body)) warnings += Warning.SHELL_MENTION
         if (NETWORK_WORDS.containsMatchIn(body)) warnings += Warning.NETWORK_MENTION
-        return Result.Ok(Preview(name, description, body, text, hash, warnings, ignored, fromPackage))
+        return Result.Ok(
+            Preview(
+                name, description, body, text, hash, warnings, ignored, fromPackage,
+                fields["source"]?.take(120), fields["version"]?.take(80), fields["permissions"]?.take(512),
+            ),
+        )
     }
 
     private fun rejectionOf(

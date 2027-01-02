@@ -27,6 +27,7 @@ class DeepLinkTest {
                 "proactive" to Destination.PROACTIVE,
                 "goals" to Destination.GOALS,
                 "opportunity" to Destination.OPPORTUNITY,
+                "social" to Destination.SOCIAL,
                 "settings" to Destination.SETTINGS,
                 "diagnostics" to Destination.DIAGNOSTICS,
             )

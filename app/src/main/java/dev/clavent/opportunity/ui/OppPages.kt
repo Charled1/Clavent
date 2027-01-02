@@ -35,6 +35,7 @@ import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.budget.ui.MoneyPage
 import dev.clavent.budget.ui.MoneySection
 import dev.clavent.budget.ui.MoneyText
+import dev.clavent.country.Home
 import dev.clavent.opportunity.Dropped
 import dev.clavent.opportunity.Idea
 import dev.clavent.opportunity.LookKind
@@ -184,9 +185,9 @@ private fun Wishes(
 
 private const val FIRST = 4
 
-private const val MOST = 500
-private const val STEP = 25
-private val HOUR_VALUES = 50..500
+private val MOST: Int get() = Home.now.pocket * 10
+private val STEP: Int get() = (Home.now.pocket / 2).coerceAtLeast(1)
+private val HOUR_VALUES: IntRange get() = Home.now.pocket..MOST
 
 /** One idea with both its sides; a tap on a reason opens the page it stands on. */
 @Composable
@@ -262,7 +263,7 @@ internal fun HowPage(
             CpSlider(money, 0..MOST, STEP) { money = it }
             MoneyChoice(stringResource(R.string.opp_set_hour), look.lira(next.hour))
             CpSlider(hour, HOUR_VALUES, STEP) { hour = it }
-            MoneyNote(stringResource(R.string.opp_set_note))
+            MoneyNote(stringResource(R.string.opp_set_note, look.lira(OppDoc.MONTH)))
         }
         CpButton(stringResource(R.string.opp_save), { act.change(next) }, Modifier.padding(top = Space.lg), enabled = next != Answer(doc.hours, doc.topics, doc.money, doc.hour))
         MoneySection(stringResource(R.string.opp_fixed)) {

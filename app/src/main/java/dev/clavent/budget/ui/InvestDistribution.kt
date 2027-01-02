@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.invest.AssetView
 import dev.clavent.invest.ClassView
 import dev.clavent.invest.InvestFormat
@@ -59,7 +60,7 @@ internal fun GainBars(
             }
             if (change != null) {
                 Canvas(Modifier.fillMaxWidth().height(20.dp)) {
-                    val dx = center.x * (change.toDouble() / max).toFloat()
+                    val dx = axis(change, max, center.x)
                     drawRoundRect(
                         if (dx < 0) c.warn else c.success,
                         Offset(center.x + minOf(0f, dx), center.y - 4.dp.toPx()),
@@ -103,7 +104,7 @@ internal fun Allocation(
                         drawRoundRect(
                             c.accent,
                             Offset(1.dp.toPx(), 6.dp.toPx()),
-                            Size(w * (cls.share / scale).toFloat(), 12.dp.toPx()),
+                            Size(axis(cls.share, scale, w), 12.dp.toPx()),
                             radius,
                         )
                     }
@@ -111,7 +112,7 @@ internal fun Allocation(
                         drawRoundRect(
                             c.labelSecondary,
                             Offset(1.dp.toPx(), 3.dp.toPx()),
-                            Size(w * (target / scale).toFloat(), 18.dp.toPx()),
+                            Size(axis(target, scale, w), 18.dp.toPx()),
                             radius,
                             style = Stroke(1.5.dp.toPx()),
                         )

@@ -13,17 +13,6 @@
     <string name="rights_fixed_lock">I never change these with a command.</string>
     <string name="rights_fixed_wipe">I never uninstall an app or reset the phone with a command.</string>
     <string name="rights_rotate">Renew</string>
-    <string name="rights_steps">I take at most %1$s in one answer.</string>
-    <plurals name="rights_word_steps">
-        <item quantity="one">%1$d step</item>
-        <item quantity="other">%1$d steps</item>
-    </plurals>
-    <string name="rights_limits_why">When I keep trying the same thing, I stop at these limits.</string>
-    <string name="rights_limits_default">All at their defaults</string>
-    <plurals name="rights_limits_moved">
-        <item quantity="one">You changed %1$d limit</item>
-        <item quantity="other">You changed %1$d limits</item>
-    </plurals>
     <plurals name="rights_keys_ready">
         <item quantity="one">I can use %1$d service.</item>
         <item quantity="other">I can use %1$d services.</item>

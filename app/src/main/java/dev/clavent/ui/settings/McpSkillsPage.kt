@@ -138,7 +138,6 @@ fun McpSkillsPage(
         LocalServersSection(app, busy) { ok -> check(ok) }
         PhoneServerCard {
             TokenStore.rotate(context)
-            app.dshEngine.stop()
             app.chat.reload()
         }
     }
@@ -342,6 +341,20 @@ internal fun DraftPage(
     item: SkillLibraryItem? = null,
     actions: SkillDraftActions,
 ) = FormPage(draft.name, actions.onClose) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val export =
+        androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/markdown"),
+        ) { uri ->
+            if (uri != null) {
+                runCatching {
+                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use {
+                        it.write(dev.clavent.chat.SkillImport.export(draft))
+                    }
+                }.onFailure { android.widget.Toast.makeText(context, R.string.skill_export_failed, android.widget.Toast.LENGTH_SHORT).show() }
+            }
+        }
+    DiagGo(stringResource(R.string.skill_export_file), enabled = !busy) { export.launch("SKILL.md") }
     if (item != null) {
         SkillAbout(item, busy)
     } else {

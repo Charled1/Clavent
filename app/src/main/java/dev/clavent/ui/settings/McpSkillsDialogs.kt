@@ -40,7 +40,6 @@ internal fun SkillAddPage(
 ) {
     var source by remember { mutableStateOf("") }
     val target = app.chat.skillInstallPath()
-    val engineLabel = stringResource(dev.clavent.settings.R.string.engine_dsh)
     FormPage(stringResource(R.string.skill_add), onClose) {
         MoneyText(stringResource(R.string.skill_hint))
         FormField(
@@ -50,7 +49,8 @@ internal fun SkillAddPage(
             keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
         )
         FormDone(stringResource(R.string.skill_install), enabled = source.isNotBlank() && target != null && !app.chat.anyBusy.value) {
-            app.chat.send(skillInstallPrompt(source, engineLabel, target!!))
+            app.chat.openMain()
+            app.chat.send(skillInstallPrompt(source, "Clavent", target!!))
             app.chat.reload()
             onClose()
             onNavigate(Destination.CHAT)

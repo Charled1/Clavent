@@ -44,7 +44,9 @@ object MainMoney {
         month: List<Dated>,
     ): Split? = if (carried.isEmpty() && month.isEmpty()) null else split(carried, month)
 
-    fun monthlyNets(entries: List<Dated>): Map<YearMonth, Long> = entries.groupBy { YearMonth.from(it.date) }.mapValues { (_, list) -> list.sumOf { sign(it.kind) * it.amount } }
+    /** What each month put aside: money moved into savings or investments was kept, not spent. */
+    fun monthlyNets(entries: List<Dated>): Map<YearMonth, Long> =
+        entries.groupBy { YearMonth.from(it.date) }.mapValues { (_, list) -> list.sumOf { if (it.kind == Kind.INVEST) 0 else sign(it.kind) * it.amount } }
 
     /** The average net of the three full months before [now]; months without records count as 0; never below 0. */
     fun pace(
@@ -98,9 +100,14 @@ object GoalMath {
         investValue: (Long) -> Long?,
     ): Pair<List<GoalView>, Long> {
         var rest = main.coerceAtLeast(0)
+        val sorted = goals.sortedWith(compareBy({ it.priority }, { it.createdAt }, { it.id }))
+        // One investment under two goals is still one sum: the first takes what it needs, the next what is left.
+        val held = sorted.mapNotNull { it.assetId }.distinct().associateWith { (investValue(it) ?: 0).coerceAtLeast(0) }.toMutableMap()
         val views =
-            goals.sortedWith(compareBy({ it.priority }, { it.createdAt }, { it.id })).map { g ->
-                val invest = g.assetId?.let(investValue)?.coerceAtLeast(0) ?: 0
+            sorted.mapIndexed { i, g ->
+                val value = g.assetId?.let { held[it] } ?: 0
+                val invest = if (sorted.drop(i + 1).any { it.assetId != null && it.assetId == g.assetId }) minOf(value, g.target.coerceAtLeast(0)) else value
+                g.assetId?.let { held[it] = value - invest }
                 val need = (g.target - invest).coerceAtLeast(0)
                 val take = minOf(rest, need, g.share ?: need)
                 rest -= take

@@ -49,7 +49,11 @@ internal fun GamePage(
             val league = hub.leagueById(g.leagueId) ?: return@produceState
             val board = withContext(Dispatchers.IO) { runCatching { hub.gamesOf(listOf(league), dateOf(hub, g)) }.getOrNull() } ?: return@produceState
             stale = board.staleAtMs
-            board.games.firstOrNull { it.id == g.id }?.let { value = it }
+            board.games.firstOrNull { it.id == g.id }?.let { now ->
+                // Read from one league alone the other source is not asked; its word stands while the score does.
+                val same = now.home.score == value.home.score && now.away.score == value.away.score
+                value = if (same) now.copy(otherScore = value.otherScore) else now
+            }
         }
     }
     LiveRefresh(hub, listOf(current)) { tick++ }
@@ -66,7 +70,7 @@ internal fun GamePage(
             Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 MatchBody(current, whenOf(hub, current), summary, tab) { tab = it }
             }
-            if (current.state != GameState.POST) Watching(hub, current)
+            if (!current.over) Watching(hub, current)
             CpButton(stringResource(R.string.sports_ask), {
                 onBack()
                 onAsk(prompt)

@@ -3,7 +3,6 @@ package dev.clavent.engine
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.settings.ProviderBudget
-import dev.clavent.ui.settings.probeEngine
 import java.time.LocalDate
 
 /** Which provider and model a piece of work runs on, and why one cannot be used right now. */
@@ -18,6 +17,17 @@ class ModelRoutes(private val app: ClaventApp) {
         }
     }
 
+    /** Null = not known; asking is then the way to find out. */
+    fun sees(route: DshRoute): Boolean? {
+        val spec = app.dshProviders.catalog().definitions().firstOrNull { it.id == route.provider } ?: return null
+        return ModelVision.resolve(route.model, spec.vision, spec.visionByModel)
+    }
+
+    /** A service that refused a picture says so for good. */
+    fun blind(route: DshRoute) {
+        app.dshProviders.profiles.update(route.provider, route.model) { it.copy(probes = it.probes + (ModelFeature.VISION to false)) }
+    }
+
     /** The Ana (main) route from settings, for role resolution (ROADMAP 3b-2). */
     fun main(): DshRoute =
         DshRoute(
@@ -29,13 +39,9 @@ class ModelRoutes(private val app: ClaventApp) {
     /** The Hafif (light) route, falling back to Ana; the small internal one-shot jobs run on it. */
     fun light(): DshRoute = resolveRoleRoute(app.settings.lightRoute.value, main(), ::usable)
 
-    /** The Hafif route encoded for engine launch values (the session-title model), or null when unset. */
-    fun lightCode(): String? = app.settings.lightRoute.value?.let(SessionRouteCodec::encode)
-
     /** A chat's saved route can still run (D.13): its provider is set up and, when its models are known, offers it. */
     fun usable(route: DshRoute): Boolean {
         if (overBudget(route.provider)) return false
-        if (route.provider == DshRoute.DEFAULT.provider) return true
         val spec = app.dshProviders.catalog().definitions().firstOrNull { it.id == route.provider } ?: return false
         if (spec.requiresKey && !app.dshProviders.hasKey(spec.id)) return false
         return spec.models.isEmpty() || route.model in spec.models
@@ -51,9 +57,7 @@ class ModelRoutes(private val app: ClaventApp) {
     suspend fun blockFor(route: DshRoute): Int? {
         if (overBudget(route.provider)) return R.string.provider_budget_exceeded
         val hasKey = app.dshProviders.hasKey(route.provider)
-        val account = usesAccount(route.provider, hasKey)
         val needsKey = app.dshProviders.catalog().definitions().firstOrNull { it.id == route.provider }?.requiresKey ?: true
-        val signedIn = if (account) probeEngine(app).signedIn else null
-        return credentialBlock(account, signedIn, needsKey, hasKey)
+        return credentialBlock(needsKey, hasKey)
     }
 }

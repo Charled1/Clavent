@@ -74,6 +74,19 @@ class ApprovalUxTest {
             assertTrue("the card is gone after expiry", c.pending.value.isEmpty())
         }
 
+    @Test fun `a patient card outlives the time limit and waits for the user`() =
+        runBlocking {
+            val c = center(timeoutMs = 50)
+            val job = async(TaskCalls.Patient()) { c.ask("some_tool", "T", "d") }
+            withTimeout(5_000) { while (c.pending.value.isEmpty()) delay(10) }
+            delay(400)
+            val p = c.pending.value.single()
+            assertTrue(p.patient)
+            assertNull(c.expired.value)
+            c.resolve(p.id, true)
+            assertTrue(withTimeout(5_000) { job.await() }.allowed)
+        }
+
     @Test fun notificationBodyDeepLinksIntoChatWithApprovalId() =
         runBlocking {
             val c = center()

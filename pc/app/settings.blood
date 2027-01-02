@@ -1,0 +1,214 @@
+namespace clavent
+
+// The settings page: a few tabs, each with one sentence and a few rows (PLAN-PC 19).
+
+fn settings_page(a: App, mut v: ui.View<Msg>, room: f32) {
+    let d: view Desk = a.desk
+    if d.link_form is .Some(f) { link_page(d, mut v, f); return }
+    let none = ui.ImageId.none()
+    let tabs: Vec<(str, Tab)> = [(d.t("Genel", "General"), Tab.General), (d.t("İzinler", "Permissions"), Tab.Consent), ("GitHub", Tab.Hub), (d.t("Araçlar", "Tools"), Tab.Tools), (d.t("Beceriler", "Skills"), Tab.Skills), (d.t("Telefon", "Phone"), Tab.Phone), (d.t("Veriler", "My data"), Tab.Data), (d.t("Denetim", "Check"), Tab.Check)]
+    for row in lines_of([v.measure_text(x.0, font(14.5, FIRM)) + 31.0 for x in tabs], 5.0, room) { v.row("tabs${row[0]}", ui.Box { gap: 5.0 }) { mut v => for k in row { chip(mut v, "c$k", tabs[k].0, d.tab == tabs[k].1, none, .Tab { tab: tabs[k].1 }) } } }
+    match d.tab { .General => general_tab(a, mut v, room), .Consent => consent_tab(d, mut v), .Hub => hub_tab(d, mut v), .Tools => tools_tab(d, mut v, room), .Skills => skills_tab(d, mut v), .Phone => phone_tab(a, mut v), .Data => data_tab(d, mut v), .Check => check_tab(d, mut v) }
+}
+
+priv fn head(mut v: ui.View<Msg>, key: str, text: str) { words(mut v, key, text, 15.0, BOLD, BONE) }
+priv fn note_line_of(mut v: ui.View<Msg>, key: str, text: str) { words(mut v, key, text, 14.0, READ, DIM) }
+
+priv fn general_tab(a: App, mut v: ui.View<Msg>, room: f32) {
+    let d: view Desk = a.desk
+    let none = ui.ImageId.none()
+    head(mut v, "lh", d.t("Dil", "Language"))
+    v.row("l", ui.Box { gap: 7.0 }) { mut v =>
+        chip(mut v, "w", d.t("Windows’un dili", "Windows’ language"), d.lang == "", none, .Lang { id: "" })
+        chip(mut v, "tr", "Türkçe", d.lang == "tr", none, .Lang { id: "tr" })
+        chip(mut v, "en", "English", d.lang == "en", none, .Lang { id: "en" })
+    }
+    head(mut v, "mh", d.t("Yeni işe başlayan ajan", "The agent a new job starts with"))
+    let all: Vec<(str, str)> = [("", d.t("Hazır olan ilki", "The first ready one"))]
+    for id in d.hands_on() { all.push((id.clone(), d.who(id).name)) }
+    for row in lines_of([v.measure_text(x.1, font(14.5, FIRM)) + 31.0 for x in all], 7.0, room) { v.row("m${row[0]}", ui.Box { gap: 7.0 }) { mut v => for k in row { chip(mut v, "c$k", all[k].1, d.main_cli == all[k].0, none, .MainCli { id: all[k].0.clone() }) } } }
+    plan_rows(d, mut v)
+    keep_rows(d, mut v)
+}
+
+priv fn plan_rows(d: Desk, mut v: ui.View<Msg>) {
+    let none = ui.ImageId.none()
+    head(mut v, "ph", d.t("Yeni işe başlarken", "When a new job begins"))
+    v.row("pl", ui.Box { gap: 7.0 }) { mut v =>
+        chip(mut v, "go", d.t("Hemen başla", "Begin at once"), !d.plan_always, none, .PlanAlways { yes: false })
+        chip(mut v, "first", d.t("Önce planla", "Plan first"), d.plan_always, none, .PlanAlways { yes: true })
+    }
+    note_line_of(mut v, "pn", d.t("Planlarken ajan yalnız okur ve sorar. Yazı kutusundaki düğmeyle her iş için ayrıca seçebilirsin.", "While planning an agent only reads and asks. The button at the text box chooses it for one job."))
+}
+
+priv fn consent_tab(d: Desk, mut v: ui.View<Msg>) {
+    let none = ui.ImageId.none()
+    head(mut v, "fh", d.t("Ajanlar bana ne zaman sorsun?", "When should agents ask me?"))
+    v.row("f", ui.Box { gap: 7.0 }) { mut v =>
+        chip(mut v, "ask", d.t("Her seferinde", "Every time"), !d.full, none, .Full { yes: false })
+        chip(mut v, "all", d.t("Tam onay, yalnız ödemede sor", "Full approval, ask only about money"), d.full, none, .Full { yes: true })
+    }
+    words(mut v, "fn", if d.full { d.t("Komutlar, dosyalar, ekran ve araçlar sorulmadan çalışır. Para harcayan her şey yine sorulur. Diski silmek gibi yasak işlemler hep kapalıdır.", "Commands, files, the screen and tools work without asking. Whatever spends money is still asked. Forbidden things such as wiping a disk always stay closed.") } else { d.t("Komut, klasör dışına çıkma, program ve araç kullanımı kartla sorulur.", "Commands, reaching outside the folder, programs and tools are asked with a card.") }, 14.0, READ, if d.full { EYE } else { DIM })
+    screen_part(d, mut v)
+    head(mut v, "th", d.t("Güvendiğim klasörler", "Folders I trust"))
+    if d.trusted.len() == 0 { note_line_of(mut v, "tn", d.t("Henüz yok. İlk işte sorulur.", "None yet. The first job asks.")) }
+    for k in 0..d.trusted.len() {
+        let row = v.style(panel(DEEP, 14.0, 14.0, 8.0))
+        v.row_ix(k, ui.Box { gap: 10.0, align: .Center, style: row }) { mut v =>
+            v.col("t", ui.Box { w: .Fill }) { mut v => words(mut v, "p", d.trusted[k], 14.5, READ, BONE) }
+            pill(mut v, "x", d.t("Unut", "Forget"), false, true, .Untrust { folder: d.trusted[k].clone() })
+        }
+    }
+}
+
+priv fn link_words(d: Desk, l: guests.Link) -> (str, u32) {
+    for t in d.tried {
+        if t.id != l.id { continue }
+        if t.busy { return (d.t("Deniyorum. İlk seferde indirme sürebilir.", "Trying it. The first time it may have to download."), EYE) }
+        if t.trouble == "lock" { return (d.t("Anahtar saklanamadı.", "The key could not be kept."), BAD) }
+        if t.trouble != "" { return (if l.keys.len() > 0 { d.t("Çalışmadı. Anahtarı ve komutu kontrol et.", "It did not work. Check the key and the command.") } else { d.t("Çalışmadı. Komut ya da adres doğru mu?", "It did not work. Is the command or address right?") }, BAD) }
+        return (d.t("Çalışıyor, ${t.tools.len()} aracı var: ${short(std.text.join(t.tools, ", "), 90)}", "It works and has ${t.tools.len()} tools: ${short(std.text.join(t.tools, ", "), 90)}"), GOOD)
+    }
+    (if l.url != "" { l.url.clone() } else { short(std.text.join(l.command, " "), 110) }, DIM)
+}
+
+priv fn tools_tab(d: Desk, mut v: ui.View<Msg>, room: f32) {
+    note_line_of(mut v, "p", d.t("Bir araç sunucusunu (MCP) bir kez ekle, bütün ajanlar kullansın. Kendi programlarına kurdukların olduğu gibi kalır.", "Add a tool server (MCP) once and every agent can use it. What you set up in their own programs stays as it is."))
+    v.row("add", ui.Box { gap: 8.0 }) { mut v => pill(mut v, "new", d.t("Sunucu ekle", "Add a server"), true, true, .EditLink { id: "" }) }
+    let none = ui.ImageId.none()
+    for l in d.links {
+        let box = v.style(panel(DEEP, 18.0, 16.0, 13.0))
+        v.col("l${l.id}", ui.Box { gap: 8.0, style: box }) { mut v =>
+            v.row("h", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                v.col("t", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                    words(mut v, "n", l.name, 15.5, BOLD, if l.on { BONE } else { DIM })
+                    let (said, c) = link_words(d, l)
+                    words(mut v, "s", if l.on { said } else { d.t("Kapalı", "Off") }, 14.0, READ, c)
+                }
+                pill(mut v, "on", if l.on { d.t("Kapat", "Turn off") } else { d.t("Aç", "Turn on") }, !l.on, true, .LinkOn { id: l.id.clone() })
+            }
+            if l.on {
+                let who: Vec<(str, str)> = [(s.cli.id.clone(), s.cli.name.clone()) for s in d.seen if s.is.signed_in]
+                for row in lines_of([v.measure_text(x.1, font(14.5, FIRM)) + 31.0 for x in who], 7.0, room - 32.0) { v.row("w${row[0]}", ui.Box { gap: 7.0 }) { mut v => for k in row { chip(mut v, "c$k", who[k].1, !l.shut.contains(who[k].0), none, .LinkShut { id: l.id.clone(), cli: who[k].0.clone() }) } } }
+                v.row("b", ui.Box { gap: 8.0 }) { mut v =>
+                    pill(mut v, "try", d.t("Dene", "Try it"), false, true, .TryLink { id: l.id.clone() })
+                    pill(mut v, "ed", d.t("Düzelt", "Change"), false, true, .EditLink { id: l.id.clone() })
+                    pill(mut v, "rm", d.t("Sil", "Delete"), false, true, .DropLink { id: l.id.clone() })
+                }
+            }
+        }
+    }
+    head(mut v, "gh", d.t("Video araçları", "Video tools"))
+    key_row(d, mut v)
+    v.row("ff", ui.Box { gap: 10.0, align: .Center }) { mut v =>
+        if d.ffmpeg { words(mut v, "t", d.t("FFmpeg kurulu.", "FFmpeg is installed."), 14.5, READ, GOOD) } else {
+            pill(mut v, "i", if d.installing { d.t("Açılan pencerede kuruluyor", "Installing in the window that opened") } else { d.t("FFmpeg kur", "Install FFmpeg") }, false, !d.installing, .InstallFfmpeg)
+            note_line_of(mut v, "t", d.t("Videoyu o birleştirir.", "It joins the video."))
+        }
+    }
+    bring_row(d, mut v)
+}
+
+/// The same row fetches skills and servers, because one address may hold both.
+priv fn bring_row(d: Desk, mut v: ui.View<Msg>) {
+    head(mut v, "bh", d.t("GitHub’dan ekle", "Add from GitHub"))
+    let box = box_style(mut v, d.address)
+    v.field("addr", "https://github.com/…", d.address, ui.FieldSpec { h: .Fixed(44.0), style: box }, { move s => Msg.Address { text: s } })
+    v.row("br", ui.Box { gap: 10.0, align: .Center }) { mut v =>
+        pill(mut v, "go", d.t("Bak", "Look"), true, !d.bringing && guests.hub_place(d.address) is .Some(_), .Bring)
+        if d.brought is .Some(_) { pill(mut v, "no", d.t("Kapat", "Close"), false, true, .CloseBrought) }
+        let (said, c) = if d.bringing { (d.t("Getiriyorum", "Fetching"), EYE) } else if d.bring_trouble != "" { (bring_words(d, d.bring_trouble), BAD) } else { (d.t("Önce içindekileri gösteririm; sen eklemeden hiçbir şey çalışmaz.", "I show what is in it first; nothing runs before you add it."), DIM) }
+        v.col("t", ui.Box { w: .Fill }) { mut v => words(mut v, "s", said, 14.0, READ, c) }
+    }
+    let .Some(b) = d.brought else { return }
+    for k in 0..b.links.len() {
+        let row = v.style(panel(DEEP, 14.0, 14.0, 10.0))
+        v.row("bl$k", ui.Box { gap: 10.0, align: .Center, style: row }) { mut v =>
+            v.col("t", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                words(mut v, "n", "${d.t("Araç sunucusu", "Tool server")}: ${b.links[k].name}", 15.0, BOLD, BONE)
+                words(mut v, "c", if b.links[k].url != "" { b.links[k].url.clone() } else { std.text.join(b.links[k].command, " ") }, 13.5, ui.FACE_MONO, DIM)
+            }
+            pill(mut v, "a", d.t("Ekle", "Add"), false, true, .TakeServer { at: k })
+        }
+    }
+    for k in 0..std.num.min<u64>(b.skills.len(), 60) {
+        let there = false
+        for s in d.skills { if s.name == b.skills[k].name { there = true; if s.commit != b.commit || s.from != b.from { there = false } } }
+        let row = v.style(panel(DEEP, 14.0, 14.0, 10.0))
+        v.row("bs$k", ui.Box { gap: 10.0, align: .Center, style: row }) { mut v =>
+            v.col("t", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                words(mut v, "n", b.skills[k].name, 15.0, BOLD, BONE)
+                words(mut v, "c", short(b.skills[k].about, 220), 14.0, READ, DIM)
+            }
+            pill(mut v, "a", if there { d.t("Eklendi", "Added") } else { d.t("Ekle", "Add") }, false, !there, .TakeOffer { at: k })
+        }
+    }
+}
+
+priv fn bring_words(d: Desk, w: str) -> str {
+    match w {
+        "clone" => d.t("Getirilemedi. Adres doğru mu, depo herkese açık mı?", "It could not be fetched. Is the address right, and is the project public?")
+        "path" => d.t("Bu adreste klasör yok.", "There is no folder at this address.")
+        "nothing" => d.t("Burada beceri ya da araç sunucusu bulamadım.", "I found no skill or tool server here.")
+        "big" => d.t("Bu beceri çok büyük; en çok 400 dosya ve 20 MB olur.", "This skill is too large; at most 400 files and 20 MB.")
+        _ => d.t("Eklenemedi; diskte yer var mı?", "It could not be added; is the disk full?")
+    }
+}
+
+priv fn skills_tab(d: Desk, mut v: ui.View<Msg>) {
+    note_line_of(mut v, "p", d.t("Beceri, bir işin nasıl yapılacağını anlatan klasördür. Bir kez ekle, uyan işte her ajan okur. Ajana “şu beceriyi ekle” de diyebilirsin.", "A skill is a folder that tells how a kind of work is done. Add it once and every agent reads it when the job fits. You can also tell an agent to add one."))
+    for s in d.skills {
+        let row = v.style(panel(DEEP, 14.0, 14.0, 10.0))
+        v.row("s${s.id}", ui.Box { gap: 8.0, align: .Center, style: row }) { mut v =>
+            v.col("t", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                words(mut v, "n", s.name, 15.5, BOLD, if s.on { BONE } else { DIM })
+                words(mut v, "a", short(s.about, 180), 14.0, READ, DIM)
+            }
+            pill(mut v, "on", if s.on { d.t("Kapat", "Turn off") } else { d.t("Aç", "Turn on") }, !s.on, true, .SkillOn { id: s.id.clone() })
+            pill(mut v, "rm", d.t("Sil", "Delete"), false, true, .DropSkill { id: s.id.clone() })
+        }
+    }
+    bring_row(d, mut v)
+}
+
+priv fn data_tab(d: Desk, mut v: ui.View<Msg>) {
+    note_line_of(mut v, "p", d.t("İşlerin, kayıtların ve ayarların bu bilgisayarda durur. Clavent’in kendi sunucusu yoktur; yazdıkların yalnız seçtiğin ajanın servisine gider.", "Your jobs, log and settings stay on this computer. Clavent has no server of its own; what you write goes only to the service of the agent you choose."))
+    words(mut v, "h", d.home, 13.5, ui.FACE_MONO, BONE)
+    v.row("b", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+        pill(mut v, "open", d.t("Klasörü aç", "Open the folder"), false, true, .OpenHome)
+        pill(mut v, "save", if d.backup == "busy" { d.t("Yedekliyorum", "Backing up") } else { d.t("Yedek al", "Make a backup") }, true, d.backup != "busy", .Backup)
+    }
+    if d.backup == "no" { words(mut v, "bn", d.t("Yedek alınamadı; diskte yer var mı?", "The backup could not be made; is the disk full?"), 14.0, READ, BAD) }
+    else if d.backup != "" && d.backup != "busy" { words(mut v, "bn", d.t("Yedek hazır: ${last_part(d.backup)}. Klasörü açtım.", "The backup is ready: ${last_part(d.backup)}. I opened its folder."), 14.0, READ, GOOD) }
+    note_line_of(mut v, "bk", d.t("Yedekte anahtar yoktur. Geri yüklemek için Clavent kapalıyken bu klasöre aç.", "There are no keys in a backup. To restore it, unpack it into this folder while Clavent is closed."))
+    days_rows(d, mut v)
+}
+
+priv fn link_page(d: Desk, mut v: ui.View<Msg>, f: LinkForm) {
+    note_line_of(mut v, "p", d.t("Belgesindeki komutu ya da adresi yaz. Anahtarı komuta koyma; aşağıya adını yaz, değerini panodan al.", "Write the command or address from its documentation. Put no key into the command; write its name below and take its value from the clipboard."))
+    head(mut v, "nh", d.t("Kısa adı", "Short name"))
+    let name_box = box_style(mut v, f.name)
+    v.field("lname", "context7", f.name, ui.FieldSpec { h: .Fixed(44.0), style: name_box }, { move s => let n = f.clone(); n.name = s; Msg.SetLink { form: n } })
+    head(mut v, "ch", d.t("Komut ya da adres", "Command or address"))
+    let line_box = box_style(mut v, f.line)
+    v.field("lline", d.t("npx -y paket@1.2.3 ya da https://…/mcp", "npx -y package@1.2.3 or https://…/mcp"), f.line, ui.FieldSpec { h: .Fixed(44.0), style: line_box }, { move s => let n = f.clone(); n.line = s; Msg.SetLink { form: n } })
+    head(mut v, "kh", d.t("İstediği ayarlar, virgülle", "Settings it needs, with commas"))
+    let keys_box = box_style(mut v, f.keys)
+    v.field("lkeys", d.t("Gerekmiyorsa boş. Adreste çoğu kez Authorization", "Empty when it needs none. For an address mostly Authorization"), f.keys, ui.FieldSpec { h: .Fixed(44.0), style: keys_box }, { move s => let n = f.clone(); n.keys = s; Msg.SetLink { form: n } })
+    let l = f.link()
+    for k in 0..l.keys.len() {
+        v.row("k$k", ui.Box { gap: 10.0, align: .Center }) { mut v =>
+            pill(mut v, "take", d.t("${l.keys[k]} değerini panodan al", "Take ${l.keys[k]} from the clipboard"), false, true, .LinkKey { at: k })
+            let got = k < f.values.len() && f.values[k] != ""
+            words(mut v, "s", if got { d.t("Alındı, ${f.values[k].len()} harf. Gösterilmez.", "Taken, ${f.values[k].len()} letters. Not shown.") } else if f.id != "" { d.t("Eskisi kalır.", "The old one stays.") } else { d.t("Henüz yok.", "Not yet.") }, 14.0, READ, if got { GOOD } else { DIM })
+        }
+    }
+    let wrong = d.link_wrong(f)
+    let said = match wrong { "twice" => d.t("Bu adda bir sunucu var.", "There is already a server with this name."), "open" => d.t("Şifresiz adres yalnız bu bilgisayarda ya da ev ağında olur.", "An address without encryption works only on this computer or your own network."), "keys" => d.t("Ayar adında yalnız harf, rakam, - ve _ olur.", "A setting's name has only letters, digits, - and _."), _ => "" }
+    if said != "" { words(mut v, "wr", said, 14.0, READ, BAD) }
+    else if guests.personal(f.line) != "" { words(mut v, "wr", d.t("Komutta anahtara benzeyen bir şey var. Komut satırı gizli değildir; anahtarı ayar olarak ver.", "There is something like a key in the command. A command line is not secret; give the key as a setting."), 14.0, READ, BAD) }
+    v.row("end", ui.Box { gap: 8.0 }) { mut v =>
+        pill(mut v, "keep", d.t("Kaydet ve dene", "Keep and try"), true, wrong == "", .KeepLink)
+        pill(mut v, "no", d.t("Vazgeç", "Cancel"), false, true, .CloseLink)
+    }
+}

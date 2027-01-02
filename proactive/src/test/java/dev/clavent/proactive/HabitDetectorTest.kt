@@ -57,6 +57,17 @@ class HabitDetectorTest {
         assertEquals(5, p.distinctDays)
     }
 
+    @Test fun `the proposed hour can be read by the task on an Arabic phone`() {
+        val before = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ar-EG"))
+        try {
+            val events = (7..11).map { HabitEvent(pkg, at(LocalDate.of(2026, 12, it), 8, 0)) }
+            assertEquals("08:00", HabitDetector.detect(HabitSignals(foreground = events), now).single().time)
+        } finally {
+            java.util.Locale.setDefault(before)
+        }
+    }
+
     @Test fun `three days are not enough for an app pattern and scattered times never cluster`() {
         val threeDays =
             listOf(

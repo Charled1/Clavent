@@ -1,0 +1,233 @@
+namespace clavent
+
+// The three buttons at the foot of the menu: a coffee, a bug report, and a fix of Clavent itself as a draft pull request.
+// A report is sent by the user on GitHub's own page; a fix goes only after the user's yes to exactly what is shown.
+
+/// The same page as the phone's Coffee.URL. Nothing in the app depends on it, and the app never learns who paid (ADR-0118).
+pub const COFFEE: str = "https://buymeacoffee.com/claventoffh"
+pub const HOME_PAGE: str = "https://github.com/Charled1/Clavent"
+pub const VERSION: str = "2.0.0"
+/// Windows opens no longer address reliably.
+const ADDRESS_MOST: u64 = 2000
+const LATEST: u64 = 12
+
+/// Words only this computer knows: the user's name, their projects and the names they gave.
+pub fn Desk.own_words(d: Desk) -> Vec<str> {
+    let all = [d.user.clone()]
+    for w in d.works { if !w.gift && w.bot == "" { all.push(last_part(w.folder)); all.push(last_part(w.repo)) } }
+    for m in d.team.mates { all.push(m.name.clone()) }
+    all
+}
+
+/// What the programs did lately: which, as what and how it went. Nothing that was said, no name and no folder.
+priv fn Desk.lately(d: Desk) -> str {
+    let out = ""
+    let n: u64 = 0
+    for w in d.works { for l in w.lanes {
+        if n == LATEST { return out }
+        n += 1
+        let version = if d.seen_of(l.cli) is .Some(i) { d.seen[i].is.version.clone() } else { "" }
+        let went = match l.stand { .Ended => guests.name(l.how), .Half => "half", .Working => "working", .Asking => "asking", .Waiting => "waiting" }
+        out.push("- ${l.cli} $version ${if l.part == "" { "single" } else if l.from != 0 { "helper" } else { l.part.clone() }}: $went, ${(l.spent / 1000)} s\n")
+    } }
+    if n == 0 { "-\n" } else { out }
+}
+
+pub fn Desk.bug_title(d: Desk) -> str { "PC: ${short(guests.clean(d.what, d.own_words()), 90)}" }
+
+pub fn Desk.bug_text(d: Desk) -> str {
+    let own = d.own_words()
+    let steps = guests.clean(d.steps.trim(), own)
+    "### ${d.t("Ne oldu?", "What happened?")}\n${guests.clean(d.what.trim(), own)}\n\n### ${d.t("Nasıl oluyor?", "How does it happen?")}\n${if steps == "" { "-" } else { steps }}\n\n### ${d.t("Bilgisayar", "Computer")}\nClavent PC $VERSION, Windows ${d.windows}, ${d.t("Türkçe", "English")}\n\n### ${d.t("Son kayıt", "Latest log")}\n${d.lately()}"
+}
+
+priv fn quoted(s: str) -> str { let out = ""; std.enc.push_percent(mut out, s, .Component); out }
+
+/// GitHub's page with the report filled in, and whether all of it fitted.
+pub fn Desk.bug_address(d: Desk) -> (str, bool) {
+    let start = "$HOME_PAGE/issues/new?title=${quoted(d.bug_title())}&body="
+    let text = d.bug_text()
+    let whole = "$start${quoted(text)}"
+    if whole.len() <= ADDRESS_MOST { return (whole, true) }
+    let more = quoted(d.t("\n\n(Tamamı panoda, buraya yapıştır.)", "\n\n(All of it is on the clipboard; paste it here.)"))
+    let most = text.len()
+    loop {
+        most = text.floor_char_boundary(most * 9 / 10)
+        let part = quoted(text[0..most].clone())
+        if most == 0 || start.len() + part.len() + more.len() <= ADDRESS_MOST { return ("$start$part$more", false) }
+    }
+}
+
+pub fn Desk.similar(d: Desk) -> str { "$HOME_PAGE/issues?q=${quoted("is:issue ${short(guests.clean(d.what, d.own_words()), 60)}")}" }
+
+/// The pull request's words: the user's own, and the writer's account of what it did.
+pub fn Desk.gift_text(d: Desk, i: u64) -> (str, str) {
+    let w: view Work = d.works[i]
+    let own = d.own_words()
+    let wanted = ""
+    let told = ""
+    for s in w.talk {
+        if s.lane == 0 { if wanted == "" { wanted = s.text.clone() } }
+        else if w.lane(s.lane) is .Some(j) { if w.lanes[j].part != REVIEW && w.lanes[j].part != TEST { told = s.text.clone() } }
+    }
+    let who: Vec<str> = []
+    for l in w.lanes { let n = d.name_of(l.cli); if !who.contains(n) { who.push(n) } }
+    (short(guests.clean(wanted, own), 72), "${guests.clean(wanted, own)}\n\n---\n\n${guests.clean(told, own)}\n\nClavent PC $VERSION, ${std.text.join(who, ", ")}")
+}
+
+/// The user's wish for Clavent itself goes to their agents, in copies of Clavent's own source.
+fn Desk.start_gift(mut d: Desk) {
+    if !d.can_gift() { return }
+    d.fetching = true
+    d.gift_trouble = ""
+    d.todo.push(.Errand { what: .Fetch })
+}
+
+pub fn Desk.can_gift(d: Desk) -> bool { d.wish.trim() != "" && !d.fetching && d.part_cli(WRITE) != "" }
+
+/// The source is there: the same work as any other, with what is on the writing desk put aside for a moment.
+fn Desk.fetched(mut d: Desk, folder: str, ground: guests.Ground, words: str) {
+    if !d.fetching { return }
+    d.fetching = false
+    if words != "" { d.gift_trouble = words.clone(); return }
+    let (draft, was, split, race, before) = (d.draft.clone(), d.folder.clone(), d.split, d.race, d.ground.clone())
+    d.draft = d.wish.clone()
+    d.folder = folder.clone()
+    d.ground = ground.clone()
+    d.split = true
+    d.race = false
+    d.launch(false)
+    d.note(0, Note { at: d.now, kind: "gift" })
+    d.wish = ""
+    d.draft = draft
+    d.folder = was
+    d.split = split
+    d.race = race
+    d.ground = before
+}
+
+/// What stands in the way of sending, in the user's words; "" when nothing does.
+pub fn Desk.gift_stop(d: Desk, i: u64) -> str {
+    let .Some(j) = d.works[i].joint else { return "" }
+    let (title, body) = d.gift_text(i)
+    let (rule, about) = guests.gift_gate(title, body, j.files)
+    match rule {
+        "" => ""
+        "large" => d.t("Değişiklik büyük: $about. En çok ${guests.GIFT_FILES} dosya ve ${guests.GIFT_LINES} satır gönderilir.", "The change is large: $about. At most ${guests.GIFT_FILES} files and ${guests.GIFT_LINES} lines can be sent.")
+        "owner" => d.t("$about yalnız Clavent’in sahibinin değiştirdiği bir dosya.", "$about is a file only Clavent's owner changes.")
+        "binary" => d.t("$about bir metin dosyası değil.", "$about is not a text file.")
+        "personal" => d.t("İçinde kişisel görünen bir şey var: $about", "Something in it looks personal: $about")
+        _ => d.t("Anlatımı eksik.", "Its description is missing.")
+    }
+}
+
+fn Desk.send_gift(mut d: Desk, i: u64) {
+    let w: view Work = d.works[i]
+    let .Some(j) = w.joint else { return }
+    if j.commit == "" || w.landing || w.joining || w.taken == j.commit || d.gift_stop(i) != "" { return }
+    for l in w.lanes { if l.stand is .Working || l.stand is .Asking { return } }
+    let (title, body) = d.gift_text(i)
+    let what = Errand.Give { work: w.id, repo: w.repo.clone(), base: w.base.clone(), commit: j.commit.clone(), title, body }
+    d.works[i].landing = true
+    d.works[i].refused = ""
+    d.todo.push(.Errand { what })
+}
+
+// The pages.
+
+fn coffee_page(a: App, mut v: ui.View<Msg>) {
+    let d: view Desk = a.desk
+    v.row("top", ui.Box { gap: 22.0, align: .Center }) { mut v =>
+        v.image("p", ui.Size { w: 130.0, h: 150.0 }, a.pic("claude", .Awake, true))
+        v.col("t", ui.Box { w: .Fill, gap: 10.0 }) { mut v =>
+            words(mut v, "h", d.t("Clavent ücretsiz ve öyle kalacak", "Clavent is free and stays free"), 20.0, TITLE, BONE)
+            words(mut v, "p", d.t("İşine yaradıysa bir kahve ısmarlayabilirsin. Hiçbir özellik buna bağlı değil ve Clavent kimin ısmarladığını bilmez.", "If it is useful to you, you can buy a coffee. No feature depends on it, and Clavent never learns who did."), 15.0, READ, DIM)
+        }
+    }
+    v.row("b", ui.Box { gap: 8.0 }) { mut v => pill(mut v, "go", d.t("Kahve sayfasını aç", "Open the coffee page"), true, true, .Visit { to: .Coffee }) }
+    words(mut v, "s", d.t("Ödeme tarayıcında, buymeacoffee.com sayfasında yapılır.", "You pay in your browser, on buymeacoffee.com."), 14.0, READ, DIM)
+}
+
+/// An example in an empty field is dimmer than what the user wrote.
+fn box_style(mut v: ui.View<Msg>, text: str) -> ui.StyleId { v.style(ui.Style { font: font(15.0, READ), color: .Some(rgb(if text == "" { 0x99a2c2 } else { BONE })), bg: .Some(rgb(DEEP)), radius: 12.0, border_w: 1.5, border: .Some(rgb(0x46517f)), pad: ui.Insets.xy(13.0, 10.0) }) }
+
+fn bug_page(d: Desk, mut v: ui.View<Msg>) {
+    words(mut v, "p", d.t("Yaz, altta ne gideceğini gör. GitHub sayfası dolu açılır, göndere orada sen basarsın.", "Write it and see below what will go. GitHub's page opens filled in and you press send there."), 15.0, READ, DIM)
+    words(mut v, "wh", d.t("Ne oldu?", "What happened?"), 14.5, BOLD, BONE)
+    let what_box = box_style(mut v, d.what)
+    v.field("what", d.t("Örnek: Codex bitti ama kart çalışıyor diyor", "Example: Codex finished but its card says working"), d.what, ui.FieldSpec { h: .Fixed(44.0), style: what_box }, { move s => Msg.What { text: s } })
+    words(mut v, "sh", d.t("Nasıl oluyor?", "How does it happen?"), 14.5, BOLD, BONE)
+    let steps_box = box_style(mut v, d.steps)
+    v.field("steps", d.t("Örnek: İki iş açıkken birini durdurunca", "Example: when I stop one of two running jobs"), d.steps, ui.FieldSpec { h: .Fixed(44.0), style: steps_box }, { move s => Msg.Steps { text: s } })
+    let ready = d.what.trim() != ""
+    v.row("b", ui.Box { gap: 8.0 }) { mut v =>
+        pill(mut v, "go", d.t("GitHub’da aç", "Open on GitHub"), true, ready, .Visit { to: .Bug })
+        pill(mut v, "same", d.t("Benzeri var mı?", "Is there a similar one?"), false, ready, .Visit { to: .Similar })
+        pill(mut v, "copy", d.t("Metni kopyala", "Copy the text"), false, ready, .Copy { text: d.bug_text() })
+    }
+    if ready { if !d.bug_address().1 { words(mut v, "long", d.t("Metin adrese sığmıyor. Kısası açılır, tamamı panoya konur.", "The text does not fit into the address. A shorter one opens and all of it goes to the clipboard."), 14.0, READ, EYE) } }
+    words(mut v, "gh", d.t("Gidecek metin", "What will go"), 15.0, BOLD, BONE)
+    let box = v.style(panel(DEEP, 18.0, 16.0, 14.0))
+    v.col("text", ui.Box { gap: 6.0, style: box }) { mut v =>
+        words(mut v, "t", if ready { d.bug_title() } else { "PC: …" }, 15.0, BOLD, BONE)
+        words(mut v, "b", d.bug_text().replace("### ", ""), 14.5, READ, DIM)
+    }
+    words(mut v, "n", d.t("Anahtar, e-posta, telefon, klasör yolu, proje adı ve sohbet konmaz. Resim eklemek istersen GitHub sayfasına sürükle.", "No key, e-mail, phone number, folder path, project name or chat goes along. To add a picture, drag it onto GitHub's page."), 14.0, READ, DIM)
+}
+
+fn fix_page(d: Desk, mut v: ui.View<Msg>) {
+    words(mut v, "p", d.t("Clavent’te düzelmesini istediğini yaz. Ajanların Clavent’in açık kaynağını kendi klasörüne indirir, düzeltir, test eder ve denetler. Sonra farkı görürsün.", "Write what should be fixed in Clavent. Your agents download its open source into a folder of its own, fix it, test it and review it. Then you see the difference."), 15.0, READ, DIM)
+    let wish_box = box_style(mut v, d.wish)
+    v.field("wish", d.t("Örnek: Kayıt sayfasında tarih de görünsün", "Example: show the date on the Log page too"), d.wish, ui.FieldSpec { h: .Fixed(44.0), style: wish_box }, { move s => Msg.Wish { text: s } })
+    v.row("b", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+        pill(mut v, "go", d.t("Düzeltmeye başla", "Start fixing"), true, d.can_gift(), .StartGift)
+        if d.fetching { words(mut v, "f", d.t("Kaynak kod geliyor", "Getting the source"), 14.5, READ, EYE) }
+    }
+    if d.part_cli(WRITE) == "" { words(mut v, "none", d.t("Önce Modeller sayfasından bir programa giriş yap.", "First sign in to a program on the Models page."), 14.5, READ, BAD) }
+    if d.gift_trouble != "" { words(mut v, "bad", "${d.t("Kaynak kod alınamadı:", "The source could not be fetched:")} ${cut(d.gift_trouble, 400)}", 14.5, READ, BAD) }
+    words(mut v, "h", d.t("Nasıl gider", "How it goes"), 15.0, BOLD, BONE)
+    for (key, text) in [
+        ("1", d.t("Küçük tut: en çok ${guests.GIFT_FILES} dosya, ${guests.GIFT_LINES} satır.", "Keep it small: at most ${guests.GIFT_FILES} files and ${guests.GIFT_LINES} lines."))
+        ("2", d.t("Sen “PR gönder” demeden hiçbir şey gitmez. Göndermezsen değişiklik sende kalır.", "Nothing goes until you press “Send the PR”. If you do not, the change stays with you."))
+        ("3", d.t("GitHub’a kendi hesabınla, GitHub’ın kendi programıyla gider ve taslak açılır. Adın görünür, e-postan görünmez.", "It goes with your own account through GitHub's own program and opens as a draft. Your name is shown, your e-mail is not."))
+        ("4", d.t("Birleştirip birleştirmemeye Clavent’in sahibi karar verir.", "Clavent's owner decides whether it is merged."))
+    ] { words(mut v, key, "$key. $text", 14.5, READ, DIM) }
+    for w in d.works { if w.gift {
+        let row = v.style(ui.Style { bg: .Some(rgb(DEEP)), hover_bg: .Some(rgb(CARD)), radius: 18.0, pad: ui.Insets.xy(14.0, 11.0) })
+        v.col("w${w.id}", ui.Box { gap: 2.0, style: row }) { mut v =>
+            words(mut v, "n", w.title, 15.5, BOLD, BONE)
+            words(mut v, "s", if w.taken != "" { d.t("PR gönderildi", "PR sent") } else if w.lanes.len() > 0 { stand_text(d, w.lanes[w.main()]) } else { "" }, 14.0, READ, DIM)
+        }
+        v.on_click(.Open { work: w.id })
+    } }
+}
+
+/// In place of "take it into your code" for a fix of Clavent itself.
+fn gift_card(d: Desk, mut v: ui.View<Msg>, w: Work, many: str) {
+    let i = d.work_at(w.id) ?? 0
+    let (title, body) = d.gift_text(i)
+    let stop = d.gift_stop(i)
+    let (head, about) = if w.refused == "gh" { (d.t("GitHub programı gerekiyor", "GitHub's program is needed"), d.t("PR, GitHub’ın kendi programı gh ile gider. Kurulum ayrı pencerede açılır: winget install GitHub.cli", "The PR goes through GitHub's own program, gh. The install opens in its own window: winget install GitHub.cli")) }
+        else if w.refused == "gh auth login" { (d.t("GitHub girişi gerekiyor", "You need to sign in to GitHub"), d.t("Girişi GitHub’ın kendi programında yaparsın; Clavent parolanı ya da anahtarını görmez.", "You sign in inside GitHub's own program; Clavent sees neither your password nor your key.")) }
+        else if w.refused.starts_with("open: ") { (d.t("Açık bir PR’ın var", "You have an open PR"), d.t("Kişi başına bir açık PR gidiyor. Önce o sonuçlansın; bu değişiklik sende duruyor.", "One open PR for each person. Let that one finish first; this change stays with you.")) }
+        else if w.refused != "" { (d.t("PR gönderilemedi", "The PR could not be sent"), cut(w.refused, 600)) }
+        else if stop != "" { (d.t("Bu haliyle gönderilemez", "It cannot be sent like this"), "$stop\n${d.t("Yazana söyleyip düzelttirebilirsin.", "You can tell the writer to change it.")}") }
+        else { (d.t("Bu düzeltmeyi PR olarak göndereyim mi?", "Send this fix as a PR?"), "$many ${d.t("Herkese açık gidecek başlık ve metin:", "The title and text that become public:")}") }
+    let said = d.findings(i)
+    card(mut v, "res", head, about) { mut v =>
+        v.col("all", ui.Box { gap: 8.0 }) { mut v =>
+            if stop == "" {
+                let box = v.style(panel(DEEP, 14.0, 12.0, 10.0))
+                v.col("pr", ui.Box { gap: 5.0, style: box }) { mut v =>
+                    words(mut v, "t", title, 14.5, BOLD, BONE)
+                    words(mut v, "b", body, 14.0, READ, DIM)
+                }
+            }
+            if w.refused == "gh" || w.refused == "gh auth login" { pill(mut v, "gh", if w.refused == "gh" { d.t("Kur", "Install") } else { d.t("Giriş yap", "Sign in") }, true, true, .Hub { signed: w.refused != "gh" }) }
+            pill(mut v, "send", if w.refused == "" { d.t("PR gönder", "Send the PR") } else { d.t("Yeniden dene", "Try again") }, w.refused != "gh" && w.refused != "gh auth login", stop == "", .Take)
+            pill(mut v, "see", d.t("Değişikliklere bak", "See the changes"), false, true, .Changes { yes: true })
+            if said != "" { pill(mut v, "fix", d.t("Bulduklarını yazana düzelttir", "Have the writer fix what it found"), false, true, .Fix) }
+            pill(mut v, "keep", d.t("Bende kalsın", "Keep it here"), false, true, .Show { page: .Works })
+        }
+    }
+}

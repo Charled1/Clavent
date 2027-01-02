@@ -24,6 +24,8 @@ internal class ChatLearning(
         /** The chat's last user message, the extraction's source text. */
         fun lastUserText(): String?
 
+        fun sourceSession(): String? = null
+
         /** Shows a learning suggestion under the reply: save or dismiss it (Kaydet/Yoksay). */
         fun showSuggestion(candidate: MemoryCandidate)
 
@@ -44,10 +46,11 @@ internal class ChatLearning(
         val user = displayPrompt(sink.lastUserText().orEmpty()).removePrefix("/plan ")
         val batch = if (user.startsWith("/")) null else turns.add(LearnTurn(user, reply))
         if (batch != null) {
+            val source = dev.clavent.memory.chatMemorySource(sink.sourceSession())
             scope.launch {
                 var ok = false
                 try {
-                    ok = mem.extractTurns(batch) { candidate -> sink.showSuggestion(candidate) }
+                    ok = mem.extractTurns(batch, source) { candidate -> sink.showSuggestion(candidate) }
                 } finally {
                     turns.finished(batch, ok)
                 }

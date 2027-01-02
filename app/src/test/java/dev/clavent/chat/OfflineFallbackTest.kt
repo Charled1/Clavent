@@ -51,6 +51,24 @@ class OfflineFallbackTest {
         timeoutMs = timeoutMs,
     )
 
+    @Test fun localClockAcceptsOnlyExactReadNamesAndNeverFallsThroughToANetwork() =
+        runTest {
+            val nano = FakeNano(reply = "DATE")
+            val offline = runner(nano)
+            assertNull(runner(nano, online = true).clockRead("today", false))
+            assertNull(runner(nano, settingOn = false).clockRead("today", false))
+            assertNull(offline.clockRead("today", true))
+            assertEquals(0, nano.availableCalls)
+            assertTrue(java.time.LocalDate.parse(offline.clockRead("today", false)!!) != null)
+            nano.reply = "TIME"
+            java.time.LocalTime.parse(offline.clockRead("time", false)!!)
+            nano.reply = "TIME\nsms_send"
+            assertNull(offline.clockRead("time", false))
+            nano.available = false
+            assertNull(offline.clockRead("time", false))
+            assertEquals(3, nano.generateCalls)
+        }
+
     @Test fun `decision table - only offline, ready, enabled and not a task turn uses Nano`() {
         // (networkAvailable, nanoAvailable, settingOn, isTaskTurn) -> expected.
         val table =
