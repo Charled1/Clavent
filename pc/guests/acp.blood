@@ -1,0 +1,180 @@
+namespace guests
+
+// The Agent Client Protocol, version 1: JSON-RPC lines. One connector for every program that speaks it; what differs is
+// only the line in `clis.blood`. The client offers no files and no terminal, so a program uses its own and asks first.
+
+pub const ACP_HELLO: str = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":1,\"clientCapabilities\":{},\"clientInfo\":{\"name\":\"clavent\",\"title\":\"Clavent\",\"version\":\"1\"}}}"
+
+priv fn rpc(id: str, method: str, params: str) -> str { "{\"jsonrpc\":\"2.0\",\"id\":$id,\"method\":\"$method\",\"params\":$params}" }
+
+fn acp_new(folder: str, tools: Vec<str> = [], links: Vec<Handed> = []) -> str { rpc("2", "session/new", "{\"cwd\":${quoted(folder)},${acp_tools(tools, links)}}") }
+
+priv fn acp_tools(tools: Vec<str>, links: Vec<Handed>) -> str {
+    let all: Vec<str> = []
+    if tools.len() > 0 { all.push("{\"name\":\"clavent\",${tool_server(tools)},\"env\":[]}") }
+    for h in links { all.push("{\"name\":${quoted(h.name)},${tool_server(h.run)},\"env\":[]}") }
+    "\"mcpServers\":[${std.text.join(all, ",")}]"
+}
+
+fn acp_open(mut t: Talk) { t.out.push(ACP_HELLO.clone()) }
+
+fn acp_say(mut t: Talk, said: str) -> bool { t.queue.push(said.clone()); true }
+
+fn acp_stop(mut t: Talk) -> bool {
+    if t.turn == "" { return false }
+    t.out.push("{\"jsonrpc\":\"2.0\",\"method\":\"session/cancel\",\"params\":{\"sessionId\":${quoted(t.session)}}}")
+    true
+}
+
+priv fn acp_prompt(mut t: Talk, said: str) {
+    t.turn = "prompt"
+    t.out.push(rpc("10", "session/prompt", "{\"sessionId\":${quoted(t.session)},\"prompt\":[{\"type\":\"text\",\"text\":${quoted(said)}}]}"))
+}
+
+fn acp_hear(mut t: Talk, line: [u8]) -> bool {
+    let method = text(line, "method")
+    let id = raw(line, "id")
+    if method == "" && id == "" { return false }
+    if method == "" { return acp_reply(mut t, id, line) }
+    let .Some(params) = at(line, "params") else { return true }
+    if id != "" { return acp_question(mut t, id, method, params) }
+    if method != "session/update" { return false }
+    // A session taken up again tells its old story first.
+    if t.turn == "" { return true }
+    let .Some(update) = at(params, "update") else { return true }
+    let kind = text(update, "sessionUpdate")
+    if kind == "agent_message_chunk" {
+        let piece = text(update, "content.text")
+        if piece != "" { t.answer.push(piece); t.events.push(.Said { text: piece, partial: true }) }
+        return true
+    }
+    if kind == "tool_call" {
+        acp_told(mut t)
+        let paths = acp_paths(update)
+        let what = if paths.len() > 0 { paths[0].clone() } else { text(update, "title") }
+        let tool = text(update, "kind")
+        t.events.push(.Did { tool: if tool == "" { "tool" } else { tool }, summary: one_line(what) })
+        return true
+    }
+    if kind == "usage_update" { t.cost = text(update, "cost.amount"); return true }
+    among(kind, "tool_call_update|agent_thought_chunk|user_message_chunk|plan|available_commands_update|current_mode_update|config_option_update|session_info_update")
+}
+
+/// The pieces so far are one whole saying.
+fn acp_told(mut t: Talk) {
+    if t.answer.trim() != "" { t.events.push(.Said { text: t.answer.clone(), partial: false }); t.last_words = t.answer.clone() }
+    t.answer = ""
+}
+
+priv fn acp_reply(mut t: Talk, id: str, line: [u8]) -> bool {
+    let wrong = text(line, "error.message")
+    if wrong != "" || raw(line, "error.code") != "" {
+        acp_told(mut t)
+        let detail = text(line, "error.data.message")
+        let words = if detail == "" { wrong } else { "$wrong: $detail" }
+        t.end(if text(line, "error.code") == "-32000" { .SignedOut } else if speaks_of_limit(words) { .Limit } else { .Failed }, words)
+        t.cut = true
+        return true
+    }
+    let .Some(result) = at(line, "result") else { return false }
+    if id == "1" {
+        if t.start.resume == "" { t.out.push(acp_new(t.start.folder, t.start.tools, t.start.links)); return true }
+        if text(result, "agentCapabilities.loadSession") != "true" { t.end(.Failed, "this program cannot take up an earlier session"); t.cut = true; return true }
+        t.session = t.start.resume.clone()
+        t.out.push(rpc("2", "session/load", "{\"sessionId\":${quoted(t.session)},\"cwd\":${quoted(t.start.folder)},${acp_tools(t.start.tools, t.start.links)}}"))
+    } else if id == "2" {
+        if t.session == "" { t.session = text(result, "sessionId") }
+        let (option, current, _) = acp_models(result)
+        t.model = current
+        let want = t.start.model.clone()
+        if want == "" || want == t.model { acp_go(mut t); return true }
+        let s = quoted(t.session)
+        if option != "" { t.out.push(rpc("3", "session/set_config_option", "{\"sessionId\":$s,\"configId\":${quoted(option)},\"value\":${quoted(want)}}")) }
+        else if t.model != "" { t.out.push(rpc("3", "session/set_model", "{\"sessionId\":$s,\"modelId\":${quoted(want)}}")) }
+        else { t.end(.Failed, "this program does not let its model be chosen"); t.cut = true }
+    } else if id == "3" {
+        t.model = t.start.model.clone()
+        acp_go(mut t)
+    } else if id == "10" {
+        acp_told(mut t)
+        t.read += number(result, "usage.inputTokens") + number(result, "usage.cachedReadTokens") + number(result, "usage.cachedWriteTokens")
+        t.wrote += number(result, "usage.outputTokens")
+        let why = text(result, "stopReason")
+        if why == "end_turn" && t.queue.len() > 0 {
+            let next = t.queue.remove(0) catch { std.NotFound { .. } => "" }
+            acp_prompt(mut t, next)
+            return true
+        }
+        if t.read + t.wrote > 0 || t.cost != "" { t.events.push(.Used { read: t.read, wrote: t.wrote, cost: t.cost.clone() }) }
+        if why == "end_turn" { t.end(.Done, t.last_words.clone()) } else if why == "cancelled" { t.end(.Stopped, "") } else { t.end(.Failed, why) }
+        t.cut = true
+    }
+    true
+}
+
+priv fn acp_go(mut t: Talk) {
+    t.events.push(.Started { session: t.session.clone(), model: t.model.clone() })
+    let brief = t.start.brief.clone()
+    acp_prompt(mut t, brief)
+}
+
+/// The protocol has no sign for a used-up plan, so the program's own words are read.
+priv fn speaks_of_limit(words: str) -> bool {
+    let w = words.ascii_lower_str()
+    for sign in ["rate limit", "usage limit", "quota", "limit reached", "out of credits", "insufficient credits"] { if w.contains(sign) { return true } }
+    false
+}
+
+/// The setting that holds the model ("" for the older way), the model in use, and the list.
+fn acp_models(result: [u8]) -> (str, str, Vec<Model>) {
+    let list: Vec<Model> = []
+    for option in each(result, "configOptions") {
+        if text(option, "category") != "model" && text(option, "id") != "model" { continue }
+        for o in each(option, "options") {
+            if text(o, "value") != "" { list.push(Model { id: text(o, "value"), name: text(o, "name") }) }
+            for inner in each(o, "options") { list.push(Model { id: text(inner, "value"), name: text(inner, "name") }) }
+        }
+        return (text(option, "id"), text(option, "currentValue"), list)
+    }
+    for m in each(result, "models.availableModels") { list.push(Model { id: text(m, "modelId"), name: text(m, "name") }) }
+    ("", text(result, "models.currentModelId"), list)
+}
+
+priv fn acp_paths(call: [u8]) -> Vec<str> {
+    let paths: Vec<str> = [text(l, "path") for l in each(call, "locations")]
+    for key in ["rawInput.path", "rawInput.file_path", "rawInput.filePath", "rawInput.filepath"] {
+        let p = text(call, key)
+        if p != "" && !paths.contains(p) { paths.push(p) }
+    }
+    paths
+}
+
+priv fn acp_question(mut t: Talk, id: str, method: str, params: [u8]) -> bool {
+    if method != "session/request_permission" {
+        t.out.push("{\"jsonrpc\":\"2.0\",\"id\":$id,\"error\":{\"code\":-32601,\"message\":\"not supported\"}}")
+        return false
+    }
+    // Only the answers that hold for this one question; "always" is never chosen for the user.
+    let yes = ""
+    let no = ""
+    for o in each(params, "options") {
+        if text(o, "kind") == "allow_once" { yes = text(o, "optionId") }
+        if text(o, "kind") == "reject_once" { no = text(o, "optionId") }
+    }
+    let .Some(call) = at(params, "toolCall") else { return true }
+    let paths = acp_paths(call)
+    let command = text(call, "rawInput.command")
+    let what = if command != "" { command.clone() } else if paths.len() > 0 { paths[0].clone() } else { text(call, "title") }
+    let detail = "${text(call, "title")}\n${raw(call, "rawInput")}"
+    for c in each(call, "content") { if text(c, "type") == "diff" { detail.push("\n${text(c, "path")}\n${text(c, "newText")}") } }
+    let tool = text(call, "kind")
+    t.asked.push(Question { id: id.clone(), kind: yes, given: no })
+    t.events.push(.Asks { ask: Ask { id: id.clone(), tool: if tool == "" { "tool" } else { tool }, summary: one_line(what), detail, command, paths } })
+    true
+}
+
+fn acp_answer(mut t: Talk, q: Question, allow: bool) {
+    let option = if allow { q.kind.clone() } else { q.given.clone() }
+    let outcome = if option == "" { "{\"outcome\":\"cancelled\"}" } else { "{\"outcome\":\"selected\",\"optionId\":${quoted(option)}}" }
+    t.out.push("{\"jsonrpc\":\"2.0\",\"id\":${q.id},\"result\":{\"outcome\":$outcome}}")
+}

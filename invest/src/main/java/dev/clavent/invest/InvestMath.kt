@@ -1,5 +1,6 @@
 package dev.clavent.invest
 
+import dev.clavent.budget.Money
 import dev.clavent.invest.db.DepositRow
 import dev.clavent.invest.db.TradeRow
 import dev.clavent.invest.db.TradeSide
@@ -21,7 +22,9 @@ data class Holding(
 object InvestMath {
     private val MC = MathContext.DECIMAL64
     private val OUNCE_GRAMS = BigDecimal("31.1035")
-    private val CEYREK_GRAMS = BigDecimal("1.75")
+
+    /** A çeyrek weighs 1.75 g of 22 carat gold; the gram price is for pure gold, so only 916 parts in a thousand of it count. */
+    private val CEYREK_GRAMS = BigDecimal("1.75").multiply(BigDecimal("0.916"))
     private val DAYS_IN_YEAR = BigDecimal(365)
     private val HUNDRED = BigDecimal(100)
 
@@ -95,7 +98,7 @@ object InvestMath {
         usdTry: BigDecimal?,
     ): BigDecimal? =
         when (currency) {
-            "TRY" -> price
+            Money.code -> price
             "USD" -> usdTry?.let { price.multiply(it, MC) }
             else -> null
         }

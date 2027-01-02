@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontFamily
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.automation.WakeSummaries
+import dev.clavent.brain.BrainNative
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.budget.ui.MoneySection
@@ -39,16 +40,12 @@ import dev.clavent.ui.settings.DiagLine
 import dev.clavent.ui.settings.DiagLogLineView
 import dev.clavent.ui.settings.DiagPillTone
 import dev.clavent.ui.settings.EngineSaid
-import dev.clavent.ui.settings.EngineStand
 import dev.clavent.ui.settings.LayersSection
 import dev.clavent.ui.settings.NanoPanel
 import dev.clavent.ui.settings.PerfBaselineSection
-import dev.clavent.ui.settings.RepairEngineButton
 import dev.clavent.ui.settings.ScreenCountersSection
 import dev.clavent.ui.settings.WakeCountersBlock
 import dev.clavent.ui.settings.backendIncludesSelfAdb
-import dev.clavent.ui.settings.crashTimes
-import dev.clavent.ui.settings.engineCrashLoopPanel
 import dev.clavent.ui.settings.onOffLayerStatus
 import dev.clavent.ui.settings.rememberHealthInputs
 import dev.clavent.ui.settings.selfAdbLayerStatus
@@ -63,7 +60,7 @@ import java.time.LocalDate
 private const val REPORT_CHUNK_LINES = 25
 
 /**
- * Diagnostics: how the engine is, how the work went and what is missing on the way to the phone, each said in a sentence;
+ * Diagnostics: whether it can work, how the work went and what is missing on the way to the phone, each said in a sentence;
  * the counters, the log and the whole report stay closed until they are asked for.
  */
 @Composable
@@ -80,9 +77,10 @@ fun DiagnosticsScreen() {
 
     PageScaffold {
         if (app != null) {
-            EngineNow(app) { refresh++ }
+            EngineSaid(BrainNative.available, app.auditFailureCount)
             AgentPerformanceSection(app, refresh)
             Layers(app, resumed)
+            PhoneTrial(app, resumed)
         }
         ReportSection(
             report.isNotEmpty(),
@@ -111,29 +109,6 @@ fun DiagnosticsScreen() {
             if (report.isNotBlank()) ReportFold(report)
             NanoPanel()
         }
-    }
-}
-
-/** The engine in one sentence with its repair and, when the guard has given up, one more try. */
-@Composable
-private fun EngineNow(
-    app: ClaventApp,
-    onChanged: () -> Unit,
-) {
-    val alive by app.dshEngine.alive.collectAsState()
-    val guard = app.dshEngine.crashGuard
-    EngineSaid(
-        stand =
-            when {
-                guard.isTripped() -> EngineStand.GAVE_UP
-                alive -> EngineStand.WORKING
-                else -> EngineStand.RESTING
-            },
-        crashes = crashTimes(guard.recentCrashes()),
-        giveUpAt = guard.maxCrashes,
-        auditFailures = app.auditFailureCount,
-    ) {
-        engineCrashLoopPanel(app, told = true, repair = { RepairEngineButton(app) { onChanged() } }) { onChanged() }
     }
 }
 

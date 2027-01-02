@@ -46,6 +46,21 @@ class AgentRulesTest {
         closedAt = openedAt + hour, pnl = r, r = r, contextId = "ctx", ruleBlocked = ruleBlocked,
     )
 
+    /** ADR-0131: "do not change this" on the risk agent's card. */
+    @Test fun theUsersLockHoldsWhoeverAsks() {
+        var locked = true
+        val held = AgentRules(settings, store, { now }, locked = { locked })
+        val before = settings.currentSettingValue(FuturesSetting.LEVERAGE)
+        assertTrue(held.set(FuturesSetting.LEVERAGE, "4", "x", askedByUser = true).refusal().contains("locked"))
+        val r = rule()
+        assertTrue(held.setMode(r, RuleMode.BLOCK, "x", askedByUser = true) is AgentRules.Outcome.Refused)
+        assertTrue(held.remove(r, "x", askedByUser = true) is AgentRules.Outcome.Refused)
+        assertTrue(held.add("x", Cond.SideIs(Side.LONG), "ctx", askedByUser = true) is AgentRules.Outcome.Refused)
+        assertEquals(before, settings.currentSettingValue(FuturesSetting.LEVERAGE))
+        locked = false
+        assertTrue(held.set(FuturesSetting.LEVERAGE, "4", "x") is AgentRules.Outcome.Done)
+    }
+
     @Test fun everySettingTakesEffectAtOnceWithReasonAndNotice() {
         val wanted =
             mapOf(

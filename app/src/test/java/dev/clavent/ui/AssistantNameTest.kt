@@ -21,8 +21,10 @@ class AssistantNameTest {
     private val tr = strings("values-tr")
 
     @Test fun `app is called Clavent in both languages`() {
-        assertEquals("Clavent", en["app_name"])
-        assertEquals("Clavent", tr["app_name"])
+        // While it is tried beside today's Clavent it wears another name on the phone; it goes back with the merge.
+        val name = if ("applicationId = \"dev.clavent.yeni\"" in File("build.gradle.kts").readText()) "Clavent Yeni" else "Clavent"
+        assertEquals(name, en["app_name"])
+        assertEquals(name, tr["app_name"])
     }
 
     @Test fun `no string value names the assistant Orion`() {
@@ -53,6 +55,8 @@ class AssistantNameTest {
                 "legacy_engine_disabled",
                 // Names the third-party Claude Code CLI the user connects from a PC, not the assistant.
                 "pc_connect_copy_claude",
+                // Says which services allow a sign-in with a monthly plan.
+                "chatgpt_others",
             )
     }
 }

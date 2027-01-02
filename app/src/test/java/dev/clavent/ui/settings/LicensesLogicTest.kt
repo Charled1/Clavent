@@ -57,43 +57,12 @@ class LicensesLogicTest {
         val coordinates = entries.map { it.coordinate }.toSet()
         listOf(
             "libs/sherpa-onnx-1.13.8-static.aar",
-            "npm:@deepseek-ai/dsh@0.3.0-rc.2",
-            "npm:lightweight-charts@4.2.0",
-            "native:libnode.so (Node 24.22.1)",
         ).forEach { assertTrue("missing bundled entry $it", it in coordinates) }
     }
 
-    /**
-     * The bundled engine's npm tree: every package that ships in engine.zip is listed (name, version,
-     * licence), the exact dsh pin from engine/package.json is present, and the packages the build
-     * prunes (pnpm, the pi-ai provider SDKs) are absent.
-     */
-    @Test fun `the bundled licences list covers the shipped engine npm tree`() {
-        val entries = bundledLicences()
-        val coordinates = entries.map { it.coordinate }.toSet()
-        val engineJson = File("../engine/package.json").readText()
-        val dshPin =
-            Regex(""""@deepseek-ai/dsh"\s*:\s*"([^"]+)"""").find(engineJson)?.groupValues?.get(1)
-                ?: error("no @deepseek-ai/dsh pin in engine/package.json")
-        assertTrue(
-            "dsh $dshPin missing from licences.json",
-            "npm:@deepseek-ai/dsh@$dshPin" in coordinates,
-        )
-        assertTrue(
-            "llm-service-lite missing from licences.json",
-            coordinates.any { it.startsWith("npm:@snnh/dsh-llm-service-lite@") },
-        )
-        val npmEntries = entries.filter { it.coordinate.startsWith("npm:") }
-        assertTrue(
-            "expected the full shipped npm tree (>= 450 entries), got ${npmEntries.size}",
-            npmEntries.size >= 450,
-        )
-        listOf("npm:pnpm@", "npm:@earendil-works/pi-ai@", "npm:openai@").forEach { pruned ->
-            assertTrue(
-                "pruned package $pruned must not be listed as shipped",
-                coordinates.none { it.startsWith(pruned) },
-            )
-        }
+    @Test fun `what is no longer shipped is not listed`() {
+        val npm = bundledLicences().map { it.coordinate }.filter { it.startsWith("npm:") }
+        assertEquals(emptyList<String>(), npm)
     }
 
     /**

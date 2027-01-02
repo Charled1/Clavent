@@ -12,6 +12,26 @@ import java.io.File
 class TurnInFlightStoreTest {
     @get:Rule val tmp = TemporaryFolder()
 
+    @Test fun deferSurvivesRestartAndCompletionClearsIt() {
+        val store = TurnInFlightStore(dir())
+        store.mark("chat", "m", 123)
+        assertTrue(store.defer("chat", 456))
+        assertEquals(456L, TurnInFlightStore(dir()).find("chat")?.deferredUntil)
+        store.clear("chat")
+        assertNull(store.find("chat"))
+        assertTrue(!store.defer("chat", 789))
+    }
+
+    @Test fun remindersShowOnceAndRespectDeferralsAcrossRestart() {
+        val store = TurnInFlightStore(dir())
+        for (id in listOf("done", "busy", "later", "open", "open")) store.mark(id, "m", 100)
+        store.clear("done")
+        store.defer("later", 500)
+        val reopened = TurnInFlightStore(dir())
+        assertEquals(setOf("open"), reopened.due(499, setOf("busy")))
+        assertEquals(setOf("open", "later"), reopened.due(500, setOf("busy")))
+    }
+
     private fun dir() = File(tmp.root, "turn-in-flight")
 
     @Test fun markSurvivesARestartForTheRightChatOnly() {

@@ -20,6 +20,13 @@ import java.net.InetAddress
 import java.time.ZoneId
 
 class SiteApiToolsTest {
+    @Test fun localDocumentIsOnlyADraft() {
+        val report = previewApi("""{"servers":[{"url":"https://example.org"}],"paths":{"/match":{"get":{"parameters":[{"name":"team"}],"security":[{"oauth":["read"]}]}}}}""")
+        for (word in listOf("Draft", "example.org", "/match", "team", "oauth", "read")) assertTrue(word in report)
+        assertTrue("Which HTTPS" in previewApi("{}"))
+        assertTrue("Which permissions" in previewApi("""{"paths":{"/":{"get":{}}}}"""))
+    }
+
     @get:Rule val folder = TemporaryFolder()
 
     private var nowMs = 1_750_000_000_000L
@@ -65,10 +72,11 @@ class SiteApiToolsTest {
         json: String,
     ): ToolResult = runBlocking { tool.execute(Json.parseToJsonElement(json) as JsonObject, ctx) }
 
-    @Test fun `six tools with the risks the design names`() {
+    @Test fun `seven tools with the risks the design names`() {
         val map = tools(emptyMap())
         assertEquals(
             mapOf(
+                "site_api_preview" to Risk.READ,
                 "site_api_find" to Risk.READ,
                 "site_api_save" to Risk.WRITE,
                 "site_api_call" to Risk.READ,
@@ -82,11 +90,11 @@ class SiteApiToolsTest {
 
     @Test fun `every site tool is classified for autonomous mode, only deleting asks`() {
         val map = tools(emptyMap())
-        for (name in listOf("site_api_find", "site_api_call", "site_api_list", "site_api_save", "site_api_repair")) {
+        for (name in listOf("site_api_preview", "site_api_find", "site_api_call", "site_api_list", "site_api_save", "site_api_repair")) {
             assertTrue(name, name in AutoPolicy.AUTO_OK)
         }
         assertTrue("site_api_delete" in AutoPolicy.CARD_REQUIRED)
-        assertEquals(6, map.size)
+        assertEquals(7, map.size)
     }
 
     @Test fun `find wraps what the page offered in untrusted and saves nothing`() {

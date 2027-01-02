@@ -3,7 +3,6 @@ package dev.clavent.invest.price
 import dev.clavent.diag.DiagLog
 import java.math.BigDecimal
 import java.time.LocalDateTime
-import java.time.ZoneId
 
 /** One price as a source reported it. [symbol] is the key the reader was asked for. */
 data class Quote(
@@ -25,8 +24,6 @@ interface PriceReader {
 
     suspend fun read(symbols: List<String>): Map<String, Quote>
 }
-
-internal val ISTANBUL: ZoneId = ZoneId.of("Europe/Istanbul")
 
 /** Logs only that a source failed: never symbols, prices or amounts (CLAUDE.md rule 6). */
 internal fun readFailed(source: String) = DiagLog.log("Invest", "$source read failed")

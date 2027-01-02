@@ -13,22 +13,22 @@ Ekran kodu renk değeri yazmaz, görevin adını kullanır (`Cp.colors`). Değer
 
 | Ad | Görevi | Clavent açık | Clavent koyu |
 |---|---|---|---|
-| `bgBase` | sayfa zemini | `#F3F4F6` | `#0F0E17` |
-| `bgLayer1` | kart | `#FFFFFF` | `#1A1926` |
-| `bgModule` | kart içindeki küçük alan | `#EEF0F2` | `#222031` |
-| `labelPrimary` | başlık ve ana yazı | `#0F1115` | `#F3F2F8` |
-| `labelSecondary` | açıklama | `#585D64` | `#D6D3E3` |
-| `labelTertiary`, `labelCaption` | küçük bilgi, saat, dipnot | `#60656C`, `#666B72` | `#8C889E` |
-| `accent` / `onAccent` | dokunulacak şey / üstündeki yazı | `#4F5BD5` / `#FFFFFF` | `#A78BFA` / `#0F0E17` |
-| `accentSoft` / `accentText` | seçili zemin / vurgulu yazı | `#ECEEFF` / `#3A44B0` | `#282036` / `#C4B5FD` |
-| `success`, `warn`, `error`, `info` | yalnızca durum | `#127A38`, `#9A5B00`, `#C81E1E`, `#1D4ED8` | `#34D399`, `#FBBF24`, `#F87171`, `#7AAAFF` |
+| `bgBase` | sayfa zemini | `#F1EEE6` | `#1B2138` |
+| `bgLayer1` | kart | `#FBFAF5` | `#262D4A` |
+| `bgModule` | kart içindeki küçük alan | `#E7E3D8` | `#313A5E` |
+| `labelPrimary` | başlık ve ana yazı | `#171C33` | `#E4E0D5` |
+| `labelSecondary` | açıklama | `#434A63` | `#C5CADC` |
+| `labelTertiary`, `labelCaption` | küçük bilgi, saat, dipnot | `#525972` | `#AFB6CE` |
+| `accent` / `onAccent` | dokunulacak şey / üstündeki yazı | `#2C3765` / `#F4F0E4` | `#E6CF86` / `#11152A` |
+| `accentSoft` / `accentText` | seçili zemin / vurgulu yazı | `#E3E4EE` / `#2C3765` | `#3A3B4C` / `#E6CF86` |
+| `success`, `warn`, `error`, `info` | yalnızca durum | `#1F5F4C`, `#6F4700`, `#9E2A20`, `#1F4F7A` | `#8CCBB8`, `#E8BC6E`, `#F5A79D`, `#A3C4DF` |
 
 - Durum renkleri süs veya grafik serisi olarak kullanılmaz ve yanında yazı ya da simge bulunur.
 - Her yazı zemininde en az 4,5:1 karşıtlık verir (`ContrastTest`).
 - Rastgele bir dolgu üstündeki yazı için `readableOn(fill)`.
 
 ## 3. Yazı
-Telefonun kendi yazı tipi, tek ölçek (`MaterialTheme.typography`). Ekran kodu elle `sp` yazmaz.
+Başlıkta Unbounded, okunan yazıda Onest, tek ölçek (`MaterialTheme.typography`). Ekran kodu elle `sp` yazmaz.
 
 | Kademe | Boy | Görevi |
 |---|---|---|

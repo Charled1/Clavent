@@ -30,3 +30,8 @@
 -keep class * implements com.sun.jna.** { *; }
 -keep class uniffi.clavent_forge.** { *; }
 -dontwarn java.awt.**
+
+# The Blood brain: jni.c finds this class, its native method and the five calls it answers by name.
+-keep class dev.clavent.brain.ChartGeometry { *; }
+-keep class dev.clavent.brain.BrainNative { *; }
+-keep class dev.clavent.brain.MiniEngine { *; }

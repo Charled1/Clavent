@@ -50,11 +50,12 @@ class NavReplayer(
     private suspend fun run(step: NavStep): StopReason? {
         if (step.kind == StepKind.LAUNCH) {
             val r = call("app_open", buildJsonObject { put("package", step.pkg) })
-            if (r.effect == Effect.FAILED || r.effect == Effect.NEEDS_USER) return StopReason.STEP_FAILED
+            if (r.effect == Effect.FAILED || r.effect == Effect.UNKNOWN || r.effect == Effect.NEEDS_USER) return StopReason.STEP_FAILED
             return if (read()?.pkg == step.pkg) null else StopReason.SCREEN_DIFFERS
         }
         val v = read() ?: return StopReason.SCREEN_DIFFERS
         if (v.pkg != step.pkg) return StopReason.SCREEN_DIFFERS
+        if (step.beforeScreen != null && step.beforeScreen != screenKey(v.nodes)) return StopReason.SCREEN_DIFFERS
         val id: String? =
             step.target?.let { t ->
                 val hits = v.nodes.indices.filter { t.matches(v.nodes[it]) }
@@ -87,7 +88,7 @@ class NavReplayer(
                 else -> "screen_tap"
             }
         val r = call(name, args)
-        return if (r.effect == Effect.FAILED || r.effect == Effect.NEEDS_USER || r.effect == Effect.NO_CHANGE) StopReason.STEP_FAILED else null
+        return if (r.effect in setOf(Effect.FAILED, Effect.UNKNOWN, Effect.NEEDS_USER, Effect.NO_CHANGE)) StopReason.STEP_FAILED else null
     }
 
     companion object {

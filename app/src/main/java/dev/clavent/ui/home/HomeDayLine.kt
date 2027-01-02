@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.ui.chat.ThreadPhase
 import dev.clavent.ui.theme.Cp
 
@@ -64,7 +65,7 @@ internal fun DayLine(
             val lane = text + 16.dp.toPx()
             val below = half.toPx()
 
-            fun x(h: Float) = pad + (h - start) / (DAY_END - start) * (size.width - 2 * pad)
+            fun x(h: Float) = axis(h, DAY_END - start, size.width - pad, pad, start)
 
             fun word(
                 layout: TextLayoutResult,

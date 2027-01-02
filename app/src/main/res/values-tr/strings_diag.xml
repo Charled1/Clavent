@@ -1,12 +1,8 @@
 <resources>
-    <string name="diag_say_working">Motorum çalışıyor.</string>
-    <string name="diag_say_resting">Motorum şu an uyuyor; bana yazdığında açılır.</string>
-    <string name="diag_say_gave_up">Motorum art arda durdu, onu yeniden başlatmayı bıraktım.</string>
-    <string name="diag_gave_up_text">Onarabilir ya da bir kez daha denettirebilirsin.</string>
-    <string name="diag_no_recent_crash">Son beş dakikada beklenmedik bir duruş olmadı.</string>
-    <plurals name="diag_fell">
-        <item quantity="other">Son beş dakikada %1$d kez kendiliğinden durdu. %2$d kez olursa yeniden başlatmayı bırakırım.</item>
-    </plurals>
+    <string name="diag_say_working">Çalışıyorum.</string>
+    <string name="diag_say_gave_up">Bu telefonda düşünemiyorum.</string>
+    <string name="diag_gave_up_text">Uygulamanın bir parçası yüklenemedi. Clavent’i yeniden kur.</string>
+    <string name="diag_no_recent_crash">Düşünmek için gereken her şey yerinde.</string>
     <string name="diag_layers_fine">Hepsi yerinde.</string>
     <plurals name="diag_layers_missing">
         <item quantity="other">%1$d tanesinde eksik var, onu renkli yazdım.</item>

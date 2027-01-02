@@ -1,0 +1,454 @@
+namespace clavent
+
+// The user's phone (PLAN-PC 15, ADR-0149): it sees what runs, answers what an agent asks, agrees to a plan, and tries an app
+// built here. The line itself, its keys and its seal are in guests/phone.blood.
+
+/// How long a square code is good.
+const CODE_MS: u64 = 300_000
+/// An app nobody looked at. Long, because the user may be away or asleep: time alone is no answer.
+const TRIAL_MS: u64 = 43_200_000
+pub const PIECE: u64 = 600_000
+const WORKS_SHOWN: u64 = 30
+/// A question longer than this is read at the computer; on the phone nothing of it would be cut in silence.
+const ASK_MOST: u64 = 12_000
+
+/// `n` is the number of its last order and `receipt` what it was told: the same order asked again does nothing twice.
+@derive(Eq, std.Json)
+pub struct Phone { id: str, name: str, since: u64, n: u64 = 0, receipt: str = "" }
+
+/// An app that waits for a yes on the phone; `took` is the phone that said it.
+pub struct Trial { id: str, lane: u64, call: str, path: str, name: str, about: str, at: u64, size: u64 = 0, print: str = "", took: str = "" }
+
+/// A job written on the phone, until git tells what its folder is.
+pub struct FromPhone { folder: str, text: str }
+
+pub struct PhoneSide {
+    /// This computer's name, as the phone shows it.
+    name: str = ""
+    all: Vec<Phone> = []
+    keys: Vec<guests.PhoneKey> = []
+    secret: str = ""
+    until: u64 = 0
+    at: Vec<str> = []
+    port: u16 = 0
+    trouble: str = ""
+    /// A key could not be locked away or opened.
+    lost: bool = false
+    trials: Vec<Trial> = []
+    jobs: Vec<FromPhone> = []
+}
+
+pub fn PhoneSide.order(p: PhoneSide) -> guests.PhoneOrder { .Phones { keys: p.keys.clone(), secret: p.secret.clone() } }
+
+/// What the square says, or "" while there is none to show.
+pub fn Desk.pair_code(d: Desk) -> str { if d.phone.secret == "" || d.phone.port == 0 || d.phone.at.len() == 0 { "" } else { guests.pair_link(d.phone.secret, d.phone.port, d.phone.at, d.phone.name) } }
+
+fn Desk.drop_phone(mut d: Desk, id: str) {
+    d.phone.all.retain({ p => p.id != id })
+    d.phone.keys.retain({ k => k.id != id })
+    d.todo.push(.Phones)
+    d.todo.push(.Line)
+    d.todo.push(.Away { what: .DropPhone { id: id.clone() } })
+    for k in 0..d.phone.trials.len() { if d.phone.trials[k].took == id { d.phone.trials[k].took = "" } }
+}
+
+fn Desk.phone_tick(mut d: Desk) {
+    if d.phone.secret != "" && d.now > d.phone.until { d.on(.CloseCode) }
+    let late: Vec<str> = [t.id.clone() for t in d.phone.trials if d.now > t.at + TRIAL_MS]
+    for id in late { d.trial_ends(id, "Nobody looked at the phone. Go on without it.", []) }
+}
+
+// What a phone says.
+
+/// A word from the line.
+pub fn Desk.phone_said(mut d: Desk, n: guests.PhoneNews) {
+    match n {
+        .Open { at, port, words } => { d.phone.at = at.clone(); d.phone.port = port; d.phone.trouble = words.clone() }
+        .Paired { turn, id, key, words } => {
+            let name = cut(guests.text(std.bytes.of_str(words).view_of(), "name").trim(), 40)
+            d.phone.secret = ""
+            d.phone.all.retain({ p => p.id != id })
+            d.phone.all.push(Phone { id: id.clone(), name: if name == "" { d.t("Telefon", "Phone") } else { name }, since: d.now })
+            d.phone.keys.retain({ k => k.id != id })
+            d.phone.keys.push(guests.PhoneKey { id: id.clone(), key: key.clone() })
+            d.todo.push(.Phones)
+            d.todo.push(.Away { what: .KeepPhone { id: id.clone(), key: key.clone() } })
+            d.todo.push(.LineReply { turn, words: d.welcome() })
+        }
+        .Asks { turn, id, words } => {
+            let p = d.phone.all.len()
+            for k in 0..d.phone.all.len() { if d.phone.all[k].id == id { p = k } }
+            if p == d.phone.all.len() { return }
+            let line = std.bytes.of_str(words)
+            let what = guests.text(line.view_of(), "do")
+            let was = d.tr
+            let lang = guests.text(line.view_of(), "lang")
+            // Read in the phone's language; what is written down stays in this computer's.
+            if what == "look" || what == "open" {
+                if lang != "" { d.tr = lang == "tr" }
+                let out = d.phone_view(guests.number(line.view_of(), "work"), id)
+                d.tr = was
+                d.todo.push(.LineReply { turn, words: out })
+                return
+            }
+            if what == "pair" { d.todo.push(.LineReply { turn, words: d.welcome() }); return }
+            if what == "piece" {
+                let trial = guests.text(line.view_of(), "id")
+                for t in d.phone.trials { if t.id == trial && t.took == id { d.todo.push(.Piece { turn, path: d.trial_file(trial), at: guests.number(line.view_of(), "at") }); return } }
+                d.todo.push(.LineReply { turn, words: GONE })
+                return
+            }
+            let n = guests.number(line.view_of(), "n")
+            if n <= d.phone.all[p].n { d.todo.push(.LineReply { turn, words: if n == d.phone.all[p].n && n != 0 { d.phone.all[p].receipt.clone() } else { GONE } }); return }
+            let before = std.mem.take(mut d.todo)
+            let receipt = "{\"ok\":${quoted_word(d.phone_order(id, what, line.view_of()))}}"
+            d.phone.all[p].n = n
+            d.phone.all[p].receipt = receipt.clone()
+            // The number is on the disk before anything happens, so an order asked again after a crash is not done twice.
+            let after = std.mem.take(mut d.todo)
+            d.todo = move before
+            d.todo.push(.Phones)
+            for t in after { d.todo.push(t.clone()) }
+            d.todo.push(.LineReply { turn, words: receipt })
+        }
+    }
+}
+
+const GONE: str = "{\"ok\":\"gone\"}"
+
+fn quoted_word(w: str) -> str { std.json.encode<str>(w) }
+
+fn Desk.welcome(d: Desk) -> str { "{\"ok\":\"done\",\"name\":${quoted_word(d.phone.name)}}" }
+
+/// "done"; "gone" when it was answered already or is not there; "changed" when the plan is not the one they read; "busy" when
+/// the user is at it in the window.
+fn Desk.phone_order(mut d: Desk, phone: str, what: str, line: [u8]) -> str {
+    let id = guests.text(line, "id")
+    let yes = guests.text(line, "yes") == "true"
+    match what {
+        "card" => {
+            for c in d.gate.cards { if card_id(c) == id { d.on(.Allow { card: c.id, yes }); return "done" } }
+            "gone"
+        }
+        "quest" => {
+            let k = d.quests.len()
+            for q in 0..d.quests.len() { if quest_id(d.quests[q]) == id { k = q } }
+            if k == d.quests.len() { return "gone" }
+            let said = guests.each(line, "answers")
+            for n in 0..d.quests[k].asks.len() {
+                d.quests[k].asks[n].picked.clear()
+                d.quests[k].asks[n].own = ""
+                if n >= said.len() { continue }
+                let chosen = some_words(said[n].view_of(), "picked", 6)
+                let offered = d.quests[k].asks[n].options.clone()
+                for o in offered { if chosen.contains(o) { d.quests[k].asks[n].picked.push(o.clone()) } }
+                d.quests[k].asks[n].own = cut(guests.text(said[n].view_of(), "own"), 2000)
+            }
+            d.on(.QuestSend { id: d.quests[k].id.clone() })
+            "done"
+        }
+        "plan" => {
+            let .Some(i) = d.work_at(guests.number(line, "work")) else { return "gone" }
+            if !d.works[i].planning() { return "gone" }
+            if d.plan_form is .Some((w, _)) { if w == d.works[i].id { return "busy" } }
+            if yes && plan_print(d.works[i]) != guests.text(line, "print") { return "changed" }
+            let was = d.open
+            d.open = d.works[i].id
+            d.on(if yes { .PlanAgree { bare: false } } else { .PlanDrop })
+            d.open = was
+            "done"
+        }
+        "say" => {
+            let work = guests.number(line, "work")
+            if d.work_at(work) is .None { return "gone" }
+            let text = cut(guests.text(line, "text").trim(), 20000)
+            let (draft, open) = (d.draft.clone(), d.open)
+            d.draft = text
+            d.open = work
+            let can = d.can_send()
+            if can { d.on(.Send) }
+            d.draft = draft
+            d.open = open
+            if can { "done" } else { "busy" }
+        }
+        "stop" => {
+            let work = guests.number(line, "work")
+            if work == 0 { d.on(.StopAll); return "done" }
+            let .Some(i) = d.work_at(work) else { return "gone" }
+            let all: Vec<u64> = [l.id for l in d.works[i].lanes if l.stand is .Working || l.stand is .Asking]
+            for l in all { d.on(.Stop { lane: l }) }
+            if all.len() == 0 { "gone" } else { "done" }
+        }
+        "job" => {
+            let folder = guests.text(line, "folder")
+            let text = cut(guests.text(line, "text").trim(), 20000)
+            if text == "" || !d.phone_folders().contains(folder) || !d.able(d.cli) { return "gone" }
+            d.phone.jobs.push(FromPhone { folder: folder.clone(), text })
+            d.todo.push(.Errand { what: .Look { folder } })
+            "done"
+        }
+        "trial" => {
+            for k in 0..d.phone.trials.len() { if d.phone.trials[k].id == id && d.phone.trials[k].took == "" && d.phone.trials[k].size > 0 {
+                if yes { d.phone.trials[k].took = phone.clone() } else { d.trial_ends(id, "The user did not want it on the phone. Go on without it.", []) }
+                return "done"
+            } }
+            "gone"
+        }
+        "shot" => {
+            for t in d.phone.trials { if t.id == id && t.took == phone {
+                let picture = std.enc.base64_decode_vec(std.bytes.of_str(guests.text(line, "png")).view_of(), .Standard) catch { _ => [] }
+                let words = cut(guests.text(line, "words"), 3000)
+                let good = guests.text(line, "well") == "true"
+                d.trial_ends(id, "${if good { "The app opened on the phone." } else { "The app did not open on the phone." }}${if words == "" { "" } else { " The phone says: $words" }}", if is_picture(picture.view_of()) { picture } else { [] })
+                return "done"
+            } }
+            "gone"
+        }
+        _ => "gone"
+    }
+}
+
+/// Two windows give the same number to different cards, so its time belongs to its name.
+fn card_id(c: guests.Card) -> str { "${c.id}-${c.asked_at}" }
+fn quest_id(q: Quest) -> str { "${q.lane}-${q.id}" }
+
+/// Changes when one word of the plan does.
+fn plan_print(w: Work) -> str {
+    let .Some(p) = w.plan else { return "" }
+    let sum = std.crypto.sha256(std.bytes.of_str(std.json.encode<Plan>(p)).view_of())
+    guests.hex_of(sum[0..8])
+}
+
+/// The user's projects that a job may begin in without the question of trust.
+fn Desk.phone_folders(d: Desk) -> Vec<str> { [f.clone() for f in d.folders() if d.full || d.trusted.contains(f)] }
+
+/// A job from the phone begins while the user may be writing another one here; that one stays as it is.
+fn Desk.phone_ground(mut d: Desk, folder: str, ground: guests.Ground) {
+    for n in 0..d.phone.jobs.len() {
+        if d.phone.jobs[n].folder != folder { continue }
+        let one = d.phone.jobs.remove(n) catch { std.NotFound => return }
+        let was = (d.draft.clone(), d.folder.clone(), d.crew.clone(), d.open, d.page, d.split, d.race, d.ground.clone(), d.to, d.changes)
+        d.draft = one.text.clone()
+        d.folder = one.folder.clone()
+        d.crew = ""
+        d.split = false
+        d.race = false
+        d.ground = if d.copies { ground.clone() } else { guests.Ground {} }
+        d.launch(ground.unsaved > 0)
+        d.draft = was.0.clone()
+        d.folder = was.1.clone()
+        d.crew = was.2.clone()
+        d.open = was.3
+        d.page = was.4
+        d.split = was.5
+        d.race = was.6
+        d.ground = was.7.clone()
+        d.to = was.8
+        d.changes = was.9
+        return
+    }
+}
+
+// An app to try.
+
+/// Where there is a phone, and never for one that only looks.
+fn Desk.may_phone(d: Desk, i: u64, j: u64) -> bool { d.phone.all.len() > 0 && !d.only_reads(i, j) && d.works[i].bot == "" }
+
+fn Desk.trial_file(d: Desk, id: str) -> str { "${d.home}/deneme/$id.apk" }
+
+fn Desk.phone_use(mut d: Desk, lane: u64, use: guests.Use) {
+    let .Some((i, j)) = d.lane_at(lane) else { return }
+    if !d.may_phone(i, j) { d.reply(lane, use.id, "There is no phone here."); return }
+    let args = std.bytes.of_str(use.steps)
+    let path = guests.text(args.view_of(), "path").replace("\\", "/")
+    let folder = d.works[i].lanes[j].folder.clone()
+    if !path.lower().ends_with(".apk") || outside(folder, [path.clone()]) { d.reply(lane, use.id, "Give an .apk file inside your folder."); return }
+    let whole = if path.contains(":") || path.starts_with("/") { path.clone() } else { "$folder/$path" }
+    let id = "${d.fresh()}"
+    d.phone.trials.push(Trial { id: id.clone(), lane, call: use.id.clone(), path: whole.clone(), name: last_part(path), about: cut(guests.text(args.view_of(), "about").trim(), 200), at: d.now })
+    d.note(i, Note { at: d.now, kind: "did", lane, a: d.t("Telefon", "Phone"), b: last_part(path) })
+    d.todo.push(.Away { what: .Weigh { trial: id, path: whole } })
+}
+
+fn Desk.weighed(mut d: Desk, trial: str, size: u64, print: str) {
+    if size == 0 { d.trial_ends(trial, "There is no such file, or it is too large.", []); return }
+    for k in 0..d.phone.trials.len() { if d.phone.trials[k].id == trial { d.phone.trials[k].size = size; d.phone.trials[k].print = print.clone() } }
+}
+
+fn Desk.trial_ends(mut d: Desk, id: str, words: str, png: Vec<u8>) {
+    for k in 0..d.phone.trials.len() {
+        if d.phone.trials[k].id != id { continue }
+        let t = d.phone.trials.remove(k) catch { std.NotFound => return }
+        d.todo.push(.Hand { what: .Reply { lane: t.lane, id: t.call.clone(), words: words.clone(), png: png.clone() } })
+        d.todo.push(.Away { what: .Sweep { at: d.trial_file(id) } })
+        return
+    }
+}
+
+/// Its agent is gone.
+fn Desk.trials_left(mut d: Desk, lane: u64) {
+    for t in d.phone.trials { if t.lane == lane { d.todo.push(.Away { what: .Sweep { at: d.trial_file(t.id) } }) } }
+    d.phone.trials.retain({ t => t.lane != lane })
+}
+
+/// A piece of the app, in letters; the last one is shorter, and after it comes an empty one.
+fn piece(path: str, at: u64) -> str needs { std.sys.Fs } {
+    let out = std.bytes.Bytes.new()
+    try {
+        let fd = std.sys.Fs.open(path, .Read)?
+        defer { std.sys.Fs.close(move fd) catch { std.sys.IoError { .. } => {} } }
+        while out.len() < PIECE { if std.sys.Fs.read_at(fd, at + out.len(), PIECE - out.len(), mut out)? == 0 { break } }
+    } catch { std.sys.IoError { .. } => return GONE }
+    "{\"ok\":\"done\",\"data\":\"${std.enc.base64_str(out.view_of(), .Standard)}\"}"
+}
+
+// What a phone sees.
+
+@derive(std.Json) priv struct QueryView { question: str, options: Vec<str>, many: bool }
+/// `kind` is card, quest, plan, or here: that one is answered only at the computer.
+@derive(std.Json) priv struct AskView { kind: str, id: str, head: str, note: str = "", code: str = "", yes: str = "", pays: bool = false, print: str = "", asks: Vec<QueryView> = [], look: str = "" }
+@derive(std.Json) priv struct LaneView { name: str, stand: str, ms: u64, busy: bool, look: str }
+@derive(std.Json) priv struct LineView { me: bool, who: str, text: str, look: str }
+@derive(std.Json) priv struct StepView { text: str, state: str, note: str }
+/// `state` is works, asks, done or open: open is one that stopped before its end. `made` of `steps` of its plan are behind it.
+@derive(std.Json) priv struct WorkView { id: u64, title: str, folder: str, state: str, at: u64, asks: Vec<AskView> = [], lanes: Vec<LaneView> = [], talk: Vec<LineView> = [], plan: Vec<StepView> = [], goal: str = "", steps: u64 = 0, made: u64 = 0 }
+@derive(std.Json) priv struct TrialView { id: str, name: str, about: str, who: str, look: str, size: u64, print: str, mine: bool }
+@derive(std.Json) priv struct FolderView { path: str, name: str }
+@derive(std.Json) priv struct DeskView { ok: str, name: str, now: u64, full: bool, works: Vec<WorkView>, trials: Vec<TrialView>, folders: Vec<FolderView>, agent: str }
+
+/// Every job in short; with `work` only that one, and whole.
+fn Desk.phone_view(d: Desk, work: u64, phone: str) -> str {
+    let all: Vec<WorkView> = []
+    for i in 0..d.works.len() {
+        if work != 0 && d.works[i].id != work { continue }
+        if work == 0 && all.len() >= WORKS_SHOWN && d.asks_of(i).len() == 0 { continue }
+        all.push(d.work_view(i, work != 0))
+    }
+    let trials: Vec<TrialView> = []
+    for t in d.phone.trials {
+        if t.size == 0 || (t.took != "" && t.took != phone) { continue }
+        let (who, look) = if d.lane_at(t.lane) is .Some((i, j)) { (d.lane_name(d.works[i].lanes[j]), d.lane_look(d.works[i].lanes[j])) } else { ("", "") }
+        trials.push(TrialView { id: t.id.clone(), name: t.name.clone(), about: t.about.clone(), who, look, size: t.size, print: t.print.clone(), mine: t.took == phone })
+    }
+    std.json.encode<DeskView>(DeskView { ok: "done", name: d.phone.name.clone(), now: d.now, full: d.full, works: all, trials, folders: [FolderView { path: f.clone(), name: last_part(f) } for f in d.phone_folders()], agent: if d.able(d.cli) { d.name_of(d.cli) } else { "" } })
+}
+
+fn Desk.work_view(d: Desk, i: u64, whole: bool) -> WorkView {
+    let w: view Work = d.works[i]
+    let asks = d.asks_of(i)
+    let busy = false
+    let well = true
+    let lanes: Vec<LaneView> = []
+    for l in w.lanes {
+        let on = l.stand is .Working || l.stand is .Asking
+        if on { busy = true }
+        if l.stand is .Half || (l.stand is .Ended && !(l.how is .Done)) { well = false }
+        lanes.push(LaneView { name: lane_label(d, w, l), stand: cut(stand_text(d, l), 300), ms: time_of(d, l), busy: on, look: d.lane_look(l) })
+    }
+    let out = WorkView { id: w.id, title: w.title.clone(), folder: if w.folder == "" { "" } else { last_part(w.folder) }, state: if asks.len() > 0 { "asks" } else if busy { "works" } else if well { "done" } else { "open" }, at: w.last, asks, lanes }
+    if w.plan is .Some(p) { if !w.dropped {
+        out.steps = p.steps.len()
+        for k in 0..p.steps.len() { if w.mark(k + 1) is .Some(_) { out.made += 1 } }
+    } }
+    if !whole { return out }
+    // The last of the talk; the whole of it stays at the computer.
+    let from = w.talk.len() - std.num.min<u64>(w.talk.len(), 40)
+    for k in from..w.talk.len() {
+        let s: view Said = w.talk[k]
+        let (who, look) = if s.lane == 0 { ("", "") } else if w.lane(s.lane) is .Some(j) { (d.lane_name(w.lanes[j]), d.lane_look(w.lanes[j])) } else { ("", "") }
+        out.talk.push(LineView { me: s.lane == 0, who, text: cut(s.text, 6000), look })
+    }
+    if w.plan is .Some(p) { if !w.dropped {
+        out.goal = p.goal.clone()
+        for k in 0..p.steps.len() { let (state, note) = if w.mark(k + 1) is .Some(m) { (m.state.clone(), m.note.clone()) } else { ("", "") }; out.plan.push(StepView { text: p.steps[k].what.clone(), state, note }) }
+    } }
+    out
+}
+
+/// What of this job waits for the user.
+fn Desk.asks_of(d: Desk, i: u64) -> Vec<AskView> {
+    let w: view Work = d.works[i]
+    let all: Vec<AskView> = []
+    for c in d.gate.cards {
+        let look = if w.lane(c.job) is .Some(j) { d.lane_look(w.lanes[j]) } else { continue }
+        let code = asked(c.ask, c.folder)
+        // Nobody says yes to something they could not read to its end.
+        if code.len() > ASK_MOST { all.push(AskView { kind: "here", id: card_id(c), head: card_head(d, c), note: d.t("Uzun bir istek. Bilgisayarda oku.", "A long request. Read it at the computer."), look }); continue }
+        let note = if outside(c.folder, c.ask.paths) { "${card_note(d, c)}\n${d.t("Bu klasörün dışına çıkıyor.", "This reaches outside the folder.")}" } else { card_note(d, c) }
+        all.push(AskView { kind: "card", id: card_id(c), head: card_head(d, c), note, code, yes: card_yes(d, c), pays: pays(c.ask), look })
+    }
+    for q in d.quests { if w.lane(q.lane) is .Some(j) { all.push(AskView { kind: "quest", id: quest_id(q), head: d.t("Başlamadan önce soruyor", "It asks before it begins"), asks: [QueryView { question: a.question.clone(), options: a.options.clone(), many: a.many } for a in q.asks], look: d.lane_look(w.lanes[j]) }) } }
+    for o in d.wants { if w.lane(o.lane) is .Some(j) { all.push(AskView { kind: "here", id: o.give.id.clone(), head: d.t("Bir işi kime vereceğini soruyor", "It asks who should get a job"), note: cut(o.give.job, 300), look: d.lane_look(w.lanes[j]) }) } }
+    if w.planning() { if w.plan is .Some(p) {
+        let busy = false
+        for l in w.lanes { if l.stand is .Working || l.stand is .Asking { busy = true } }
+        if !busy { all.push(AskView { kind: "plan", id: "${w.id}", head: d.t("Plan hazır", "The plan is ready"), note: p.goal.clone(), code: plan_lines(d, p), yes: d.t("Onayla, başla", "Agree, begin"), print: plan_print(w), look: if w.lanes.len() > 0 { d.lane_look(w.lanes[0]) } else { "" } }) }
+    } }
+    all
+}
+
+fn plan_lines(d: Desk, p: Plan) -> str {
+    let out = ""
+    for k in 0..p.steps.len() { out.push("${k + 1}. ${p.steps[k].what}\n") }
+    for (name, list) in [(d.t("Ters gidebilecekler", "What can go wrong"), p.risks.clone()), (d.t("Nasıl denenecek", "How it is checked"), p.tests.clone()), (d.t("Aklında olsun", "Keep in mind"), p.also.clone())] {
+        if list.len() == 0 { continue }
+        out.push("\n$name\n")
+        for l in list { out.push("- $l\n") }
+    }
+    out.trim().clone()
+}
+
+// In the window.
+
+/// Black squares on white with the border a camera needs.
+fn paint_square(text: str) -> Option<(Vec<u8>, u32)> {
+    if text == "" { return .None }
+    let .Some(q) = guests.square(text) else { return .None }
+    let side = (q.size + 8) * 5
+    let px: Vec<u8> = []
+    for y in 0..side { for x in 0..side {
+        let (cx, cy) = (x / 5, y / 5)
+        let dark = cx >= 4 && cy >= 4 && cx < q.size + 4 && cy < q.size + 4 && q.dark(cx - 4, cy - 4)
+        let c: u8 = if dark { 0 } else { 255 }
+        px.push(c); px.push(c); px.push(c); px.push(255)
+    } }
+    .Some((px, side.to_u32()))
+}
+
+fn phone_tab(a: App, mut v: ui.View<Msg>) {
+    let d: view Desk = a.desk
+    words(mut v, "p", d.t("Telefonundaki Clavent bu bilgisayardaki işleri görür, soruları cevaplar ve durdurur. Arada bizim sunucumuz yok; konuşma şifrelidir.", "Clavent on your phone sees the jobs on this computer, answers questions and stops them. No server of ours stands between, and the talk is encrypted."), 14.0, READ, DIM)
+    if d.phone.lost { words(mut v, "l", d.t("Telefonun anahtarı saklanamadı ya da açılamadı. Yeniden eşle.", "The phone's key could not be kept or opened. Pair it again."), 14.0, READ, BAD) }
+    for p in d.phone.all {
+        let row = v.style(panel(DEEP, 14.0, 14.0, 8.0))
+        v.row("ph${p.id}", ui.Box { gap: 10.0, align: .Center, style: row }) { mut v =>
+            v.col("t", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                words(mut v, "n", p.name, 15.0, BOLD, BONE)
+                words(mut v, "s", d.t("Eşleşti. Sen eşlemediysen kaldır.", "Paired. If that was not you, remove it."), 14.0, READ, DIM)
+            }
+            pill(mut v, "x", d.t("Kaldır", "Remove"), false, true, .DropPhone { id: p.id.clone() })
+        }
+    }
+    if d.phone.secret == "" {
+        v.row("go", ui.Box {}) { mut v => pill(mut v, "pair", if d.phone.all.len() == 0 { d.t("Telefonu eşle", "Pair a phone") } else { d.t("Başka telefon eşle", "Pair another phone") }, d.phone.all.len() == 0, true, .PairPhone) }
+    } else if d.phone.trouble != "" {
+        words(mut v, "tr", d.t("Telefon için kapı açılamadı: ${d.phone.trouble}. Başka bir Clavent açıksa kapat; kendim yeniden deniyorum.", "The door for the phone could not be opened: ${d.phone.trouble}. Close any other Clavent; I keep trying."), 14.0, READ, BAD)
+        pill(mut v, "close", d.t("Vazgeç", "Cancel"), false, true, .CloseCode)
+    } else if d.phone.port != 0 && d.phone.at.len() == 0 {
+        words(mut v, "na", d.t("Bu bilgisayar bir ağa bağlı değil.", "This computer is not on a network."), 14.0, READ, BAD)
+        pill(mut v, "close", d.t("Vazgeç", "Cancel"), false, true, .CloseCode)
+    } else {
+        v.row("code", ui.Box { gap: 20.0, align: .Center }) { mut v =>
+            if !a.square.is_none() { v.image("sq", ui.Size { w: 236.0, h: 236.0 }, a.square) }
+            v.col("t", ui.Box { w: .Fill, gap: 9.0 }) { mut v =>
+                words(mut v, "h", d.t("Telefonun kamerasıyla bu kareye bak", "Point your phone's camera at this square"), 16.0, BOLD, BONE)
+                words(mut v, "s", d.t("Çıkan bağlantıya dokun, Clavent açılır. Kare beş dakika ve tek telefon için geçerlidir; kimseye gösterme.", "Tap the link that appears and Clavent opens. The square is good for five minutes and one phone; show it to nobody."), 14.5, READ, DIM)
+                words(mut v, "w", d.t("Windows izin sorarsa özel ağlar için izin ver. Ev dışında da kullanmak için iki yanda da Tailscale açık olsun.", "If Windows asks, allow it on private networks. To use it away from home have Tailscale on both."), 14.5, READ, DIM)
+                v.row("b", ui.Box { gap: 8.0 }) { mut v =>
+                    pill(mut v, "copy", d.t("Bağlantıyı kopyala", "Copy the link"), false, true, .CopyCode)
+                    pill(mut v, "close", d.t("Kapat", "Close"), false, true, .CloseCode)
+                }
+            }
+        }
+    }
+}

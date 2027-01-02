@@ -1,13 +1,20 @@
 package dev.clavent.approval
 
 import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
 import dev.clavent.ClaventApp
+import dev.clavent.MainActivity
 import dev.clavent.R
 import dev.clavent.diag.DiagLog
+import dev.clavent.notify.QuietHours
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.ApprovalHost
 import dev.clavent.policy.ApprovalHosts
 import dev.clavent.policy.WorkMode
+import kotlinx.coroutines.launch
 
 /** The approval center, its answers from the notification shade, and the cards a dead process left there. */
 internal fun wireApprovals(app: ClaventApp): ApprovalCenter {
@@ -46,5 +53,30 @@ internal fun wireApprovals(app: ClaventApp): ApprovalCenter {
             DiagLog.log("approval", "Cancelled ${leftover.size} stale approval notification(s)")
         }
     }.onFailure { DiagLog.error("approval", "stale approval sweep", it) }
+    app.scope.launch { approvals.expired.collect { ex -> ex?.let { leaveForMorning(app, it) } } }
     return approvals
 }
+
+/** Nobody answers at night: the step was not taken, and a word about it lies there, without a sound, until the morning. */
+private fun leaveForMorning(
+    app: ClaventApp,
+    ex: ApprovalCenter.Expired,
+) {
+    if (!QuietHours.active(app.getSharedPreferences(QuietHours.PREFS, Context.MODE_PRIVATE))) return
+    val open =
+        PendingIntent.getActivity(
+            app,
+            ex.id,
+            Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+    val note =
+        NotificationCompat.Builder(app, NIGHT_CHANNEL).setSmallIcon(R.drawable.ic_stat_clavent)
+            .setContentTitle(app.getString(R.string.night_ask_title)).setContentText(app.getString(R.string.night_ask_text, ex.title))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(app.getString(R.string.night_ask_text, ex.title)))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setSilent(true).setAutoCancel(true).setContentIntent(open).build()
+    runCatching { app.getSystemService(NotificationManager::class.java).notify("gece", ex.id, note) }
+        .onFailure { DiagLog.error("approval", "night note", it) }
+}
+
+private const val NIGHT_CHANNEL = "tasks"

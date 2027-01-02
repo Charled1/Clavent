@@ -217,7 +217,7 @@ fun screenTools(
                     }
                 }
 
-                ui?.let { session.putTarget(before.packageName, it) }
+                ui?.let { session.putTarget(before.packageName, it, before.nodes) }
                 val label = ui?.label ?: visualLabel
                 val action = if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK
                 if (service.display != tapDisplay) {
@@ -335,7 +335,7 @@ fun screenTools(
                 val routeNode =
                     args.str("node")?.let { before.find(it)?.first }
                         ?: before.infos.indexOf(info).takeIf { it >= 0 }?.let { before.nodes[it] }
-                routeNode?.let { session.putTarget(before.packageName, it) }
+                routeNode?.let { session.putTarget(before.packageName, it, before.nodes) }
                 var done = "Typed ${value.length} characters"
                 if (submit) {
                     val searchField = Hardline.isSearchField(hint, info.viewIdResourceName)
@@ -584,7 +584,7 @@ fun screenTools(
                     args.str(
                         "node",
                     )?.let { before.find(it)?.second ?: throw ToolArgumentException("No element $it; call screen_read again") }
-                args.str("node")?.let { before.find(it)?.first }?.let { session.putTarget(before.packageName, it) }
+                args.str("node")?.let { before.find(it)?.first }?.let { session.putTarget(before.packageName, it, before.nodes) }
                 val forward = dir == "down" || dir == "right"
                 val viaNode =
                     node?.performAction(
@@ -922,7 +922,7 @@ fun screenTools(
             "Give the current step to the user: when you work on the background screen, this brings the app to the user's " +
                 "screen (login, captcha, payment, a choice that is theirs). Say in chat what they should do. " +
                 "They send it back with the chat's background switch when done.",
-            { string("reason", "What the user should do, in Turkish", required = true) },
+            { string("reason", "What the user should do, in the user's language", required = true) },
             agent,
         ) {
             override suspend fun run(

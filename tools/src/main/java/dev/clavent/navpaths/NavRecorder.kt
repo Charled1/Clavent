@@ -45,6 +45,8 @@ class NavRecorder(
         refused: Boolean,
         target: Pair<String?, UiNode>?,
         pkgAfter: String?,
+        screenNodes: List<UiNode> = emptyList(),
+        beforeScreen: String? = null,
     ) {
         // A saved password is never replayed, so nothing after it (the log-in tap) may become a route (ADR-0042).
         if (request != null && !inTask && name == "password_fill") return breakRoute()
@@ -52,7 +54,7 @@ class NavRecorder(
         if (refused || result.effect == Effect.FAILED || result.effect == Effect.NEEDS_USER) return breakRoute()
         val step = step(name, args, target, pkgAfter) ?: return breakRoute()
         if (step.pkg == null || sensitive(step.pkg)) return breakRoute()
-        steps += step
+        steps += step.copy(screen = if (pkgAfter == step.pkg) screenKey(screenNodes) else null, beforeScreen = beforeScreen)
         if (step.kind == StepKind.TYPE) typed = true else lastEffect = result.effect
     }
 

@@ -406,8 +406,25 @@ sealed interface StreamEvent {
         val delayMs: Long? = null,
     ) : StreamEvent
 
+    /**
+     * How far the turn is: [steps] answers of the model so far. A call made again with the same words counts in [again];
+     * [tool] is the one repeated most, [times] how often it was called. Nothing stops by itself for it.
+     */
+    data class Pace(
+        val steps: Int,
+        val again: Int = 0,
+        val tool: String = "",
+        val times: Int = 0,
+    ) : StreamEvent
+
     /** The agent's todo list (dsh `todo/write`): [done] of [total] items finished; total 0 = no list. [items]: the list itself (I/8). */
-    data class Steps(val done: Int, val total: Int, val items: List<Step> = emptyList()) : StreamEvent
+    data class Steps(
+        val done: Int,
+        val total: Int,
+        val items: List<Step> = emptyList(),
+        val replanning: Boolean = false,
+        val revision: Int = 0,
+    ) : StreamEvent
 
     /** [models]: the models that worked on the turn (from `modelUsage`), for the diagnostics log. [tokens]:
      *  input+output+cache tokens of the turn (from `usage`), for the usage meter (M-8). */

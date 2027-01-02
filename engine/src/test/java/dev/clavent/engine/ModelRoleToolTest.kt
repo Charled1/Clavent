@@ -42,6 +42,14 @@ class ModelRoleToolTest {
         assertTrue(tool.getValue("parameters").jsonObject.getValue("properties").jsonObject.isEmpty())
     }
 
+    @Test fun `no field stands where Google does not know it`() {
+        val body = Json.parseToJsonElement(RoleToolTest.testBody(ProviderSpec.API_CHAT, "gemini-3.8-flash")).jsonObject
+        assertEquals(setOf("model", "max_tokens", "messages", "tool_choice", "reasoning_effort", "tools"), body.keys)
+        val tool = body.getValue("tools").jsonArray.single().jsonObject
+        assertEquals(setOf("type", "function"), tool.keys)
+        assertEquals(setOf("name", "description"), tool.getValue("function").jsonObject.keys)
+    }
+
     @Test fun `the token budget leaves thinking models room to call the tool`() {
         listOf(ProviderSpec.API_CHAT, ProviderSpec.API_ANTHROPIC, ProviderSpec.API_RESPONSES).forEach { api ->
             val body = Json.parseToJsonElement(RoleToolTest.testBody(api, "model-x")).jsonObject

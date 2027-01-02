@@ -3,6 +3,7 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ComplexCondition:AccountSync.kt$AccountSync$entryChanged || exchange.qty &gt; current.qty || ( exchange.qty == current.qty &amp;&amp; newIncome.isNotEmpty() &amp;&amp; !localClosePending &amp;&amp; newIncome.any { it.incomeType == "REALIZED_PNL" } )</ID>
+    <ID>ComplexCondition:AccountSync.kt$AccountSync$lost == null || baselineMissing || then == null || then &lt;= 0.0</ID>
     <ID>ComplexCondition:BinanceFutures.kt$BinanceFutures$!info.qtyStep.isFinite() || info.qtyStep &lt;= 0.0 || !info.tickSize.isFinite() || info.tickSize &lt;= 0.0 || !info.minNotional.isFinite() || info.minNotional &lt; 0.0</ID>
     <ID>ComplexCondition:DailyReport.kt$DailyReportBuilder.Costs$!real &amp;&amp; p.overFunding() &amp;&amp; (carry == null || total == null)</ID>
     <ID>ComplexCondition:ExecutionLab.kt$ExecutionLab$!price.isFinite() || !available.isFinite() || price &lt;= 0 || available &lt;= 0 || (price - previous) * direction &lt; 0</ID>
@@ -30,7 +31,6 @@
     <ID>ComplexCondition:PaperEngine.kt$PaperEngine$p.kind == Kind.REAL || p.pendingUntil != null || p.closedAt != null || p.planStep &gt; 0 || p.realizedPnl != 0.0</ID>
     <ID>ComplexCondition:PositionPlan.kt$PositionPlan$p.closedAt != null || p.pendingUntil != null || p.unfilled || p.reconciliationUnknown</ID>
     <ID>ComplexCondition:RegimeReplay.kt$RegimeReplay.Companion$closed.any { !it.open.isFinite() || !it.close.isFinite() || it.open &lt;= 0 || it.close &lt;= 0 }</ID>
-    <ID>ComplexCondition:Scanner.kt$Scanner$offers.isNotEmpty() &amp;&amp; enabled() &amp;&amp; contextId() == activeContext &amp;&amp; pause() == null</ID>
     <ID>ComplexCondition:SqliteFuturesStore.kt$SqliteFuturesStore$line.contextId == contextId &amp;&amp; TradingDay.dayOf(line.at) == day &amp;&amp; (line.text == PAPER_RESERVATION_TEXT || line.text == SCAN_ANALYSIS_TEXT)</ID>
     <ID>ComplexCondition:SqliteFuturesStore.kt$SqliteFuturesStore$position.contextId == contextId &amp;&amp; !position.auto &amp;&amp; (position.kind == Kind.PAPER || position.kind == Kind.EXPERIMENT) &amp;&amp; TradingDay.dayOf(position.openedAt) == day</ID>
     <ID>ComplexCondition:StrategyRace.kt$stopAtr != parent.stopAtr || targetR != parent.targetR || maxBars != parent.maxBars || adaptiveExits != parent.adaptiveExits</ID>
@@ -38,7 +38,6 @@
     <ID>ConstructorParameterNaming:MarketSnapshot.kt$MarketSnapshot$val ema20_4h: Double</ID>
     <ID>CyclomaticComplexMethod:AccountSync.kt$AccountSync$private suspend fun syncOnce( client: BinanceFutures, contextId: String, ): AccountState</ID>
     <ID>CyclomaticComplexMethod:BinanceFutures.kt$BinanceFutures$fun income( sinceMs: Long, incomeTypes: List&lt;String&gt; = listOf("REALIZED_PNL"), ): List&lt;RealizedPnl&gt;</ID>
-    <ID>CyclomaticComplexMethod:ChartPayload.kt$ChartPayload$fun build( candles: List&lt;Candle&gt;, drawings: List&lt;Drawing&gt;, positions: List&lt;Position&gt;, caption: String? = null, ): String</ID>
     <ID>CyclomaticComplexMethod:DailyReport.kt$DailyReportBuilder.Costs$private fun paper(p: Position): DayCosts</ID>
     <ID>CyclomaticComplexMethod:DecisionReport.kt$DecisionReport.Companion$fun build( positions: List&lt;Position&gt;, proposals: List&lt;Proposal&gt;, lessons: List&lt;Lesson&gt;, kind: Kind, now: Long, ): DecisionReport?</ID>
     <ID>CyclomaticComplexMethod:ExecutionLab.kt$ExecutionLab$fun quote( symbol: String, at: Long, size: Double, bids: List&lt;Pair&lt;Double, Double&gt;&gt;, asks: List&lt;Pair&lt;Double, Double&gt;&gt;, funding: Double?, ): BookQuote</ID>
@@ -63,7 +62,6 @@
     <ID>CyclomaticComplexMethod:MissedOpportunities.kt$MissedOpportunities$fun compare( p: Proposal, minutes: List&lt;Candle&gt;, now: Long, fee: Double, ): EntryComparison?</ID>
     <ID>CyclomaticComplexMethod:MissedOpportunities.kt$MissedOpportunities$fun report( positions: List&lt;Position&gt;, proposals: List&lt;Proposal&gt;, context: String, now: Long, portfolio: Long? = null, ): MissedReport?</ID>
     <ID>CyclomaticComplexMethod:OpportunityRanking.kt$OpportunityRanking$fun score( offer: ScanOffer, history: List&lt;Position&gt;, portfolio: Long, quote: BookQuote?, now: Long, ): OpportunityScore</ID>
-    <ID>CyclomaticComplexMethod:OpportunityRanking.kt$internal suspend fun Futures.rankScan( offers: List&lt;ScanOffer&gt;, stillScanning: () -&gt; Boolean, ): Map&lt;String, OpportunityScore&gt;</ID>
     <ID>CyclomaticComplexMethod:OrderExecutor.kt$OrderExecutor$private suspend fun executeLocked( proposalId: String, actionKey: String?, client: BinanceFutures, contextId: String, stillEnabled: () -&gt; Boolean = { true }, ): ExecResult</ID>
     <ID>CyclomaticComplexMethod:OrderExecutor.kt$OrderExecutor$private suspend fun unwind( client: BinanceFutures, proposal: Proposal, stored: Position, ): ExecResult</ID>
     <ID>CyclomaticComplexMethod:OrderGate.kt$OrderGate$fun check( input: GateInput, account: AccountState, rules: RuleSet, mode: GateMode = GateMode.REAL, now: Long = System.currentTimeMillis(), learned: List&lt;Finding&gt; = emptyList(), ): GateResult</ID>
@@ -72,7 +70,6 @@
     <ID>CyclomaticComplexMethod:PositionSteps.kt$internal suspend fun OrderExecutor.follow( client: BinanceFutures, contextId: String, positionId: String, goOn: () -&gt; Boolean, )</ID>
     <ID>CyclomaticComplexMethod:PositionSteps.kt$internal suspend fun OrderExecutor.take( client: BinanceFutures, contextId: String, position: Position, step: Management, info: SymbolInfo, ): Boolean</ID>
     <ID>CyclomaticComplexMethod:Scanner.kt$Scanner$private suspend fun scan( now: Long, counts: IntArray, coins: MutableList&lt;ScanCoin&gt;, offers: MutableList&lt;ScanOffer&gt;, )</ID>
-    <ID>CyclomaticComplexMethod:Scanner.kt$Scanner$suspend fun tick()</ID>
     <ID>CyclomaticComplexMethod:StrategyDiagnostics.kt$StrategyDiagnostics.Companion$internal fun links( markets: List&lt;Bars&gt;, from: Long, until: Long, ): List&lt;CoinLink&gt;</ID>
     <ID>CyclomaticComplexMethod:StrategyExpr.kt$private fun adx( bars: Bars, n: Int, ): DoubleArray</ID>
     <ID>CyclomaticComplexMethod:StrategyRunner.kt$StrategyRunner$private suspend fun follow(strategy: Strategy)</ID>
@@ -87,13 +84,11 @@
     <ID>LargeClass:OrderExecutor.kt$OrderExecutor</ID>
     <ID>LongMethod:AccountSync.kt$AccountSync$private suspend fun syncOnce( client: BinanceFutures, contextId: String, ): AccountState</ID>
     <ID>LongMethod:AutomaticEntryTest.kt$AutomaticEntryTest$@Test fun oneLimitOnlyAfterFreshChecks()</ID>
-    <ID>LongMethod:ChartPayload.kt$ChartPayload$fun build( candles: List&lt;Candle&gt;, drawings: List&lt;Drawing&gt;, positions: List&lt;Position&gt;, caption: String? = null, ): String</ID>
     <ID>LongMethod:FuturesLearningTools.kt$FuturesLessonsTool$override suspend fun run(args: JsonObject): ToolResult</ID>
     <ID>LongMethod:FuturesPositionTools.kt$FuturesActionProposeTool$override suspend fun run(args: JsonObject): ToolResult</ID>
     <ID>LongMethod:FuturesTools.kt$MarketDataTool$override suspend fun run(args: JsonObject): ToolResult</ID>
     <ID>LongMethod:LearningLoop.kt$LearningLoop$private fun createR9Advice( positions: List&lt;Position&gt;, candles: Map&lt;String, List&lt;Candle&gt;&gt;, )</ID>
     <ID>LongMethod:LearningLoop.kt$LearningLoop$private suspend fun requestNotes( now: Long, contextId: String?, )</ID>
-    <ID>LongMethod:OpportunityRanking.kt$OpportunityRanking$fun score( offer: ScanOffer, history: List&lt;Position&gt;, portfolio: Long, quote: BookQuote?, now: Long, ): OpportunityScore</ID>
     <ID>LongMethod:OrderExecutor.kt$OrderExecutor$private suspend fun executeLocked( proposalId: String, actionKey: String?, client: BinanceFutures, contextId: String, stillEnabled: () -&gt; Boolean = { true }, ): ExecResult</ID>
     <ID>LongMethod:OrderGate.kt$OrderGate$fun check( input: GateInput, account: AccountState, rules: RuleSet, mode: GateMode = GateMode.REAL, now: Long = System.currentTimeMillis(), learned: List&lt;Finding&gt; = emptyList(), ): GateResult</ID>
     <ID>LongMethod:Scanner.kt$Scanner$private suspend fun scan( now: Long, counts: IntArray, coins: MutableList&lt;ScanCoin&gt;, offers: MutableList&lt;ScanOffer&gt;, )</ID>
@@ -107,6 +102,7 @@
     <ID>LongParameterList:LessonPurge.kt$LessonPurge$( positions: List&lt;Position&gt;, lessons: List&lt;Lesson&gt;, contextId: String?, from: Long?, to: Long?, kinds: Set&lt;Kind&gt;, lessonIds: Set&lt;String&gt;, )</ID>
     <ID>LongParameterList:MarketIntelligence.kt$MarketIntelligence$( symbol: String, tf: Timeframe, candles: List&lt;Candle&gt;, now: Long, interest: List&lt;Pair&lt;Long, Double&gt;&gt;, funding: Double?, book: BookQuote?, liquidations: Liquidations?, global: GlobalMarket?, btc: Double?, barsAsOf: Long = now, )</ID>
     <ID>LongParameterList:OrderExecutor.kt$OrderExecutor$( internal val client: BinanceFutures, internal val store: FuturesStore, rules: () -&gt; RuleSet, internal val account: suspend (BinanceFutures) -&gt; AccountState, private val market: suspend (String) -&gt; GateInputData, internal val audit: (String) -&gt; Unit, internal val notify: (OrderEvent) -&gt; Unit, private val latchEmergency: () -&gt; Unit = {}, /** The user leaves trading on this account to the agent: its steps on open positions need no card. */ private val autonomous: (String) -&gt; Boolean = { false }, internal val clock: () -&gt; Long, )</ID>
+    <ID>LongParameterList:PaperCouncil.kt$PaperCouncil$( directory: File, idea: Idea, approved: Idea?, votes: List&lt;Ballot&gt;, passed: Set&lt;Check&gt;, quoteExpires: Long, now: Long, )</ID>
     <ID>LongParameterList:PositionPlan.kt$PositionPlan$( p: Position, closed: List&lt;Candle&gt;, current: Candle, now: Long, d: Int, breakeven: Double, )</ID>
     <ID>LongParameterList:PositionSteps.kt$( client: BinanceFutures, position: Position, qty: Double, old: List&lt;ExchangeOrder&gt;, id: String, place: (Double?, String) -&gt; String, )</ID>
     <ID>LongParameterList:Scanner.kt$Scanner$( private val market: suspend (String) -&gt; MarketSnapshot?, private val enabled: () -&gt; Boolean, private val watchlist: () -&gt; List&lt;String&gt;, private val intervalMin: () -&gt; Int, private val limit: () -&gt; Int, private val store: FuturesStore, private val run: suspend (String) -&gt; RunResult, private val clock: () -&gt; Long, private val contextId: suspend () -&gt; String? = { null }, private val beforeTick: suspend () -&gt; Unit = {}, /** Asked each tick; non-null skips the pass without spending its slot (4b). */ private val pause: suspend () -&gt; ScanPause? = { null }, private val onPause: (ScanPause?) -&gt; Unit = {}, private val entries: ScanEntries = ScanEntries(), private val futures: Futures? = null, /** The scan's model run failed (A3): told once per failure streak, so the user hears it without spam. */ private val onRunFailed: (String) -&gt; Unit = {}, )</ID>
@@ -121,7 +117,6 @@
     <ID>NestedBlockDepth:BinanceFutures.kt$BinanceFutures$fun income( sinceMs: Long, incomeTypes: List&lt;String&gt; = listOf("REALIZED_PNL"), ): List&lt;RealizedPnl&gt;</ID>
     <ID>NestedBlockDepth:MissedOpportunities.kt$MissedOpportunities$fun compare( p: Proposal, minutes: List&lt;Candle&gt;, now: Long, fee: Double, ): EntryComparison?</ID>
     <ID>NestedBlockDepth:OrderExecutor.kt$OrderExecutor$private suspend fun emergencyStopLocked( client: BinanceFutures, contextId: String, ): ExecResult</ID>
-    <ID>NestedBlockDepth:Scanner.kt$Scanner$suspend fun tick()</ID>
     <ID>SwallowedException:FuturesTools.kt$FuturesTool$error: IllegalArgumentException</ID>
     <ID>SwallowedException:OrderExecutor.kt$OrderExecutor$error: BinanceError</ID>
     <ID>SwallowedException:Strategy.kt$StrategyCode.Companion$e: StrategyRuleException</ID>

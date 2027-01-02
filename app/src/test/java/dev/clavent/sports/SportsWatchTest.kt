@@ -39,6 +39,27 @@ class SportsWatchTest {
     }
 
     @Test
+    fun `a postponed game is said to be postponed, never ended`() {
+        watch.step(listOf(game("g1", GameState.PRE)))
+        val put = game("g1", GameState.POST).copy(off = Off.POSTPONED)
+        assertEquals(listOf(AlertKind.OFF), watch.step(listOf(put)).map { it.kind })
+        assertTrue("said once", watch.step(listOf(put)).isEmpty())
+        watch.step(listOf(game("g1", GameState.LIVE, hs = 0, aws = 0)))
+        assertEquals("played later, it ends like any other", listOf(AlertKind.FULL_TIME), watch.step(listOf(game("g1", GameState.POST, hs = 0, aws = 0))).map { it.kind })
+    }
+
+    @Test
+    fun `a watched game stays watched when postponed and is forgotten when cancelled`() {
+        prefs.setWatch("w", true)
+        val g = game("w", GameState.PRE, home = "5")
+        watch.step(listOf(g))
+        assertEquals(listOf(AlertKind.OFF), watch.step(listOf(g.copy(state = GameState.POST, off = Off.POSTPONED))).map { it.kind })
+        assertTrue("w" in prefs.watches())
+        watch.step(listOf(g.copy(state = GameState.POST, off = Off.CANCELLED)))
+        assertTrue("w" !in prefs.watches())
+    }
+
+    @Test
     fun `half an hour before the favourite's game, said once even after a restart`() {
         assertTrue(watch.step(listOf(game("g1", GameState.PRE, start = now + 45 * 60_000))).isEmpty())
         now += 20 * 60_000

@@ -138,7 +138,7 @@ fun ChecklistScreen(
         }
 
         if (loadError) PageNote(stringResource(R.string.checklist_corrupt), color = Cp.colors.error)
-        if (saveError) PageNote(stringResource(R.string.checklist_stale), color = Cp.colors.error)
+        if (saveError) PageNote(stringResource(if (items.size >= ChecklistStore.MAX_LISTS) R.string.checklist_full else R.string.checklist_stale), color = Cp.colors.error)
 
         ChecklistPreview(
             items,

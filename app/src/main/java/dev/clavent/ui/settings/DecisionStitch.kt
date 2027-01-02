@@ -165,8 +165,11 @@ private fun DecisionToggles(
         PlainSwitch(stringResource(R.string.decision_intent), stringResource(R.string.decision_intent_desc), c.intent) { v ->
             actions.onSetConfig { it.copy(intent = v) }
         }
-        PlainSwitch(stringResource(R.string.nav_routes), stringResource(R.string.nav_routes_desc), c.routes, last = true) { v ->
+        PlainSwitch(stringResource(R.string.nav_routes), stringResource(R.string.nav_routes_desc), c.routes) { v ->
             actions.onSetConfig { it.copy(routes = v) }
+        }
+        PlainSwitch(stringResource(R.string.decision_chain), stringResource(R.string.decision_chain_desc), c.chain, last = true) { v ->
+            actions.onSetConfig { it.copy(chain = v) }
         }
         if (c.routes) actions.navPathsContent()
     }

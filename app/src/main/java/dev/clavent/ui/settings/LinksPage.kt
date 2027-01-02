@@ -16,6 +16,7 @@ import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.github.GithubState
+import dev.clavent.pc.PcState
 import dev.clavent.selfadb.PrivilegedBackendChoice
 import dev.clavent.settings.HealthInputs
 import dev.clavent.settings.HealthIssue
@@ -30,6 +31,7 @@ internal class LinksUi(
     /** When the engine last fell over and why, or null. */
     val lastCrash: String?,
     val github: GithubState? = null,
+    val pc: PcState = PcState(),
 )
 
 internal class LinksActs(
@@ -49,11 +51,12 @@ internal fun LinksPage(
     val servers by app.mcpSkills.servers.collectAsState()
     val mails by app.mail.all.collectAsState()
     val github by app.github.state.collectAsState()
+    val pc by app.pc.desk.state.collectAsState()
     LaunchedEffect(Unit) {
         app.mail.load()
         app.github.open()
     }
-    LinksView(LinksUi(health, backend, servers.count { it.enabled }, mails.orEmpty().size, lastEngineCrash(app), github), LinksActs(onFix, app.settings::setPrivilegedBackend, onPage))
+    LinksView(LinksUi(health, backend, servers.count { it.enabled }, mails.orEmpty().size, null, github, pc), LinksActs(onFix, app.settings::setPrivilegedBackend, onPage))
 }
 
 /** Bağlantılar (maketler-13): only what is cut takes room, each with the one thing that mends it; what works is one sentence. */
@@ -87,10 +90,12 @@ internal fun LinksView(
                 action = fixLabel(way, ui.health.shizuku).takeIf { fixable(way, ui.health) },
             ) { acts.fix(way.issue) }
         }
+        PlainDoor(stringResource(SettingsPage.ACCOUNTS.title), stringResource(R.string.social_door)) { acts.page(SettingsPage.ACCOUNTS) }
         PlainDoor(
             stringResource(SettingsPage.MAIL.title),
             if (ui.mails == 0) stringResource(R.string.mail_door_none) else pluralStringResource(R.plurals.mail_door, ui.mails, ui.mails),
         ) { acts.page(SettingsPage.MAIL) }
+        PlainDoor(stringResource(SettingsPage.PC.title), dev.clavent.ui.pc.pcSays(ui.pc)) { acts.page(SettingsPage.PC) }
         PlainDoor(stringResource(SettingsPage.GITHUB.title), githubDoor(ui.github)) { acts.page(SettingsPage.GITHUB) }
         PlainDoor(
             stringResource(SettingsPage.MCP_SKILLS.title),

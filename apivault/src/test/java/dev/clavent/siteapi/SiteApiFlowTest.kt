@@ -5,6 +5,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -101,6 +102,26 @@ class SiteApiFlowTest {
         )
 
     /** A recipe saved from the observed address an hour ago: nothing is fresh any more. */
+    @Test fun cacheFollowsSourceAndProjectionAndCanBeTrimmed() {
+        val r = savedRig()
+        assertTrue(r.call() is CallOutcome.Rows)
+        val sent = r.net.seen.size
+        assertTrue((r.call() as CallOutcome.Rows).fromCache)
+        assertEquals(sent, r.net.seen.size)
+        val original = r.saved()
+        r.store.put(original.copy(fields = original.fields.take(1), version = original.version + 1))
+        r.clock.now += 10000
+        val limited = r.call() as CallOutcome.Rows
+        assertFalse(limited.fromCache)
+        assertEquals(1, limited.rows.first().jsonObject.size)
+        assertTrue(r.net.seen.size > sent)
+        assertTrue(r.api.releaseRows() > 0)
+        assertEquals(0, r.api.releaseRows())
+        r.clock.now += 10000
+        assertFalse((r.call() as CallOutcome.Rows).fromCache)
+        assertFalse((savedRig().call() as CallOutcome.Rows).fromCache)
+    }
+
     private fun savedRig(dailyCap: Int = SiteRecipe.DEFAULT_DAILY_CAP): Rig {
         val r = rig(loaded(resource("fikstur-page.html"), observed, fund))
         r.net.answers[observed] = SiteReply(200, null, "application/json", resource("fikstur-api.json"))

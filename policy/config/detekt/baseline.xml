@@ -3,6 +3,7 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:ApprovalCenter.kt$ApprovalCenter$override suspend fun ask( tool: String, title: String, detail: String, ): ApprovalAnswer</ID>
+    <ID>CyclomaticComplexMethod:DshApprovals.kt$DshApprovals$private suspend fun decideOrThrow(req: ApprovalRequest): ApprovalAnswer</ID>
     <ID>CyclomaticComplexMethod:DshApprovals.kt$EngineFilesGuard$fun shellRefusal( command: String, cwd: String?, ): String?</ID>
     <ID>CyclomaticComplexMethod:Hardline.kt$Hardline$private fun blockedWords( words: List&lt;String&gt;, depth: Int = 0, ): String?</ID>
     <ID>CyclomaticComplexMethod:Hardline.kt$Hardline$private fun tokenizeShell(command: String): List&lt;List&lt;String&gt;&gt;?</ID>

@@ -490,9 +490,13 @@ class BinanceFutures(
         val now = clock()
         val rows = mutableListOf<RealizedPnl>()
         val seen = mutableSetOf<String>()
+        val inUsdt = mutableMapOf<String, Double?>()
         for (incomeType in incomeTypes) {
             var start = maxOf(sinceMs, now - INCOME_KEPT_MS)
             while (start <= now) {
+                // The page's own size and last time, before any row is left out: they say whether another page follows.
+                var size = 0
+                var last = 0L
                 val page =
                     signedGet(
                         "/fapi/v1/income",
@@ -503,13 +507,23 @@ class BinanceFutures(
                             "limit" to "1000",
                         ),
                     ) { body ->
-                        json.parseToJsonElement(body).jsonArray.mapNotNull { element ->
+                        val all = json.parseToJsonElement(body).jsonArray
+                        size = all.size
+                        last = all.maxOfOrNull { it.jsonObject.requiredLong("time") } ?: 0L
+                        all.mapNotNull { element ->
                             val root = element.jsonObject
-                            if (root.optionalString("asset")?.let { it != "USDT" } == true) return@mapNotNull null
+                            val asset = root.optionalString("asset") ?: "USDT"
+                            // A fee paid in another coin (BNB) is still a cost of the trade: at today's price, as the exchange gives no older one here.
+                            val rate =
+                                when {
+                                    asset == "USDT" -> 1.0
+                                    incomeType == "COMMISSION" -> inUsdt.getOrPut(asset) { runCatching { markPrice("${asset}USDT") }.getOrNull() }
+                                    else -> null
+                                } ?: return@mapNotNull null
                             if (incomeType in setOf("FUNDING_FEE", "TRANSFER") && root.optionalString("incomeType") != incomeType) return@mapNotNull null
                             RealizedPnl(
                                 symbol = root.requiredString("symbol"),
-                                income = root.requiredDouble("income"),
+                                income = root.requiredDouble("income") * rate,
                                 time = root.requiredLong("time"),
                                 tradeId = root.optionalString("tradeId")?.takeIf { it.isNotBlank() },
                                 tranId = root.optionalLong("tranId"),
@@ -521,8 +535,9 @@ class BinanceFutures(
                     val id = row.tranId?.toString() ?: row.tradeId ?: "${row.symbol}-${row.time}-${row.income}"
                     if (seen.add("${row.incomeType}:$id")) rows += row
                 }
-                if (page.size < 1000) break
-                val next = page.maxOf { it.time } + 1
+                if (size < 1000) break
+                // Rows of the same millisecond can fall on two pages; the ones already read are skipped above.
+                val next = if (last > start) last else last + 1
                 if (next <= start) break
                 start = next
             }

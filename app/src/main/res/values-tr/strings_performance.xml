@@ -28,7 +28,7 @@
     <plurals name="agent_perf_turns_value">
         <item quantity="other">Bir işte çoğunlukla modele %1$d kez soruyorum, her biri %2$s</item>
     </plurals>
-    <string name="agent_perf_turns_written">Her seferinde %1$d token yazıyorum</string>
+    <string name="agent_perf_turns_written">Her seferinde %1$d kullanım birimi yazıyorum</string>
     <string name="agent_perf_turns_cached">Önbellekten okuduğum: %%%1$d</string>
     <string name="agent_perf_reasons">Neden bitmedi</string>
     <string name="agent_perf_reason_gave_up">Yapamayacağımı söyledim</string>

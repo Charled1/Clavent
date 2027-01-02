@@ -1,11 +1,8 @@
 package dev.clavent.ui.settings
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,13 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
-import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
-import dev.clavent.budget.ui.MoneySection
 import dev.clavent.budget.ui.MoneyText
 import dev.clavent.ui.futures.VadeliSwitch
 import dev.clavent.ui.theme.Cp
@@ -60,12 +56,14 @@ internal class SettingsHomeUi(
     val trouble: SettingsTrouble?,
     val rows: List<HomeRow>,
     val paused: Boolean,
+    /** How many of the crew are at work. */
+    val crew: Int = 0,
 )
 
 internal class SettingsHomeActs(
     val subject: (SettingsGroup) -> Unit = {},
-    val area: (SettingsPage) -> Unit = {},
     val pause: (Boolean) -> Unit = {},
+    val crew: () -> Unit = {},
 )
 
 /** One sentence with one changeable word in it. */
@@ -78,8 +76,8 @@ internal class Said(
 internal fun inOneBreath(said: List<Said>): String = said.mapIndexed { i, s -> s.template.replace("%1\$s", "%${i + 1}\$s") }.joinToString(" ")
 
 /**
- * Ayarlar (maketler-13): what waits for the user, the search, and one plain list of eight subjects, each saying how it
- * stands. While something is searched, [found] takes the list's place.
+ * Ayarlar (maketler-13): what waits for the user, the search, and one plain list: the crew and seven subjects, each saying
+ * how it stands. While something is searched, [found] takes the list's place.
  */
 @Composable
 internal fun SettingsHomeView(
@@ -94,10 +92,10 @@ internal fun SettingsHomeView(
         if (found != null) {
             found()
         } else {
+            DoorLine(stringResource(R.string.tab_agents), pluralStringResource(R.plurals.crew_count, ui.crew, ui.crew), onClick = acts.crew)
             ui.rows.forEachIndexed { i, row ->
                 DoorLine(stringResource(row.group.title), row.detail, warn = row.warn, last = i == ui.rows.lastIndex) { acts.subject(row.group) }
             }
-            Areas(acts.area)
             Column(Modifier.padding(top = Space.lg, bottom = Space.lg)) {
                 VadeliSwitch(
                     stringResource(R.string.home_pause),
@@ -119,18 +117,6 @@ private fun Trouble(trouble: SettingsTrouble) {
         CpButton(trouble.action, trouble.onAction, primary = true)
     }
 }
-
-/** An area keeps its settings with itself; from here they are one word away. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Areas(onArea: (SettingsPage) -> Unit) =
-    MoneySection(stringResource(R.string.home_areas)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
-            SettingsPage.entries.filter { it.group == SettingsGroup.AREAS }.forEach { page ->
-                MoneyGo(stringResource(areaName(page)), Modifier) { onArea(page) }
-            }
-        }
-    }
 
 /** An area's own name; its page may be called "... settings". */
 internal fun areaName(page: SettingsPage): Int =

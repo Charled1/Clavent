@@ -26,7 +26,7 @@ object StepWords {
     private val looks =
         setOf(
             "status", "list", "read", "search", "find", "history", "info", "stats", "events", "balance", "goals", "outlook", "plan",
-            "query", "week", "labs", "notes", "account", "report", "lessons", "detail", "lab", "timeline", "semantic",
+            "query", "week", "labs", "notes", "account", "report", "lessons", "detail", "lab", "timeline", "semantic", "free",
         )
 
     private val named: Map<String, StepWord> =
@@ -165,9 +165,15 @@ object StepWords {
             "health" -> if (look) StepWord.HEALTH else StepWord.HEALTH_CHANGE
             "sports" -> StepWord.SPORTS
             "memory" -> if (look) StepWord.MEMORY else StepWord.MEMORY_CHANGE
+            "list" -> if (look) StepWord.LISTS else StepWord.LIST_CHANGE
             "gap" -> StepWord.MEMORY
             "task", "connector" -> if (look) StepWord.TASKS else StepWord.TASK_CHANGE
             "exam" -> StepWord.EXAMS
+            "social" -> StepWord.POSTS
+            "area" -> StepWord.AREA
+            "country" -> StepWord.COUNTRY
+            "crew" -> StepWord.CREW
+            "contribute" -> StepWord.CONTRIBUTE
             "opp" -> StepWord.CHANCES
             "proactive" -> StepWord.IDEAS
             "miniapp" -> StepWord.MINI_APP

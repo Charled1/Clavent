@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: MPL-2.0
+/// Opens model, picture and sound files for a host, which only understands numbers: every error is negative.
+namespace engine.files;
+
+/// Reads a `.glb` file into triangles. Returns the vertex count, -1 for broken JSON, or
+/// -100 minus the number of the `need` check in `glb.blood` that refused the file.
+pub fn model(file: [u8], mut out: [engine.draw.Vertex]) -> i32 {
+    try { engine.glb.read(file, mut out)?.to_i32() } catch {
+        std.json.Bad { .. } => -1,
+        engine.glb.Unsupported { at } => -100 - at.to_i32(),
+    }
+}
+
+/// Writes the size of picture `id` of a `.glb` file. Returns the bytes `picture` needs in
+/// `raw`, zero past the last picture, or the same errors as `model`.
+pub fn picture_size(file: [u8], id: u32, mut size: engine.draw.Size) -> i32 {
+    try {
+        let .Some((from, to)) = engine.glb.picture(file, id.to_u64())? else { return 0 }
+        let image = engine.png.head(file[from..to])?
+        size = engine.draw.Size { width: image.width, height: image.height }
+        engine.png.working(image).to_i32()
+    } catch {
+        std.json.Bad { .. } => -1,
+        engine.glb.Unsupported { at } => -100 - at.to_i32(),
+    }
+}
+
+/// Writes picture `id` as red, green, blue and alpha bytes, top row first. Returns 1, or like
+/// `picture_size`.
+pub fn picture(file: [u8], id: u32, mut raw: [u8], mut out: [u8]) -> i32 {
+    try {
+        let .Some((from, to)) = engine.glb.picture(file, id.to_u64())? else { return 0 }
+        engine.png.decode(file[from..to], engine.png.head(file[from..to])?, mut raw, mut out)?
+        1
+    } catch {
+        std.json.Bad { .. } => -1,
+        engine.glb.Unsupported { at } => -100 - at.to_i32(),
+    }
+}
+
+/// Reads the skeleton and clips of a `.glb` file into `rig` and `out`. Returns the number of
+/// matrices, or the same errors as `model`.
+pub fn rig(file: [u8], mut rig: engine.rig.Rig, mut out: [engine.space.Mat4]) -> i32 {
+    try { engine.rig.read(file, mut rig, mut out)?.to_i32() } catch {
+        std.json.Bad { .. } => -1,
+        engine.glb.Unsupported { at } => -100 - at.to_i32(),
+    }
+}
+
+/// Reads a `.ttf` file into letters and the picture that holds them. Returns the number of letters,
+/// or an error like `model`.
+pub fn font(file: [u8], mut out: [engine.font.Glyph], mut picture: [u8]) -> i32 {
+    try { engine.font.read(file, mut out, mut picture)?.to_i32() } catch {
+        engine.glb.Unsupported { at } => -100 - at.to_i32(),
+    }
+}
+
+/// Reads the `.wav` file into `out` and describes it in `about`, except for its place in
+/// the bank. Returns the number of samples, or an error like `model`.
+pub fn sound(file: [u8], mut about: engine.sound.Sound, loops: u32, mut out: [f32]) -> i32 {
+    try {
+        let (count, rate) = engine.sound.read(file, mut out)?
+        about = engine.sound.Sound { start: 0, count: count.to_u32(), rate: rate.to_f32(), loops }
+        count.to_i32()
+    } catch {
+        engine.glb.Unsupported { at } => -100 - at.to_i32(),
+    }
+}

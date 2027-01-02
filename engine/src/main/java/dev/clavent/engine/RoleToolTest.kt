@@ -39,12 +39,13 @@ sealed interface RoleTestResult {
  */
 object RoleToolTest {
     const val TOOL_NAME = "clavent_ping"
-    private const val TIMEOUT_MS = 15_000
+    private const val ABOUT = "Replies. Takes no arguments."
+    private const val TIMEOUT_MS = 45_000
     private const val MAX_RESPONSE_BYTES = 1_048_576
     private const val MAX_ERROR_BYTES = 16_384
 
     // Thinking models spend tokens before they call a tool; 16 cut them off and read as "no tool call".
-    private const val MAX_TOKENS = 1_024
+    private const val MAX_TOKENS = 4_096
     private const val BUFFER_SIZE = 8_192
     private const val HTTP_SUCCESS_MIN = 200
     private const val HTTP_SUCCESS_MAX = 299
@@ -201,7 +202,9 @@ object RoleToolTest {
                 put("type", "object")
                 putJsonObject("properties") {}
             }
-        val tool = toolJson(api, emptySchema)
+        val gemini = "gemini" in model.lowercase()
+        // Gemini's service has refused an object without fields; no field at all says the same.
+        val tool = toolJson(api, emptySchema.takeUnless { gemini })
         val body =
             buildJsonObject {
                 put("model", model)
@@ -218,7 +221,10 @@ object RoleToolTest {
                                 put("content", prompt)
                             }
                         }
-                        if (api == ProviderSpec.API_CHAT) put("tool_choice", "auto")
+                        if (api == ProviderSpec.API_CHAT) {
+                            put("tool_choice", "auto")
+                            if (gemini) put("reasoning_effort", "low")
+                        }
                     }
                 }
                 put("tools", tool)
@@ -228,26 +234,28 @@ object RoleToolTest {
 
     private fun toolJson(
         api: String,
-        emptySchema: JsonObject,
+        emptySchema: JsonObject?,
     ): JsonArray =
         buildJsonObject {
-            put("description", "Replies. Takes no arguments.")
+            // Beside the name in every format: Google refuses the whole request over a field one level too high.
             when (api) {
                 ProviderSpec.API_ANTHROPIC -> {
                     put("name", TOOL_NAME)
-                    put("input_schema", emptySchema)
+                    put("description", ABOUT)
+                    emptySchema?.let { put("input_schema", it) }
                 }
                 ProviderSpec.API_RESPONSES -> {
                     put("type", "function")
                     put("name", TOOL_NAME)
-                    put("parameters", emptySchema)
+                    put("description", ABOUT)
+                    emptySchema?.let { put("parameters", it) }
                 }
                 else -> {
                     put("type", "function")
                     putJsonObject("function") {
                         put("name", TOOL_NAME)
-                        put("description", "Replies. Takes no arguments.")
-                        put("parameters", emptySchema)
+                        put("description", ABOUT)
+                        emptySchema?.let { put("parameters", it) }
                     }
                 }
             }

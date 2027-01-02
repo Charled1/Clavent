@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyLook
 import dev.clavent.budget.ui.areaPath
 import dev.clavent.budget.ui.dash
@@ -118,7 +119,7 @@ internal fun TrialChart(
         val right = size.width - 26.dp.toPx()
         val days = t.day(t.lastDay).toFloat()
 
-        fun x(day: Float) = left + (right - left) * (day / days).coerceIn(0f, 1f)
+        fun x(day: Float) = axis(day, days, right, left, clip = true)
         val high = maxOf(need, t.came, pace ?: 0) * HEADROOM
 
         fun up(n: Int) = surface - (surface - top) * n / high

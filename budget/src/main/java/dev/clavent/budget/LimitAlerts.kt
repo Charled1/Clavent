@@ -4,7 +4,8 @@ import dev.clavent.assistant.SuggestionRules
 
 /**
  * G: category limits warn once at 80% and once at 100% per month, whichever way the record came in. Sent marks are
- * `YYYY-MM|folded category|threshold`; marks from other months are dropped, so a new month starts clean.
+ * `YYYY-MM|folded category|threshold|limit`; marks from other months and of another limit are dropped, so a new month and a
+ * changed limit start clean.
  */
 object LimitAlerts {
     val THRESHOLDS = listOf(80, 100)
@@ -51,16 +52,19 @@ object LimitAlerts {
         sent: Set<String>,
     ): Result {
         val prefix = "${m.ym}|"
-        val kept = sent.filter { it.startsWith(prefix) }.toMutableSet()
+        val old = sent.filter { it.startsWith(prefix) }
         val alerts = mutableListOf<Alert>()
+        val current = mutableSetOf<String>()
         for ((category, limit) in limits) {
             val key = SuggestionRules.fold(category.trim())
-            val done = kept.mapNotNull { mark -> mark.removePrefix(prefix).takeIf { it.startsWith("$key|") }?.substringAfterLast('|')?.toIntOrNull() }
+            // A mark without its limit is from before limits were written down; it keeps this month quiet once.
+            val done = THRESHOLDS.filter { "$prefix$key|$it|$limit" in old || "$prefix$key|$it" in old }
+            done.forEach { current += "$prefix$key|$it|$limit" }
             val spent = spent(m, category)
             val t = due(spent, limit, done.toSet()) ?: continue
             alerts += Alert(category, t, spent, limit)
-            THRESHOLDS.filter { it <= t }.forEach { kept += "$prefix$key|$it" }
+            THRESHOLDS.filter { it <= t }.forEach { current += "$prefix$key|$it|$limit" }
         }
-        return Result(alerts, kept)
+        return Result(alerts, current)
     }
 }

@@ -144,7 +144,7 @@ class BudgetRecurringTool(
         val all = rules.recurring()
         if (all.isEmpty()) return "Tekrarlayan kayıt yok."
         return all.joinToString("\n") { r ->
-            describe(r) + " · sonraki ${RecurringCatchUp.next(r, now)} · " + if (r.active) "aktif" else "duraklatıldı"
+            describe(r) + " · sonraki ${RecurringCatchUp.next(r, now) ?: "yok, süresi doldu"} · " + if (r.active) "aktif" else "duraklatıldı"
         }
     }
 
@@ -186,7 +186,7 @@ class BudgetRecurringTool(
     ): ToolResult {
         val dates = RecurringCatchUp.due(r, now)
         if (dates.isEmpty()) return ToolResult("#${r.id} için bekleyen ay yok.", Effect.NO_CHANGE)
-        val what = "${r.category} ${Money.format(r.amount)} TL" + if (r.note.isNotBlank()) " — ${r.note}" else ""
+        val what = "${r.category} ${Money.format(r.amount)} ${Money.unit}" + if (r.note.isNotBlank()) " — ${r.note}" else ""
         val (title, detail) = approvalText(what, dates.joinToString(", "))
         // Always the user's call, even in full approval mode (spec: recurring records are added only when approved).
         val ok = withContext(TaskCalls.AlwaysAsk()) { ctx.requestApproval(title, detail) }

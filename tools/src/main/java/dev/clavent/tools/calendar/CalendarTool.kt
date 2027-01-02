@@ -12,6 +12,7 @@ import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolContext
 import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.untrusted
+import dev.clavent.tools.comms.PermissionGate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -26,7 +27,16 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** One calendar instance as the tool reports it. */
-data class CalEvent(val title: String, val begin: Long, val end: Long, val allDay: Boolean, val location: String?, val eventId: Long? = null)
+data class CalEvent(
+    val title: String,
+    val begin: Long,
+    val end: Long,
+    val allDay: Boolean,
+    val location: String?,
+    val eventId: Long? = null,
+    /** It takes no time of the user's: marked as free, or an invitation they declined. */
+    val open: Boolean = false,
+)
 
 /**
  * Read-only calendar access (ADR-0017): the events between two dates, from Android's calendar provider. Event text is
@@ -66,9 +76,8 @@ class CalendarTool(private val context: Context) : PhoneTool {
         args: JsonObject,
         ctx: ToolContext,
     ): ToolResult {
-        // Shown to Claude, which relays it in Turkish to the user (like the other tools' results).
         if (context.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
-            return ToolResult(NO_PERMISSION, Effect.NEEDS_USER)
+            return PermissionGate.card(context, "calendar", "the calendar")
         }
         val today = LocalDate.now()
         val (from, to) = clampRange(date(args, "from") ?: today, date(args, "to") ?: date(args, "from") ?: today)
@@ -93,7 +102,7 @@ class CalendarTool(private val context: Context) : PhoneTool {
         if (context.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
             null
         } else {
-            query(from.toEpochMilli(), to.toEpochMilli())
+            query(from.toEpochMilli(), to.toEpochMilli(), Int.MAX_VALUE)
         }
 
     /** Start times ("HH:mm") of the events between [begin] and [end], for the night card; null without access. */
@@ -110,6 +119,7 @@ class CalendarTool(private val context: Context) : PhoneTool {
     private fun query(
         begin: Long,
         end: Long,
+        most: Int = MAX_EVENTS,
     ): List<CalEvent> {
         val uri =
             CalendarContract.Instances.CONTENT_URI.buildUpon().also {
@@ -124,10 +134,12 @@ class CalendarTool(private val context: Context) : PhoneTool {
                 CalendarContract.Instances.ALL_DAY,
                 CalendarContract.Instances.EVENT_LOCATION,
                 CalendarContract.Instances.EVENT_ID,
+                CalendarContract.Instances.AVAILABILITY,
+                CalendarContract.Instances.SELF_ATTENDEE_STATUS,
             )
         val out = mutableListOf<CalEvent>()
         context.contentResolver.query(uri, projection, null, null, "${CalendarContract.Instances.BEGIN} ASC")?.use { c ->
-            while (c.moveToNext() && out.size < MAX_EVENTS) {
+            while (c.moveToNext() && out.size < most) {
                 out +=
                     CalEvent(
                         c.getString(0).orEmpty(),
@@ -136,6 +148,7 @@ class CalendarTool(private val context: Context) : PhoneTool {
                         c.getInt(3) == 1,
                         c.getString(4)?.takeIf { it.isNotBlank() },
                         c.getLong(5),
+                        open = c.getInt(6) == CalendarContract.Events.AVAILABILITY_FREE || c.getInt(7) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED,
                     )
             }
         }
@@ -144,7 +157,6 @@ class CalendarTool(private val context: Context) : PhoneTool {
 
     private companion object {
         const val MAX_EVENTS = 50
-        const val NO_PERMISSION = "Takvim izni verilmemiş: Clavent > Ayarlar > Asistan > Takvime erişim."
     }
 }
 

@@ -1,0 +1,865 @@
+// SPDX-License-Identifier: MPL-2.0
+/// Things that fall, tip over, slide, bounce and come to rest: boxes and balls, fixed or loose.
+/// Call `step` with `engine.clock.STEP`, or `step_on` for a world on uneven ground. The same start and the same pushes give the same end.
+namespace engine.body;
+
+/// The arrays below spell these two numbers out, as the compiler asks.
+pub const MOST: u64 = 64
+/// Enough for a block of 64 boxes without a gap. What did not fit would sink into its neighbour.
+const TOUCHES: u64 = 1024
+const GRAVITY: f32 = 9.81
+/// Nothing goes faster, so that a small ball does not jump over a thin board.
+const FASTEST: f32 = 30.0
+/// A step is cut into this many, which holds a stack far better than more rounds over its touches would.
+const PARTS: u32 = 4
+const ROUNDS: u32 = 4
+/// This much overlap is left alone. Without it touches would come and go, and stacks would tremble.
+const SLACK: f32 = 0.005
+/// Corners this close count as touching already. A rocking crate would lose its hold at every corner otherwise.
+const CLOSE: f32 = 0.02
+/// A narrower strip between two sides does not count.
+const SLIVER: f32 = 0.002
+/// Slower than this for half a second, and a thing falls asleep until something moves it.
+const CALM: f32 = 0.06
+const PATIENCE: f32 = 0.5
+
+/// What `ball` says of a box, a ball and the ground.
+const BOX: u32 = 0
+const BALL: u32 = 1
+const LAND: u32 = 2
+
+/// `turn` is a unit quaternion. `half` holds the half sizes of a box, or a ball's radius three times.
+/// `light` is one over the mass and zero for a fixed thing; `ease` says the same about turning, along the
+/// thing's own axes. `grip` is friction and `bounce` runs from zero to one. `force` and `twist` are what
+/// `press` gathers for the next step.
+@repr(C) @derive(Copy)
+pub struct Body {
+    at: engine.space.V3, turn: engine.space.V4, speed: engine.space.V3, spin: engine.space.V3,
+    half: engine.space.V3, light: f32, ease: engine.space.V3, grip: f32, bounce: f32, calm: f32, ball: u32, asleep: u32,
+    force: engine.space.V3, twist: engine.space.V3,
+}
+
+/// Where two bodies touch. `out` points from `a` to `b`. `press`, `rub` and `drag` are what held them
+/// apart in the last step, which is where the next one begins.
+@repr(C) @derive(Copy)
+struct Touch {
+    a: u32, b: u32, at: engine.space.V3, out: engine.space.V3, depth: f32, press: f32, rub: f32, drag: f32,
+}
+
+/// `knock` is the speed of the hardest new contact since the game last set it to zero, and `knock_at` its
+/// place. For sounds.
+@repr(C)
+pub struct World { bodies: [Body; 64], count: u32, touches: [Touch; 1024], touching: u32, knock: f32, knock_at: engine.space.V3 }
+
+fn v3(x: f32, y: f32, z: f32) -> engine.space.V3 { engine.space.v3(x, y, z) }
+fn zero() -> engine.space.V3 { v3(0.0, 0.0, 0.0) }
+
+pub fn empty() -> World {
+    let t = Touch { a: 0, b: 0, at: zero(), out: zero(), depth: 0.0, press: 0.0, rub: 0.0, drag: 0.0 }
+    World { bodies: [box(zero(), zero(), 0.0); 64], count: 0, touches: [t; 1024], touching: 0, knock: 0.0, knock_at: zero() }
+}
+
+fn made(at: engine.space.V3, half: engine.space.V3, mass: f32, ease: engine.space.V3, ball: u32) -> Body {
+    Body {
+        at, turn: engine.space.v4(0.0, 0.0, 0.0, 1.0), speed: zero(), spin: zero(), half,
+        light: if mass > 0.0 { 1.0 / mass } else { 0.0 }, ease: if mass > 0.0 { ease } else { zero() },
+        grip: 0.6, bounce: 0.1, calm: 0.0, ball, asleep: 0, force: zero(), twist: zero(),
+    }
+}
+
+/// A box by its middle and half sizes. A mass of zero makes a fixed one, such as the ground.
+pub fn box(at: engine.space.V3, half: engine.space.V3, mass: f32) -> Body {
+    let x = half.x * half.x
+    let y = half.y * half.y
+    let z = half.z * half.z
+    let m = mass / 3.0
+    made(at, half, mass, v3(1.0 / (m * (y + z)), 1.0 / (m * (x + z)), 1.0 / (m * (x + y))), 0)
+}
+
+pub fn ball(at: engine.space.V3, radius: f32, mass: f32) -> Body {
+    let e = 1.0 / (0.4 * mass * radius * radius)
+    made(at, v3(radius, radius, radius), mass, v3(e, e, e), 1)
+}
+
+/// Uneven ground, as a fixed body. Its shape is what `step_on` is given.
+pub fn land() -> Body { made(zero(), zero(), 0.0, zero(), LAND) }
+
+/// Turns a new body by `angle` around the up axis.
+pub fn turned(b: Body, angle: f32) -> Body {
+    let c = b
+    c.turn = engine.space.v4(0.0, (angle * 0.5).sin(), 0.0, (angle * 0.5).cos())
+    c
+}
+
+/// Returns false when the world is full.
+pub fn add(mut w: World, b: Body) -> bool {
+    if w.count.to_u64() >= MOST { return false }
+    w.bodies[w.count.to_u64()] = b
+    w.count += 1
+    true
+}
+
+/// Wakes everything, for when the game itself moved or changed a body.
+pub fn wake(mut w: World) {
+    for i in 0..w.count.to_u64() {
+        w.bodies[i].asleep = 0
+        w.bodies[i].calm = 0.0
+    }
+}
+
+/// Pushes a loose body during the whole next step, with `force` in newtons at the place `at`. Wakes it.
+pub fn press(mut w: World, i: u64, force: engine.space.V3, at: engine.space.V3) {
+    if w.bodies[i].light == 0.0 { return }
+    rouse(mut w.bodies[i])
+    w.bodies[i].force = engine.space.add(w.bodies[i].force, force)
+    w.bodies[i].twist = engine.space.add(w.bodies[i].twist, engine.space.cross(engine.space.sub(at, w.bodies[i].at), force))
+}
+
+/// How far a body reaches up and down from its middle.
+pub fn rise(b: Body) -> f32 {
+    if b.ball == 1 { return b.half.x }
+    let r = axes(b)
+    b.half.x * r[0].y.abs() + b.half.y * r[1].y.abs() + b.half.z * r[2].y.abs()
+}
+
+/// Where a ball and a body touch, the way from the ball to the body, and how far they overlap. Within a
+/// finger's width counts as touching, with an overlap below zero.
+pub fn meet(ball: Body, b: Body) -> Option<(engine.space.V3, engine.space.V3, f32)> {
+    let f = find(ball, b)
+    if f.count == 0 { return .None }
+    .Some((f.at[0], f.out, f.depth[0]))
+}
+
+/// Whether every loose thing has come to rest.
+pub fn resting(w: World) -> bool {
+    for i in 0..w.count.to_u64() { if w.bodies[i].light > 0.0 && w.bodies[i].asleep == 0 { return false } }
+    true
+}
+
+/// Between two steps of the game, for drawing. `t` runs from zero to one.
+pub fn between(a: Body, b: Body, t: f32) -> Body {
+    let c = b
+    c.at = engine.space.add(a.at, engine.space.scale(engine.space.sub(b.at, a.at), t))
+    c.turn = engine.space.turn_between(a.turn, b.turn, t)
+    c
+}
+
+/// The matrix that puts a mesh one metre wide around its middle, such as `engine.draw.CUBE`, where the body is.
+pub fn place(b: Body) -> engine.space.Mat4 { engine.space.compose(b.at, b.turn, engine.space.scale(b.half, 2.0)) }
+
+fn axes(b: Body) -> [engine.space.V3; 3] {
+    let m = engine.space.compose(zero(), b.turn, v3(1.0, 1.0, 1.0))
+    [v3(m.a.x, m.a.y, m.a.z), v3(m.b.x, m.b.y, m.b.z), v3(m.c.x, m.c.y, m.c.z)]
+}
+
+fn sizes(b: Body) -> [f32; 3] { [b.half.x, b.half.y, b.half.z] }
+
+/// `a` plus `k` times `b`.
+fn along(a: engine.space.V3, b: engine.space.V3, k: f32) -> engine.space.V3 { v3(a.x + b.x * k, a.y + b.y * k, a.z + b.z * k) }
+
+fn length(a: engine.space.V3) -> f32 { engine.space.dot(a, a).sqrt() }
+
+/// How a twist `t` changes the spin.
+fn ease_by(b: Body, r: [engine.space.V3; 3], t: engine.space.V3) -> engine.space.V3 {
+    let x = engine.space.scale(r[0], engine.space.dot(r[0], t) * b.ease.x)
+    let y = along(x, r[1], engine.space.dot(r[1], t) * b.ease.y)
+    along(y, r[2], engine.space.dot(r[2], t) * b.ease.z)
+}
+
+/// The touches found for one pair, before they join the list.
+struct Found { at: [engine.space.V3; 4], depth: [f32; 4], out: engine.space.V3, count: u64 }
+
+fn nothing() -> Found { Found { at: [zero(); 4], depth: [0.0f32; 4], out: zero(), count: 0 } }
+
+fn single(at: engine.space.V3, out: engine.space.V3, depth: f32) -> Found {
+    let f = nothing()
+    f.at[0] = at
+    f.depth[0] = depth
+    f.out = out
+    f.count = 1
+    f
+}
+
+fn ball_ball(a: Body, b: Body) -> Found {
+    let d = engine.space.sub(b.at, a.at)
+    let far = length(d)
+    let depth = a.half.x + b.half.x - far
+    if depth <= -CLOSE { return nothing() }
+    let out = if far > 0.0001 { engine.space.scale(d, 1.0 / far) } else { v3(0.0, 1.0, 0.0) }
+    single(along(a.at, out, a.half.x - depth * 0.5), out, depth)
+}
+
+/// `out` points from the box to the ball.
+fn box_ball(a: Body, b: Body) -> Found {
+    let r = axes(a)
+    let h = sizes(a)
+    let d = engine.space.sub(b.at, a.at)
+    let near = a.at
+    let inside = true
+    let side = 0u64
+    let least = 1000000.0f32
+    for i in 0..3 {
+        let x = engine.space.dot(d, r[i])
+        if x.abs() > h[i] { inside = false }
+        if h[i] - x.abs() < least { least = h[i] - x.abs(); side = i }
+        near = along(near, r[i], if x > h[i] { h[i] } else if x < -h[i] { -h[i] } else { x })
+    }
+    if inside {
+        // The middle of the ball is in the box, so it leaves by the nearest side.
+        let out = if engine.space.dot(d, r[side]) < 0.0 { engine.space.scale(r[side], -1.0) } else { r[side] }
+        return single(b.at, out, least + b.half.x)
+    }
+    let gap = engine.space.sub(b.at, near)
+    let far = length(gap)
+    if far >= b.half.x + CLOSE || far < 0.000001 { return nothing() }
+    single(near, engine.space.scale(gap, 1.0 / far), b.half.x - far)
+}
+
+/// How far two boxes overlap along the unit vector `n`; negative when it separates them.
+fn overlap(n: engine.space.V3, d: engine.space.V3, r: [engine.space.V3; 3], h: [f32; 3], q: [engine.space.V3; 3], k: [f32; 3]) -> f32 {
+    let sum = 0.0f32
+    for i in 0..3 { sum = sum + h[i] * engine.space.dot(n, r[i]).abs() + k[i] * engine.space.dot(n, q[i]).abs() }
+    sum - engine.space.dot(n, d).abs()
+}
+
+struct Shape { points: [engine.space.V3; 8], count: u64 }
+
+/// Cuts off what lies beyond `edge` along `n`.
+fn cut(s: Shape, n: engine.space.V3, edge: f32) -> Shape {
+    let c = Shape { points: [zero(); 8], count: 0 }
+    for i in 0..s.count {
+        let p = s.points[i]
+        let q = s.points[(i + 1) % s.count]
+        let x = engine.space.dot(p, n) - edge
+        let y = engine.space.dot(q, n) - edge
+        if x <= 0.0 && c.count < 8 { c.points[c.count] = p; c.count += 1 }
+        if (x < 0.0 && y > 0.0) || (x > 0.0 && y < 0.0) {
+            if c.count < 8 { c.points[c.count] = along(p, engine.space.sub(q, p), x / (x - y)); c.count += 1 }
+        }
+    }
+    c
+}
+
+/// Of many points keeps the four that hold a thing best: the deepest and those farthest around it.
+fn keep_four(s: Shape, depths: [f32; 8], n: engine.space.V3) -> Found {
+    let f = nothing()
+    if s.count <= 4 {
+        for i in 0..s.count { f.at[i] = s.points[i]; f.depth[i] = depths[i] }
+        f.count = s.count
+        return f
+    }
+    let first = 0u64
+    for i in 1..s.count { if depths[i] > depths[first] + 0.0005 { first = i } }
+    let second = first
+    let best = 0.0f32
+    for i in 0..s.count {
+        let far = length(engine.space.sub(s.points[i], s.points[first]))
+        if far > best { best = far; second = i }
+    }
+    let line = engine.space.cross(n, engine.space.sub(s.points[second], s.points[first]))
+    let third = first
+    let fourth = first
+    let left = 0.0001f32
+    let right = -0.0001f32
+    for i in 0..s.count {
+        let x = engine.space.dot(line, engine.space.sub(s.points[i], s.points[first]))
+        if x > left { left = x; third = i }
+        if x < right { right = x; fourth = i }
+    }
+    for i in [first, second, third, fourth] {
+        if i == first && f.count > 0 { continue }
+        f.at[f.count] = s.points[i]
+        f.depth[f.count] = depths[i]
+        f.count += 1
+    }
+    f
+}
+
+/// How far a shape reaches along `n`, from end to end.
+fn width(s: Shape, n: engine.space.V3) -> f32 {
+    let low = 1000000.0f32
+    let high = -1000000.0f32
+    for i in 0..s.count {
+        let x = engine.space.dot(s.points[i], n)
+        if x < low { low = x }
+        if x > high { high = x }
+    }
+    high - low
+}
+
+/// One face of box `a`, whose side `side` looks along `n`, against the face of `b` that looks back most.
+fn face(a: Body, r: [engine.space.V3; 3], h: [f32; 3], side: u64, n: engine.space.V3, b: Body, q: [engine.space.V3; 3], k: [f32; 3]) -> Found {
+    let back = 0u64
+    for i in 1..3 { if engine.space.dot(q[i], n).abs() > engine.space.dot(q[back], n).abs() { back = i } }
+    let sign = if engine.space.dot(q[back], n) > 0.0 { -1.0f32 } else { 1.0f32 }
+    let middle = along(b.at, q[back], sign * k[back])
+    let u = engine.space.scale(q[(back + 1) % 3], k[(back + 1) % 3])
+    let v = engine.space.scale(q[(back + 2) % 3], k[(back + 2) % 3])
+    let s = Shape { points: [zero(); 8], count: 4 }
+    s.points[0] = engine.space.add(engine.space.add(middle, u), v)
+    s.points[1] = engine.space.add(engine.space.sub(middle, u), v)
+    s.points[2] = engine.space.sub(engine.space.sub(middle, u), v)
+    s.points[3] = engine.space.sub(engine.space.add(middle, u), v)
+    for i in 1..3 {
+        let e = (side + i) % 3
+        let at = engine.space.dot(a.at, r[e])
+        s = cut(s, r[e], at + h[e])
+        s = cut(s, engine.space.scale(r[e], -1.0), h[e] - at)
+        // Two boxes that share no more than an edge, as in a wall, hold nothing up there.
+        if width(s, r[e]) < SLIVER { return nothing() }
+    }
+    let top = engine.space.dot(a.at, n) + h[side]
+    let low = Shape { points: [zero(); 8], count: 0 }
+    let depths = [0.0f32; 8]
+    for i in 0..s.count {
+        let depth = top - engine.space.dot(s.points[i], n)
+        if depth > -CLOSE {
+            low.points[low.count] = along(s.points[i], n, depth * 0.5)
+            depths[low.count] = depth
+            low.count += 1
+        }
+    }
+    let f = keep_four(low, depths, n)
+    f.out = n
+    f
+}
+
+fn box_box(a: Body, b: Body) -> Found {
+    let r = axes(a)
+    let q = axes(b)
+    let h = sizes(a)
+    let k = sizes(b)
+    let d = engine.space.sub(b.at, a.at)
+    let side = 0u64
+    let least = 1000000.0f32
+    // A side of the second box, or an edge, must be clearly better, or the answer would flicker between steps.
+    for i in 0..6 {
+        let deep = overlap(if i < 3 { r[i] } else { q[i - 3] }, d, r, h, q, k)
+        if deep <= -CLOSE { return nothing() }
+        if deep < (if i < 3 { least } else { least * 0.95 - 0.001 }) { least = deep; side = i }
+    }
+    let edge = zero()
+    let one = 3u64
+    let two = 3u64
+    for i in 0..3 {
+        for j in 0..3 {
+            let c = engine.space.cross(r[i], q[j])
+            let n = length(c)
+            if n < 0.01 { continue }
+            let axis = engine.space.scale(c, 1.0 / n)
+            let deep = overlap(axis, d, r, h, q, k)
+            if deep <= -CLOSE { return nothing() }
+            if deep < least * 0.95 - 0.001 { least = deep; edge = axis; one = i; two = j }
+        }
+    }
+    if one == 3 {
+        let axis = if side < 3 { r[side] } else { q[side - 3] }
+        let n = if engine.space.dot(axis, d) < 0.0 { engine.space.scale(axis, -1.0) } else { axis }
+        if side < 3 { return face(a, r, h, side, n, b, q, k) }
+        let f = face(b, q, k, side - 3, engine.space.scale(n, -1.0), a, r, h)
+        f.out = n
+        return f
+    }
+    let n = if engine.space.dot(edge, d) < 0.0 { engine.space.scale(edge, -1.0) } else { edge }
+    // The middles of the two edges, then the nearest points of the lines through them.
+    let p = a.at
+    let s = b.at
+    for i in 0..3 {
+        if i != one { p = along(p, r[i], if engine.space.dot(r[i], n) > 0.0 { h[i] } else { -h[i] }) }
+        if i != two { s = along(s, q[i], if engine.space.dot(q[i], n) > 0.0 { -k[i] } else { k[i] }) }
+    }
+    let gap = engine.space.sub(s, p)
+    let same = engine.space.dot(r[one], q[two])
+    let x = engine.space.dot(gap, r[one])
+    let y = engine.space.dot(gap, q[two])
+    let under = 1.0 - same * same
+    let on_a = along(p, r[one], (x - same * y) / under)
+    let on_b = along(s, q[two], (same * x - y) / under)
+    single(engine.space.scale(engine.space.add(on_a, on_b), 0.5), n, least)
+}
+
+/// `out` points up from the ground to the body.
+fn on_land(l: engine.land.Land, b: Body) -> Found {
+    if b.ball == BALL {
+        let n = engine.land.normal(l, b.at.x, b.at.z)
+        let depth = b.half.x - (b.at.y - engine.land.height(l, b.at.x, b.at.z)) * n.y
+        return if depth <= -CLOSE { nothing() } else { single(along(b.at, n, depth * 0.5 - b.half.x), n, depth) }
+    }
+    let r = axes(b)
+    let h = sizes(b)
+    let s = Shape { points: [zero(); 8], count: 0 }
+    let depths = [0.0f32; 8]
+    let up = zero()
+    let deepest = -CLOSE
+    // First the corners. The middles of edges and sides only count where a crest reaches in between them.
+    for rounds in 0u32..2 {
+        let least = if rounds == 0 { -CLOSE } else { deepest + SLACK }
+        for i in 0i32..27 {
+            let (x, y, z) = (i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1)
+            if (x * y * z != 0) != (rounds == 0) || s.count == 8 { continue }
+            let p = along(along(along(b.at, r[0], h[0] * x.to_f32()), r[1], h[1] * y.to_f32()), r[2], h[2] * z.to_f32())
+            let n = engine.land.normal(l, p.x, p.z)
+            let depth = (engine.land.height(l, p.x, p.z) - p.y) * n.y
+            if depth <= least { continue }
+            if depth > deepest { deepest = depth }
+            s.points[s.count] = along(p, n, depth * 0.5)
+            depths[s.count] = depth
+            s.count += 1
+            up = engine.space.add(up, n)
+        }
+    }
+    if s.count == 0 { return nothing() }
+    let n = engine.space.unit(up)
+    let f = keep_four(s, depths, n)
+    f.out = n
+    f
+}
+
+fn find(a: Body, b: Body) -> Found {
+    if a.ball == LAND || b.ball == LAND { return nothing() }
+    if a.ball == BALL && b.ball == BALL { return ball_ball(a, b) }
+    if a.ball == BOX && b.ball == BOX { return box_box(a, b) }
+    if a.ball == BOX { return box_ball(a, b) }
+    let f = box_ball(b, a)
+    f.out = engine.space.scale(f.out, -1.0)
+    f
+}
+
+/// The radius of the ball around a body.
+fn reach(b: Body) -> f32 { if b.ball == 1 { b.half.x } else { length(b.half) } }
+
+/// Whether a body can move now.
+fn loose(b: Body) -> bool { b.light > 0.0 && b.asleep == 0 }
+
+fn quick(b: Body) -> f32 { length(b.speed) + length(b.spin) * reach(b) }
+
+fn rouse(mut b: Body) {
+    if b.light == 0.0 || b.asleep == 0 { return }
+    b.asleep = 0
+    b.calm = 0.0
+}
+
+/// Lists what touches what. A touch that was there in the last step keeps its forces.
+fn touch_all(mut w: World, l: engine.land.Land) {
+    let old = w.touches
+    let olds = w.touching.to_u64()
+    let from = 0u64
+    let n = 0u64
+    for i in 0..w.count.to_u64() {
+        for j in (i + 1)..w.count.to_u64() {
+            // Both lists run through the pairs in the same order.
+            while from < olds && (old[from].a.to_u64() < i || (old[from].a.to_u64() == i && old[from].b.to_u64() < j)) { from += 1 }
+            let end = from
+            while end < olds && old[end].a.to_u64() == i && old[end].b.to_u64() == j { end += 1 }
+            let a = w.bodies[i]
+            let b = w.bodies[j]
+            if !loose(a) && !loose(b) {
+                for t in from..end { if n < TOUCHES { w.touches[n] = old[t]; n += 1 } }
+                continue
+            }
+            let d = engine.space.sub(b.at, a.at)
+            let far = reach(a) + reach(b) + CLOSE
+            let f = if a.ball == LAND { on_land(l, b) } else if b.ball == LAND { on_land(l, a) } else if engine.space.dot(d, d) >= far * far { continue } else { find(a, b) }
+            if b.ball == LAND { f.out = engine.space.scale(f.out, -1.0) }
+            if f.count > 0 {
+                rouse(mut w.bodies[i])
+                rouse(mut w.bodies[j])
+            }
+            for p in 0..f.count {
+                if n >= TOUCHES { break }
+                let t = Touch { a: i.to_u32(), b: j.to_u32(), at: f.at[p], out: f.out, depth: f.depth[p], press: 0.0, rub: 0.0, drag: 0.0 }
+                let nearest = 0.05f32
+                for o in from..end {
+                    let gap = length(engine.space.sub(old[o].at, t.at))
+                    if gap < nearest && engine.space.dot(old[o].out, t.out) > 0.95 {
+                        nearest = gap
+                        t.press = old[o].press
+                        t.rub = old[o].rub
+                        t.drag = old[o].drag
+                    }
+                }
+                w.touches[n] = t
+                n += 1
+            }
+        }
+    }
+    w.touching = n.to_u32()
+}
+
+/// One direction in which a touch holds its two bodies: the lever of a push on each, what it does to
+/// their spin, and how heavy the pair feels.
+@derive(Copy)
+struct Rope { way: engine.space.V3, arm_a: engine.space.V3, arm_b: engine.space.V3, spin_a: engine.space.V3, spin_b: engine.space.V3, weight: f32 }
+
+fn rope(a: Body, ra: [engine.space.V3; 3], b: Body, rb: [engine.space.V3; 3], at: engine.space.V3, way: engine.space.V3) -> Rope {
+    let arm_a = engine.space.cross(engine.space.sub(at, a.at), way)
+    let arm_b = engine.space.cross(engine.space.sub(at, b.at), way)
+    let spin_a = ease_by(a, ra, arm_a)
+    let spin_b = ease_by(b, rb, arm_b)
+    let ease = a.light + b.light + engine.space.dot(arm_a, spin_a) + engine.space.dot(arm_b, spin_b)
+    Rope { way, arm_a, arm_b, spin_a, spin_b, weight: if ease > 0.0 { 1.0 / ease } else { 0.0 } }
+}
+
+/// How fast the two bodies part along the rope.
+fn parting(a: Body, b: Body, r: Rope) -> f32 {
+    engine.space.dot(r.way, engine.space.sub(b.speed, a.speed)) + engine.space.dot(r.arm_b, b.spin) - engine.space.dot(r.arm_a, a.spin)
+}
+
+fn pull(mut a: Body, mut b: Body, r: Rope, by: f32) {
+    a.speed = along(a.speed, r.way, -by * a.light)
+    a.spin = along(a.spin, r.spin_a, -by)
+    b.speed = along(b.speed, r.way, by * b.light)
+    b.spin = along(b.spin, r.spin_b, by)
+}
+
+/// Finds the pushes that keep things apart, moves everything, and takes the speed back that was only
+/// there to undo overlaps. Left in, that speed would rock a stack for ever.
+fn solve(mut w: World, dt: f32) {
+    let none = Rope { way: zero(), arm_a: zero(), arm_b: zero(), spin_a: zero(), spin_b: zero(), weight: 0.0 }
+    let ropes = [[none; 3]; 1024]
+    let wish = [0.0f32; 1024]
+    let after = [0.0f32; 1024]
+    for i in 0..w.touching.to_u64() {
+        let t = w.touches[i]
+        let a = w.bodies[t.a.to_u64()]
+        let b = w.bodies[t.b.to_u64()]
+        if !loose(a) && !loose(b) { continue }
+        let ra = axes(a)
+        let rb = axes(b)
+        let side = engine.space.unit(if t.out.x.abs() > 0.7 { engine.space.cross(t.out, v3(0.0, 1.0, 0.0)) } else { engine.space.cross(t.out, v3(1.0, 0.0, 0.0)) })
+        ropes[i] = [rope(a, ra, b, rb, t.at, t.out), rope(a, ra, b, rb, t.at, side), rope(a, ra, b, rb, t.at, engine.space.cross(t.out, side))]
+        let closing = -parting(a, b, ropes[i][0])
+        // Pushes apart what overlaps, but gently: a hard push would throw things into the air.
+        let deep = (t.depth - SLACK) * 0.05 / dt
+        // What does not touch yet may come exactly that much closer.
+        wish[i] = if t.depth < 0.0 { t.depth / dt } else if deep < 0.0 { 0.0 } else if deep > 2.0 { 2.0 } else { deep }
+        let bounce = (if a.bounce > b.bounce { a.bounce } else { b.bounce }) * closing
+        after[i] = if t.depth < 0.0 { wish[i] } else { 0.0 }
+        let meets = t.depth + closing * dt > 0.0
+        if meets && closing > 0.8 && bounce > wish[i] { wish[i] = bounce; after[i] = bounce }
+        if meets && t.press == 0.0 && closing > w.knock { w.knock = closing; w.knock_at = t.at }
+    }
+    for i in 0..w.touching.to_u64() {
+        let t = w.touches[i]
+        let a = w.bodies[t.a.to_u64()]
+        let b = w.bodies[t.b.to_u64()]
+        if !loose(a) && !loose(b) { continue }
+        pull(mut a, mut b, ropes[i][0], t.press)
+        pull(mut a, mut b, ropes[i][1], t.rub)
+        pull(mut a, mut b, ropes[i][2], t.drag)
+        w.bodies[t.a.to_u64()] = a
+        w.bodies[t.b.to_u64()] = b
+    }
+    settle(mut w, ropes, wish, ROUNDS)
+    for i in 0..w.count.to_u64() { if loose(w.bodies[i]) { move_on(mut w.bodies[i], dt) } }
+    settle(mut w, ropes, after, 2)
+}
+
+/// Goes round all touches a few times, each time a little closer to pushes that fit together. `wish` is how
+/// fast each pair should part at least.
+fn settle(mut w: World, ropes: [[Rope; 3]], wish: [f32], rounds: u32) {
+    for round in 0..rounds {
+        for k in 0..w.touching.to_u64() {
+            // Up the stack and down again, so that both its ends hear of each other.
+            let i = if round % 2 == 0 { k } else { w.touching.to_u64() - 1 - k }
+            let t = w.touches[i]
+            let a = w.bodies[t.a.to_u64()]
+            let b = w.bodies[t.b.to_u64()]
+            if !loose(a) && !loose(b) { continue }
+            // Friction can hold as much as the press allows, in any direction along the surface.
+            let rub = t.rub - parting(a, b, ropes[i][1]) * ropes[i][1].weight
+            let drag = t.drag - parting(a, b, ropes[i][2]) * ropes[i][2].weight
+            let most = (a.grip * b.grip).sqrt() * t.press
+            let size = (rub * rub + drag * drag).sqrt()
+            if size > most {
+                rub = rub * most / size
+                drag = drag * most / size
+            }
+            pull(mut a, mut b, ropes[i][1], rub - t.rub)
+            pull(mut a, mut b, ropes[i][2], drag - t.drag)
+            let press = t.press + (wish[i] - parting(a, b, ropes[i][0])) * ropes[i][0].weight
+            if press < 0.0 { press = 0.0 }
+            pull(mut a, mut b, ropes[i][0], press - t.press)
+            w.touches[i].press = press
+            w.touches[i].rub = rub
+            w.touches[i].drag = drag
+            w.bodies[t.a.to_u64()] = a
+            w.bodies[t.b.to_u64()] = b
+        }
+    }
+}
+
+fn capped(v: engine.space.V3, most: f32) -> engine.space.V3 {
+    let n = length(v)
+    if n > most { engine.space.scale(v, most / n) } else { v }
+}
+
+fn move_on(mut b: Body, dt: f32) {
+    b.speed = capped(b.speed, FASTEST)
+    b.spin = capped(b.spin, FASTEST)
+    b.at = along(b.at, b.speed, dt)
+    let s = engine.space.scale(b.spin, dt * 0.5)
+    let q = b.turn
+    let x = q.x + s.x * q.w + s.y * q.z - s.z * q.y
+    let y = q.y + s.y * q.w + s.z * q.x - s.x * q.z
+    let z = q.z + s.z * q.w + s.x * q.y - s.y * q.x
+    let w = q.w - s.x * q.x - s.y * q.y - s.z * q.z
+    let n = 1.0 / (x * x + y * y + z * z + w * w).sqrt()
+    b.turn = engine.space.v4(x * n, y * n, z * n, w * n)
+}
+
+fn root(group: [u64; 64], i: u64) -> u64 {
+    let at = i
+    while group[at] != at { at = group[at] }
+    at
+}
+
+/// Things that touch each other fall asleep together, or the lowest crate would stop holding the rest.
+fn rest(mut w: World, dt: f32) {
+    let group = [0u64; 64]
+    for i in 0..MOST { group[i] = i }
+    for i in 0..w.touching.to_u64() {
+        let a = w.touches[i].a.to_u64()
+        let b = w.touches[i].b.to_u64()
+        if w.bodies[a].light == 0.0 || w.bodies[b].light == 0.0 { continue }
+        let x = root(group, a)
+        let y = root(group, b)
+        if x < y { group[y] = x } else { group[x] = y }
+    }
+    let least = [1000.0f32; 64]
+    for i in 0..w.count.to_u64() {
+        if !loose(w.bodies[i]) { continue }
+        w.bodies[i].calm = if quick(w.bodies[i]) < CALM { w.bodies[i].calm + dt } else { 0.0 }
+        let g = root(group, i)
+        if w.bodies[i].calm < least[g] { least[g] = w.bodies[i].calm }
+    }
+    for i in 0..w.count.to_u64() {
+        if !loose(w.bodies[i]) || least[root(group, i)] < PATIENCE { continue }
+        w.bodies[i].asleep = 1
+        w.bodies[i].speed = zero()
+        w.bodies[i].spin = zero()
+    }
+}
+
+/// Moves the world on by `dt` seconds.
+pub fn step(mut w: World, dt: f32) { step_on(mut w, engine.land.FLAT, dt) }
+
+/// Like `step`, where the body made by `land` has the shape of `l`.
+pub fn step_on(mut w: World, l: engine.land.Land, dt: f32) {
+    if resting(w) { return }
+    for _ in 0..PARTS { part(mut w, l, dt / PARTS.to_f32()) }
+    for i in 0..w.count.to_u64() {
+        w.bodies[i].force = zero()
+        w.bodies[i].twist = zero()
+    }
+}
+
+fn part(mut w: World, l: engine.land.Land, dt: f32) {
+    for i in 0..w.count.to_u64() {
+        if !loose(w.bodies[i]) { continue }
+        let b = w.bodies[i]
+        b.speed = along(b.speed, b.force, b.light * dt)
+        b.spin = along(b.spin, ease_by(b, axes(b), b.twist), dt)
+        b.speed.y = b.speed.y - GRAVITY * dt
+        // Air slows things a little, and grass slows a rolling ball.
+        b.speed = engine.space.scale(b.speed, 1.0 - 0.05 * dt)
+        b.spin = engine.space.scale(b.spin, 1.0 - (if b.ball == 1 { 1.2 } else { 0.3 }) * dt)
+        w.bodies[i] = b
+    }
+    touch_all(mut w, l)
+    solve(mut w, dt)
+    rest(mut w, dt)
+}
+
+const TICK: f32 = 1.0 / 60.0
+
+priv fn grounded() -> World {
+    let w = empty()
+    let _ = add(mut w, box(v3(0.0, -1.0, 0.0), v3(20.0, 1.0, 20.0), 0.0))
+    w
+}
+
+priv fn run(mut w: World, seconds: f32) { for _ in 0..(seconds * 60.0).to_u32() { step(mut w, TICK) } }
+
+test "a thing in the air falls as in school" {
+    let w = empty()
+    let _ = add(mut w, box(v3(0.0, 100.0, 0.0), v3(0.5, 0.5, 0.5), 3.0))
+    run(mut w, 1.0)
+    assert (w.bodies[0].at.y - 95.1).abs() < 0.3
+    assert (w.bodies[0].speed.y + GRAVITY).abs() < 0.3
+}
+
+@tag("slow")
+test "a tower of ten crates stands still, sleeps, and wakes when hit" {
+    let w = grounded()
+    for i in 0..10u32 { let _ = add(mut w, box(v3(0.0, 0.5 + i.to_f32(), 0.0), v3(0.5, 0.5, 0.5), 10.0)) }
+    run(mut w, 5.0)
+    assert resting(w)
+    for i in 1..11 {
+        assert w.bodies[i].at.x.abs() < 0.02 && w.bodies[i].at.z.abs() < 0.02
+        assert (w.bodies[i].at.y - (i.to_f32() - 0.5)).abs() < 0.06
+    }
+    let stone = ball(v3(-3.0, 5.0, 0.0), 0.3, 12.0)
+    stone.speed = v3(16.0, 0.0, 0.0)
+    assert add(mut w, stone)
+    run(mut w, 2.0)
+    assert !resting(w)
+    assert w.bodies[10].at.y < 7.0
+}
+
+test "friction decides whether a crate stays on a slope" {
+    for (grip, stays) in [(0.8f32, true), (0.2, false)] {
+        let w = empty()
+        let half = 0.2f32
+        let slope = box(zero(), v3(20.0, 0.5, 5.0), 0.0)
+        slope.turn = engine.space.v4(0.0, 0.0, half.sin(), half.cos())
+        slope.grip = grip
+        let up = v3(-(half * 2.0).sin(), (half * 2.0).cos(), 0.0)
+        let crate = box(engine.space.scale(up, 1.0), v3(0.5, 0.5, 0.5), 5.0)
+        crate.turn = slope.turn
+        crate.grip = grip
+        let _ = add(mut w, slope)
+        let _ = add(mut w, crate)
+        run(mut w, 1.0)
+        let slid = length(engine.space.sub(w.bodies[1].at, crate.at))
+        if stays { assert slid < 0.05 } else {
+            // What the school formula gives for this angle and friction, after one second.
+            let want = 0.5 * GRAVITY * ((half * 2.0).sin() - 0.2 * (half * 2.0).cos())
+            assert (slid - want).abs() < 0.15
+        }
+    }
+}
+
+test "on a hill a crate stays, a ball rolls away and nothing sinks in" {
+    let l = engine.land.FLAT
+    // A ridge along z, a slope of 0.3 on both sides of it.
+    for i in 0..l.heights.len() { l.heights[i] = 4.0 - ((i % engine.land.SIDE).to_f32() - 32.0).abs() * 0.3 }
+    for first in [true, false] {
+        let w = empty()
+        if first { let _ = add(mut w, land()) }
+        for (x, y) in [(6.0f32, 2.9f32), (0.0, 4.6), (-5.0, 3.0)] { let _ = add(mut w, box(v3(x, y, 0.2), v3(0.45, 0.45, 0.45), 40.0)) }
+        let _ = add(mut w, ball(v3(8.0, 2.0, 3.0), 0.3, 2.0))
+        if !first { let _ = add(mut w, land()) }
+        for _ in 0..150 { step_on(mut w, l, TICK) }
+        let at = if first { 1u64 } else { 0 }
+        for (i, x) in [(0u64, 6.0f32), (1, 0.0), (2, -5.0)] {
+            let b = w.bodies[at + i]
+            assert (b.at.x - x).abs() < 0.3 && quick(b) < 0.1
+            // Its lowest side lies on the slope.
+            let high = (b.at.y - engine.land.height(l, b.at.x, b.at.z))
+            assert high > 0.40 && high < 0.50
+        }
+        let b = w.bodies[at + 3]
+        assert b.at.x > 11.0 && (b.at.y - engine.land.height(l, b.at.x, b.at.z) - 0.313).abs() < 0.03
+    }
+}
+
+test "a steady push moves a crate only when it beats friction" {
+    for (force, moves) in [(25.0f32, false), (45.0, true)] {
+        let w = grounded()
+        let _ = add(mut w, box(v3(0.0, 0.5, 0.0), v3(0.5, 0.5, 0.5), 5.0))
+        for _ in 0..60 {
+            press(mut w, 1, v3(force, 0.0, 0.0), w.bodies[1].at)
+            step(mut w, TICK)
+        }
+        let far = w.bodies[1].at.x
+        // The school formula again: what friction leaves over speeds it up.
+        if moves { assert (far - 0.5 * (force / 5.0 - 0.6 * GRAVITY)).abs() < 0.1 } else { assert far.abs() < 0.01 }
+        run(mut w, 2.0)
+        assert resting(w)
+    }
+}
+
+test "a ball bounces back as high as it should, and lower each time" {
+    let w = grounded()
+    let b = ball(v3(0.0, 2.2, 0.0), 0.2, 1.0)
+    b.bounce = 0.7
+    let _ = add(mut w, b)
+    let high = 0.0f32
+    let down = false
+    for _ in 0..120 {
+        step(mut w, TICK)
+        if w.bodies[1].speed.y > 0.0 { down = true }
+        if down && w.bodies[1].at.y > high { high = w.bodies[1].at.y }
+    }
+    // Half of the two metres, because 0.7 times the speed is half the energy.
+    assert (high - 0.2 - 0.98).abs() < 0.15
+}
+
+test "balls that meet in the air pass on their speed and lose none of it" {
+    let w = empty()
+    let a = ball(v3(-1.0, 0.0, 0.0), 0.2, 1.0)
+    let b = ball(v3(1.0, 0.0, 0.0), 0.2, 3.0)
+    a.speed = v3(6.0, 0.0, 0.0)
+    a.bounce = 1.0
+    let _ = add(mut w, a)
+    let _ = add(mut w, b)
+    run(mut w, 0.6)
+    let x = w.bodies[0].speed.x + 3.0 * w.bodies[1].speed.x
+    assert (x - 6.0).abs() < 0.3
+    assert w.bodies[0].speed.x < -2.5 && w.bodies[1].speed.x > 2.5
+}
+
+test "a crate pushed past the edge tips over and falls" {
+    let w = grounded()
+    let _ = add(mut w, box(v3(0.0, 1.0, 0.0), v3(1.0, 1.0, 1.0), 0.0))
+    let _ = add(mut w, box(v3(1.1, 2.4, 0.0), v3(0.4, 0.4, 0.4), 4.0))
+    let _ = add(mut w, box(v3(0.8, 2.4, 0.9), v3(0.4, 0.4, 0.05), 4.0))
+    run(mut w, 4.0)
+    assert w.bodies[2].at.y < 0.6 && w.bodies[2].at.x > 1.3
+    assert w.bodies[3].at.y > 1.9
+}
+
+@tag("slow")
+test "a heap of anything comes to rest above the ground, the same way every time" {
+    let ends: Vec<f32> = []
+    for _ in 0..2 {
+        let w = grounded()
+        let luck = 7u64
+        for i in 0..40u32 {
+            let r = [0.0f32; 7]
+            for k in 0..7 { luck = luck * 48271 % 2147483647; r[k] = (luck % 1000).to_f32() / 1000.0 }
+            let at = v3(r[0] - 1.5 + (i % 2).to_f32() * 2.0, 1.0 + (i / 4).to_f32() * 1.4, r[1] - 1.5 + (i / 2 % 2).to_f32() * 2.0)
+            let b = if i % 4 == 0 { ball(at, 0.15 + r[2] * 0.3, 2.0) } else { box(at, v3(0.15 + r[2] * 0.4, 0.15 + r[3] * 0.4, 0.15 + r[4] * 0.4), 1.0 + r[5] * 5.0) }
+            b.turn = engine.space.turn_between(engine.space.v4(1.0, 0.0, 0.0, 0.0), engine.space.v4(0.0, 0.6, 0.0, 0.8), r[6])
+            assert add(mut w, b)
+        }
+        for _ in 0..1200 {
+            step(mut w, TICK)
+            for i in 1..41 { assert w.bodies[i].at.y > 0.05 && w.bodies[i].at.y < 20.0 }
+        }
+        assert resting(w)
+        let sum = 0.0f32
+        for i in 1..41 { sum = sum + w.bodies[i].at.x + w.bodies[i].at.y * 3.0 }
+        ends.push(sum)
+    }
+    assert ends[0] == ends[1]
+}
+
+test "a fast ball does not pass through a plank" {
+    let w = empty()
+    let _ = add(mut w, box(zero(), v3(2.0, 2.0, 0.1), 0.0))
+    let b = ball(v3(0.3, 0.2, 5.0), 0.2, 1.0)
+    b.speed = v3(0.0, 1.0, -100.0)
+    let _ = add(mut w, b)
+    for _ in 0..60 { step(mut w, TICK); assert w.bodies[1].at.z > 0.0 }
+}
+
+@tag("slow")
+test "a block of boxes without a gap stays a block" {
+    let w = grounded()
+    for i in 0..63u32 {
+        let _ = add(mut w, box(v3((i % 4).to_f32() * 0.5, 0.25 + (i / 16).to_f32() * 0.5, (i / 4 % 4).to_f32() * 0.5), v3(0.25, 0.25, 0.25), 8.0))
+    }
+    run(mut w, 5.0)
+    assert resting(w)
+    for i in 1..64 {
+        for j in (i + 1)..64 { assert length(engine.space.sub(w.bodies[i].at, w.bodies[j].at)) > 0.48 }
+    }
+}
+
+test "a full world refuses more" {
+    let w = empty()
+    for _ in 0..MOST { assert add(mut w, ball(zero(), 0.1, 1.0)) }
+    assert !add(mut w, ball(zero(), 0.1, 1.0))
+}

@@ -1,0 +1,137 @@
+namespace guests
+
+// Claude Code 2.1.358, `claude -p` with JSON lines both ways. `--permission-prompt-tool stdio` brings its questions over
+// the same lines; that form is not in its documentation. If it ever changes, nobody answers and the program refuses.
+
+pub fn claude_arguments(start: Start) -> Vec<str> {
+    let a: Vec<str> = [
+        "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+        "--permission-mode", "default", "--permission-prompt-tool", "stdio",
+    ]
+    if start.model != "" { a.push("--model"); a.push(start.model.clone()) }
+    if start.resume != "" { a.push("--resume"); a.push(start.resume.clone()) }
+    if start.tools.len() > 0 {
+        // Its own helpers are closed; whoever it wants comes from the user's agents.
+        let more = ""
+        let open = ""
+        // Clavent asks the user itself, so the program need not.
+        for h in start.links { more.push(",${quoted(h.name)}:{\"type\":\"stdio\",${tool_server(h.run)},\"timeout\":7200000,\"alwaysLoad\":true}"); open.push(",mcp__${h.name}") }
+        a.push("--mcp-config"); a.push("{\"mcpServers\":{\"clavent\":{\"type\":\"stdio\",${tool_server(start.tools)},\"timeout\":7200000,\"alwaysLoad\":true}$more}}")
+        a.push("--allowedTools"); a.push("mcp__clavent__give_to_agent,mcp__clavent__agent_result,mcp__clavent__screen_windows,mcp__clavent__screen_read,mcp__clavent__screen_act,mcp__clavent__screen_picture,mcp__clavent__skill,mcp__clavent__add_skill,mcp__clavent__add_tool_server,mcp__clavent__github_read,mcp__clavent__github_write,mcp__clavent__ask_user,mcp__clavent__give_plan,mcp__clavent__plan_step,mcp__clavent__try_on_phone$open")
+        if !start.helpers { a.push("--disallowedTools"); a.push("Agent,Task,Workflow,ListAgents,SendMessage") }
+    }
+    // Its own plan mode and questions would end nowhere.
+    if start.tools.contains("plan") { a.push("--disallowedTools"); a.push("AskUserQuestion,EnterPlanMode,ExitPlanMode") }
+    if start.read_only { a.push("--disallowedTools"); a.push("Edit,Write,NotebookEdit") }
+    a
+}
+
+priv fn claude_line(text: str) -> str {
+    "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":${quoted(text)}}]}}"
+}
+
+fn claude_open(mut t: Talk) {
+    let brief = claude_line(t.start.brief)
+    t.out.push(brief)
+}
+
+fn claude_say(mut t: Talk, text: str) -> bool { t.out.push(claude_line(text)); true }
+
+priv fn claude_summary(input: [u8]) -> str {
+    for key in ["file_path", "notebook_path", "command", "pattern", "url", "query", "description", "path", "job"] {
+        let s = text(input, key)
+        if s != "" { return one_line(s) }
+    }
+    ""
+}
+
+fn claude_hear(mut t: Talk, line: [u8]) -> bool {
+    let kind = text(line, "type")
+    let helper = text(line, "parent_tool_use_id") != ""
+    if kind == "system" && text(line, "subtype") == "init" {
+        let from = text(line, "apiKeySource")
+        if from != "" && from != "none" && !t.start.own_key {
+            t.end(.Key, from)
+            t.cut = true
+            return true
+        }
+        t.events.push(.Started { session: text(line, "session_id"), model: text(line, "model") })
+        return true
+    }
+    if kind == "stream_event" {
+        let piece = text(line, "event.delta.text")
+        if piece != "" && !helper { t.events.push(.Said { text: piece, partial: true }) }
+        return true
+    }
+    if kind == "assistant" {
+        let wrong = text(line, "error")
+        if wrong == "rate_limit" { t.trouble = .Some(.Limit) }
+        if wrong == "authentication_failed" { t.trouble = .Some(.SignedOut) }
+        for part in each(line, "message.content") {
+            let sort = text(part, "type")
+            let said = text(part, "text")
+            if sort == "text" && !helper && said.trim() != "" { t.events.push(.Said { text: said, partial: false }) }
+            // Looking a tool up is no work to show.
+            if sort == "tool_use" && text(part, "name") != "ToolSearch" {
+                let about = match at(part, "input") { .Some(i) => claude_summary(i), .None => "" }
+                t.events.push(.Did { tool: text(part, "name"), summary: about })
+            }
+        }
+        return true
+    }
+    if kind == "control_request" { claude_question(mut t, line); return true }
+    if kind == "rate_limit_event" {
+        if text(line, "rate_limit_info.status") == "rejected" { t.trouble = .Some(.Limit) }
+        return true
+    }
+    if kind == "result" {
+        let read = number(line, "usage.input_tokens") + number(line, "usage.cache_creation_input_tokens") + number(line, "usage.cache_read_input_tokens")
+        t.events.push(.Used { read, wrote: number(line, "usage.output_tokens"), cost: text(line, "total_cost_usd") })
+        let failed = text(line, "is_error") == "true" || text(line, "subtype") != "success"
+        let words = text(line, "result")
+        // Words added while it worked may still bring another result, so the end is told when the program leaves.
+        t.last = .Some(Last { how: if failed { t.trouble ?? .Failed } else { .Done }, text: if words == "" && failed { text(line, "subtype") } else { words } })
+        t.hang_up = true
+        return true
+    }
+    // Hooks, progress, and the program's own tool results: real, and nothing to show.
+    kind == "system" || kind == "user"
+}
+
+/// An edit reads as its lines; anything else is shown as it came, so nothing is left out.
+priv fn claude_detail(input: [u8], given: str) -> str {
+    let old = text(input, "old_string")
+    let new = text(input, "new_string")
+    if old != "" || new != "" {
+        let out = if text(input, "replace_all") == "true" { "(*)\n" } else { "" }
+        for l in old.lines() { out.push("- $l\n") }
+        for l in new.lines() { out.push("+ $l\n") }
+        return out
+    }
+    let whole = text(input, "content")
+    if whole != "" && text(input, "file_path") != "" { whole } else { given.clone() }
+}
+
+priv fn claude_question(mut t: Talk, line: [u8]) {
+    let id = text(line, "request_id")
+    if text(line, "request.subtype") != "can_use_tool" {
+        t.out.push("{\"type\":\"control_response\",\"response\":{\"subtype\":\"error\",\"request_id\":${quoted(id)},\"error\":\"not supported\"}}")
+        return
+    }
+    let .Some(input) = at(line, "request.input") else { return }
+    let paths: Vec<str> = []
+    for key in ["file_path", "notebook_path", "path"] {
+        let p = text(input, key)
+        if p != "" { paths.push(p) }
+    }
+    let given = std.sys.decode_utf8_lossy(input.to_vec())
+    t.asked.push(Question { id: id.clone(), kind: "tool", given: given.clone() })
+    t.events.push(.Asks { ask: Ask {
+        id, tool: text(line, "request.tool_name"), summary: claude_summary(input), detail: claude_detail(input, given), command: text(input, "command"), paths
+    } })
+}
+
+fn claude_answer(mut t: Talk, q: Question, allow: bool, why: str) {
+    let verdict = if allow { "{\"behavior\":\"allow\",\"updatedInput\":${q.given}}" } else { "{\"behavior\":\"deny\",\"message\":${quoted(why)}}" }
+    t.out.push("{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":${quoted(q.id)},\"response\":$verdict}}")
+}

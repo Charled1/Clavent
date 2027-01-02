@@ -17,10 +17,11 @@ class ProactiveText(private val res: (Int, List<Any>) -> String) {
     private fun money(
         c: Candidate,
         i: Int,
-    ) = c.amounts.getOrNull(i)?.let(Money::format).orEmpty()
+    ) = c.amounts.getOrNull(i)?.let(Money::full).orEmpty()
 
     fun title(c: Candidate): String =
         when (c.kind) {
+            Kinds.FOLLOW_UP -> s(R.string.follow_up_title, c.pkg.orEmpty())
             Kinds.UNREAD -> s(R.string.proactive_title_unread, c.subject.orEmpty(), n(c, 0))
             Kinds.MISSED_CALL -> s(R.string.proactive_title_missed_call, n(c, 0))
             Kinds.CAMPAIGN -> s(R.string.proactive_title_campaign, c.subject.orEmpty())
@@ -33,6 +34,7 @@ class ProactiveText(private val res: (Int, List<Any>) -> String) {
     /** The card's detail line: may name people and amounts, so it only ever shows inside the app. */
     fun body(c: Candidate): String =
         when (c.kind) {
+            Kinds.FOLLOW_UP -> s(R.string.follow_up_body, c.pkg.orEmpty())
             Kinds.UNREAD -> s(R.string.proactive_body_unread, n(c, 1))
             Kinds.MISSED_CALL -> s(R.string.proactive_body_missed_call, c.subject.orEmpty())
             Kinds.CAMPAIGN, Kinds.BILL -> c.excerpt.orEmpty()
@@ -44,6 +46,7 @@ class ProactiveText(private val res: (Int, List<Any>) -> String) {
     /** What "Open in chat" sends. */
     fun prompt(c: Candidate): String? =
         when (c.kind) {
+            Kinds.FOLLOW_UP -> s(R.string.follow_up_prompt, c.pkg.orEmpty())
             Kinds.UNREAD -> s(R.string.proactive_prompt_unread, c.subject.orEmpty())
             Kinds.MISSED_CALL -> s(R.string.proactive_prompt_missed_call)
             Kinds.CAMPAIGN -> s(R.string.proactive_prompt_campaign, c.excerpt.orEmpty())

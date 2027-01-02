@@ -118,7 +118,7 @@ fun PendingRecurringCard(
                             stringResource(
                                 R.string.budget_recurring_pending_line,
                                 categoryLabel(r.category, categories) + if (r.note.isNotBlank()) " — ${r.note}" else "",
-                                MainMoneyLabels.amount(r.amount * p.dates.size, LocalHideAmounts.current),
+                                MainMoneyLabels.withUnit(r.amount * p.dates.size, LocalHideAmounts.current),
                                 p.dates.joinToString(", ") { shortDate(it) },
                             ),
                             style = MaterialTheme.typography.bodyMedium,
@@ -190,7 +190,14 @@ fun RecurringSheet(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Text(
-                            stringResource(R.string.budget_recurring_line, MainMoneyLabels.amount(r.amount, LocalHideAmounts.current), r.day, shortDate(RecurringCatchUp.next(r, today))),
+                            stringResource(
+                                R.string.budget_recurring_line,
+                                MainMoneyLabels.withUnit(r.amount, LocalHideAmounts.current),
+                                r.day,
+                                RecurringCatchUp.next(r, today)?.let {
+                                    shortDate(it)
+                                } ?: stringResource(R.string.budget_recurring_over),
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = Cp.colors.labelTertiary,
                         )

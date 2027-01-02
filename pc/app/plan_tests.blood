@@ -1,0 +1,189 @@
+namespace clavent
+
+// Planning first: nothing begins, nothing is copied and nothing is allowed before the user agrees, whoever does the work.
+
+const A_PLAN: str = "{\"goal\":\"Duman\",\"steps\":[{\"what\":\"Dumanı çiz\",\"files\":[\"a.txt\"],\"who\":\"write\"},{\"what\":\"  \"},{\"what\":\"Sına\",\"who\":\"test\"}],\"risks\":[\"Yavaşlar\"],\"tests\":[\"Gözle bak\"],\"also\":[\"Küçük ekran\"]}"
+
+priv fn tool(id: str, name: str, args: str) -> guests.Use { guests.Use { id: id.clone(), tool: name.clone(), steps: args.clone() } }
+
+priv fn planner(d: Desk) -> u64 { d.works[0].lanes[d.works[0].part(PLAN) ?? 99].id }
+
+priv fn plan_opens(mut d: Desk) -> Vec<(guests.Start, More)> {
+    let all: Vec<(guests.Start, More)> = []
+    for t in std.mem.take(mut d.todo) { if t is .Hand { what } { if what is .Open { start, more, .. } { all.push((start.clone(), more.clone())) } } }
+    all
+}
+
+priv fn plan_ends(mut d: Desk) { let lane = planner(d); d.heard(.Event { lane, event: .Ended { how: .Done, text: "" } }) }
+
+test "a planner reads and asks; it may do nothing else, even under full approval" {
+    provide { std.sys.Host } {
+        let r = rig()?
+        defer { std.sys.Fs.remove_tree(r.base) catch { std.sys.IoError { .. } => {} } }
+        r.d.full = true
+        r.d.opened_hub = guests.Opened { mode: "all" }
+        r.d.links.push(guests.Link { id: "1", name: "hava", command: ["x"] })
+        r.d.on(.PlanFirst { yes: true })
+        r.d.on(.Write { text: "Duman ekle" })
+        r.d.on(.Send)
+        turn(mut r)
+        // One agent in the user's own folder, and no copy of it.
+        assert r.d.works[0].lanes.len() == 1 && r.d.works[0].planning() && !r.d.plan_first
+        let n: u64 = 0
+        for o in std.mem.take(mut r.told) { if o is .Open { start, more, team, screen, .. } { n += 1; assert start.read_only && start.folder == "${r.base}/proje" && start.brief.contains("give_plan") && start.brief.contains("- test:") && more.plan && !more.steps && !more.grow && more.hub && more.links.len() == 0 && team == "" && !screen } }
+        assert n == 1 && std.sys.Fs.list("${r.base}/kopyalar")?.len() == 0
+        let lane = planner(r.d)
+        for ask in [guests.Ask { id: "1", tool: "Bash", summary: "npm install", detail: "", command: "npm install" }, guests.Ask { id: "2", tool: "Write", summary: "a", detail: "", paths: ["a"] }] { r.d.heard(.Event { lane, event: .Asks { ask: ask.clone() } }) }
+        r.d.heard(.Uses { lane, use: tool("w", "github_write", "{\"do\":\"merge\",\"repo\":\"a/b\",\"number\":1}") })
+        let no: u64 = 0
+        for t in std.mem.take(mut r.d.todo) { match t { .Hand { what } => match what { .Tell { order, .. } => if order is .Answer { allow, .. } { assert !allow; no += 1 }, .Reply { words, .. } => { assert words.contains("planning"); no += 1 }, _ => {} }, .Away { .. } => { assert false }, _ => {} } }
+        r.d.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: "3", tool: "command", summary: "ls", detail: "", command: "git status && ls src" } } })
+        let looked = false
+        for t in std.mem.take(mut r.d.todo) { if t is .Hand { what } { if what is .Tell { order, .. } { if order is .Answer { allow, .. } { looked = allow } } } }
+        assert looked
+        assert no == 3 && r.d.gate.cards.len() == 0
+        r.d.heard(.Uses { lane, use: tool("p", "give_plan", A_PLAN) })
+        plan_ends(mut r.d)
+        turn(mut r)
+        r.told.clear()
+        assert r.d.works[0].lanes.len() == 1 && r.d.plans_wait() == 1
+        // The user changes a step; that is what everybody gets.
+        r.d.on(.PlanEdit)
+        let .Some((_, p)) = r.d.plan_form else { assert false; return }
+        assert p.steps.len() == 2
+        let n2 = p.clone()
+        n2.steps[0].what = "Dumanı MAVİ çiz"
+        r.d.on(.PlanSet { plan: n2 })
+        r.d.on(.PlanKeep)
+        r.d.on(.PlanAgree { bare: false })
+        r.d.on(.PlanAgree { bare: false })
+        turn(mut r)
+        let starts = opened(mut r)
+        assert starts.len() == 2 && starts[0].folder.ends_with("/write") && starts[1].folder.ends_with("/test") && !starts[0].read_only
+        for s in starts { assert s.brief.contains("MAVİ") && !s.brief.contains("Dumanı çiz") && s.brief.contains("Küçük ekran") && s.brief.contains("plan_step") }
+        let w = r.d.works[0].part(WRITE) ?? 99
+        let writer = r.d.works[0].lanes[w].id
+        r.d.heard(.Uses { lane: writer, use: tool("s", "plan_step", "{\"step\":1,\"state\":\"changed\",\"note\":\"Yeşil oldu\"}") })
+        r.d.heard(.Uses { lane: writer, use: tool("t", "plan_step", "{\"step\":9,\"state\":\"done\"}") })
+        assert r.d.works[0].marks.len() == 1 && r.d.works[0].mark(1) is .Some(m) && m.note == "Yeşil oldu"
+        // Closing the window loses none of it.
+        turn(mut r)
+        let .Some(back) = read_work(r.d.works[0].id, r.log) else { assert false; return }
+        assert back.agreed && !back.planning() && back.marks.len() == 1 && back.plan is .Some(q) && q.steps[0].what == "Dumanı MAVİ çiz"
+        // The joined result holds the two parts and nothing of the planner.
+        put("${starts[0].folder}/a.txt", "bir\nDUMAN\nüç\n")?
+        ends(mut r.d, WRITE)
+        ends(mut r.d, TEST)
+        turn(mut r)
+        assert joint(r.d).trouble == "" && joint(r.d).files.len() == 1 && opened(mut r).len() == 1
+    }
+}
+
+test "a dropped plan leaves nothing, and one that only talked is asked once more" {
+    provide { std.sys.Host } {
+        let r = rig()?
+        defer { std.sys.Fs.remove_tree(r.base) catch { std.sys.IoError { .. } => {} } }
+        r.d.split = false
+        r.d.on(.PlanAlways { yes: true })
+        r.d.on(.Write { text: "Duman ekle" })
+        r.d.on(.Send)
+        turn(mut r)
+        assert opened(mut r).len() == 1 && r.d.plan_first
+        plan_ends(mut r.d)
+        turn(mut r)
+        let more = opened(mut r)
+        assert more.len() == 1 && more[0].brief.contains("give_plan") && more[0].read_only
+        plan_ends(mut r.d)
+        turn(mut r)
+        assert opened(mut r).len() == 0 && r.d.works[0].planning()
+        r.d.on(.PlanAgree { bare: false })
+        assert r.d.works[0].planning()
+        r.d.on(.PlanDrop)
+        r.d.on(.PlanAgree { bare: true })
+        turn(mut r)
+        assert r.d.works[0].dropped && r.d.works[0].lanes.len() == 1 && opened(mut r).len() == 0
+        assert std.sys.Fs.list("${r.base}/kopyalar")?.len() == 0 && git("${r.base}/proje", ["branch", "--list", "clavent/*"]) == "" && git("${r.base}/proje", ["status", "--porcelain"]) == ""
+    }
+}
+
+priv fn bare_desk() -> Desk {
+    let d = Desk { now: 1000, home: "C:/ev", folder: "C:/x", trusted: ["C:/x"], copies: false, keeper: true }
+    for c in guests.known_clis() { d.seen.push(Seen { cli: c.clone(), agent: guests.Agent { program: [c.program.clone()], tongue: c.tongue() } }) }
+    for id in ["claude", "codex"] { d.heard(.Ready { id: id.clone(), is: guests.Ready { version: "1", signed_in: true, how: "claude.ai" }, models: [] }) }
+    d
+}
+
+test "its questions reach the user as choices, and the answers go with the plan" {
+    let d = bare_desk()
+    d.on(.PlanFirst { yes: true })
+    d.on(.Write { text: "Kahveci sitesi" })
+    d.on(.Send)
+    assert plan_opens(mut d).len() == 1
+    let lane = planner(d)
+    d.heard(.Uses { lane, use: tool("q", "ask_user", "{\"questions\":[{\"question\":\"Renk?\",\"options\":[\"Mavi\",\"Yeşil\"]},{\"question\":\"Dil?\",\"options\":[\"tr\",\"en\"],\"many\":true},{\"question\":\"Ad?\"}]}") })
+    assert d.works[0].lanes[0].stand is .Asking && d.quests.len() == 1 && d.plans_wait() == 1
+    for (at, text) in [(0u64, "Mavi"), (0u64, "Yeşil"), (1u64, "tr"), (1u64, "en"), (7u64, "x")] { d.on(.QuestPick { id: "q", at, text: text.clone() }) }
+    d.on(.QuestSend { id: "q" })
+    let said = ""
+    for t in std.mem.take(mut d.todo) { if t is .Hand { what } { if what is .Reply { words, .. } { said = words.clone() } } }
+    assert said.contains("Renk?\n-> Yeşil\n") && said.contains("-> tr, en\n") && said.contains("Ad?\n-> Sen seç") && d.works[0].lanes[0].stand is .Working
+    d.heard(.Uses { lane, use: tool("p", "give_plan", A_PLAN) })
+    plan_ends(mut d)
+    d.todo.clear()
+    // Words after the plan go to the planner, with the plan as it stands.
+    d.on(.PlanTalk { step: 2 })
+    d.on(.Write { text: "${d.draft}gerek yok" })
+    d.on(.Send)
+    let again = plan_opens(mut d)
+    assert again.len() == 1 && again[0].0.read_only && again[0].0.brief.contains("2. adım: gerek yok") && again[0].0.brief.contains("1. Dumanı çiz")
+    plan_ends(mut d)
+    d.todo.clear()
+    d.on(.PlanAgree { bare: false })
+    let go = plan_opens(mut d)
+    assert go.len() == 1 && !go[0].0.read_only && go[0].0.brief.starts_with("Kahveci sitesi") && go[0].0.brief.contains("Renk? Yeşil") && go[0].1.steps && !go[0].1.plan
+    // From now on the user talks to the one who does it.
+    assert d.target(0) == .Some(1)
+}
+
+test "crews, races and bots keep to the plan as well" {
+    let d = bare_desk()
+    d.ffmpeg = true
+    d.speaks = true
+    d.on(.PickCrew { id: "video" })
+    d.on(.PlanFirst { yes: true })
+    d.on(.Write { text: "Kısa bir video" })
+    d.on(.Send)
+    let first = plan_opens(mut d)
+    assert first.len() == 1 && first[0].0.folder == "C:/ev/bos" && first[0].0.brief.contains("the steps are the scenes") && d.works[0].crew is .None
+    d.heard(.Uses { lane: planner(d), use: tool("p", "give_plan", A_PLAN) })
+    plan_ends(mut d)
+    d.todo.clear()
+    d.on(.PlanAgree { bare: false })
+    assert d.works[0].crew is .Some(_) && d.brief_of(0, 1).contains("Dumanı çiz")
+    // A bot plans once; later runs do not ask again until its job changes.
+    let b = Bot { id: "a", name: "Sabahçı", job: "Haberleri özetle", cli: "claude", plans: true, paused: false }
+    d.bots = [b]
+    d.todo.clear()
+    d.run_now("a")
+    assert plan_opens(mut d).len() == 1 && d.works[0].planning() && d.works[0].bot == "a"
+    d.heard(.Uses { lane: planner(d), use: tool("p", "give_plan", A_PLAN) })
+    plan_ends(mut d)
+    d.todo.clear()
+    d.run_now("a")
+    assert plan_opens(mut d).len() == 0
+    d.open = d.works[0].id
+    d.on(.PlanAgree { bare: false })
+    let run = plan_opens(mut d)
+    assert run.len() == 1 && run[0].0.brief.contains("Dumanı çiz") && run[0].0.brief.contains("Haberleri özetle") && d.bots[0].plan != ""
+    d.heard(.Event { lane: d.works[0].lanes[1].id, event: .Ended { how: .Done, text: "" } })
+    d.now += 1000
+    d.todo.clear()
+    d.run_now("a")
+    let next = plan_opens(mut d)
+    assert next.len() == 1 && !d.works[0].planning() && next[0].0.brief.contains("Dumanı çiz")
+    d.heard(.Event { lane: d.works[0].lanes[0].id, event: .Ended { how: .Done, text: "" } })
+    d.on(.EditBot { id: "a" })
+    d.on(.BotJob { text: "Havayı söyle" })
+    d.on(.KeepBot { run: false, on: true })
+    assert d.bots[0].plan == "" && d.bots[0].plans
+}

@@ -36,9 +36,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.budget.Money
+import dev.clavent.country.Home
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
+import dev.clavent.ui.theme.LocalUnderTitle
 import dev.clavent.ui.theme.Space
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -53,11 +55,11 @@ internal class MoneyLook(
     val hidden: Boolean,
     private val locale: Locale = Locale.getDefault(),
 ) {
-    /** Whole lira: "1.234 ₺". */
+    /** Whole units with the country's sign: "1.234 ₺". */
     fun lira(kurus: Long): String {
-        if (hidden) return MainMoneyLabels.MASK + NBSP + "₺"
+        if (hidden) return MainMoneyLabels.MASK + NBSP + Money.sign
         val whole = (kurus / LIRA.toDouble()).roundToLong()
-        return (if (whole < 0) "\u2212" else "") + Money.format(abs(whole) * LIRA) + NBSP + "₺"
+        return (if (whole < 0) "\u2212" else "") + Money.format(abs(whole) * LIRA) + NBSP + Money.sign
     }
 
     /** A forecast is never exact: to the nearest ten lira. */
@@ -81,8 +83,10 @@ internal class MoneyLook(
 
     companion object {
         const val NBSP = "\u00A0"
-        const val LIRA = 100L
-        private const val TEN = 1_000L
+
+        /** One whole unit of the country's money in its smallest one. */
+        val LIRA: Long get() = Money.one
+        private val TEN: Long get() = (Home.now.pocket / 5) * Money.one
     }
 }
 
@@ -242,6 +246,7 @@ internal fun MoneyPage(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        LocalUnderTitle.current?.takeIf { it.title == title }?.content?.invoke()
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.page).padding(bottom = Space.xxl),
             content = content,

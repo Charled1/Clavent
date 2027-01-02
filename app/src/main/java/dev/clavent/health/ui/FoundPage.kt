@@ -34,6 +34,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
 import dev.clavent.budget.ui.MoneyLine
@@ -346,7 +347,7 @@ internal fun TwinPlot(
         val r = minOf(row / 2 - 0.6.dp.toPx(), 4.6.dp.toPx(), room / t.widest / 2 - 0.6.dp.toPx())
         val pitch = 2 * r + 1.6.dp.toPx()
 
-        fun y(rows: Double) = foot - row * (rows + 0.5).toFloat()
+        fun y(rows: Double) = axis(rows + 0.5, t.rows.size + 1, top, foot)
         drawLine(c.borderStrong, Offset(mid, top), Offset(mid, foot), 1.4.dp.toPx())
         val levels = mids.map { y(t.at(it)) }
         drawLine(c.labelPrimary, Offset(0f, levels[0]), Offset(mid, levels[0]), 1.4.dp.toPx())
@@ -389,9 +390,8 @@ private fun DayDots(
     val desc = pluralStringResource(R.plurals.health_days, days.size, days.size)
     Canvas(Modifier.fillMaxWidth().padding(top = Space.sm).height(50.dp).semantics { contentDescription = desc }) {
         val step = size.width / DOTS_A_ROW
-        val line = size.height / (Twice.WINDOW / DOTS_A_ROW)
         for (i in 0 until Twice.WINDOW.toInt()) {
-            val at = Offset(step * (i % DOTS_A_ROW + 0.5f), line * (i / DOTS_A_ROW + 0.5f))
+            val at = Offset(axis(i % DOTS_A_ROW + 0.5f, DOTS_A_ROW, size.width), axis(i / DOTS_A_ROW + 0.5f, Twice.WINDOW / DOTS_A_ROW, size.height))
             if (i in used) drawCircle(c.accent, minOf(step / 2 - 1.dp.toPx(), 4.6.dp.toPx()), at) else drawCircle(c.labelTertiary, 1.6.dp.toPx(), at)
         }
     }

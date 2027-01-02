@@ -45,6 +45,8 @@ fun budgetTools(
     pool: PoolReader = PoolReader({ emptyList() }, store::read, { rules?.recurring().orEmpty() }, share),
     /** The approval card title for budget_saving_move; the app supplies strings.xml text. */
     savingMoveTitle: () -> String = { "budget_saving_move" },
+    /** Plans only the user's tap applies; null (tests) = no budget_draft. */
+    drafts: BudgetDrafts? = null,
     /** Writes the month PDF and opens the share sheet; null (tests) = no budget_export. */
     export: (suspend (YearMonth) -> File)? = null,
     writeFailed: () -> String,
@@ -60,6 +62,7 @@ fun budgetTools(
         listOfNotNull(
             rules?.let { BudgetLimitTool(store, it, today, onChange, writeFailed) },
             rules?.let { BudgetRecurringTool(store, it, today, onChange, recurringApproval, writeFailed) },
+            drafts?.let { BudgetDraftTool(store, it, today, writeFailed) },
             export?.let { BudgetExportTool(store, today, writeFailed, it) },
         )
 
@@ -139,13 +142,13 @@ abstract class BudgetTool(
         if (!d.known) return "Henüz kayıt yok; başlangıç parası \"Devir\" gelir kaydı olarak eklenebilir."
         val daily =
             if (d.overspent) {
-                "Bugün aşıldı: ${Money.format(-d.todayLeft)} TL · günlük ${Money.format(d.limit)} TL."
+                "Bugün aşıldı: ${Money.format(-d.todayLeft)} ${Money.unit} · günlük ${Money.format(d.limit)} ${Money.unit}."
             } else {
-                "Bugün kalan: ${Money.format(d.todayLeft)} TL · günlük ${Money.format(d.limit)} TL."
+                "Bugün kalan: ${Money.format(d.todayLeft)} ${Money.unit} · günlük ${Money.format(d.limit)} ${Money.unit}."
             }
         return if (d.shortfall > 0) {
             val end = if (d.cycle?.payday == null) "Ay sonuna" else "Maaş gününe"
-            "$daily\n$end yetmiyor: ${Money.format(d.shortfall)} TL eksik (kalan sabitler ve birikim payı sonrası)."
+            "$daily\n$end yetmiyor: ${Money.format(d.shortfall)} ${Money.unit} eksik (kalan sabitler ve birikim payı sonrası)."
         } else {
             daily
         }
@@ -248,7 +251,7 @@ class BudgetAddTool(
             try {
                 store.insertChecked(entry)
             } catch (duplicate: DuplicateEntry) {
-                val detail = "${entry.date} · ${Money.format(amount)} TL · $category"
+                val detail = "${entry.date} · ${Money.format(amount)} ${Money.unit} · $category"
                 if (!ctx.requestApproval("Aynı kayıt var. Bir tane daha eklensin mi?", detail)) {
                     return ToolResult("Aynı kayıt zaten var. İkinci kayıt eklenmedi.", Effect.NEEDS_USER)
                 }
@@ -261,7 +264,7 @@ class BudgetAddTool(
             }
         onChange()
         val head =
-            "Kaydedildi: ${Money.format(amount)} TL $category (${kind.label})" +
+            "Kaydedildi: ${Money.format(amount)} ${Money.unit} $category (${kind.label})" +
                 if (entry.date != today()) ", ${entry.date}." else "."
         // Flow B of the investment core: the money went somewhere; the portfolio wants to know where.
         val invest =
@@ -341,23 +344,23 @@ class BudgetStatusTool(
     ): String =
         buildString {
             appendLine("Bütçe $ym")
-            appendLine("Ana para: ${Money.format(p.balance)} TL")
-            appendLine("Devir: ${Money.format(p.carried)} TL · bu ay gelir ${Money.format(p.income)} TL · yatırım dahil nakit çıkışı ${Money.format(p.out)} TL")
+            appendLine("Ana para: ${Money.format(p.balance)} ${Money.unit}")
+            appendLine("Devir: ${Money.format(p.carried)} ${Money.unit} · bu ay gelir ${Money.format(p.income)} ${Money.unit} · yatırım dahil nakit çıkışı ${Money.format(p.out)} ${Money.unit}")
             if (current) {
-                appendLine("Kalan sabit (${p.fixedLeftCount}): ${Money.format(p.fixedLeft)} TL")
+                appendLine("Kalan sabit (${p.fixedLeftCount}): ${Money.format(p.fixedLeft)} ${Money.unit}")
                 appendLine(
                     when {
                         p.savingShare <= 0 && p.savingMoved <= 0 -> "Birikim payı: söylenmedi"
                         p.reserved > 0 ->
-                            "Birikim payı: ${Money.format(p.savingShare)} TL · taşınmadı" +
-                                if (p.savingMoved > 0) " (taşınan ${Money.format(p.savingMoved)} TL)" else ""
-                        else -> "Birikim payı: ${Money.format(p.savingShare)} TL · taşındı (${Money.format(p.savingMoved)} TL)"
+                            "Birikim payı: ${Money.format(p.savingShare)} ${Money.unit} · taşınmadı" +
+                                if (p.savingMoved > 0) " (taşınan ${Money.format(p.savingMoved)} ${Money.unit})" else ""
+                        else -> "Birikim payı: ${Money.format(p.savingShare)} ${Money.unit} · taşındı (${Money.format(p.savingMoved)} ${Money.unit})"
                     },
                 )
                 // With a known payday every number here reaches to it, not to the month's end (device report t28).
                 val until = p.cycle?.takeIf { it.payday != null }?.let { "maaş gününe, ${it.next}" } ?: "ay sonuna"
-                appendLine("Harcanabilir ($until): ${Money.format(p.freeNow)} TL")
-                if (p.shortfall > 0) appendLine("Eksik: ${Money.format(p.shortfall)} TL")
+                appendLine("Harcanabilir ($until): ${Money.format(p.freeNow)} ${Money.unit}")
+                if (p.shortfall > 0) appendLine("Eksik: ${Money.format(p.shortfall)} ${Money.unit}")
             }
         }.trimEnd()
 
@@ -374,7 +377,7 @@ class BudgetStatusTool(
                     "değişken ${sum(Kind.VARIABLE, entryPairs)} · yatırım ${sum(Kind.INVEST, entryPairs)}",
             )
             if (entryPairs.any { it.first == Kind.TRANSFER }) {
-                appendLine("Hesaplar arası aktarım: ${sum(Kind.TRANSFER, entryPairs)} TL (bakiyeyi değiştirmez).")
+                appendLine("Hesaplar arası aktarım: ${sum(Kind.TRANSFER, entryPairs)} ${Money.unit} (bakiyeyi değiştirmez).")
             }
             if (cats.isNotEmpty()) appendLine("Kategoriler: " + cats.joinToString(", ") { "${it.first} ${Money.format(it.second)}" })
             val shown = m.entries.withIndex().toList().takeLast(SHOWN)

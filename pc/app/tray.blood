@@ -1,0 +1,63 @@
+namespace clavent
+
+// The few things of Windows that keep Clavent alive without its window: the icon beside the clock, its words, staying
+// awake, and starting with Windows (ADR-0150). Handles are plain words here; only this file sees them.
+
+@target(os: "windows")
+pub shareable extern service Tray {
+    priv fn put(host: u64, stay: u64, @ptr tip: [u8], tip_n: u64, @ptr open: [u8], open_n: u64, @ptr quit: [u8], quit_n: u64) -> u64 = "blood_ui_tray"
+    priv fn words(@ptr title: [u8], title_n: u64, @ptr body: [u8], body_n: u64) -> u64 = "blood_ui_tray_say"
+    priv fn was_clicked() -> u64 = "blood_ui_tray_clicked"
+    priv fn gone() -> u64 = "blood_ui_tray_gone"
+    priv fn others() -> u64 = "blood_ui_tray_call"
+    priv fn awake(how: u32) -> u32 = "SetThreadExecutionState"
+    priv fn set_value(root: u64, @ptr key: [u16], @ptr name: [u16], kind: u32, @ptr data: [u16], bytes: u32) -> i32 = "RegSetKeyValueW"
+    priv fn drop_value(root: u64, @ptr key: [u16], @ptr name: [u16]) -> i32 = "RegDeleteKeyValueW"
+    priv fn room(@ptr folder: [u16], mut free: u64, all: u64, whole: u64) -> i32 = "GetDiskFreeSpaceExW"
+}
+
+const USER_KEYS: u64 = 0xFFFFFFFF80000001
+const STARTS: str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+
+priv fn wide(text: str) -> Vec<u16> {
+    let all = std.utf16.utf8_to_utf16(text)
+    all.push(0)
+    all
+}
+
+/// The icon is there; with `stay` closing the window only hides it. False when Windows has no place for icons.
+pub fn tray_put(host: u64, stay: bool, tip: str, open: str, quit: str) -> bool needs { Tray } {
+    if std.os.target() is .Windows { Tray.put(host, if stay { 1 } else { 0 }, std.bytes.of_str(tip).view_of(), std.bytes.of_str(tip).len(), std.bytes.of_str(open).view_of(), std.bytes.of_str(open).len(), std.bytes.of_str(quit).view_of(), std.bytes.of_str(quit).len()) == 1 } else { false }
+}
+
+pub fn tray_say(title: str, body: str) needs { Tray } { if std.os.target() is .Windows { let _ = Tray.words(std.bytes.of_str(title).view_of(), std.bytes.of_str(title).len(), std.bytes.of_str(body).view_of(), std.bytes.of_str(body).len()) } }
+
+/// Once after a click on the last words.
+pub fn tray_clicked() -> bool needs { Tray } { if std.os.target() is .Windows { Tray.was_clicked() == 1 } else { false } }
+
+pub fn tray_gone() needs { Tray } { if std.os.target() is .Windows { let _ = Tray.gone() } }
+
+/// The window that is already open comes to the front.
+pub fn tray_others() needs { Tray } { if std.os.target() is .Windows { let _ = Tray.others() } }
+
+/// The computer does not fall asleep by itself while this is on; the screen still may.
+pub fn stay_awake(yes: bool) needs { Tray } { if std.os.target() is .Windows { let _ = Tray.awake(if yes { 0x80000001 } else { 0x80000000 }) } }
+
+/// Megabytes this user may still fill on the disk that holds the folder.
+pub fn disk_room(folder: str) -> Option<u64> needs { Tray } {
+    if std.os.target() is .Windows {
+        let at = wide(folder)
+        let free: u64 = 0
+        if Tray.room(at.view_of(), mut free, 0, 0) == 0 { .None } else { .Some(free / 1_048_576) }
+    } else { .None }
+}
+
+/// Clavent begins with Windows, without showing its window.
+pub fn start_with_windows(program: str, yes: bool) -> bool needs { Tray } {
+    if std.os.target() is .Windows {
+        let (key, name) = (wide(STARTS), wide("Clavent"))
+        if !yes { let did = Tray.drop_value(USER_KEYS, key.view_of(), name.view_of()); return did == 0 || did == 2 }
+        let line = wide("\"${program.replace("/", "\\")}\" --quiet")
+        Tray.set_value(USER_KEYS, key.view_of(), name.view_of(), 1, line.view_of(), (line.len() * 2).to_u32()) == 0
+    } else { false }
+}

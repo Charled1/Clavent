@@ -8,6 +8,7 @@ enum class Destination {
     AUTOMATION,
     CHECKLISTS,
     BUDGET,
+    INVEST,
     MEMORY,
     FUTURES,
     HEALTH,
@@ -15,7 +16,18 @@ enum class Destination {
     PROACTIVE,
     GOALS,
     OPPORTUNITY,
+    SOCIAL,
     SETTINGS,
     DIAGNOSTICS,
     SETUP,
+
+    /** The new version's own places: the menu, Alanlar, Kayıt, Kadro and the user's country. */
+    MENU,
+    AREAS,
+    LEDGER,
+    CREW,
+    COUNTRY,
+
+    /** The paired computer: who works there and what they ask (ADR-0149). */
+    PC,
 }

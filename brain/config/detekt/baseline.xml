@@ -1,0 +1,12 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:BrainDesk.kt$BrainDesk$internal suspend fun modelStep( job: BrainJob, session: String, messages: JsonArray, summary: Boolean, ): BrainSays</ID>
+    <ID>CyclomaticComplexMethod:ModelWire.kt$CompletionsWire$override fun body( ask: StepAsk, messages: JsonArray, )</ID>
+    <ID>CyclomaticComplexMethod:ModelWire.kt$CompletionsWire.Reader$override fun take(data: JsonObject): String?</ID>
+    <ID>CyclomaticComplexMethod:SentFiles.kt$SentFiles$private suspend fun opened(messages: JsonArray): JsonArray</ID>
+    <ID>LongMethod:ModelWire.kt$CompletionsWire$override fun body( ask: StepAsk, messages: JsonArray, )</ID>
+    <ID>TooGenericExceptionCaught:Brain.kt$Brain$e: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

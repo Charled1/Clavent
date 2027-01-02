@@ -66,7 +66,6 @@ internal class HomePageActions(
     val jobs: () -> Unit = {},
     val area: (String) -> Unit = {},
     val edit: () -> Unit = {},
-    val personal: () -> Unit = {},
     val map: () -> Unit = {},
     val yes: (HomeAsk) -> Unit = {},
     val no: (HomeAsk) -> Unit = {},
@@ -250,7 +249,6 @@ private fun Areas(
         FlowRow(Modifier.padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
             if (areas.size > first.size) Go(stringResource(if (all) R.string.day_areas_less else R.string.day_areas_all)) { all = !all }
             Go(stringResource(R.string.home_edit), onClick = act.edit)
-            Go(stringResource(R.string.thread_personal_agent), onClick = act.personal)
             Go(stringResource(R.string.atlas_show_map), onClick = act.map)
         }
     }

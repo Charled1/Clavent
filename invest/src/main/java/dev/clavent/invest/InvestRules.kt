@@ -9,12 +9,18 @@ import kotlin.math.abs
 sealed interface Rule {
     val scope: String
 
+    /** What this is about: the same key is not news again for [quietDays]. */
+    val key: String
+    val quietDays: Long
+
     data class Deviation(
         val cls: AssetClass,
         val share: Double,
         val target: Int,
     ) : Rule {
         override val scope get() = cls.name
+        override val key get() = "deviation:${cls.name}:$target"
+        override val quietDays get() = 7L
     }
 
     data class Maturity(
@@ -22,14 +28,20 @@ sealed interface Rule {
         val bank: String,
         val end: LocalDate,
         val maturityTry: BigDecimal,
+        /** The day has come: worth a second word after "in three days". */
+        val due: Boolean = false,
     ) : Rule {
         override val scope get() = "asset:$assetId"
+        override val key get() = "maturity:$assetId:$end:$due"
+        override val quietDays get() = 7L
     }
 
     data class Stale(
         val assetIds: List<Long>,
     ) : Rule {
         override val scope get() = "ALL"
+        override val key get() = "stale"
+        override val quietDays get() = 3L
     }
 
     data class Move(
@@ -38,12 +50,16 @@ sealed interface Rule {
         val pct: Double,
     ) : Rule {
         override val scope get() = "asset:$assetId"
+        override val key get() = "move:$assetId:${if (pct < 0) "down" else "up"}"
+        override val quietDays get() = 1L
     }
 
     data class Pending(
         val entryIds: List<Long>,
     ) : Rule {
         override val scope get() = "ALL"
+        override val key get() = "pending:" + entryIds.sorted().joinToString(".")
+        override val quietDays get() = 30L
     }
 }
 
@@ -70,7 +86,7 @@ object InvestRules {
         for (a in assets) {
             val d = a.deposit ?: continue
             if (!d.closed && ChronoUnit.DAYS.between(today, d.end) <= MATURITY_DAYS) {
-                out += Rule.Maturity(a.asset.id, d.bank, d.end, InvestMath.depositMaturity(d))
+                out += Rule.Maturity(a.asset.id, d.bank, d.end, InvestMath.depositMaturity(d), due = !today.isBefore(d.end))
             }
         }
         val stale = assets.filter { it.deposit == null && it.stale }.map { it.asset.id }

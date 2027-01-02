@@ -17,6 +17,7 @@ import dev.clavent.assistant.Suggestion
 import dev.clavent.assistant.WidgetLine
 import dev.clavent.assistant.dayPart
 import dev.clavent.assistant.widgetLine
+import dev.clavent.budget.Money
 import dev.clavent.budget.budgetWidgetSuffix
 import dev.clavent.budget.ui.MainMoneyLabels
 import dev.clavent.tools.apps.InstalledApps
@@ -126,7 +127,7 @@ class ClaventWidget : AppWidgetProvider() {
             val greeting = if (name.isEmpty()) hello else context.getString(R.string.greet_named, hello, name)
             // Today's budget number is the user's own and stays on the home screen (never the lock screen).
             val budget = budgetWidgetSuffix(app?.budgetDesk?.today?.get())
-            val withBudget = if (budget == null) greeting else context.getString(R.string.widget_budget_left, greeting, budget)
+            val withBudget = if (budget == null) greeting else context.getString(R.string.widget_budget_left, greeting, "$budget ${Money.unit}")
             // The main balance too (user decisions 2026-12-06), masked while "Tutarları gizle" is on.
             val main = app?.let { MainMoneyLabels.strip(it.budgetDesk.balance.get(), it.mainMoneyPrefs.hideAmounts.value) }
             return if (main == null) withBudget else withBudget + " · " + context.getString(R.string.mm_widget, main)

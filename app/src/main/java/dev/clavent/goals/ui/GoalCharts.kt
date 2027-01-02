@@ -23,6 +23,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.FAN
 import dev.clavent.budget.ui.MoneyScale
 import dev.clavent.budget.ui.areaPath
@@ -50,7 +51,7 @@ internal class Span(
 ) {
     private val length = ChronoUnit.DAYS.between(from, to).coerceAtLeast(1)
 
-    fun at(d: LocalDate): Float = (ChronoUnit.DAYS.between(from, d).toFloat() / length).coerceIn(0f, 1f)
+    fun at(d: LocalDate): Float = axis(ChronoUnit.DAYS.between(from, d), length, 1f, clip = true)
 
     companion object {
         private const val BACK = 84L
@@ -89,7 +90,7 @@ private fun DrawScope.amounts(
     val past = r.past.filter { it.day >= span.from }
     val ahead = r.ahead.filter { it.date <= span.to }
 
-    fun x(d: LocalDate) = left + (right - left) * span.at(d)
+    fun x(d: LocalDate) = axis(span.at(d), 1, right, left)
     val scale = MoneyScale(past.map { it.value } + ahead.map { it.high } + ahead.map { it.low } + value + target, top, bottom)
     drawLine(c.labelTertiary, Offset(left, scale.y(target)), Offset(right, scale.y(target)), 1.dp.toPx(), pathEffect = dash(2f, 4f))
     val origin = Offset(x(span.today), scale.y(value))
@@ -144,7 +145,7 @@ private fun DrawScope.stops(
     right: Float = size.width,
     due: LocalDate? = null,
 ) {
-    fun x(d: LocalDate) = left + (right - left) * span.at(d)
+    fun x(d: LocalDate) = axis(span.at(d), 1, right, left)
     val now = x(span.today)
     val r = 5.dp.toPx()
     drawLine(c.accentText, Offset(left, y), Offset(now, y), 2.dp.toPx(), StrokeCap.Round)
@@ -344,7 +345,7 @@ internal fun PlanLine(
         val far = 34.dp.toPx() * grown
         val between = 14.dp.toPx() * grown
 
-        fun x(d: LocalDate) = pad + (size.width - 2 * pad) * span.at(d)
+        fun x(d: LocalDate) = axis(span.at(d), 1, size.width - pad, pad)
         drawLine(c.accentText, Offset(pad, y), Offset(size.width - pad, y), 2.5.dp.toPx(), StrokeCap.Round, dash(1f, 7f))
         drawLine(c.labelPrimary, Offset(pad, y - 14.dp.toPx()), Offset(pad, y + 14.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
         // Neighbours take turns above and below, so their names do not run into each other.

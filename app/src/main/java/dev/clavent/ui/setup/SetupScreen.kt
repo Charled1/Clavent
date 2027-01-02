@@ -29,7 +29,6 @@ import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.engine.credentialReady
-import dev.clavent.engine.usesAccount
 import dev.clavent.selfadb.SelfAdbLink
 import dev.clavent.selfadb.SelfAdbState
 import dev.clavent.setup.SetupAction
@@ -51,7 +50,6 @@ import dev.clavent.ui.rememberResumeCount
 import dev.clavent.ui.settings.LocalSettingsNav
 import dev.clavent.ui.settings.SettingsNav
 import dev.clavent.ui.settings.SettingsPage
-import dev.clavent.ui.settings.probeEngine
 import dev.clavent.ui.settings.rememberHealthInputs
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
@@ -129,19 +127,13 @@ fun SetupScreen(
             recheck++
         }
     }
-    // A signed-in DeepSeek account counts as much as a key (OpenCode audit P0.5); the key check needs no engine.
     val model by produceState(false, resumed) {
         val provider = app.settings.dshProvider.value
         val hasKey = app.dshProviders.hasKey(provider)
-        val account = usesAccount(provider, hasKey)
         val definition = app.dshProviders.catalog().definitions().firstOrNull { it.id == provider }
         val needsKey = definition?.requiresKey ?: true
         modelProviderName = definition?.displayName
-        value = credentialReady(account, null, needsKey, hasKey)
-        if (account) {
-            val signedIn = probeEngine(app).signedIn
-            value = credentialReady(true, signedIn, needsKey, hasKey)
-        }
+        value = credentialReady(needsKey, hasKey)
     }
     val inputs =
         SetupInputs(

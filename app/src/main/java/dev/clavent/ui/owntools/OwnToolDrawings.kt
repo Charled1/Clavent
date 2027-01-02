@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.tools.own.OwnRun
 import dev.clavent.tools.own.OwnTool
 import dev.clavent.tools.own.OwnTry
@@ -218,8 +219,8 @@ internal fun RunBars(
             val line = 2.dp.toPx()
             drawLine(c.borderStrong, Offset(0f, base), Offset(size.width, base), 1.dp.toPx())
             runs.forEachIndexed { i, run ->
-                val x = step * i + (step - wide) / 2
-                val high = ((base - 8.dp.toPx()) * run.ms / top).coerceAtLeast(4.dp.toPx())
+                val x = axis(i, BARS, size.width) + (step - wide) / 2
+                val high = axis(run.ms, top, base - 8.dp.toPx()).coerceAtLeast(4.dp.toPx())
                 if (run.ok) {
                     drawRoundRect(c.success, Offset(x, base - high), Size(wide, high), CornerRadius(2.dp.toPx()))
                 } else {

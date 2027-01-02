@@ -13,7 +13,7 @@ import dev.clavent.assistant.Spoken
 import dev.clavent.assistant.VoiceApproval
 import dev.clavent.chat.ChatItem
 import dev.clavent.diag.DiagLog
-import dev.clavent.engine.of
+import dev.clavent.engine.ThinkLevels
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.MoneyActions
 import dev.clavent.tools.apps.InstalledApps
@@ -195,7 +195,7 @@ class LiveTalk(
 
     fun start() {
         app.agentScreen.keepInFront = !app.settings.liveBehind.value
-        app.chat.quickRoute = { it.copy(effort = app.thinkLevels.all.value.of(it).brief(it.effort)) }
+        app.chat.quickRoute = { it.copy(effort = ThinkLevels.UNKNOWN.brief(it.effort)) }
         app.chat.quick = app.settings.liveQuick.value
         scope.launch(Dispatchers.IO) {
             val names = runCatching { InstalledApps(app).launchable().map { it.label } }.getOrDefault(emptyList())
@@ -229,6 +229,7 @@ class LiveTalk(
     }
 
     private fun openChat(): LiveChat {
+        app.chat.leaveHome()
         val run = app.chat.current.value
         return object : LiveChat {
             override val items: StateFlow<List<ChatItem>> = run.items

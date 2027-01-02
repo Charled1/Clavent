@@ -1,0 +1,60 @@
+/// İnce kabuk: satır okur, günlüğü diske yazar, saat vurur. Telefonda bunun yerini Kotlin alır.
+namespace kabuk
+
+fn yap(mut b: beyin.Beyin, klasor: str) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    for x in std.mem.take(mut b.isler) {
+        match x {
+            .Yaz { oturum, satir } => {
+                let fd = std.sys.Fs.open("$klasor/$oturum.jsonl", std.sys.OpenHow.Append)?
+                defer std.sys.Fs.close_quiet(move fd)
+                std.sys.Fs.write_all(fd, "$satir\n")?
+                std.sys.Fs.sync(fd, std.os.SyncMode.Stable)?
+            },
+            .Kes { oturum, bayt } => {
+                let fd = std.sys.Fs.open("$klasor/$oturum.jsonl", std.sys.OpenHow.ReadWrite)?
+                defer std.sys.Fs.close_quiet(move fd)
+                std.sys.Fs.truncate(fd, bayt)?
+                std.sys.Fs.sync(fd, std.os.SyncMode.Stable)?
+            },
+            .Yolla(s) => std.sys.Stdio.write_out("$s\n")?,
+        }
+    }
+}
+fn oku(ch: std.sync.Channel<str>) needs { std.sys.Stdio } {
+    let b = std.bytes.Bytes.new()
+    while true {
+        let n = try { std.sys.Stdio.read_in(mut b)? } catch { std.sys.IoError { .. } => 0 }
+        if n == 0 { break }
+        while true {
+            let at = b.view_of().find_byte(0, b.len(), 10)
+            if at == b.len() { break }
+            let s = std.text.from_utf8_lossy(b.view_of()[0..at])
+            b.consume(at + 1)
+            let _ = ch.send(move s)
+        }
+    }
+    std.sync.Channel.close(ch)
+}
+fn calis(klasor: str, ch: std.sync.Channel<str>) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let b = beyin.yeni()
+    let adlar = [ d.name.clone() for d in std.sys.Fs.list(klasor)? if d.name.ends_with(".jsonl") ]
+    adlar.sort()
+    for a in adlar { b.yukle(a[0..a.len() - 6].clone(), std.text.from_utf8_lossy(std.sys.Fs.read("$klasor/$a")?)) }
+    yap(mut b, klasor)?
+    while true {
+        match ch.recv_timeout(if b.bekliyor() { 50000000 } else { 1000000000 }) {
+            .Ok(s) => b.gelen(s),
+            .Err(.Timeout) => b.vurus(),
+            .Err(_) => break,
+        }
+        yap(mut b, klasor)?
+    }
+}
+pub fn main() fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let a = std.os.args()
+        let ch = std.sync.Channel.new<str>(0)
+        defer std.sync.Channel.release(move ch)
+        let _ = all { oku(ch), calis(a[0], ch)? }
+    }
+}

@@ -1,7 +1,5 @@
 package dev.clavent.ui.chat
 
-import android.content.Context
-import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -21,28 +19,29 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.budget.budgetWidgetSuffix
 import dev.clavent.budget.ui.MainMoneyLabels
 import dev.clavent.futures.countOpenReal
 import dev.clavent.health.HealthToday
+import dev.clavent.ledger.HomeStory
+import dev.clavent.ledger.LedgerData
+import dev.clavent.ledger.Story
 import dev.clavent.policy.Hardline
 import dev.clavent.tools.apps.InstalledApps
+import dev.clavent.ui.home.HeroUi
+import dev.clavent.ui.home.HomeHero
 import dev.clavent.ui.home.HomeScreen
+import dev.clavent.ui.home.greeting
 import dev.clavent.ui.home.openArea
 import dev.clavent.ui.home.rememberHome
 import dev.clavent.ui.home.universeAreas
@@ -50,10 +49,11 @@ import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.rememberResumeCount
 import dev.clavent.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 
 internal data class HomeState(
     val userName: String,
@@ -72,26 +72,9 @@ internal fun EmptyChat(
     actions: HomeActions,
 ) {
     val context = LocalContext.current
-    var touches by remember { mutableIntStateOf(0) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(state.day, state.typing, touches, lifecycle) {
-        // The day page steps back when nobody touches it or writes; a screen reader is never moved away from what it reads.
-        if (!state.day || state.typing || readsAloud(context)) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            delay(DAY_REST_MS)
-            state.onDay(false)
-        }
-    }
     AnimatedContent(
         state.day,
-        Modifier.fillMaxSize().pointerInput(Unit) {
-            awaitPointerEventScope {
-                while (true) {
-                    awaitPointerEvent(PointerEventPass.Initial)
-                    touches++
-                }
-            }
-        },
+        Modifier.fillMaxSize(),
         // The day grows out of the face in the middle and goes back into it.
         transitionSpec = {
             val small = if (targetState) 0.86f else 1.08f
@@ -108,10 +91,6 @@ internal fun EmptyChat(
         }
     }
 }
-
-internal const val DAY_REST_MS = 10_000L
-
-private fun readsAloud(context: Context) = context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
 
 internal data class HomeActions(
     val onOpenAutomation: () -> Unit,
@@ -188,8 +167,29 @@ private fun ColumnScope.Home(
             .verticalScroll(rememberScrollState())
             .padding(bottom = Space.lg),
     ) {
+        Hero(app, state.userName, resumed) { actions.onNavigate(Destination.LEDGER) }
         if (home != null) HomeScreen(app, home, state.userName, actions.onNavigate, actions.onOpenAutomation, { state.onDay(false) }) { GridIdeas(app) }
     }
+}
+
+/** The face with what the record says was done; it reads again when a job ends or the app comes back. */
+@Composable
+private fun Hero(
+    app: ClaventApp,
+    userName: String,
+    resumed: Int,
+    onAll: () -> Unit,
+) {
+    val runs by app.tasks.runHistory.collectAsState()
+    val busy by app.chat.anyBusy.collectAsState()
+    val story by produceState<HomeStory?>(null, resumed, runs, busy) {
+        value = withContext(Dispatchers.IO) { Story.of(LedgerData.read(app), ZonedDateTime.now()) }
+    }
+    HomeHero(
+        HeroUi(greeting(LocalTime.now(), userName), story),
+        onAll,
+        Modifier.tourSpot(AppTour.Stop.TODAY),
+    )
 }
 
 /** The user can see a screen only while its activity is resumed. */

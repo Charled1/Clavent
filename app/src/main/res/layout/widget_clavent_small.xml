@@ -23,7 +23,7 @@
             android:layout_height="22dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_clavent"
-            android:tint="#E08A6C" />
+            android:tint="#E6CF86" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -33,7 +33,7 @@
             android:maxLines="1"
             android:id="@+id/widget_bar_text"
             android:text="@string/widget_hint"
-            android:textColor="#ADB2B8"
+            android:textColor="#C5CADC"
             android:textAppearance="@android:style/TextAppearance.DeviceDefault.Medium" />
     </LinearLayout>
 

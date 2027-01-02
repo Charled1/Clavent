@@ -39,6 +39,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.clavent.R
+import dev.clavent.engine.CrewState
+import dev.clavent.engine.StartArea
 import dev.clavent.quick.ClaventMascotView
 import dev.clavent.ui.home.AreaHue
 import dev.clavent.ui.home.hueColor
@@ -57,8 +59,18 @@ internal class DrawerPlace(
     val hue: AreaHue,
     val value: String? = null,
     val badge: Int = 0,
+    /** The area of the first opening this place belongs to. */
+    val area: StartArea? = null,
+    /** Steps back once the user has picked areas; it cannot be picked itself. */
+    val later: Boolean = false,
     val onClick: () -> Unit,
 )
+
+/** The menu's first places and those that wait: a place the user did not pick is never gone, only lower. */
+internal fun menuOrder(
+    all: List<DrawerPlace>,
+    crew: CrewState,
+): Pair<List<DrawerPlace>, List<DrawerPlace>> = all.partition { p -> crew.areas.isEmpty() || (p.area?.let(crew::shows) ?: !p.later) }
 
 private val ROW = 48.dp
 private val FACE = 92.dp
@@ -180,7 +192,7 @@ internal fun DrawerMore(
 }
 
 @Composable
-private fun Place(
+internal fun Place(
     p: DrawerPlace,
     modifier: Modifier,
 ) {
@@ -196,7 +208,7 @@ private fun Place(
 }
 
 @Composable
-private fun Count(
+internal fun Count(
     n: Int,
     modifier: Modifier = Modifier,
 ) = Text(

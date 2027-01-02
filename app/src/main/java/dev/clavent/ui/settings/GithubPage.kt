@@ -28,9 +28,11 @@ import dev.clavent.github.GithubApp
 import dev.clavent.github.GithubState
 import dev.clavent.github.GithubTrouble
 import dev.clavent.mcp.VaultRef
+import dev.clavent.support.Star
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpButton
 import dev.clavent.ui.theme.Space
+import dev.clavent.update.UpdateChannel
 import kotlinx.coroutines.launch
 
 internal class GithubActs(
@@ -41,6 +43,8 @@ internal class GithubActs(
     val link: (Boolean) -> Unit = {},
     val permission: () -> Unit = {},
     val signOut: () -> Unit = {},
+    /** Opens the project a fix made here goes to. */
+    val project: () -> Unit = {},
 )
 
 /** Bağlantılar → GitHub (ADR-0129): signing in through the browser, and whether the agent may use it. */
@@ -65,6 +69,7 @@ internal fun GithubPage(app: ClaventApp) {
                 context.browse(GithubApp.DEVICE_PAGE)
             },
             link = { app.mcpSkills.setGithub(it) },
+            project = { context.browse(Star.URL) },
             permission = { context.browse(GithubApp.permissionPage()) },
             // The server goes first: while the agent works nothing changes, and the engine never keeps a server without its key.
             signOut = { if (app.mcpSkills.setGithub(false)) app.scope.launch { app.github.signOut() } },
@@ -93,6 +98,9 @@ internal fun GithubView(
         is GithubState.Waiting -> GithubCode(state.code.user, acts)
         is GithubState.In -> GithubIn(state.login, linked, busy, acts)
     }
+    // Always in sight, signed in or not: the user must know beforehand where a pull request of theirs is opened.
+    MoneyHeadline(stringResource(R.string.contribute_where))
+    PlainDoor("github.com/${UpdateChannel.REPO}", stringResource(R.string.contribute_where_text), last = true) { acts.project() }
 }
 
 @Composable

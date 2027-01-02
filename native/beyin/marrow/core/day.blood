@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: MPL-2.0
+/// The light of a time of day: the way to the sun or the moon, and the colours of both, the air and the sky.
+namespace engine.day;
+
+/// `way` points towards the sun, or the moon at night. `dark` runs from zero by day to one at night, for what
+/// is lit then.
+@derive(Copy)
+pub struct Day { way: engine.space.V3, sun: engine.space.V3, air: engine.space.V3, sky: engine.space.V3, dark: f32 }
+
+const TURN: f32 = 6.2831855
+/// The sun never shines flatter than this, or shadows would grow without an end.
+const LOW: f32 = 0.22
+
+fn v3(x: f32, y: f32, z: f32) -> engine.space.V3 { engine.space.v3(x, y, z) }
+
+fn mix(a: engine.space.V3, b: engine.space.V3, k: f32) -> engine.space.V3 { engine.space.add(engine.space.scale(a, 1.0 - k), engine.space.scale(b, k)) }
+
+/// Zero up to `from`, one from `to` on, and smooth in between.
+fn rise(x: f32, from: f32, to: f32) -> f32 {
+    let k = (x - from) / (to - from)
+    if k <= 0.0 { return 0.0 }
+    if k >= 1.0 { return 1.0 }
+    k * k * (3.0 - 2.0 * k)
+}
+
+/// The light at `hour`, from 0 to 24. The sun rises at 6 in the east, which is +x, and sets at 18; it stands in the
+/// south, which is +z. The moon takes over at night.
+pub fn at(hour: f32) -> Day {
+    let a = (hour - 6.0) / 24.0 * TURN
+    let high = a.sin()
+    let night = high < 0.0
+    let x = if night { -a.cos() } else { a.cos() }
+    let y = if high.abs() < LOW { LOW } else { high.abs() }
+    let light = rise(high, -0.10, 0.30)
+    // Red when the sun is low, on both sides of the horizon.
+    let glow = rise(high, -0.25, 0.02) * (1.0 - rise(high, 0.05, 0.55))
+    // Both fade to nothing at the horizon, where one takes over from the other.
+    let sun = if night { engine.space.scale(v3(0.16, 0.21, 0.34), rise(-high, 0.02, 0.35)) } else { engine.space.scale(mix(v3(1.0, 1.0, 1.0), v3(1.25, 0.72, 0.38), glow), rise(high, 0.0, 0.25)) }
+    Day {
+        way: engine.space.unit(v3(x, y, 0.55)), sun,
+        air: engine.space.add(mix(v3(0.28, 0.34, 0.54), v3(1.0, 1.0, 1.0), light), v3(0.10 * glow, 0.0, 0.0)),
+        sky: mix(mix(v3(0.025, 0.04, 0.10), engine.draw.SKY, light), v3(0.93, 0.55, 0.36), glow * 0.65),
+        dark: 1.0 - rise(high, 0.0, 0.30),
+    }
+}
+
+/// Gives a picture this light. Pass `way` to `engine.draw.view` first, as the shadows depend on it.
+pub fn dress(mut v: engine.draw.View, d: Day) {
+    v.sunlight = d.sun
+    v.air = d.air
+    v.sky = d.sky
+}
+
+test "noon is bright, midnight dim, and nothing jumps in between" {
+    let noon = at(12.0)
+    let midnight = at(0.0)
+    assert noon.dark == 0.0 && midnight.dark == 1.0
+    assert noon.sun.x > 0.95 && midnight.sun.x < 0.2 && noon.sky.z > 0.8 && midnight.sky.z < 0.15
+    assert at(8.0).way.x > 0.3 && at(16.0).way.x < -0.3
+    let last = at(0.0)
+    for i in 1..1441 {
+        let d = at(i.to_f32() / 60.0)
+        assert d.way.y > 0.15 && (engine.space.dot(d.way, d.way) - 1.0).abs() < 0.001
+        for (a, b) in [(d.sun, last.sun), (d.air, last.air), (d.sky, last.sky)] {
+            assert (a.x - b.x).abs() < 0.04 && (a.y - b.y).abs() < 0.04 && (a.z - b.z).abs() < 0.04
+            assert a.x >= 0.0 && a.y >= 0.0 && a.z >= 0.0
+        }
+        last = d
+    }
+}

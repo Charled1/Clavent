@@ -10,6 +10,9 @@ enum class AlertKind {
     RED_CARD,
     HALF_TIME,
     FULL_TIME,
+
+    /** Postponed, cancelled or stopped. */
+    OFF,
     RANK,
     QUARTER_END,
     CLOSE_FINISH,
@@ -78,7 +81,13 @@ class SportsWatch(
                     out += Alert("half:${g.id}", AlertKind.HALF_TIME, g.sport, fav != null, g)
                 }
             }
-            if (prev.state != GameState.POST && g.state == GameState.POST) {
+            if (g.off != null) {
+                val followed = fav != null || watched || every
+                if (followed && prev.off != g.off) {
+                    out += Alert("off:${g.id}", AlertKind.OFF, g.sport, fav != null, g, teamName = fav?.name)
+                }
+                if (watched && g.over) prefs.setWatch(g.id, false)
+            } else if ((prev.state != GameState.POST || prev.off != null) && g.state == GameState.POST) {
                 val key = "ft:${g.id}"
                 when {
                     watched && Moment.FINAL !in selected -> Unit

@@ -3,6 +3,7 @@ package dev.clavent.chat
 import dev.clavent.automation.QueuedTaskRun
 import dev.clavent.automation.TaskRunRequest
 import dev.clavent.automation.TaskRunState
+import dev.clavent.policy.Refusal
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -52,6 +53,8 @@ class TaskCardTest {
         val broken = ChatItem.Tool("3", "write", "", "disk full", isError = true)
         assertEquals(true, onlyRefused(listOf(look, refused)))
         assertEquals(false, onlyRefused(listOf(look)))
+        val unanswered = ChatItem.Tool("4", "sms_send", "", Refusal.NOT_ANSWERED.message("sms_send") + "\n\neffect: NEEDS_USER", isError = true)
+        assertEquals("a question nobody answered did nothing", true, onlyRefused(listOf(look, unanswered)))
         assertEquals("a real failure keeps its warning", false, onlyRefused(listOf(refused, broken)))
         assertEquals("words of a tool that ran prove nothing", false, onlyRefused(listOf(refused.copy(result = "exit 1: " + refused.result))))
     }

@@ -1,0 +1,1 @@
+Package { name: "kopru", entry: "kopru", caps: [], deps: [Dep { name: "beyin", caps: [] }, Dep { name: "mini", caps: [] }, Dep { name: "grafik", caps: [] }], ffi: Ffi { symbols: ["beyin_*", "kabuk_*", "mini_*"], common: Link { c_sources: ["kanca.c"] } } }

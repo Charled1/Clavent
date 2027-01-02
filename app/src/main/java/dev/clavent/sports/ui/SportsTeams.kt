@@ -126,7 +126,7 @@ internal fun TeamResults(
 ) {
     val games = list.games.filter { it.has(team.id) }
     val results = games.filter { it.state == GameState.POST }.asReversed()
-    val scores = results.mapNotNull { it.scoreOf(team.id) }.take(FORM)
+    val scores = results.filter { it.played }.mapNotNull { it.scoreOf(team.id) }.take(FORM)
     MoneyHeadline(if (scores.isEmpty()) team.name else formSaid(scores))
     MoneyText(if (scores.isEmpty()) league.name else stringResource(R.string.sports_team_in, team.name, league.name))
     ReadNotes(hub, list, onRetry)

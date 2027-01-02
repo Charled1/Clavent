@@ -7,10 +7,10 @@ import androidx.compose.ui.graphics.Color
  * hissi"), in both themes, so its light colours never change.
  */
 object ClaventPalette {
-    val space = Color(0xFF000000)
-    val cyan = Color(0xFF5CE1FF)
-    val indigo = Color(0xFF5B6CFF)
-    val white = Color(0xFFFFFFFF)
-    val betelgeuse = Color(0xFFFFB36B)
-    val rigel = Color(0xFF9FD8FF)
+    val space = Color(0xFF11152A)
+    val cyan = Color(0xFFE6CF86)
+    val indigo = Color(0xFF8BACC7)
+    val white = Color(0xFFE4E0D5)
+    val betelgeuse = Color(0xFFCF8A70)
+    val rigel = Color(0xFFC5CADC)
 }

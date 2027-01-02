@@ -1,0 +1,275 @@
+namespace clavent
+
+// What the user adds once and every agent has: tool servers (MCP) and skills (PLAN-PC 19, ADR-0147). And full approval:
+// the user's own choice that nothing is asked but money.
+
+pub const LINK: str = "arac:"
+pub const GROW: str = "ekle:"
+
+/// The form of a tool server. Values of keys stay here only until they are locked away.
+@derive(Eq)
+pub struct LinkForm { id: str = "", name: str = "", line: str = "", keys: str = "", values: Vec<str> = [], from: str = "" }
+
+/// A call of the user's tool that waits for a yes. `heavy` is asked every time.
+pub struct LinkAsk { lane: u64, id: str, name: str, heavy: bool, goal: str }
+
+/// An agent asked to add something; `offer` is what was found.
+pub struct GrowAsk { lane: u64, id: str, link: Option<guests.Link> = .None, path: str = "", name: str = "", about: str = "", at: str = "", from: str = "", commit: str = "" }
+
+/// What a try of a server told.
+@derive(Eq)
+pub struct Tried { id: str, busy: bool = true, tools: Vec<str> = [], trouble: str = "" }
+
+pub fn LinkForm.link(f: LinkForm) -> guests.Link {
+    let line = f.line.trim().clone()
+    let far = line.lower().starts_with("http://") || line.lower().starts_with("https://")
+    let keys: Vec<str> = []
+    for k in f.keys.replace(";", ",").split(",") { let n = k.trim().clone(); if n != "" && !keys.contains(n) && keys.len() < 8 { keys.push(n) } }
+    guests.Link { id: f.id.clone(), name: guests.short_name(f.name), command: if far { [] } else { guests.words_of_line(line) }, url: if far { line } else { "" }, keys, from: f.from.clone() }
+}
+
+/// A setting's name goes into an environment or a header, so it is one plain word.
+pub fn key_name(k: str) -> bool { for c in k.chars() { if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-') { return false } }; k != "" }
+
+/// What stands in the way of keeping the form, or "".
+pub fn Desk.link_wrong(d: Desk, f: LinkForm) -> str {
+    let l = f.link()
+    for k in l.keys { if !key_name(k) { return "keys" } }
+    for o in d.links { if o.id != f.id && o.name == l.name { return "twice" } }
+    guests.link_trouble(l)
+}
+
+fn Desk.keep_link(mut d: Desk) {
+    let .Some(was) = d.link_form else { return }
+    let f = was.clone()
+    if d.link_wrong(f) != "" { return }
+    let l = f.link()
+    if l.id == "" { l.id = "${d.fresh()}" }
+    for o in d.links { if o.id == l.id { l.shut = o.shut.clone(); l.on = o.on } }
+    d.link_form = .None
+    d.put_link(l, f.values)
+}
+
+/// Keeps it, locks the values away and looks whether it starts.
+fn Desk.put_link(mut d: Desk, l: guests.Link, values: Vec<str>) {
+    let at = d.links.len()
+    for i in 0..d.links.len() { if d.links[i].id == l.id { at = i } }
+    if at < d.links.len() { d.links[at] = l.clone() } else { d.links.push(l.clone()) }
+    d.todo.push(.Links)
+    d.todo.push(.Away { what: .LockLink { id: l.id.clone(), values: values.clone() } })
+    d.try_link(l.id)
+}
+
+fn Desk.try_link(mut d: Desk, id: str) {
+    d.tried.retain({ t => t.id != id })
+    d.tried.push(Tried { id: id.clone() })
+    d.todo.push(.Away { what: .TryLink { id: id.clone() } })
+}
+
+fn Desk.drop_link(mut d: Desk, id: str) {
+    let n: u64 = 0
+    for l in d.links { if l.id == id { n = l.keys.len() } }
+    d.links.retain({ l => l.id != id })
+    d.tried.retain({ t => t.id != id })
+    d.todo.push(.Links)
+    d.todo.push(.Away { what: .DropLink { id: id.clone(), keys: n } })
+}
+
+/// The servers a program is given for a job.
+pub fn Desk.links_for(d: Desk, i: u64, j: u64) -> Vec<guests.Link> {
+    let w: view Work = d.works[i]
+    if w.gift || w.lanes[j].part == REVIEW || w.lanes[j].part == PLAN { return [] }
+    // A bot has them only when it may ask; each one is a question.
+    if w.bot != "" { if d.bot_at(w.bot) is .Some(k) { if !d.bots[k].asks { return [] } } else { return [] } }
+    [l.clone() for l in d.links if l.on && !l.shut.contains(w.lanes[j].cli)]
+}
+
+pub fn Desk.lessons(d: Desk) -> Vec<guests.Lesson> { [guests.Lesson { name: s.name.clone(), about: s.about.clone(), folder: "${d.home}/beceriler/${s.id}" } for s in d.skills if s.on] }
+
+/// Only the user's own jobs may grow what Clavent has.
+fn Desk.may_grow(d: Desk, i: u64, j: u64) -> bool { d.works[i].bot == "" && !d.works[i].gift && d.works[i].lanes[j].from == 0 && !d.only_reads(i, j) }
+
+// The user's word for a tool: once for a job, and every time for what sends, deletes or pays.
+
+fn Desk.link_use(mut d: Desk, lane: u64, use: guests.Use) {
+    let .Some((i, j)) = d.lane_at(lane) else { return }
+    let slash = use.goal.find("/") ?? use.goal.len()
+    let name = use.goal[0..slash].clone()
+    let tool = if slash < use.goal.len() { use.goal[slash + 1..use.goal.len()].clone() } else { "" }
+    let plain = tool.replace("_", " ").replace("-", " ").replace(".", " ")
+    let heavy = screen.heavy(plain) || screen.paying(plain)
+    if !heavy { for (w, n) in d.link_grants { if w == d.works[i].id && n == name { d.link_say(i, lane, use.id, name, tool); return } } }
+    let first = true
+    for a in d.link_asks { if a.lane == lane && a.name == name && !a.heavy && !heavy { first = false } }
+    d.link_asks.push(LinkAsk { lane, id: use.id.clone(), name: name.clone(), heavy, goal: tool.clone() })
+    // One card for a server, however many of its tools are wanted at once.
+    if !first { return }
+    d.put_card(i, j, guests.Ask { id: "$LINK${use.id}", tool: if heavy { "link step" } else { "link" }, summary: if heavy { "$name: $tool" } else { name }, detail: "$tool\n${cut(use.steps, 1200)}" })
+}
+
+priv fn Desk.link_say(mut d: Desk, i: u64, lane: u64, id: str, name: str, tool: str) {
+    d.note(i, Note { at: d.now, kind: "did", lane, a: name.clone(), b: tool.clone() })
+    d.todo.push(.Hand { what: .Reply { lane, id: id.clone(), words: "yes" } })
+}
+
+fn Desk.link_answer(mut d: Desk, id: str, yes: bool) {
+    let at = d.link_asks.len()
+    for k in 0..d.link_asks.len() { if "$LINK${d.link_asks[k].id}" == id { at = k } }
+    if at == d.link_asks.len() { return }
+    let .Some(a) = (try d.link_asks.remove(at)).ok() else { return }
+    let .Some((i, _)) = d.lane_at(a.lane) else { return }
+    let all: Vec<LinkAsk> = [a]
+    if !all[0].heavy {
+        if yes { d.link_grants.push((d.works[i].id, all[0].name.clone())) }
+        for o in std.mem.take(mut d.link_asks) { if o.lane == all[0].lane && o.name == all[0].name && !o.heavy { all.push(LinkAsk { lane: o.lane, id: o.id.clone(), name: o.name.clone(), heavy: false, goal: o.goal.clone() }) } else { d.link_asks.push(LinkAsk { lane: o.lane, id: o.id.clone(), name: o.name.clone(), heavy: o.heavy, goal: o.goal.clone() }) } }
+    }
+    for o in all { if yes { d.link_say(i, o.lane, o.id, o.name, o.goal) } else { d.todo.push(.Hand { what: .Reply { lane: o.lane, id: o.id.clone(), words: "The user did not allow this. Do not try it another way." } }) } }
+}
+
+/// A card for something Clavent itself asks about.
+fn Desk.put_card(mut d: Desk, i: u64, j: u64, ask: guests.Ask) {
+    let lane = d.works[i].lanes[j].id
+    d.note(i, Note { at: d.now, kind: "asks", lane, a: ask.summary.clone(), b: ask.detail.clone() })
+    let who = d.lane_name(d.works[i].lanes[j])
+    let folder = d.works[i].lanes[j].folder.clone()
+    if d.gate.take(lane, who, folder, ask, d.now * 1_000_000) is .Some(w) { d.answered(w, false) }
+    d.wave(lane)
+    d.todo.push(.Down)
+}
+
+/// Spending is asked even when nothing else is.
+fn pays(a: guests.Ask) -> bool {
+    if a.id == PAY { return true }
+    if a.command != "" { let c = a.command.lower(); for w in ["api.stripe.com", "paypal.com", "iyzipay", "/v1/charges", "/v1/orders", "/payment_intents", "stripe charges", "stripe payment"] { if c.contains(w) { return true } }; return false }
+    (a.id.starts_with(SCREEN) || a.id.starts_with(LINK)) && a.tool.ends_with(" step") && screen.paying(a.summary)
+}
+
+/// Under full approval the cards of this lane are answered at once. What no card can allow stays closed.
+fn Desk.wave(mut d: Desk, lane: u64) {
+    if !d.full { return }
+    let all: Vec<u64> = [c.id for c in d.gate.cards if (lane == 0 || c.job == lane) && !pays(c.ask)]
+    for id in all { if d.gate.answer(id, true) is .Some(w) { d.answered(w, true) } }
+}
+
+fn Desk.set_full(mut d: Desk, yes: bool) {
+    d.full = yes
+    d.todo.push(.Settings)
+    if !yes { return }
+    d.fetch_if_free()
+    d.wave(0)
+    let calls: Vec<str> = [w.give.id.clone() for w in d.wants]
+    for c in calls { d.hand(c, "helper") }
+}
+
+// Skills and servers from GitHub, by the user or by an agent the user told to.
+
+fn Desk.bring(mut d: Desk) {
+    if d.bringing || guests.hub_place(d.address) is .None { return }
+    d.bringing = true
+    d.bring_trouble = ""
+    d.leave_brought()
+    d.todo.push(.Away { what: .Bring { address: d.address.trim().clone(), lane: 0, id: "${d.fresh()}", name: "" } })
+}
+
+/// What was fetched and not taken leaves the disk.
+fn Desk.leave_brought(mut d: Desk) {
+    if d.brought is .Some(b) { d.todo.push(.Away { what: .Sweep { at: b.at.clone() } }) }
+    d.brought = .None
+}
+
+fn Desk.grows(mut d: Desk, lane: u64, use: guests.Use) {
+    let .Some((i, j)) = d.lane_at(lane) else { return }
+    if !d.may_grow(i, j) { d.reply(lane, use.id, "Only the user can add this."); return }
+    let args = use.steps.clone().into_bytes()
+    if use.tool == "add_skill" {
+        let address = guests.text(args.view_of(), "address")
+        if guests.hub_place(address) is .None { d.reply(lane, use.id, "Give the address of a folder or project on GitHub."); return }
+        d.todo.push(.Away { what: .Bring { address, lane, id: use.id.clone(), name: guests.text(args.view_of(), "name") } })
+        return
+    }
+    let url = guests.text(args.view_of(), "url")
+    let keys: Vec<str> = [std.sys.decode_utf8_lossy(k.clone()).replace("\"", "") for k in guests.each(args.view_of(), "keys")]
+    let f = LinkForm { name: guests.text(args.view_of(), "name"), line: if url != "" { url } else { guests.text(args.view_of(), "command") }, keys: std.text.join(keys, ",") }
+    let wrong = d.link_wrong(f)
+    if wrong != "" { d.reply(lane, use.id, match wrong { "twice" => "There is already a tool server with this name.", "keys" => "The names of its settings are not right.", "name" => "Give it a short name.", _ => "Give either a command or an https address." }); return }
+    // A key in the command would stand in plain sight.
+    if guests.personal(f.line) != "" { d.reply(lane, use.id, "There is a key in this command. Name the setting in `keys`; the user gives its value to Clavent."); return }
+    let l = f.link()
+    d.grow_asks.push(GrowAsk { lane, id: use.id.clone(), link: .Some(l.clone()) })
+    d.put_card(i, j, guests.Ask { id: "$GROW${use.id}", tool: "add_tool_server", summary: l.name.clone(), detail: "${if l.url != "" { l.url.clone() } else { f.line.trim().clone() }}${if l.keys.len() > 0 { "\n${d.t("İstediği ayarlar", "Settings it needs")}: ${std.text.join(l.keys, ", ")}" } else { "" }}" })
+}
+
+fn Desk.was_brought(mut d: Desk, lane: u64, id: str, name: str, b: guests.Brought, words: str) {
+    if lane == 0 {
+        d.bringing = false
+        d.bring_trouble = words.clone()
+        if words == "" { d.brought = .Some(b.clone()); if b.skills.len() == 0 && b.links.len() == 0 { d.bring_trouble = "nothing" } }
+        return
+    }
+    let sweep = Todo.Away { what: .Sweep { at: b.at.clone() } }
+    let .Some((i, j)) = d.lane_at(lane) else { d.todo.push(sweep); return }
+    if words != "" { d.reply(lane, id, "It could not be fetched: $words."); return }
+    let fit: Vec<guests.Offer> = [o.clone() for o in b.skills if name.trim() == "" || guests.short_name(o.name) == guests.short_name(name)]
+    if fit.len() != 1 {
+        let all: Vec<str> = [o.name.clone() for o in b.skills]
+        d.reply(lane, id, if all.len() == 0 { "There is no skill at this address." } else { "Say in `name` which one: ${std.text.join(all, ", ")}." })
+        d.todo.push(sweep)
+        return
+    }
+    d.grow_asks.push(GrowAsk { lane, id: id.clone(), path: fit[0].path.clone(), name: fit[0].name.clone(), about: fit[0].about.clone(), at: b.at.clone(), from: b.from.clone(), commit: b.commit.clone() })
+    d.put_card(i, j, guests.Ask { id: "$GROW$id", tool: "add_skill", summary: fit[0].name.clone(), detail: "${fit[0].about}\nGitHub: ${b.from}, ${b.commit[0..std.num.min<u64>(b.commit.len(), 8)]}" })
+}
+
+fn Desk.grow_answer(mut d: Desk, id: str, yes: bool) {
+    let at = d.grow_asks.len()
+    for k in 0..d.grow_asks.len() { if "$GROW${d.grow_asks[k].id}" == id { at = k } }
+    if at == d.grow_asks.len() { return }
+    let .Some(g) = (try d.grow_asks.remove(at)).ok() else { return }
+    if !yes {
+        if g.at != "" { d.todo.push(.Away { what: .Sweep { at: g.at.clone() } }) }
+        d.reply(g.lane, g.id, "The user did not want it. Nothing was added.")
+        return
+    }
+    if g.link is .Some(l) {
+        let n = l.clone()
+        n.id = "${d.fresh()}"
+        d.put_link(n, [])
+        d.reply(g.lane, g.id, if l.keys.len() > 0 { "It is added. The user still has to give its settings in Clavent, under Settings. Agents have it from their next job on." } else { "It is added. Agents have it from their next job on." })
+        return
+    }
+    d.take_skill(g.at, g.path, g.name, g.about, g.from, g.commit, g.lane, g.id)
+}
+
+/// One with the same name is replaced; that is how a skill is brought up to date.
+fn Desk.take_skill(mut d: Desk, at: str, path: str, name: str, about: str, from: str, commit: str, lane: u64, call: str) {
+    let id = guests.short_name(name)
+    if id == "" { id = "${d.fresh()}" }
+    let s = guests.Skill { id, name: name.clone(), about: about.clone(), from: from.clone(), commit: commit.clone() }
+    d.todo.push(.Away { what: .TakeSkill { at: at.clone(), path: path.clone(), skill: s, lane, call: call.clone() } })
+}
+
+fn Desk.skill_taken(mut d: Desk, s: guests.Skill, words: str, text: str, lane: u64, call: str) {
+    if words == "" {
+        d.skills.retain({ o => o.id != s.id })
+        d.skills.push(s.clone())
+        d.skills.sort_by({ a, b => a.name.cmp(b.name) })
+        d.todo.push(.Skills)
+    } else { d.bring_trouble = words.clone() }
+    if lane != 0 { d.reply(lane, call, if words == "" { "It is added for every agent. This is what it says:\n\n$text" } else { "It could not be added: $words." }) }
+}
+
+/// The lane ended: nobody waits for these any more.
+fn Desk.extras_left(mut d: Desk, lane: u64) {
+    d.link_asks.retain({ a => a.lane != lane })
+    for g in d.grow_asks { if g.lane == lane && g.at != "" { d.todo.push(.Away { what: .Sweep { at: g.at.clone() } }) } }
+    d.grow_asks.retain({ g => g.lane != lane })
+    d.hub_asks.retain({ a => a.lane != lane })
+    d.trials_left(lane)
+}
+
+/// Screen, GitHub, skills and the user's servers write their own line; the name a program gives them is not for the user.
+fn own_tool(tool: str) -> bool {
+    if tool.contains("screen_") || tool.starts_with("mcp__") { return true }
+    for w in ["skill", "github_read", "github_write", "add_skill", "add_tool_server", "ask_user", "give_plan", "plan_step", "try_on_phone"] { if tool == "clavent/$w" { return true } }
+    false
+}

@@ -119,18 +119,18 @@ fun futuresPnlLine(
  * from the app id; the glyph on it is the manifest icon ([miniAppIcon]) or, for legacy apps without
  * one, the app name's first letter. The ARGB values live in consts so the palette reads as six named pairs.
  */
-private const val TILE_VIOLET_FROM: Long = 0xFF8B5CF6
-private const val TILE_VIOLET_TO: Long = 0xFF6D28D9
-private const val TILE_SKY_FROM: Long = 0xFF0EA5E9
-private const val TILE_SKY_TO: Long = 0xFF2563EB
-private const val TILE_TEAL_FROM: Long = 0xFF2DD4BF
-private const val TILE_TEAL_TO: Long = 0xFF0D9488
-private const val TILE_AMBER_FROM: Long = 0xFFD97706
-private const val TILE_AMBER_TO: Long = 0xFFB45309
-private const val TILE_PINK_FROM: Long = 0xFFEC4899
-private const val TILE_PINK_TO: Long = 0xFFBE185D
-private const val TILE_INDIGO_FROM: Long = 0xFF818CF8
-private const val TILE_INDIGO_TO: Long = 0xFF4F46E5
+private const val TILE_VIOLET_FROM: Long = 0xFF39426A
+private const val TILE_VIOLET_TO: Long = 0xFF2B3352
+private const val TILE_SKY_FROM: Long = 0xFF6C8FAB
+private const val TILE_SKY_TO: Long = 0xFF48678A
+private const val TILE_TEAL_FROM: Long = 0xFF5C9A88
+private const val TILE_TEAL_TO: Long = 0xFF3F7567
+private const val TILE_AMBER_FROM: Long = 0xFFA98443
+private const val TILE_AMBER_TO: Long = 0xFF7D5F2C
+private const val TILE_PINK_FROM: Long = 0xFFB06F58
+private const val TILE_PINK_TO: Long = 0xFF8A4F3C
+private const val TILE_INDIGO_FROM: Long = 0xFF5E6AA0
+private const val TILE_INDIGO_TO: Long = 0xFF414C7C
 
 val MiniAppTileGradients: List<Pair<Color, Color>> =
     listOf(

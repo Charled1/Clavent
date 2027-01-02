@@ -24,6 +24,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyLine
 import dev.clavent.budget.ui.MoneyNote
@@ -207,15 +208,15 @@ private fun WeekDots(
     val desc = stringResource(R.string.health_week_desc, week.slots.count { it.done }, week.slots.size)
     Canvas(Modifier.fillMaxWidth().padding(top = Space.md).height(108.dp).semantics { contentDescription = desc }) {
         val left = rows.maxOf { it.size.width } + 16.dp.toPx()
-        val step = (size.width - left) / CuffWeek.DAYS
         val head = days.maxOf { it.size.height } + 8.dp.toPx()
-        val line = (size.height - head) / 2
+
+        fun row(k: Int) = axis(k + 0.5f, 2, size.height, head)
         for (i in 0 until CuffWeek.DAYS.toInt()) {
-            val x = left + step * (i + 0.5f)
+            val x = axis(i + 0.5f, CuffWeek.DAYS, size.width, left)
             drawText(days[i], topLeft = Offset(x - days[i].size.width / 2, 0f))
-            for (k in 0..1) slot(week.slot(week.start.plusDays(i.toLong()), k == 1), today, Offset(x, head + line * (k + 0.5f)), c)
+            for (k in 0..1) slot(week.slot(week.start.plusDays(i.toLong()), k == 1), today, Offset(x, row(k)), c)
         }
-        rows.forEachIndexed { k, t -> drawText(t, topLeft = Offset(0f, head + line * (k + 0.5f) - t.size.height / 2)) }
+        rows.forEachIndexed { k, t -> drawText(t, topLeft = Offset(0f, row(k) - t.size.height / 2)) }
     }
 }
 

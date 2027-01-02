@@ -1,7 +1,7 @@
 package dev.clavent.chat
 
-import dev.clavent.engine.JsonRpcException
-import dev.clavent.engine.JsonRpcPeer
+import dev.clavent.engine.ClientClosedException
+import dev.clavent.engine.ReadRecovery
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -125,6 +125,22 @@ class TurnInFlightChatDshRunTest {
         assertFalse(r.busy)
     }
 
+    /** The stop lands between the engine taking the prompt and its id being written: no record may come back. */
+    @Test fun stopWhileThePromptIsTakenLeavesNoRecord() {
+        val store = inFlightStore()
+        lateinit var r: ChatDshRun
+        engine.messageIds = {
+            r.stop()
+            "m1"
+        }
+        r = ChatDshRun(engine, scope, "rec-basic", sink, newSessionId = { "rec-basic" }).also { it.inFlight = store }
+        r.send("one", emptyList())
+        waitFor("prompt taken") { events.any { it is StreamEvent.UserMessageId } || events.any { it is StreamEvent.Done } }
+        Thread.sleep(200)
+        assertNull("the stopped turn is not a killed turn", store.find("rec-basic"))
+        assertFalse(r.busy)
+    }
+
     /** Park clears the record (the in-memory park already offers the actions); Continue writes it again. */
     @Test fun turnInFlightRecordClearedOnParkAndRewrittenOnContinue() {
         val store = inFlightStore()
@@ -132,7 +148,7 @@ class TurnInFlightChatDshRunTest {
         // observable before the park (and its clear) can run.
         val gate = CompletableDeferred<Unit>()
         engine.startGate = gate
-        engine.startFailure = JsonRpcException(JsonRpcPeer.CLOSED, "channel closed")
+        engine.startFailure = ClientClosedException()
         val r =
             ChatDshRun(engine, scope, "rec-basic", sink, newSessionId = { "rec-basic" }).also { it.inFlight = store }
         r.send("hello", emptyList())
@@ -170,7 +186,7 @@ class TurnInFlightChatDshRunTest {
         assertTrue(r.continueTurn())
         waitFor("continue prompt on the resumed session") { engine.gens.firstOrNull()?.prompts()?.isNotEmpty() == true }
         val gen = engine.gens.single()
-        assertEquals("session/resume", gen.frames.first().method())
+        assertEquals("open", gen.frames.first().method())
         assertEquals(listOf("CONTINUE"), gen.prompts().map(::promptText))
         waitFor("record rewritten on resume") { store.find("rec-basic") != null }
 
@@ -178,5 +194,21 @@ class TurnInFlightChatDshRunTest {
         waitFor("done") { events.any { it is StreamEvent.Done } }
         waitFor("record cleared at Done") { store.find("rec-basic") == null }
         assertFalse(r.busy)
+    }
+
+    @Test fun restoredReadKeepsItsRestrictionAndParksAfterAnotherCrash() {
+        val store = inFlightStore()
+        store.mark("rec-basic", "m1", 1)
+        val r = ChatDshRun(engine, scope, "rec-basic", sink, newSessionId = { "rec-basic" })
+        r.inFlight = store
+        val mode = JsonObject(mapOf(ReadRecovery.READ to JsonObject(emptyMap())))
+        assertTrue(r.restoreParkedTurn(mode))
+        assertTrue(r.continueTurn())
+        waitFor("continued") { engine.gens.firstOrNull()?.prompts()?.isNotEmpty() == true }
+        val gen = engine.gens.single()
+        assertEquals(mode, gen.prompts().single().params()["mode"])
+        gen.die()
+        waitFor("parked") { r.isParked() }
+        assertEquals(1, engine.gens.size)
     }
 }

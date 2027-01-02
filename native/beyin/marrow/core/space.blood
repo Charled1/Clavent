@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: MPL-2.0
+/// Vectors and matrices. Right-handed, Y up; matrices are column-major with OpenGL clip space.
+namespace engine.space;
+
+@repr(C) @derive(Copy)
+pub struct V2 { x: f32, y: f32 }
+
+@repr(C) @derive(Copy)
+pub struct V3 { x: f32, y: f32, z: f32 }
+
+@repr(C) @derive(Copy)
+pub struct V4 { x: f32, y: f32, z: f32, w: f32 }
+
+/// Four columns.
+@repr(C) @derive(Copy)
+pub struct Mat4 { a: V4, b: V4, c: V4, d: V4 }
+
+pub fn v3(x: f32, y: f32, z: f32) -> V3 { V3 { x, y, z } }
+pub fn v4(x: f32, y: f32, z: f32, w: f32) -> V4 { V4 { x, y, z, w } }
+pub fn add(a: V3, b: V3) -> V3 { v3(a.x + b.x, a.y + b.y, a.z + b.z) }
+pub fn sub(a: V3, b: V3) -> V3 { v3(a.x - b.x, a.y - b.y, a.z - b.z) }
+pub fn scale(a: V3, k: f32) -> V3 { v3(a.x * k, a.y * k, a.z * k) }
+pub fn dot(a: V3, b: V3) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
+pub fn cross(a: V3, b: V3) -> V3 {
+    v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
+}
+/// `a` at length one. A zero vector stays zero.
+pub fn unit(a: V3) -> V3 {
+    let n = dot(a, a).sqrt()
+    if n > 0.0 { scale(a, 1.0 / n) } else { a }
+}
+
+pub fn apply(m: Mat4, v: V4) -> V4 {
+    v4(
+        m.a.x * v.x + m.b.x * v.y + m.c.x * v.z + m.d.x * v.w,
+        m.a.y * v.x + m.b.y * v.y + m.c.y * v.z + m.d.y * v.w,
+        m.a.z * v.x + m.b.z * v.y + m.c.z * v.z + m.d.z * v.w,
+        m.a.w * v.x + m.b.w * v.y + m.c.w * v.z + m.d.w * v.w,
+    )
+}
+
+/// The matrix that applies `q` first, then `p`.
+pub fn mul(p: Mat4, q: Mat4) -> Mat4 {
+    Mat4 { a: apply(p, q.a), b: apply(p, q.b), c: apply(p, q.c), d: apply(p, q.d) }
+}
+
+pub fn identity() -> Mat4 { place(v3(0.0, 0.0, 0.0), 0.0, 1.0) }
+
+fn mix4(a: V4, b: V4, k: f32) -> V4 {
+    v4(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k, a.w + (b.w - a.w) * k)
+}
+
+/// `p` at 0, `q` at 1. Only good for matrices that are close to each other, such as nearby poses.
+pub fn mix(p: Mat4, q: Mat4, k: f32) -> Mat4 {
+    Mat4 { a: mix4(p.a, q.a, k), b: mix4(p.b, q.b, k), c: mix4(p.c, q.c, k), d: mix4(p.d, q.d, k) }
+}
+
+/// Between two unit quaternions, the short way round.
+pub fn turn_between(a: V4, b: V4, k: f32) -> V4 {
+    let same = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w >= 0.0
+    let q = mix4(a, if same { b } else { v4(-b.x, -b.y, -b.z, -b.w) }, k)
+    let n = (q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w).sqrt()
+    if n > 0.0 { v4(q.x / n, q.y / n, q.z / n, q.w / n) } else { a }
+}
+
+/// Turns by `angle` around Y, scales evenly by `size`, then moves to `at`.
+pub fn place(at: V3, angle: f32, size: f32) -> Mat4 {
+    let s = angle.sin() * size
+    let c = angle.cos() * size
+    Mat4 { a: v4(c, 0.0, -s, 0.0), b: v4(0.0, size, 0.0, 0.0), c: v4(s, 0.0, c, 0.0), d: v4(at.x, at.y, at.z, 1.0) }
+}
+
+/// The right hand of someone whose back points along `back`. Looking straight up or down, "up" does not
+/// say which way that is, so it is x.
+pub fn rightwards(back: V3) -> V3 {
+    let side = cross(v3(0.0, 1.0, 0.0), back)
+    if dot(side, side) > 0.000001 { unit(side) } else { v3(1.0, 0.0, 0.0) }
+}
+
+pub fn look_at(eye: V3, target: V3) -> Mat4 {
+    let back = unit(sub(eye, target))
+    let right = rightwards(back)
+    let up = cross(back, right)
+    Mat4 {
+        a: v4(right.x, up.x, back.x, 0.0),
+        b: v4(right.y, up.y, back.y, 0.0),
+        c: v4(right.z, up.z, back.z, 0.0),
+        d: v4(-dot(right, eye), -dot(up, eye), -dot(back, eye), 1.0),
+    }
+}
+
+/// `fov` covers the shorter side of the screen, so a tall phone sees as much as a wide window.
+pub fn perspective(fov: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
+    let half = fov * 0.5
+    let f = half.cos() / half.sin()
+    let fx = if aspect > 1.0 { f / aspect } else { f }
+    let fy = if aspect > 1.0 { f } else { f * aspect }
+    Mat4 {
+        a: v4(fx, 0.0, 0.0, 0.0),
+        b: v4(0.0, fy, 0.0, 0.0),
+        c: v4(0.0, 0.0, (far + near) / (near - far), -1.0),
+        d: v4(0.0, 0.0, 2.0 * far * near / (near - far), 0.0),
+    }
+}
+
+/// Scales, then turns by the unit quaternion `q`, then moves.
+pub fn compose(t: V3, q: V4, s: V3) -> Mat4 {
+    let x = v3(1.0 - 2.0 * (q.y * q.y + q.z * q.z), 2.0 * (q.x * q.y + q.w * q.z), 2.0 * (q.x * q.z - q.w * q.y))
+    let y = v3(2.0 * (q.x * q.y - q.w * q.z), 1.0 - 2.0 * (q.x * q.x + q.z * q.z), 2.0 * (q.y * q.z + q.w * q.x))
+    let z = v3(2.0 * (q.x * q.z + q.w * q.y), 2.0 * (q.y * q.z - q.w * q.x), 1.0 - 2.0 * (q.x * q.x + q.y * q.y))
+    Mat4 {
+        a: v4(x.x * s.x, x.y * s.x, x.z * s.x, 0.0),
+        b: v4(y.x * s.y, y.y * s.y, y.z * s.y, 0.0),
+        c: v4(z.x * s.z, z.y * s.z, z.z * s.z, 0.0),
+        d: v4(t.x, t.y, t.z, 1.0),
+    }
+}
+
+fn column(v: V4) -> V3 { v3(v.x, v.y, v.z) }
+
+/// Of the upper 3x3 part. Negative when the matrix mirrors.
+pub fn determinant(m: Mat4) -> f32 { dot(column(m.a), cross(column(m.b), column(m.c))) }
+
+/// Turns normals the way `m` turns surfaces, also under uneven scale. The length is not kept.
+pub fn normal_matrix(m: Mat4) -> Mat4 {
+    let flip = if determinant(m) < 0.0 { -1.0f32 } else { 1.0f32 }
+    let a = scale(cross(column(m.b), column(m.c)), flip)
+    let b = scale(cross(column(m.c), column(m.a)), flip)
+    let c = scale(cross(column(m.a), column(m.b)), flip)
+    Mat4 { a: v4(a.x, a.y, a.z, 0.0), b: v4(b.x, b.y, b.z, 0.0), c: v4(c.x, c.y, c.z, 0.0), d: v4(0.0, 0.0, 0.0, 1.0) }
+}
+
+/// The sun's view of everything within `radius` of `centre`, for a shadow map `size` texels wide.
+/// The centre moves in whole texels, so shadow edges stay still while it follows someone.
+pub fn sun_view(centre: V3, sun: V3, radius: f32, size: f32) -> Mat4 {
+    let turn = look_at(sun, v3(0.0, 0.0, 0.0))
+    let c = apply(turn, v4(centre.x, centre.y, centre.z, 1.0))
+    let texel = 2.0 * radius / size
+    let x = (c.x / texel).floor() * texel
+    let y = (c.y / texel).floor() * texel
+    let k = 1.0 / radius
+    // Twice as deep as wide: tall things outside the circle can still throw a shadow into it.
+    let d = 0.5 / radius
+    let fit = Mat4 {
+        a: v4(k, 0.0, 0.0, 0.0), b: v4(0.0, k, 0.0, 0.0), c: v4(0.0, 0.0, -d, 0.0),
+        d: v4(-x * k, -y * k, c.z * d, 1.0),
+    }
+    mul(fit, turn)
+}
+
+priv fn near_to(a: f32, b: f32) -> bool { (a - b).abs() < 0.001 }
+
+test "the target lands in the middle and nearer points have less depth" {
+    let m = mul(perspective(0.9, 0.45, 0.1, 100.0), look_at(v3(3.0, 4.0, 5.0), v3(0.0, 1.0, 0.0)))
+    let t = apply(m, v4(0.0, 1.0, 0.0, 1.0))
+    assert near_to(t.x / t.w, 0.0)
+    assert near_to(t.y / t.w, 0.0)
+    let n = apply(m, v4(1.5, 2.5, 2.5, 1.0))
+    assert n.z / n.w < t.z / t.w
+}
+
+test "the near and far planes map to the ends of the depth range" {
+    let p = perspective(0.9, 1.0, 0.5, 50.0)
+    let n = apply(p, v4(0.0, 0.0, -0.5, 1.0))
+    let f = apply(p, v4(0.0, 0.0, -50.0, 1.0))
+    assert near_to(n.z / n.w, -1.0)
+    assert near_to(f.z / f.w, 1.0)
+}
+
+test "placing turns, scales and moves" {
+    let p = apply(place(v3(10.0, 0.0, 0.0), 1.5707964, 2.0), v4(0.0, 0.0, 1.0, 1.0))
+    assert near_to(p.x, 12.0)
+    assert near_to(p.z, 0.0)
+}
+
+test "a quaternion turns the same way as an angle" {
+    let q = v4(0.0, (0.35f32).sin(), 0.0, (0.35f32).cos())
+    let p = apply(compose(v3(1.0, 2.0, 3.0), q, v3(2.0, 2.0, 2.0)), v4(0.3, 0.4, 0.5, 1.0))
+    let r = apply(place(v3(1.0, 2.0, 3.0), 0.7, 2.0), v4(0.3, 0.4, 0.5, 1.0))
+    assert near_to(p.x, r.x)
+    assert near_to(p.y, r.y)
+    assert near_to(p.z, r.z)
+}
+
+test "normals stay square to a stretched surface" {
+    let m = compose(v3(0.0, 0.0, 0.0), v4(0.0, 0.0, 0.0, 1.0), v3(4.0, 1.0, 1.0))
+    let along = apply(m, v4(1.0, -1.0, 0.0, 0.0))
+    let normal = apply(normal_matrix(m), v4(1.0, 1.0, 0.0, 0.0))
+    assert near_to(along.x * normal.x + along.y * normal.y, 0.0)
+}
+
+test "a sun straight above still casts a shadow map" {
+    let m = sun_view(v3(0.0, 0.0, 0.0), v3(0.0, 1.0, 0.0), 10.0, 2048.0)
+    let a = apply(m, v4(5.0, 0.0, 0.0, 1.0))
+    let b = apply(m, v4(0.0, 0.0, 5.0, 1.0))
+    assert near_to(a.x.abs(), 0.5) && near_to(b.y.abs(), 0.5)
+    assert apply(m, v4(0.0, 3.0, 0.0, 1.0)).z < apply(m, v4(0.0, 0.0, 0.0, 1.0)).z
+}
+
+test "the sun sees higher things first and its map moves in whole texels" {
+    let sun = unit(v3(0.5, 1.0, 0.35))
+    let m = sun_view(v3(3.0, 0.0, 2.0), sun, 13.0, 2048.0)
+    let ground = apply(m, v4(3.0, 0.0, 2.0, 1.0))
+    let above = apply(m, v4(3.0 + sun.x, sun.y, 2.0 + sun.z, 1.0))
+    assert near_to(ground.x, above.x) && near_to(ground.y, above.y)
+    assert above.z < ground.z
+    assert ground.x.abs() < 0.002 && ground.y.abs() < 0.002
+    let next = apply(sun_view(v3(3.337, 0.0, 2.119), sun, 13.0, 2048.0), v4(3.0, 0.0, 2.0, 1.0))
+    let steps = (next.x - ground.x) * 1024.0
+    assert (steps - (steps + 0.5).floor()).abs() < 0.02
+}

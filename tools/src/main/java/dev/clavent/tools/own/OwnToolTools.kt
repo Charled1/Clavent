@@ -207,13 +207,17 @@ internal class OwnToolProposeTool(
             OwnToolRules.problem(tool)
                 ?: "give $MIN_SAMPLES to $MAX_SAMPLES samples".takeIf { samples.size !in MIN_SAMPLES..MAX_SAMPLES }
         if (problem != null) return ToolResult("Not proposed: $problem.", Effect.FAILED)
-        val tries = runner.tryOut(tool, samples)
+        val original = store.find(tool.id)?.live
+        val previous = original?.examples.orEmpty()
+        val cases = (previous + samples).distinctBy { it.input to it.answers }
+        val tries = runner.tryOut(tool, if (previous.isEmpty()) samples else cases)
         val failed = tries.filter { !it.ok }
         if (failed.isNotEmpty()) {
             val rows = failed.joinToString("\n") { "- ${it.name}: ${it.why}" }
             return ToolResult("Not proposed: ${failed.size} of ${tries.size} samples failed. Nothing on the phone was touched.\n$rows", Effect.FAILED)
         }
-        store.propose(tool.copy(tries = tries))?.let { return ToolResult("Not proposed: $it.", Effect.FAILED) }
+        if (store.find(tool.id)?.live != original) return ToolResult("Active version changed during trials. Try again.", Effect.FAILED)
+        store.propose(tool.copy(tries = tries, examples = samples))?.let { return ToolResult("Not proposed: $it.", Effect.FAILED) }
         return ToolResult(
             "All ${tries.size} samples passed. \"${tool.name}\" (id ${tool.id}) now waits for the user's approval in Settings › Thinking › My own tools; " +
                 "it cannot be used before that. Tell the user in one sentence.",

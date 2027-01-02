@@ -1,0 +1,130 @@
+namespace clavent
+
+// Clavent while nobody looks at it: told once, awake only for a reason, old jobs go and unsaved work stays (PLAN-PC 16).
+
+priv fn alone() -> Desk {
+    let d = Desk { now: 5_000_000, folder: "C:/p/oyun", cli: "claude", home: "C:/ev", main_cli: "claude", picked: true, trusted: ["C:/p/oyun"] }
+    d.seen.push(Seen { cli: guests.Cli { id: "claude", name: "Claude Code", program: "claude" }, agent: guests.Agent { program: ["x"], tongue: .Acp }, asked: true, is: guests.Ready { version: "1", signed_in: true } })
+    d.copies = false
+    d
+}
+
+priv fn starts_job(mut d: Desk, words: str) -> u64 {
+    d.open = 0
+    d.on(.Write { text: words.clone() })
+    d.on(.Send)
+    d.works[0].lanes[0].id
+}
+
+/// What Windows would show, and the list is empty again.
+priv fn shown(mut d: Desk, seen: bool) -> Vec<str> {
+    d.todo.clear()
+    d.tell_user(seen)
+    let out: Vec<str> = []
+    for t in d.todo { if t is .Say { title, body, .. } { out.push("$title|$body") } }
+    out
+}
+
+test "the end of a job is told once, and not to someone who watches" {
+    let d = alone()
+    assert shown(mut d, false).len() == 0
+    let lane = starts_job(mut d, "Duman ekle")
+    assert shown(mut d, false).len() == 0
+    d.heard(.Event { lane, event: .Ended { how: .Done, text: "" } })
+    let said = shown(mut d, false)
+    assert said.len() == 1 && said[0].starts_with("İş bitti|")
+    assert shown(mut d, false).len() == 0
+    let second = starts_job(mut d, "Ses ekle")
+    let _ = shown(mut d, false)
+    d.heard(.Event { lane: second, event: .Ended { how: .Done, text: "" } })
+    // They saw it end, so it is not told later either.
+    assert shown(mut d, true).len() == 0 && shown(mut d, false).len() == 0
+}
+
+test "a question and a failure are told with what they are about, and the user's choice holds" {
+    let d = alone()
+    let _ = shown(mut d, false)
+    let lane = starts_job(mut d, "Duman ekle")
+    let _ = shown(mut d, false)
+    d.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: "q", tool: "Bash", summary: "npm test", detail: "", command: "npm test" } } })
+    let asks = shown(mut d, false)
+    assert asks.len() == 1 && asks[0].starts_with("Sana bir soru var|")
+    d.heard(.Event { lane, event: .Ended { how: .Limit, text: "" } })
+    let ends = shown(mut d, false)
+    assert ends.len() == 1 && ends[0].contains("sınırı doldu")
+    d.on(.Keep { to: keep_as(d.keep, "tell", "asks") })
+    let next = starts_job(mut d, "Ses ekle")
+    let _ = shown(mut d, false)
+    d.heard(.Event { lane: next, event: .Ended { how: .Done, text: "" } })
+    assert shown(mut d, false).len() == 0
+}
+
+test "what ended before the window opened is no news" {
+    let d = alone()
+    let lane = starts_job(mut d, "Duman ekle")
+    d.heard(.Event { lane, event: .Ended { how: .Done, text: "" } })
+    assert shown(mut d, false).len() == 0
+}
+
+test "the computer is kept awake for a running job, and for a bot with a time only when asked" {
+    let d = alone()
+    d.keeper = true
+    assert !d.keeps_awake()
+    let lane = starts_job(mut d, "Duman ekle")
+    assert d.keeps_awake()
+    d.on(.Keep { to: keep_as(d.keep, "awake", "no") })
+    assert !d.keeps_awake()
+    d.on(.Keep { to: keep_as(d.keep, "awake", "bots") })
+    d.heard(.Event { lane, event: .Ended { how: .Done, text: "" } })
+    assert !d.keeps_awake()
+    d.bots.push(Bot { id: "b", name: "Sabah", when: "day", paused: false })
+    assert d.keeps_awake()
+    d.bots[0].paused = true
+    assert !d.keeps_awake()
+}
+
+test "old finished jobs go, a running one and one with its own copy stay" {
+    let d = alone()
+    let first = starts_job(mut d, "Bir")
+    d.heard(.Event { lane: first, event: .Ended { how: .Done, text: "" } })
+    let second = starts_job(mut d, "İki")
+    d.heard(.Event { lane: second, event: .Ended { how: .Done, text: "" } })
+    d.works[0].base = "abc"
+    let _ = starts_job(mut d, "Üç")
+    d.open = 0
+    d.now += 40 * DAY_MS
+    d.let_go()
+    assert d.works.len() == 3
+    d.keep.days = 90
+    d.let_go()
+    assert d.works.len() == 3
+    d.keep.days = 30
+    d.todo.clear()
+    d.let_go()
+    assert d.works.len() == 2 && d.todo.len() == 1 && d.todo[0] is .Forget { .. }
+}
+
+test "the choices are written down, and an older settings file still opens" {
+    let k = keep_as(keep_as(Keep {}, "starts", "yes"), "days", "30")
+    assert std.json.decode<Keep>(std.json.encode<Keep>(k))? == k
+    assert std.json.decode<Keep>("{}")? == Keep {}
+    let d = alone()
+    d.todo.clear()
+    d.on(.Keep { to: k.clone() })
+    assert d.todo.len() == 2 && d.todo[0] is .Starts { .. } && d.todo[1] is .Settings
+}
+
+test "whatever stops a job says in Turkish what to do next" {
+    let d = alone()
+    let lane = starts_job(mut d, "Duman ekle")
+    for (how, said, tells) in [(guests.End.Limit, "", "Sınır yenilenince"), (guests.End.SignedOut, "", "Giriş yap"), (guests.End.Failed, "ENOSPC: no space left on device", "yer aç"), (guests.End.Failed, "getaddrinfo ENOTFOUND api.example.com", "İnternet"), (guests.End.Failed, "The program is not installed.", "Kur"), (guests.End.Failed, "odd", "Sürdür")] {
+        d.works[0].lanes[0].stand = .Working
+        d.heard(.Event { lane, event: .Ended { how, text: said.clone() } })
+        let line = d.advice(d.works[0], d.works[0].lanes[0])
+        assert line.contains(tells)
+    }
+    d.works[0].lanes[0].stand = .Half
+    assert d.advice(d.works[0], d.works[0].lanes[0]).contains("Sürdür")
+    d.works[0].lanes[0].stand = .Working
+    assert d.advice(d.works[0], d.works[0].lanes[0]) == ""
+}

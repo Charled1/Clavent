@@ -81,7 +81,7 @@ private class TrialTool(
     private fun said(
         topic: TrialTopic,
         value: Int,
-    ) = if (topic.clock) "%02d:%02d".format(value / 60, value % 60) else "$value"
+    ) = if (topic.clock) "%02d:%02d".format(java.util.Locale.ROOT, value / 60, value % 60) else "$value"
 
     private fun failed(why: String) = ToolResult("Nothing changed: $why.", Effect.FAILED)
 

@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyChoice
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
@@ -145,7 +146,7 @@ private fun Band(
         fun at(
             i: Int,
             v: Double,
-        ) = Offset(size.width * i / rs.size, (10.dp.toPx() + (top - v) / (top - low) * (floor - 10.dp.toPx())).toFloat())
+        ) = Offset(axis(i, rs.size, size.width), axis(v, top - low, 10.dp.toPx(), floor, low))
         val upper = listOf(at(0, 0.0)) + edge.mapIndexed { i, v -> at(i + 1, v) }
         val lower = listOf(at(0, 0.0)) + edge.mapIndexed { i, v -> at(i + 1, maxOf(low, -v)) }
         drawPath(areaPath(upper, lower), c.bgModule)
@@ -209,7 +210,7 @@ private fun Regimes(
             val lim = 1.7
             val floor = size.height - 22.dp.toPx()
 
-            fun x(v: Double) = (left + (v.coerceIn(-lim, lim) + lim) / (2 * lim) * (size.width - left - 8.dp.toPx())).toFloat()
+            fun x(v: Double) = axis(v, 2 * lim, size.width - 8.dp.toPx(), left, -lim, clip = true)
             drawLine(c.borderStrong, Offset(x(0.0), 0f), Offset(x(0.0), floor), 1.dp.toPx())
             rows.forEachIndexed { i, (name, _, s) ->
                 val y = (22 + i * 44).dp.toPx()
@@ -275,7 +276,7 @@ private fun Real(
             val high = values.max() + 0.3
             val low = values.min() - 0.3
 
-            fun y(v: Double) = ((high - v) / (high - low) * size.height).toFloat()
+            fun y(v: Double) = axis(v, high - low, 0f, size.height, low)
             drawLine(c.borderStrong, Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1.dp.toPx())
             val step = (size.width / rows.size).coerceAtMost(28.dp.toPx())
             rows.forEachIndexed { i, r ->

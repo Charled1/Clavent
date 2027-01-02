@@ -97,9 +97,10 @@ object LiveFootballParse {
         fun side(
             s: JsonElement?,
             state: GameState,
+            off: Off?,
         ): Side {
             val score = s["score"].str()?.trim()?.toIntOrNull()
-            val shown = if (state == GameState.PRE) null else score
+            val shown = if (state == GameState.PRE || (off != null && off != Off.SUSPENDED)) null else score
             return Side(s["id"].str().orEmpty(), s["name"].str().orEmpty(), "", shown)
         }
         val id = m["id"].str()
@@ -110,8 +111,11 @@ object LiveFootballParse {
         val finishedStatus = status["status"].str()?.lowercase() in FINISHED
         val finishedState = status["state"].str()?.lowercase()?.contains("post") == true
         val finished = finishedStatus || finishedState
+        val off = Off.of(status["status"].str()) ?: Off.of(status["state"].str())
         val state =
-            if (live) {
+            if (off != null) {
+                GameState.POST
+            } else if (live) {
                 GameState.LIVE
             } else if (finished) {
                 GameState.POST
@@ -130,8 +134,9 @@ object LiveFootballParse {
                 start = start,
                 state = state,
                 clock = if (state == GameState.PRE) "" else status["display"].str().orEmpty(),
-                home = side(m["home"], state),
-                away = side(m["away"], state),
+                home = side(m["home"], state, off),
+                away = side(m["away"], state, off),
+                off = off,
             )
         }
     }

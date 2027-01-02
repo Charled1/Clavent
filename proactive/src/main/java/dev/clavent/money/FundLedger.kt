@@ -26,7 +26,7 @@ class FundLedger(
         gross?.let { it * keep() }
     }
 
-    private fun keep() = 1 - facts.tax.value.coerceIn(0.0, PERCENT) / PERCENT
+    private fun keep() = facts.tax?.let { 1 - it.value.coerceIn(0.0, PERCENT) / PERCENT } ?: 0.0
 
     /** Growth between two days: the fund's own prices where they reach, the yield elsewhere. */
     private fun growth(

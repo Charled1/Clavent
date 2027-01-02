@@ -73,10 +73,10 @@ class SportsFormat(
             when (g.state) {
                 GameState.LIVE -> "LIVE ${clock(g)}".trim()
                 GameState.PRE -> time
-                GameState.POST -> g.clock.ifEmpty { "FT" }
+                GameState.POST -> g.off?.said?.uppercase() ?: g.clock.ifEmpty { "FT" }
             }
         val star = if (hub.isFavorite(g)) "★ " else ""
-        return "$head · ${leagueName(g.leagueId)} · $star${score(g)} [${g.id}]" + (g.tv?.let { " · TV $it" } ?: "")
+        return "$head · ${leagueName(g.leagueId)} · $star${score(g)} [${g.id}]" + (g.tv?.let { " · TV $it" } ?: "") + (g.otherScore?.let { (h, a) -> " · sources disagree, another says $h–$a" } ?: "")
     }
 
     /** Basketball's quarter in English for Clavent: "Q3 4:12", "end of Q3", "OT 2:10". */
@@ -615,7 +615,8 @@ private class WatchTool(
             hub.board(date).games.firstOrNull { it.id == id }
                 ?: hub.gamesOf(hub.visibleLeagues(), date).games.firstOrNull { it.id == id }
                 ?: return ToolResult("No game $id today in switched-on sports; use sports_today.", Effect.FAILED)
-        if (g.state == GameState.POST) return ToolResult(untrusted("sports", "That game is already over: ${SportsFormat(hub).score(g)}."), Effect.NO_CHANGE)
+        if (g.off == Off.CANCELLED) return ToolResult(untrusted("sports", "That game was cancelled: ${SportsFormat(hub).score(g)}."), Effect.NO_CHANGE)
+        if (g.over) return ToolResult(untrusted("sports", "That game is already over: ${SportsFormat(hub).score(g)}."), Effect.NO_CHANGE)
         if (g.sport != Sport.FOOTBALL && selected.any { it != Moment.FINAL }) return ToolResult("Football only.", Effect.FAILED)
         hub.prefs.watchMoments(id, selected, g.leagueId)
         return ToolResult(untrusted("sports", "Watching ${SportsFormat(hub).score(g)}: ${selected.joinToString()}"), Effect.CHANGED)

@@ -1,0 +1,377 @@
+// SPDX-License-Identifier: MPL-2.0
+/// Reads TrueType fonts (`.ttf`) and turns every letter into a small distance picture, which stays
+/// sharp at any size. Refuses what it cannot draw: CFF outlines and variable fonts' other weights.
+namespace engine.font;
+
+/// The picture that holds all letters is this many texels wide and high.
+pub const SIZE: u32 = 512
+/// Texels to one font size, and how far around an outline distances are kept.
+const EM: f32 = 40.0
+const SPREAD: f32 = 5.0
+const SEGMENTS: u64 = 6000
+
+/// One letter. `x`, `y`, `wide` and `high` place its picture from the pen, in font sizes with y down; `u`, `v`, `across`
+/// and `down` find it in the big picture. All include the room around the outline.
+@repr(C) @derive(Copy)
+pub struct Glyph { code: u32, advance: f32, x: f32, y: f32, wide: f32, high: f32, u: f32, v: f32, across: f32, down: f32 }
+
+@derive(Copy)
+struct Seg { ax: f32, ay: f32, bx: f32, by: f32 }
+
+@derive(Copy)
+struct Point { x: f32, y: f32, on: bool }
+
+@derive(Copy)
+struct Move { a: f32, b: f32, c: f32, d: f32, x: f32, y: f32 }
+
+struct Tables { units: f32, long: bool, glyphs: u64, measures: u64, loca: u64, glyf: u64, end: u64, hmtx: u64 }
+
+fn need(ok: bool, at: u32) fails { engine.glb.Unsupported } { engine.glb.need(ok, at)? }
+
+fn byte(f: [u8], at: u64) -> u32 fails { engine.glb.Unsupported } {
+    need(at < f.len(), 90)?
+    f[at].to_u32()
+}
+fn half(f: [u8], at: u64) -> u32 fails { engine.glb.Unsupported } {
+    need(at < f.len() && f.len() - at >= 2, 90)?
+    std.bytes.load_u16_be(f, at).to_u32()
+}
+fn whole(f: [u8], at: u64) -> u64 fails { engine.glb.Unsupported } {
+    need(at < f.len() && f.len() - at >= 4, 90)?
+    std.bytes.load_u32_be(f, at).to_u64()
+}
+fn signed(v: u32) -> f32 { if v < 32768 { v.to_f32() } else { v.to_f32() - 65536.0 } }
+fn number(f: [u8], at: u64) -> f32 fails { engine.glb.Unsupported } { signed(half(f, at)?) }
+
+/// Where a table starts and ends.
+fn table(f: [u8], name: u64) -> (u64, u64) fails { engine.glb.Unsupported } {
+    for i in 0..half(f, 4)?.to_u64() {
+        let at = 12 + i * 16
+        if whole(f, at)? != name { continue }
+        let start = whole(f, at + 8)?
+        let size = whole(f, at + 12)?
+        need(start + size <= f.len(), 91)?
+        return (start, start + size)
+    }
+    fail engine.glb.Unsupported { at: 92 }
+}
+
+/// The glyph number of a character, from a format 4 character map.
+fn find(f: [u8], map: u64, code: u32) -> u64 fails { engine.glb.Unsupported } {
+    let twice = half(f, map + 6)?.to_u64()
+    let i = 0u64
+    while i < twice {
+        let last = half(f, map + 14 + i)?
+        if last < code {
+            i += 2
+            continue
+        }
+        let first = half(f, map + 16 + twice + i)?
+        if first > code { return 0 }
+        let add = half(f, map + 16 + twice * 2 + i)?
+        let at = map + 16 + twice * 3 + i
+        let jump = half(f, at)?.to_u64()
+        if jump == 0 { return ((code + add) & 0xFFFF).to_u64() }
+        let g = half(f, at + jump + (code - first).to_u64() * 2)?
+        return if g == 0 { 0 } else { ((g + add) & 0xFFFF).to_u64() }
+    }
+    0
+}
+
+fn place(m: Move, x: f32, y: f32) -> (f32, f32) { (m.a * x + m.c * y + m.x, m.b * x + m.d * y + m.y) }
+
+fn bend(mut out: Vec<Seg>, from: Point, over: Point, to: Point) {
+    let x = from.x
+    let y = from.y
+    for i in 1..6 {
+        let t = i.to_f32() / 5.0
+        let k = 1.0 - t
+        let nx = k * k * from.x + 2.0 * k * t * over.x + t * t * to.x
+        let ny = k * k * from.y + 2.0 * k * t * over.y + t * t * to.y
+        out.push(Seg { ax: x, ay: y, bx: nx, by: ny })
+        x = nx
+        y = ny
+    }
+}
+
+fn middle(a: Point, b: Point) -> Point { Point { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5, on: true } }
+
+/// One closed line of points `from..to`; between two points off the line lies one on it.
+fn contour(points: [Point], from: u64, to: u64, mut out: Vec<Seg>) {
+    let n = to - from
+    if n < 2 { return }
+    let first = points[from]
+    let begin = if first.on { first } else if points[to - 1].on { points[to - 1] } else { middle(first, points[to - 1]) }
+    let pen = begin
+    let over = begin
+    let bent = false
+    for i in 0..n {
+        let p = points[from + i]
+        if p.on {
+            if bent { bend(mut out, pen, over, p) } else { out.push(Seg { ax: pen.x, ay: pen.y, bx: p.x, by: p.y }) }
+            pen = p
+            bent = false
+        } else {
+            if bent {
+                let m = middle(over, p)
+                bend(mut out, pen, over, m)
+                pen = m
+            }
+            over = p
+            bent = true
+        }
+    }
+    if bent { bend(mut out, pen, over, begin) } else { out.push(Seg { ax: pen.x, ay: pen.y, bx: begin.x, by: begin.y }) }
+}
+
+/// Adds the outline of glyph `id`, which may be built from other glyphs.
+fn outline(f: [u8], t: Tables, id: u64, m: Move, depth: u32, mut out: Vec<Seg>) fails { engine.glb.Unsupported } {
+    need(id < t.glyphs && depth < 5 && out.len() < SEGMENTS, 93)?
+    let start = if t.long { whole(f, t.loca + id * 4)? } else { half(f, t.loca + id * 2)?.to_u64() * 2 }
+    let end = if t.long { whole(f, t.loca + id * 4 + 4)? } else { half(f, t.loca + id * 2 + 2)?.to_u64() * 2 }
+    if start == end { return }
+    need(start < end && t.glyf + end <= t.end, 94)?
+    let at = t.glyf + start
+    let count = half(f, at)?.to_u64()
+    at += 10
+    if count < 32768 {
+        need(count <= 64, 95)?
+        if count == 0 { return }
+        let total = half(f, at + (count - 1) * 2)?.to_u64() + 1
+        need(total <= 1000, 95)?
+        let ends = at
+        at += count * 2
+        at += 2 + half(f, at)?.to_u64()
+        let marks: Vec<u32> = []
+        while marks.len() < total {
+            let mark = byte(f, at)?
+            at += 1
+            let times = 1u32
+            if mark & 8 != 0 {
+                times += byte(f, at)?
+                at += 1
+            }
+            for _ in 0..times { if marks.len() < total { marks.push(mark) } }
+        }
+        let points: Vec<Point> = []
+        let v = 0.0f32
+        for i in 0..total {
+            let mark = marks[i]
+            if mark & 2 != 0 {
+                let d = byte(f, at)?.to_f32()
+                v = if mark & 16 != 0 { v + d } else { v - d }
+                at += 1
+            } else if mark & 16 == 0 {
+                v = v + number(f, at)?
+                at += 2
+            }
+            points.push(Point { x: v, y: 0.0, on: mark & 1 != 0 })
+        }
+        v = 0.0
+        for i in 0..total {
+            let mark = marks[i]
+            if mark & 4 != 0 {
+                let d = byte(f, at)?.to_f32()
+                v = if mark & 32 != 0 { v + d } else { v - d }
+                at += 1
+            } else if mark & 32 == 0 {
+                v = v + number(f, at)?
+                at += 2
+            }
+            let (x, y) = place(m, points[i].x, v)
+            points[i] = Point { x, y, on: points[i].on }
+        }
+        let from = 0u64
+        for i in 0..count {
+            let to = half(f, ends + i * 2)?.to_u64() + 1
+            need(to >= from && to <= total, 95)?
+            contour(points, from, to, mut out)
+            from = to
+        }
+        return
+    }
+    for _ in 0..8 {
+        let mark = half(f, at)?
+        let part = half(f, at + 2)?.to_u64()
+        at += 4
+        need(mark & 2 != 0, 96)?
+        let own = Move { a: 1.0, b: 0.0, c: 0.0, d: 1.0, x: 0.0, y: 0.0 }
+        if mark & 1 != 0 {
+            own.x = number(f, at)?
+            own.y = number(f, at + 2)?
+            at += 4
+        } else {
+            own.x = small(byte(f, at)?)
+            own.y = small(byte(f, at + 1)?)
+            at += 2
+        }
+        if mark & 8 != 0 {
+            own.a = number(f, at)? / 16384.0
+            own.d = own.a
+            at += 2
+        } else if mark & 64 != 0 {
+            own.a = number(f, at)? / 16384.0
+            own.d = number(f, at + 2)? / 16384.0
+            at += 4
+        } else if mark & 128 != 0 {
+            own.a = number(f, at)? / 16384.0
+            own.b = number(f, at + 2)? / 16384.0
+            own.c = number(f, at + 4)? / 16384.0
+            own.d = number(f, at + 6)? / 16384.0
+            at += 8
+        }
+        let (x, y) = place(m, own.x, own.y)
+        let both = Move {
+            a: m.a * own.a + m.c * own.b, b: m.b * own.a + m.d * own.b,
+            c: m.a * own.c + m.c * own.d, d: m.b * own.c + m.d * own.d, x, y,
+        }
+        outline(f, t, part, both, depth + 1, mut out)?
+        if mark & 32 == 0 { return }
+    }
+    fail engine.glb.Unsupported { at: 96 }
+}
+
+fn small(v: u32) -> f32 { if v < 128 { v.to_f32() } else { v.to_f32() - 256.0 } }
+
+/// How far a point is from the outline, positive inside.
+fn distance(lines: [Seg], x: f32, y: f32) -> f32 {
+    let best = 1000000000.0f32
+    let wind = 0i32
+    for s in lines {
+        let dx = s.bx - s.ax
+        let dy = s.by - s.ay
+        let px = x - s.ax
+        let py = y - s.ay
+        let long = dx * dx + dy * dy
+        let t = if long > 0.0 { (px * dx + py * dy) / long } else { 0.0f32 }
+        if t < 0.0 { t = 0.0 }
+        if t > 1.0 { t = 1.0 }
+        let ex = px - dx * t
+        let ey = py - dy * t
+        let d = ex * ex + ey * ey
+        if d < best { best = d }
+        if (s.ay <= y) != (s.by <= y) {
+            let side = dx * py - px * dy
+            if s.by > s.ay && side > 0.0 { wind += 1 }
+            if s.by < s.ay && side < 0.0 { wind -= 1 }
+        }
+    }
+    if wind != 0 { best.sqrt() } else { -best.sqrt() }
+}
+
+/// Writes the letters, in order of their code, and the big picture. Returns how many letters.
+pub fn read(f: [u8], mut out: [Glyph], mut picture: [u8]) -> u64 fails { engine.glb.Unsupported } {
+    let wide = SIZE.to_u64()
+    need(picture.len() >= wide * wide, 97)?
+    let kind = whole(f, 0)?
+    need(kind == 0x00010000 || kind == 0x74727565, 98)?
+    let (head, _) = table(f, 0x68656164)?
+    let (maxp, _) = table(f, 0x6D617870)?
+    let (hhea, _) = table(f, 0x68686561)?
+    let (loca, _) = table(f, 0x6C6F6361)?
+    let (glyf, end) = table(f, 0x676C7966)?
+    let (hmtx, _) = table(f, 0x686D7478)?
+    let (cmap, _) = table(f, 0x636D6170)?
+    let units = half(f, head + 18)?
+    let measures = half(f, hhea + 34)?.to_u64()
+    need(units >= 16 && units <= 16384 && measures > 0, 99)?
+    let t = Tables { units: units.to_f32(), long: half(f, head + 50)? == 1, glyphs: half(f, maxp + 4)?.to_u64(), measures, loca, glyf, end, hmtx }
+    let map = 0u64
+    for i in 0..half(f, cmap + 2)?.to_u64() {
+        let at = cmap + whole(f, cmap + 4 + i * 8 + 4)?
+        if half(f, at)? == 4 { map = at }
+    }
+    need(map > 0, 100)?
+    for i in 0..(wide * wide) { picture[i] = 0 }
+    let k = EM / t.units
+    let lines: Vec<Seg> = []
+    let n = 0u64
+    let left = 0u64
+    let top = 0u64
+    let row = 0u64
+    // Latin with its accents, then punctuation, currency signs and arrows.
+    for code in 32u32..0x2200 {
+        if code >= 0x250 && code < 0x2010 { continue }
+        let id = find(f, map, code)?
+        if id == 0 { continue }
+        need(n < out.len(), 101)?
+        let which = if id < t.measures { id } else { t.measures - 1 }
+        let advance = half(f, t.hmtx + which * 4)?.to_f32() / t.units
+        lines.clear()
+        outline(f, t, id, Move { a: k, b: 0.0, c: 0.0, d: -k, x: 0.0, y: 0.0 }, 0, mut lines)?
+        let g = Glyph { code, advance, x: 0.0, y: 0.0, wide: 0.0, high: 0.0, u: 0.0, v: 0.0, across: 0.0, down: 0.0 }
+        if lines.len() > 0 {
+            let low_x = lines[0].ax
+            let high_x = low_x
+            let low_y = lines[0].ay
+            let high_y = low_y
+            for s in lines {
+                if s.bx < low_x { low_x = s.bx }
+                if s.bx > high_x { high_x = s.bx }
+                if s.by < low_y { low_y = s.by }
+                if s.by > high_y { high_y = s.by }
+            }
+            low_x = (low_x - SPREAD).floor()
+            low_y = (low_y - SPREAD).floor()
+            need(high_x - low_x < 120.0 && high_y - low_y < 120.0, 102)?
+            let across = (high_x - low_x + SPREAD).ceil().to_u64()
+            let down = (high_y - low_y + SPREAD).ceil().to_u64()
+            if left + across > wide {
+                left = 0
+                top += row
+                row = 0
+            }
+            need(top + down <= wide, 103)?
+            if down > row { row = down }
+            for y in 0..down {
+                for x in 0..across {
+                    let d = distance(lines, low_x + x.to_f32() + 0.5, low_y + y.to_f32() + 0.5)
+                    let v = 0.5 + d / (2.0 * SPREAD)
+                    picture[(top + y) * wide + left + x] = if v <= 0.0 { 0u8 } else if v >= 1.0 { 255u8 } else { (v * 255.0).to_u32().to_u8() }
+                }
+            }
+            let size = SIZE.to_f32()
+            g = Glyph {
+                code, advance, x: low_x / EM, y: low_y / EM, wide: across.to_f32() / EM, high: down.to_f32() / EM,
+                u: left.to_f32() / size, v: top.to_f32() / size, across: across.to_f32() / size, down: down.to_f32() / size,
+            }
+            left += across
+        }
+        out[n] = g
+        n += 1
+    }
+    n
+}
+
+test "distances are positive inside a ring and negative in its hole" {
+    let points = [
+        Point { x: 0.0, y: 0.0, on: true }, Point { x: 10.0, y: 0.0, on: true }, Point { x: 10.0, y: 10.0, on: true }, Point { x: 0.0, y: 10.0, on: true },
+        Point { x: 3.0, y: 3.0, on: true }, Point { x: 3.0, y: 7.0, on: true }, Point { x: 7.0, y: 7.0, on: true }, Point { x: 7.0, y: 3.0, on: true },
+    ]
+    let lines: Vec<Seg> = []
+    contour(points, 0, 4, mut lines)
+    contour(points, 4, 8, mut lines)
+    assert (distance(lines, 1.0, 5.0) - 1.0).abs() < 0.001
+    assert (distance(lines, 5.0, 5.0) + 2.0).abs() < 0.001
+    assert (distance(lines, -4.0, 5.0) + 4.0).abs() < 0.001
+}
+
+test "a circle given only by points off the line is round" {
+    let points = [Point { x: 1.0, y: 1.0, on: false }, Point { x: -1.0, y: 1.0, on: false }, Point { x: -1.0, y: -1.0, on: false }, Point { x: 1.0, y: -1.0, on: false }]
+    let lines: Vec<Seg> = []
+    contour(points, 0, 4, mut lines)
+    assert lines.len() >= 20
+    for i in 0..8 {
+        let a = i.to_f32() * 0.785
+        assert distance(lines, a.cos() * 0.9, a.sin() * 0.9) > 0.0
+        assert distance(lines, a.cos() * 1.1, a.sin() * 1.1) < 0.0
+    }
+}
+
+test "something that is not a font is refused" {
+    let out = [Glyph { code: 0, advance: 0.0, x: 0.0, y: 0.0, wide: 0.0, high: 0.0, u: 0.0, v: 0.0, across: 0.0, down: 0.0 }; 4]
+    let picture: Vec<u8> = []
+    for _ in 0..(SIZE * SIZE) { picture.push(0) }
+    let refused = try { read([0u8, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], mut out, mut picture)? == 1000 } catch { engine.glb.Unsupported { at } => at == 90 }
+    assert refused
+}

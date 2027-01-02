@@ -196,7 +196,10 @@ class AgentScreen(private val context: Context) : ShellDisplayTarget {
         val id = _displayId.value ?: return false
         val task = ShizukuShell.tasks().firstOrNull { it.displayId == id && it.packageName.isNotBlank() } ?: return false
         return ShizukuShell.moveTask(task.taskId, Display.DEFAULT_DISPLAY).also {
-            if (it) handedOver = task.taskId
+            if (it) {
+                ScreenHandover.shared.take()
+                handedOver = task.taskId
+            }
             DiagLog.log(TAG, "Brought ${task.packageName} to front: $it")
             refresh(force = true)
         }
@@ -214,7 +217,10 @@ class AgentScreen(private val context: Context) : ShellDisplayTarget {
                 ?: rows.firstOrNull { it.packageName !in skipPackages && !it.packageName.contains("launcher") }
                 ?: return false
         return ShizukuShell.moveTask(task.taskId, id).also {
-            if (it) handedOver = null
+            if (it) {
+                ScreenHandover.shared.resume()
+                handedOver = null
+            }
             DiagLog.log(TAG, "Sent ${task.packageName} to background: $it")
             refresh(force = true)
         }

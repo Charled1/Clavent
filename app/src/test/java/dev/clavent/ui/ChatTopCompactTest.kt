@@ -16,9 +16,11 @@ class ChatTopCompactTest {
     private val card = File("src/main/java/dev/clavent/ui/chat/LiveBackgroundCard.kt").readText()
 
     @Test
-    fun `one mode pill owns the full approval toggle`() {
-        assertTrue(chat.contains("ChatModePill(app)"))
-        assertTrue(chat.substringAfter("private fun ChatModePill").contains("app.approvals.setFull(!full)"))
+    fun `the mode stands once, under the field, with the full approval toggle`() {
+        assertFalse(chat.contains("ModePill("))
+        assertTrue(File("src/main/java/dev/clavent/ui/chat/ComposerTools.kt").readText().contains("FullApprovalMenuItem(app)"))
+        assertTrue(File("src/main/java/dev/clavent/ui/ChatApprovals.kt").readText().contains("app.approvals.setFull(!full)"))
+        assertFalse("the model stands under the field too", chat.contains("dshModel"))
         assertFalse(chat.contains("ModeBanner(app)"))
         assertFalse(chat.contains("FullApprovalToggle(app)"))
         assertFalse(chat.contains("WorkModeBanner(app)"))
@@ -28,9 +30,8 @@ class ChatTopCompactTest {
     @Test
     fun `the live screen is a bar above the composer, not a box under the top bar`() {
         assertFalse(chat.contains("LiveBackgroundCard(app)"))
-        val screen = File("src/main/java/dev/clavent/ui/ChatScreen.kt").readText()
-        val tray = screen.indexOf("ChatTray(")
-        assertTrue(tray > 0 && tray < screen.indexOf("ChatComposer(\n"))
+        val tray = chat.indexOf("ChatTray(")
+        assertTrue(tray > 0 && tray < chat.indexOf("ChatComposer(\n"))
         assertTrue(File("src/main/java/dev/clavent/ui/ChatTray.kt").readText().contains("LiveRunBar("))
         assertFalse(card.contains("height(180.dp)"))
     }

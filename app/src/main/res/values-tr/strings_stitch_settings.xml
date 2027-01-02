@@ -155,7 +155,6 @@
     <string name="diag_layers">Telefona nasıl ulaşıyorum</string>
     <string name="diag_layer_connected">Bağlı</string>
     <string name="diag_layer_selfadb_waiting">Yedek olarak bekliyor, henüz eşleşmedi</string>
-    <string name="diag_crashes_title">Son duruşlar</string>
     <string name="diag_log_title">Günlük</string>
     <string name="diag_export">Paylaş</string>
     <string name="diag_export_note">Sırlar ve bildirim içeriği hariç</string>
@@ -238,7 +237,7 @@
     <string name="archive_files_delete_confirm">Bu telefondaki arama kaydı silinsin mi? Fotoğrafların ve belgelerin olduğu gibi kalır.</string>
     <string name="learning_memory_title">Öğrenen hafıza</string>
     <string name="learning_forget">Unut</string>
-    <string name="learning_forget_desc">Bu bilgi bu telefondan silinir ve Clavent artık kullanmaz. Kendin yeniden kaydetmedikçe altı ay boyunca sohbetlerden tekrar öğrenilmez.</string>
+    <string name="learning_forget_desc">Bu kayıt silinir. Eşleşen ifadeler ekran araması ve özetlerde en çok 180 gün gizlenir. Kaynak sohbetler, ekran kayıtları ve eski yedekler kalır. Farklı sözcüklerle yazılan kopyalar görünebilir.</string>
     <string name="learning_route_forget_desc">Bu kayıtlı yol bu telefondan silinir. Bu işlem geri alınamaz.</string>
     <!-- Ayarlar ana ekranı, sadeleştirilmiş (Stitch 36): grup adları, tetikleyiciler satırı, durum hapı parçaları ve satır değerleri. -->
     <string name="settings_page_triggers">Tetikleyiciler</string>
@@ -293,7 +292,7 @@
     <string name="feedback_label_build">Yapı</string>
     <string name="feedback_label_android">Android</string>
     <string name="feedback_label_device">Cihaz</string>
-    <string name="feedback_label_engine">Motor</string>
+    <string name="feedback_label_engine">Düşünme</string>
     <string name="feedback_label_log">Günlük</string>
     <!-- Ayarlar (maketler-8): cümle ve altı kapı -->
     <string name="home_say_ask">Bir şeyi değiştirmeden önce %1$s.</string>
@@ -331,7 +330,7 @@
     <string name="links_cannot_change">Wi-Fi\'yi açıp kapatmak, bir uygulamayı durdurmak, sessize almak</string>
     <string name="links_cannot_hear">gelen mesajları görmek, cevap hazırlamak</string>
     <string name="links_cannot_live">ekran kapalıyken görevleri zamanında yapmak</string>
-    <string name="links_cut_think">Motor çalışmıyor, düşünemiyorum.</string>
+    <string name="links_cut_think">Uygulamanın bir parçası yüklenmedi, düşünemiyorum.</string>
     <string name="links_cut_touch">Erişilebilirlik kapalı, ekranı okuyup dokunamıyorum.</string>
     <string name="links_cut_touch_held">Erişilebilirliği başka bir araç tutuyor. Bırakınca kendiliğinden gelir.</string>
     <string name="links_cut_change">Shizuku kapalı, telefonun ayarlarını değiştiremiyorum.</string>
@@ -340,7 +339,7 @@
     <string name="links_cut_change_old">Bu Shizuku sürümüyle çalışamıyorum.</string>
     <string name="links_cut_hear">Bildirim erişimim yok, gelenleri duyamıyorum.</string>
     <string name="links_cut_live">Pil ayarı beni uyutuyor, arkada iş kaçırabilirim.</string>
-    <string name="links_fix_think">Motoru onar</string>
+    <string name="links_fix_think">Bak</string>
     <string name="links_fix_touch">Erişilebilirliği aç</string>
     <string name="links_fix_change">Shizuku\'yu aç</string>
     <string name="links_fix_change_get">Shizuku\'yu indir</string>
@@ -348,7 +347,7 @@
     <string name="links_fix_change_look">Telefon kontrolüne bak</string>
     <string name="links_fix_hear">Bildirim erişimini aç</string>
     <string name="links_fix_live">Pil kısıtlamasını kaldır</string>
-    <string name="links_state_think_off">Motor kapalı</string>
+    <string name="links_state_think_off">Yüklenmedi</string>
     <string name="links_state_touch_off">Erişilebilirlik kapalı</string>
     <string name="links_state_touch_held">Başka bir araç tutuyor</string>
     <string name="links_state_change_off">Shizuku kapalı</string>
@@ -358,6 +357,5 @@
     <string name="links_state_hear_off">Bildirim erişimi kapalı</string>
     <string name="links_state_live_on">Pil kısıtlaması yok</string>
     <string name="links_state_live_off">Pil kısıtlaması var</string>
-    <string name="links_engine_fell_at">Saat %1$s, nedeni kayıtlarda</string>
-    <string name="links_engine_desc">Son zamanlarda hiç düşmedi</string>
+    <string name="links_engine_desc">Uygulamanın ve bağlantıların durumu</string>
 </resources>

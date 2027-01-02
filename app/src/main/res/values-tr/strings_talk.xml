@@ -2,7 +2,7 @@
 <resources>
     <string name="settings_page_talk">Konuşma</string>
     <string name="talk_personality">Kişilik</string>
-    <string name="talk_personality_hint">Motor bir sonraki açılışında uygulanır (boşta kapanınca ya da yeniden başlayınca).</string>
+    <string name="talk_personality_hint">Sonraki mesajda geçerli olur.</string>
     <string name="talk_language">Uygulama dili</string>
     <string name="talk_language_hint">Telefonun dilinden bağımsız</string>
     <string name="lang_system">Telefonun dili</string>

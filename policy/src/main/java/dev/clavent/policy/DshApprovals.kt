@@ -5,6 +5,8 @@ import dev.clavent.diag.DiagLog
 import dev.clavent.engine.ApprovalRequest
 import dev.clavent.memory.MemoryContentPolicy
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -20,7 +22,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * 2. task calls: only [taskAllow]; the user is never asked and neither approval mode applies. With [taskOnly] (the
  *    task engine's own peer, see [forTask]) every call is a task call whatever its session id; otherwise sessions
  *    named `auto_<taskId>_<uuid>` are;
- * 3. everything else: [approvals] (the phone's approval center decides auto/full mode), bounded by [timeoutMs].
+ * 3. everything else: [approvals] (the phone's approval center decides auto/full mode), bounded by [timeoutMs] unless
+ *    the call is patient ([TaskCalls.Patient]: a chat waits for its user).
  * Every decision is written to [audit] (command text goes there, never to DiagLog).
  */
 class DshApprovals(
@@ -99,7 +102,10 @@ class DshApprovals(
         val title = strings(res, arg)
         val answer =
             try {
-                withTimeoutOrNull(timeoutMs) { approvals.ask("dsh_${req.toolName}", title, detail) }
+                val ask = suspend { approvals.ask("dsh_${req.toolName}", title, detail) }
+                // Data that leaves the phone is outward: Autonomous mode shows its card.
+                val card = suspend { if (leavesPhone(kind, req.input)) withContext(TaskCalls.Outward()) { ask() } else ask() }
+                if (currentCoroutineContext()[TaskCalls.Patient] != null) card() else withTimeoutOrNull(timeoutMs) { card() }
             } catch (e: CancellationException) {
                 // The engine went away while the card was up (JsonRpcPeer cancels its handlers): the approval center
                 // already withdrew the card; the call counts as rejected and nothing is answered.
@@ -112,6 +118,16 @@ class DshApprovals(
         record(req, answer.allowed, answer.refusal?.code ?: "user", detail)
         return answer
     }
+
+    private fun leavesPhone(
+        kind: Kind,
+        input: JsonObject,
+    ): Boolean =
+        when (kind) {
+            Kind.SHELL -> shellText(input).let { command -> Outbound.shellAsks(command).also { Outbound.noteShell(command) } }
+            Kind.OTHER -> input.str("url")?.let { Outbound.addressAsks(it) } == true
+            else -> false
+        }
 
     private fun refusal(
         kind: Kind,

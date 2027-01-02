@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: MPL-2.0
+/// Reads `.wav` files and mixes everything that is playing into stereo.
+/// The scene writes cues; the host carries them to its audio thread, where `mix` runs. `mix` allocates nothing.
+namespace engine.sound;
+
+/// One sound in the bank of samples: where it starts, how long it is and its samples per second.
+/// `loops` is 1 when it plays from start to end again without a stop.
+@repr(C) @derive(Copy)
+pub struct Sound { start: u32, count: u32, rate: f32, loops: u32 }
+
+/// Play sound `id` now. `left` and `right` are loudness; `pitch` above one is higher and shorter.
+@repr(C) @derive(Copy)
+pub struct Cue { id: u32, left: f32, right: f32, pitch: f32 }
+
+@repr(C) @derive(Copy)
+pub struct Voice { at: f64, id: u32, left: f32, right: f32, pitch: f32, live: u32 }
+
+const VOICES: u64 = 16
+
+@repr(C)
+pub struct Mixer { voices: [Voice; 16], rate: f32, volume: f32 }
+
+pub fn cue(id: u32, left: f32, right: f32, pitch: f32) -> Cue { Cue { id, left, right, pitch } }
+
+priv const SILENT: Voice = Voice { at: 0.0, id: 0, left: 0.0, right: 0.0, pitch: 1.0, live: 0 }
+
+/// `rate` is the number of samples a second the host plays.
+pub fn start(rate: f32) -> Mixer { Mixer { voices: [SILENT; 16], rate, volume: 1.0 } }
+
+fn need(ok: bool, at: u32) fails { engine.glb.Unsupported } { engine.glb.need(ok, at)? }
+
+/// Reads a 16-bit PCM file into `out`, both sides of a stereo file as one. Returns the number of
+/// samples and the rate.
+pub fn read(file: [u8], mut out: [f32]) -> (u64, u32) fails { engine.glb.Unsupported } {
+    need(file.len() >= 12 && std.bytes.load_u32_be(file, 0) == 0x52494646 && std.bytes.load_u32_be(file, 8) == 0x57415645, 80)?
+    let at = 12u64
+    let sides = 0u64
+    let rate = 0u32
+    while file.len() - at >= 8 {
+        let kind = std.bytes.load_u32_be(file, at)
+        let size = std.bytes.load_u32_le(file, at + 4).to_u64()
+        at += 8
+        need(size <= file.len() - at, 81)?
+        if kind == 0x666D7420 {
+            need(size >= 16 && std.bytes.load_u16_le(file, at) == 1 && std.bytes.load_u16_le(file, at + 14) == 16, 82)?
+            sides = std.bytes.load_u16_le(file, at + 2).to_u64()
+            rate = std.bytes.load_u32_le(file, at + 4)
+            need((sides == 1 || sides == 2) && rate >= 4000 && rate <= 96000, 83)?
+        }
+        if kind == 0x64617461 {
+            need(sides > 0, 84)?
+            let count = size / (2 * sides)
+            need(count > 0 && count <= out.len(), 85)?
+            for i in 0..count {
+                let v = signed(std.bytes.load_u16_le(file, at + i * 2 * sides).to_u32())
+                if sides == 2 { v = (v + signed(std.bytes.load_u16_le(file, at + i * 4 + 2).to_u32())) * 0.5 }
+                out[i] = v
+            }
+            return (count, rate)
+        }
+        // Pieces start at even places.
+        let next = at + size + size % 2
+        need(next <= file.len(), 81)?
+        at = next
+    }
+    fail engine.glb.Unsupported { at: 84 }
+}
+
+fn signed(v: u32) -> f32 { if v < 32768 { v.to_f32() / 32768.0 } else { (v.to_f32() - 65536.0) / 32768.0 } }
+
+fn begin(mut m: Mixer, c: Cue) {
+    // With every voice busy the new sound is dropped; nobody misses it among sixteen others.
+    for i in 0..VOICES {
+        if m.voices[i].live == 0 {
+            m.voices[i] = Voice { at: 0.0, id: c.id, left: c.left, right: c.right, pitch: c.pitch, live: 1 }
+            return
+        }
+    }
+}
+
+/// Starts the cues, then moves to `volume` and writes the next stretch of sound: left, right, left, right.
+pub fn mix(mut m: Mixer, sounds: [Sound], bank: [f32], cues: [Cue], volume: f32, mut out: [f32]) {
+    for c in cues { if c.id.to_u64() < sounds.len() && c.pitch > 0.0 { begin(mut m, c) } }
+    for i in 0..out.len() { out[i] = 0.0 }
+    let frames = out.len() / 2
+    for i in 0..VOICES {
+        let v = m.voices[i]
+        if v.live == 0 || v.id.to_u64() >= sounds.len() { continue }
+        let s = sounds[v.id.to_u64()]
+        let start = s.start.to_u64()
+        let count = s.count.to_u64()
+        if count == 0 || start + count > bank.len() || m.rate < 1.0 { continue }
+        let step = (s.rate * v.pitch / m.rate).to_f64()
+        let end = count.to_f64()
+        for k in 0..frames {
+            if v.at >= end {
+                if s.loops == 0 {
+                    v.live = 0
+                    break
+                }
+                v.at = v.at - end
+                if v.at >= end { v.at = 0.0 }
+            }
+            let j = v.at.to_u64()
+            let a = bank[start + j]
+            // Past the last sample a loop continues at its first one, and anything else is silent.
+            let b = if j + 1 < count { bank[start + j + 1] } else if s.loops == 1 { bank[start] } else { 0.0f32 }
+            let x = a + (b - a) * (v.at - j.to_f64()).to_f32()
+            out[k * 2] += x * v.left
+            out[k * 2 + 1] += x * v.right
+            v.at = v.at + step
+        }
+        m.voices[i] = v
+    }
+    // A sudden change of volume would click, so it takes this whole stretch.
+    let more = if frames > 0 { (volume - m.volume) / frames.to_f32() } else { 0.0f32 }
+    for k in 0..frames {
+        m.volume = m.volume + more
+        out[k * 2] = soft(out[k * 2] * m.volume)
+        out[k * 2 + 1] = soft(out[k * 2 + 1] * m.volume)
+    }
+    m.volume = volume
+}
+
+/// Leaves normal sound alone and bends the loudest peaks, which would crackle if cut off.
+fn soft(x: f32) -> f32 {
+    let size = x.abs()
+    if size <= 0.7 { return x }
+    let bent = 0.7 + 0.3 * (1.0 - 1.0 / (1.0 + (size - 0.7) / 0.3))
+    if x < 0.0 { -bent } else { bent }
+}
+
+priv const WAV: [u8; 52] = [
+    82, 73, 70, 70, 44, 0, 0, 0, 87, 65, 86, 69, 102, 109, 116, 32, 16, 0, 0, 0, 1, 0, 1, 0, 64, 31, 0, 0, 128, 62, 0, 0, 2, 0, 16, 0,
+    100, 97, 116, 97, 8, 0, 0, 0, 0, 0, 0, 64, 0, 192, 0, 128,
+]
+
+test "a wav file gives its samples back and a cut one is refused" {
+    let out = [0.0f32; 8]
+    let (count, rate) = read(WAV, mut out)?
+    assert count == 4 && rate == 8000
+    assert out[0] == 0.0 && out[1] == 0.5 && out[2] == -0.5 && out[3] == -1.0
+    let refused = try {
+        let _ = read(WAV[0..50], mut out)?
+        false
+    } catch { engine.glb.Unsupported { .. } => true }
+    assert refused
+}
+
+test "a sound plays once at its own speed and side, a loop goes on" {
+    let bank = [0.0f32, 0.4, 0.2, 0.0, 0.1, 0.1]
+    let sounds = [Sound { start: 0, count: 4, rate: 100.0, loops: 0 }, Sound { start: 4, count: 2, rate: 100.0, loops: 1 }]
+    let m = start(200.0)
+    let out = [0.0f32; 24]
+    mix(mut m, sounds, bank, [cue(0, 1.0, 0.5, 1.0)], 1.0, mut out)
+    // Twice the rate: every other sample lies halfway between two.
+    assert (out[2] - 0.2).abs() < 0.001 && (out[4] - 0.4).abs() < 0.001 && (out[5] - 0.2).abs() < 0.001
+    assert out[16] == 0.0 && m.voices[0].live == 0
+    mix(mut m, sounds, bank, [cue(1, 1.0, 1.0, 1.0)], 1.0, mut out)
+    for i in 0..24 { assert (out[i] - 0.1).abs() < 0.001 }
+    assert m.voices[0].live == 1
+}
+
+test "too many loud sounds stay within bounds" {
+    let bank = [1.0f32; 100]
+    let sounds = [Sound { start: 0, count: 100, rate: 100.0, loops: 0 }]
+    let m = start(100.0)
+    let out = [0.0f32; 20]
+    let cues = [cue(0, 1.0, 1.0, 1.0); 30]
+    mix(mut m, sounds, bank, cues, 1.0, mut out)
+    for i in 0..20 { assert out[i] > 0.9 && out[i] <= 1.0 }
+}
+
+test "the volume fades to its new place instead of jumping" {
+    let bank = [0.5f32; 100]
+    let sounds = [Sound { start: 0, count: 100, rate: 100.0, loops: 1 }]
+    let m = start(100.0)
+    let out = [0.0f32; 20]
+    mix(mut m, sounds, bank, [cue(0, 1.0, 1.0, 1.0)], 0.0, mut out)
+    for k in 1..10 { assert out[k * 2] < out[k * 2 - 2] && out[k * 2 - 2] - out[k * 2] < 0.06 }
+    mix(mut m, sounds, bank, [cue(9, 1.0, 1.0, 1.0)], 0.0, mut out)
+    for i in 0..20 { assert out[i] == 0.0 }
+}

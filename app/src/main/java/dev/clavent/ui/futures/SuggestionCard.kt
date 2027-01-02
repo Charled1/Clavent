@@ -67,7 +67,7 @@ fun SuggestionCard(
                 color = c.labelTertiary,
             )
         }
-        val expires = Instant.ofEpochMilli(proposal.expiresAt).atZone(TradingDay.ZONE)
+        val expires = Instant.ofEpochMilli(proposal.expiresAt).atZone(TradingDay.zone)
         Text(
             stringResource(R.string.futures_expires_at, expires.format(DateTimeFormatter.ofPattern("dd MMM HH:mm"))),
             style = MaterialTheme.typography.bodySmall,

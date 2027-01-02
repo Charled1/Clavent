@@ -1,14 +1,14 @@
 package dev.clavent.money
 
-import java.time.DayOfWeek
+import dev.clavent.country.Home
 import java.time.LocalDate
 import java.time.MonthDay
 
-/** Days a fund can be bought or sold. The national days are fixed by date; the moving ones are [extra], kept by the agent. */
+/** Days a fund can be bought or sold. Turkey's fixed national days are known here; all other holidays are [extra], kept by the agent. */
 class BankDays(
     private val extra: Collection<LocalDate> = emptyList(),
 ) {
-    fun open(day: LocalDate): Boolean = day.dayOfWeek != DayOfWeek.SATURDAY && day.dayOfWeek != DayOfWeek.SUNDAY && MonthDay.from(day) !in FIXED && day !in extra
+    fun open(day: LocalDate): Boolean = day.dayOfWeek !in Home.now.weekend && !(Home.now.code == "TR" && MonthDay.from(day) in FIXED) && day !in extra
 
     /** [day] itself, or the last open day before it. */
     fun before(day: LocalDate): LocalDate = generateSequence(day) { it.minusDays(1) }.first(::open)

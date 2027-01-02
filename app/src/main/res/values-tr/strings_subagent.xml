@@ -14,7 +14,7 @@
     </plurals>
     <string name="subagent_templates_new">Yeni yardımcı ekle</string>
     <string name="subagent_templates_note">Bir yardımcı benden geniş yetki alamaz.</string>
-    <string name="subagent_templates_next_launch">Değişiklikler motor yeniden başlayınca geçerli olur.</string>
+    <string name="subagent_templates_next_launch">Değişiklikler sonraki mesajda geçerli olur.</string>
     <string name="subagent_templates_unrestricted">Bütün araçları kullanabilir</string>
     <string name="subagent_template_edit">Düzenle</string>
     <string name="subagent_template_new_title">Yeni bir yardımcı</string>

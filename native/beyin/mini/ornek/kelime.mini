@@ -1,0 +1,11 @@
+let kelimeler = [["harbour", "liman"], ["quiet", "sessiz"], ["borrow", "ödünç almak"]]
+let sira = 0
+let acik = false
+function goster() { acik = true }
+function sonraki() { sira = (sira + 1) % kelimeler.length; acik = false }
+function view() {
+  const k = kelimeler[sira]
+  title("Kelime")
+  big(k[0])
+  if (acik) { text(k[1]); button("Sonraki", sonraki) } else { button("Göster", goster) }
+}

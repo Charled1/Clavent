@@ -20,6 +20,8 @@ class AgentRules(
     private val onChanged: (RuleChange) -> Unit = {},
     /** The user put a change back; gets the change that no longer holds. */
     private val onUndone: (RuleChange) -> Unit = {},
+    /** The user locked the risk agent ("do not change this"): nothing moves, whoever asks, until the user unlocks it. */
+    private val locked: () -> Boolean = { false },
 ) {
     sealed interface Outcome {
         data class Done(val change: RuleChange) : Outcome
@@ -38,6 +40,7 @@ class AgentRules(
         lessonsUsed: List<String> = emptyList(),
         askedByUser: Boolean = false,
     ): Outcome {
+        if (locked()) return LOCKED
         val wanted = setting.validate(value).getOrElse { return Outcome.Refused(it.message.orEmpty()) }
         val current = settings.currentSettingValue(setting)
         val refusal =
@@ -71,6 +74,7 @@ class AgentRules(
         lessonsUsed: List<String> = emptyList(),
         askedByUser: Boolean = false,
     ): Outcome {
+        if (locked()) return LOCKED
         val rules = store.rules()
         rules.firstOrNull { it.contextId == contextId && it.cond == cond }?.let {
             return Outcome.Refused("${it.id} already has this condition")
@@ -112,6 +116,7 @@ class AgentRules(
         lessonsUsed: List<String> = emptyList(),
         askedByUser: Boolean = false,
     ): Outcome {
+        if (locked()) return LOCKED
         val action = if (mode == RuleMode.BLOCK) LearnedAction.TO_BLOCK else LearnedAction.TO_WARN
         val refusal =
             when {
@@ -134,6 +139,7 @@ class AgentRules(
         lessonsUsed: List<String> = emptyList(),
         askedByUser: Boolean = false,
     ): Outcome {
+        if (locked()) return LOCKED
         val refusal =
             when {
                 store.rules().none { it == rule } -> "${rule.id} changed or is gone; read futures_lessons again"
@@ -286,7 +292,7 @@ class AgentRules(
         return "the user undid $what on ${day(undo.at)}; leave it until ${day(until)}. " + ASK
     }
 
-    private fun day(at: Long): String = DateTimeFormatter.ISO_LOCAL_DATE.format(Instant.ofEpochMilli(at).atZone(TradingDay.ZONE))
+    private fun day(at: Long): String = DateTimeFormatter.ISO_LOCAL_DATE.format(Instant.ofEpochMilli(at).atZone(TradingDay.zone))
 
     private fun record(
         rule: LearnedRule,
@@ -340,6 +346,7 @@ class AgentRules(
 
         /** How long a change the user undid stays closed to the agent. */
         const val UNDO_HOLD_MS = 14 * 24 * HOUR_MS
+        private val LOCKED = Outcome.Refused("the user locked these settings (\"do not change this\"); only the user unlocks them")
         private const val ASK = "Only if the user asks for it in the chat, repeat with asked_by_user=true."
 
         /**

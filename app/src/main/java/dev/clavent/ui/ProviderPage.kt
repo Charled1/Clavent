@@ -27,6 +27,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
 import dev.clavent.budget.ui.MoneyLine
@@ -44,14 +45,12 @@ import dev.clavent.ui.theme.CpTopBar
 import dev.clavent.ui.theme.Space
 
 /** How a service stands, in the order the page would rather say it. */
-internal enum class ProviderStand { BUSY, ACCOUNT, NO_KEY, CONNECTED, OPEN }
+internal enum class ProviderStand { BUSY, NO_KEY, CONNECTED, OPEN }
 
 /** Everything a service's page says; the host resolves every line from real settings. */
 internal data class ProviderPageUi(
     val name: String,
     val stand: ProviderStand,
-    /** The DeepSeek account signs in instead of taking a key. */
-    val isAccount: Boolean,
     val maskedKey: String?,
     val canTest: Boolean,
     /** What the last test or fetch said, as long as the page is open. */
@@ -82,7 +81,7 @@ internal data class ProviderPageActs(
     val onFetch: () -> Unit = {},
     val onLimit: () -> Unit = {},
     val onUsage: (PickerTarget) -> Unit = {},
-    /** Opens what one model can do; null for the account, which has a single model of its own. */
+    /** Opens what one model can do. */
     val onModel: ((String) -> Unit)? = null,
     val onDelete: () -> Unit = {},
     val onForget: (MediaEnd) -> Unit = {},
@@ -94,7 +93,6 @@ internal fun ProviderPage(
     ui: ProviderPageUi,
     acts: ProviderPageActs,
     limitEditor: @Composable () -> Unit = {},
-    account: @Composable () -> Unit = {},
 ) {
     var deleting by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
@@ -104,14 +102,13 @@ internal fun ProviderPage(
                 stringResource(
                     when (ui.stand) {
                         ProviderStand.BUSY -> R.string.provider_say_busy
-                        ProviderStand.ACCOUNT -> R.string.provider_say_account
                         ProviderStand.NO_KEY -> R.string.provider_say_no_key
                         ProviderStand.CONNECTED -> R.string.provider_say_connected
                         ProviderStand.OPEN -> R.string.provider_say_open
                     },
                 ),
             )
-            if (ui.isAccount) account() else TheKey(ui, acts)
+            TheKey(ui, acts)
             if (ui.usages.isNotEmpty()) {
                 MoneySection(stringResource(R.string.provider_detail_usage_section)) {
                     ui.usages.forEachIndexed { i, u ->
@@ -119,7 +116,7 @@ internal fun ProviderPage(
                     }
                 }
             }
-            if (!ui.isAccount) DailyLimit(ui, acts, limitEditor)
+            DailyLimit(ui, acts, limitEditor)
             Models(ui, acts)
             if (ui.learned.isNotEmpty()) Learned(ui.learned, acts.onForget)
             if (ui.canDelete) MoneyGo(stringResource(R.string.dsh_delete_provider), Modifier.padding(top = Space.xl), Cp.colors.error) { deleting = true }
@@ -203,7 +200,7 @@ private fun Used(
             val y = center.y
             val r = 3.dp.toPx()
             drawLine(c.borderStrong, Offset(r, y), Offset(size.width - r, y), 2.dp.toPx(), StrokeCap.Round)
-            if (used > 0) drawLine(color, Offset(r, y), Offset(r + (size.width - 2 * r) * (percent / 100f).coerceIn(0f, 1f), y), 6.dp.toPx(), StrokeCap.Round)
+            if (used > 0) drawLine(color, Offset(r, y), Offset(axis(percent, 100, size.width - r, r, clip = true), y), 6.dp.toPx(), StrokeCap.Round)
         },
     ) {}
 }

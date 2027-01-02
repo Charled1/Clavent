@@ -26,7 +26,6 @@ import dev.clavent.R
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
 import dev.clavent.budget.ui.MoneyLine
-import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.budget.ui.MoneySection
 import dev.clavent.budget.ui.MoneyText
 import dev.clavent.chat.AgentKind
@@ -37,7 +36,6 @@ import dev.clavent.chat.ChatItem
 import dev.clavent.chat.ChatSession
 import dev.clavent.chat.JobInfo
 import dev.clavent.chat.buildAgentTree
-import dev.clavent.engine.AgentLimits
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIconButton
 import dev.clavent.ui.theme.CpIcons
@@ -54,12 +52,11 @@ data class AgentTreeCallbacks(
     val onJobOutput: (JobInfo) -> Unit = {},
 )
 
-/** The open chat's helpers: its background jobs and subagents. [limits] says how many may work at once; null hides it. */
+/** The open chat's helpers: its background jobs and subagents. */
 @Composable
 fun AgentTreeDialog(
     chat: ChatSession,
     onClose: () -> Unit,
-    limits: AgentLimits? = null,
 ) {
     val items by chat.items.collectAsState()
     val rows by chat.subagentRows.collectAsState()
@@ -72,7 +69,6 @@ fun AgentTreeDialog(
             AgentTreeContent(
                 tree = tree,
                 now = jobClock(tree.runningCount > 0),
-                limits = limits,
                 callbacks =
                     AgentTreeCallbacks(
                         onClose = onClose,
@@ -101,7 +97,6 @@ fun AgentTreeContent(
     tree: AgentTree,
     now: Long,
     callbacks: AgentTreeCallbacks = AgentTreeCallbacks(),
-    limits: AgentLimits? = null,
 ) {
     var confirm by remember { mutableStateOf<AgentTreeNode?>(null) }
     var confirmAll by remember { mutableStateOf(false) }
@@ -137,7 +132,6 @@ fun AgentTreeContent(
                         )
                     }
                 }
-                if (limits != null) MoneyNote(stringResource(R.string.helpers_limits, limits.subagentMaxParallel, limits.subagentMaxDepth))
             }
         }
     }

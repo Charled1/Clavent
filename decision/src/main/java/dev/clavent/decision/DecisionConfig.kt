@@ -10,7 +10,7 @@ import java.net.URI
 enum class DecisionService { TYPESAFE, OPENROUTER, CUSTOM_SYSTEM_ONE, CHAT_MODEL }
 
 /** The decisions of spec 2026-11-27-decision-model-design §5.2 plus saved-route choice (İş 4b, D5), each behind its own switch. */
-enum class Decision { FILTER, SCREEN_STATE, DESCRIBED_TAP, INTENT, ROUTES }
+enum class Decision { FILTER, SCREEN_STATE, DESCRIBED_TAP, INTENT, ROUTES, CHAIN }
 
 /** Settings → Models → Decision model. Off by default; turning it on turns every decision on (spec §5.3). */
 @Serializable
@@ -27,6 +27,8 @@ data class DecisionConfig(
     val describedTap: Boolean = true,
     val intent: Boolean = true,
     val routes: Boolean = true,
+    /** The second screen's chain inside a series of steps; stays off until it passed its bar on a phone. */
+    val chain: Boolean = false,
 )
 
 fun DecisionConfig.on(d: Decision): Boolean =
@@ -37,6 +39,7 @@ fun DecisionConfig.on(d: Decision): Boolean =
             Decision.DESCRIBED_TAP -> describedTap
             Decision.INTENT -> intent
             Decision.ROUTES -> routes
+            Decision.CHAIN -> chain
         }
 
 const val TYPESAFE_URL = "https://api.typesafe.ai/v1/systemone"

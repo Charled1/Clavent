@@ -39,6 +39,9 @@ data class BackupCatalog(
                 "chat_meta.properties",
                 "projects.json",
                 "budget/money.json",
+                "budget/drafts.json",
+                "country.json",
+                "social.json",
                 "goals/plan.json",
                 "opportunity/corner.json",
                 "tasks.json",
@@ -61,6 +64,10 @@ data class BackupCatalog(
                 "dsh-home/skills",
                 "dsh-home/skills-disabled",
                 "dsh-home/android/subagent-templates.json",
+                "dsh-home/android/crew.json",
+                "dsh-home/android/area-settings.json",
+                // Which chats the core holds and what was said there: without it a moved chat would start from nothing.
+                "beyin-sohbet",
                 "skill-drafts",
                 "skill-library.json",
                 "approval_grants.json",
@@ -79,6 +86,11 @@ data class BackupCatalog(
         /** What the app keeps and a backup does not carry, with the reason. BackupCoverageTest holds the two lists complete. */
         val LEFT_OUT =
             mapOf(
+                "bridge-samples" to "paired computer sample delivery state is installation specific",
+                "pending-writes" to "installation-specific write reconciliation in noBackupFilesDir",
+                "read-recovery" to "one-use recovery tickets tied to this installation",
+                "beyin" to "jobs the core is doing right now; a chat goes on from beyin-sohbet",
+                "oyun" to "made again from the mini app at every start",
                 "self-adb" to "this phone's own debugging key (ADR-0063)",
                 "dsh-home/android/app-layer.patch.yml" to "holds the phone token; written again at every engine start",
                 "goals/goals.sealed" to "sealed with this phone's key; goals/plan.json goes instead",

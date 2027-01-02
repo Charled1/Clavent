@@ -235,7 +235,10 @@ class MemoryAuto(
         onSuggestion: (MemoryCandidate) -> Unit,
     ) {
         val existing = store.all()
-        val target = replacedBy(candidate, existing)
+        val target =
+            replacedBy(candidate, existing)
+                ?: similarTo(candidate.text, existing.filter { it.kind == MemoryKind.PREFERENCE && candidate.kind == it.kind })
+                    .firstOrNull { it.provenance == MemoryProvenance.USER }
         when {
             knownAlready(candidate, existing) != null -> save(candidate)
             silently() && mayReplaceSilently(candidate, target) -> save(candidate)

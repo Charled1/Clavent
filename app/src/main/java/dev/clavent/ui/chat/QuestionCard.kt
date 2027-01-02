@@ -18,7 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,8 +57,8 @@ fun PendingQuestions(center: QuestionCenter) {
         ) {
             // E13: a plan review shows the plan itself and two plain choices.
             req.questions.singleOrNull()?.takeIf { it.kind == PlanPrompt.REVIEW_KIND }?.let { q ->
-                PlanReview(q, typed[q.id].orEmpty(), { typed[q.id] = it }) { approve ->
-                    center.answer(req.requestId, listOf(PlanPrompt.review(q, approve, typed[q.id].orEmpty())))
+                PlanReview(q, typed[q.id].orEmpty(), { typed[q.id] = it }) { approve, edited ->
+                    center.answer(req.requestId, listOf(PlanPrompt.review(q, approve, typed[q.id].orEmpty(), edited)))
                 }
                 return@Column
             }
@@ -105,10 +108,16 @@ private fun PlanReview(
     q: UserQuestion,
     note: String,
     onNote: (String) -> Unit,
-    onAnswer: (Boolean) -> Unit,
+    onAnswer: (Boolean, String) -> Unit,
 ) {
     q.header?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = Cp.colors.accent) }
-    q.detail?.let { MarkdownText(it) }
+    var plan by rememberSaveable(q.detail) { mutableStateOf(q.detail.orEmpty()) }
+    var editing by rememberSaveable(q.detail) { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.plan_review_title), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Cp.colors.labelPrimary)
+        TextButton(onClick = { editing = !editing }) { Text(stringResource(if (editing) R.string.plan_review_edited else R.string.plan_review_edit)) }
+    }
+    if (editing) OutlinedTextField(plan, { plan = it }, Modifier.fillMaxWidth()) else MarkdownText(plan)
     OutlinedTextField(
         note,
         onNote,
@@ -117,8 +126,8 @@ private fun PlanReview(
         maxLines = 3,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        CpButton(stringResource(R.string.plan_review_approve), { onAnswer(true) }, Modifier.weight(1f))
-        CpButton(stringResource(R.string.plan_review_keep), { onAnswer(false) }, Modifier.weight(1f), primary = false)
+        CpButton(stringResource(R.string.plan_review_approve), { onAnswer(true, plan) }, Modifier.weight(1f), enabled = plan.isNotBlank())
+        CpButton(stringResource(R.string.plan_review_keep), { onAnswer(false, "") }, Modifier.weight(1f), primary = false)
     }
 }
 
@@ -139,5 +148,23 @@ fun PlanStrip(chat: ChatSession) {
             color = Cp.colors.accentText,
         )
         TextButton(onClick = { chat.setPlan(false) }) { Text(stringResource(R.string.plan_strip_off)) }
+    }
+}
+
+/** A message that reads like a bigger job: one tap plans it first. */
+@Composable
+fun PlanOffer(
+    chat: ChatSession,
+    draft: String,
+) {
+    val planning by chat.planMode.collectAsState()
+    val armed by chat.planArmed.collectAsState()
+    if (planning || armed || draft.length < PlanPrompt.BIG) return
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.plan_offer), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Cp.colors.labelSecondary)
+        TextButton(onClick = { chat.setPlan(true) }) { Text(stringResource(R.string.plan_offer_yes)) }
     }
 }

@@ -25,8 +25,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
+import dev.clavent.budget.Money
 import dev.clavent.budget.db.EntryRow
 import dev.clavent.invest.AssetClass
+import dev.clavent.invest.AssetView
 import dev.clavent.invest.ClassView
 import dev.clavent.invest.PortfolioView
 import dev.clavent.invest.db.NoteRow
@@ -97,7 +100,7 @@ internal fun portfolioPoints(
         inputs.mapNotNull { input ->
             val rate =
                 when (input.currency) {
-                    "TRY" -> BigDecimal.ONE
+                    Money.code -> BigDecimal.ONE
                     "USD" -> usdTry ?: return@mapNotNull null
                     else -> return@mapNotNull null
                 }
@@ -205,13 +208,11 @@ fun investContent(
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            val headline =
-                when {
-                    assets.isEmpty() -> stringResource(R.string.invest_empty)
-                    view.incompleteValue -> stringResource(R.string.iv_unknown)
-                    else -> stringResource(R.string.iv_head, investmentAmount(view.costTry), investmentAmount(view.totalTry))
-                }
-            Text(headline, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = c.labelPrimary)
+            if (assets.isEmpty()) {
+                Text(stringResource(R.string.invest_empty), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = c.labelPrimary)
+            } else {
+                Total(view, Modifier.weight(1f))
+            }
             CpIconButton(CpIcons.Plus, stringResource(R.string.invest_add_asset), actions.onAddAsset, container = c.bgModule, visibleSize = 40.dp)
         }
         if (assets.isNotEmpty()) {
@@ -221,29 +222,15 @@ fun investContent(
                 InvestmentReason.Even -> InvestNote(stringResource(R.string.iv_even))
                 InvestmentReason.Unknown -> Unit
             }
-            if (chartPoints.size > 1) {
-                HistoryChart(chartPoints)
-            } else {
-                val day = chartPoints.singleOrNull()?.day
-                val firstQuote = assets.mapNotNull { it.lastPrice?.at?.toLocalDate() ?: it.deposit?.start }.minOrNull()
-                InvestNote(
-                    when {
-                        day != null -> stringResource(R.string.iv_since, day.format(date))
-                        firstQuote != null -> stringResource(R.string.iv_known, firstQuote.format(date))
-                        else -> stringResource(R.string.iv_no_history)
-                    },
-                )
-            }
-            CpSegmented(InvestPeriod.entries.map { stringResource(it.labelRes) }, period.ordinal, { onPeriod(InvestPeriod.entries[it]) })
-            InvestHeading(stringResource(R.string.iv_bars))
-            GainBars(assets, actions.onOpenAsset)
         }
-        if (view.classes.isNotEmpty()) {
-            InvestHeading(stringResource(R.string.iv_mix))
-            InvestNote(stringResource(R.string.iv_guide))
-            Allocation(view, actions)
+        // What waits for the user comes before what is only to be read.
+        view.notes.take(NOTES_SHOWN).forEach { note ->
+            NoteCard(
+                if (LocalHideAmounts.current) stringResource(R.string.iv_hidden_note) else note.text,
+                onWhatNow = { actions.onNoteNow(note) },
+                onLater = { actions.onNoteLater(note) },
+            )
         }
-        CashNote(view)
         view.pendingEntries.forEach { entry ->
             InvestCard(Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.iv_pending, moveAmount(entry.amount)), style = MaterialTheme.typography.titleMedium, color = c.labelPrimary)
@@ -252,16 +239,74 @@ fun investContent(
             }
         }
         if (assets.isNotEmpty()) {
+            InvestHeading(stringResource(R.string.iv_bars))
+            GainBars(assets, actions.onOpenAsset)
+            if (assets.any { it.deposit?.net == false }) InvestNote(stringResource(R.string.iv_gross))
+        }
+        CashNote(view)
+        if (assets.isNotEmpty()) {
             val latest = assets.mapNotNull { it.lastPrice?.at }.maxOrNull()
             if (latest != null) InvestNote(stringResource(R.string.iv_prices, latest.format(DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", locale))))
             if (assets.any { it.stale }) InvestNote(stringResource(R.string.iv_stale))
             TextButton(actions.onRefresh, enabled = !actions.refreshing) { Text(stringResource(R.string.iv_refresh), color = c.accentText) }
+            Fold(stringResource(R.string.iv_fold_time)) { Past(assets, chartPoints, period, onPeriod, date) }
         }
-        view.notes.take(NOTES_SHOWN).forEach { note ->
-            NoteCard(
-                if (LocalHideAmounts.current) stringResource(R.string.iv_hidden_note) else note.text,
-                onWhatNow = { actions.onNoteNow(note) },
-                onLater = { actions.onNoteLater(note) },
+        if (view.classes.isNotEmpty()) {
+            Fold(stringResource(R.string.iv_mix)) {
+                InvestNote(stringResource(R.string.iv_guide))
+                Allocation(view, actions)
+            }
+        }
+    }
+}
+
+/** What it is all worth now and what that is made of; a holding without a price is named, not hidden behind "unknown". */
+@Composable
+private fun Total(
+    view: PortfolioView,
+    modifier: Modifier,
+) {
+    val c = Cp.colors
+    val unpriced = view.classes.flatMap { it.assets }.filter { it.valueTry == null }
+    Column(modifier.padding(end = Space.sm)) {
+        Text(stringResource(R.string.iv_total), style = MaterialTheme.typography.bodyMedium, color = c.labelSecondary)
+        Text(
+            if (view.unknownValue) stringResource(R.string.iv_missing) else investmentAmount(view.totalTry),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineLarge,
+            color = c.labelPrimary,
+        )
+        if (!view.unknownValue) {
+            InvestNote(stringResource(R.string.iv_made, investmentAmount(view.costTry), investmentAmount(view.totalTry - view.costTry, signed = true)))
+        }
+        if (unpriced.isNotEmpty()) InvestNote(stringResource(R.string.iv_without, unpriced.joinToString { it.displayName }))
+        if (view.realizedThisYear.signum() != 0) {
+            InvestNote(stringResource(R.string.iv_year, investmentAmount(view.realizedThisYear, signed = true)))
+        }
+    }
+}
+
+@Composable
+private fun Past(
+    assets: List<AssetView>,
+    chartPoints: List<InvestmentPoint>,
+    period: InvestPeriod,
+    onPeriod: (InvestPeriod) -> Unit,
+    date: DateTimeFormatter,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        CpSegmented(InvestPeriod.entries.map { stringResource(it.labelRes) }, period.ordinal, { onPeriod(InvestPeriod.entries[it]) })
+        if (chartPoints.size > 1) {
+            HistoryChart(chartPoints)
+        } else {
+            val day = chartPoints.singleOrNull()?.day
+            val firstQuote = assets.mapNotNull { it.lastPrice?.at?.toLocalDate() ?: it.deposit?.start }.minOrNull()
+            InvestNote(
+                when {
+                    day != null -> stringResource(R.string.iv_since, day.format(date))
+                    firstQuote != null -> stringResource(R.string.iv_known, firstQuote.format(date))
+                    else -> stringResource(R.string.iv_no_history)
+                },
             )
         }
     }
@@ -293,9 +338,9 @@ private fun HistoryChart(points: List<InvestmentPoint>) {
         }.joinToString(". ")
     InvestNote(stringResource(R.string.iv_line))
     Canvas(Modifier.fillMaxWidth().height(140.dp).semantics { contentDescription = values }) {
-        fun x(p: InvestmentPoint) = 4.dp.toPx() + (size.width - 8.dp.toPx()) * (p.day.toEpochDay() - first.day.toEpochDay()) / days
+        fun x(p: InvestmentPoint) = axis(p.day.toEpochDay(), days, size.width - 4.dp.toPx(), 4.dp.toPx(), first.day.toEpochDay())
 
-        fun y(v: BigDecimal) = if (high == low) center.y else 6.dp.toPx() + (size.height - 12.dp.toPx()) * ((high - v.toDouble()) / (high - low)).toFloat()
+        fun y(v: BigDecimal) = axis(v, high - low, 6.dp.toPx(), size.height - 6.dp.toPx(), low)
         points.forEachIndexed { index, p ->
             val previous = points.getOrNull(index - 1)
             if (previous != null && previous.day.plusDays(1) == p.day) {

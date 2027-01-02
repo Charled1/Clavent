@@ -1,0 +1,246 @@
+namespace clavent
+
+// The user's own agents: who gets a job another agent hands on, and the same job given to several. No program runs.
+
+priv fn crewed(mut d: Desk) {
+    d.team = guests.Team { mates: [
+        guests.Mate { id: "1", name: "Araştırmacı", job: "Kodu ve belgeyi okur, araştırma yapar", cli: "claude", model: "haiku" }
+        guests.Mate { id: "2", name: "Testçi", job: "Test yazar", cli: "codex", model: "sol" }
+        guests.Mate { id: "3", name: "Ressam", job: "Ekran tasarlar, renk seçer", cli: "opencode" }
+    ] }
+}
+
+/// A desk with three signed-in programs, no git, and one job running.
+priv fn working() -> Desk {
+    let d = Desk { now: 1000, folder: "C:/proje", trusted: ["C:/proje"], copies: false, cli: "claude", model: "opus" }
+    for c in guests.known_clis() { d.seen.push(Seen { cli: c.clone(), agent: guests.Agent { program: [c.program.clone()], tongue: c.tongue() } }) }
+    for id in ["claude", "codex", "opencode"] { d.heard(.Ready { id: id.clone(), is: guests.Ready { version: "1", signed_in: true, how: "claude.ai" }, models: [] }) }
+    crewed(mut d)
+    d.on(.Write { text: "Büyük iş" })
+    d.on(.Send)
+    d
+}
+
+priv fn orders(mut d: Desk) -> Vec<Do> { let out: Vec<Do> = []; for t in std.mem.take(mut d.todo) { if t is .Hand { what } { out.push(what.clone()) } }; out }
+
+priv fn asks_for(mut d: Desk, agent: str, job: str) {
+    let n = d.next
+    d.heard(.Gives { lane: d.works[0].lanes[0].id, give: guests.Give { id: "c$n", agent: agent.clone(), job: job.clone(), brief: "Yap: $job" } })
+}
+
+test "twenty jobs go to the user's own agents, each with its model, and none of them opens a helper" {
+    let n: u64 = 0
+    for (agent, job, cli) in [
+        ("Testçi", "Yükleyici", "codex"), ("testçi", "sayfa", "codex"), ("Testçi ", "", "codex"), ("none", "Test yaz", "codex"), ("none", "Testleri düzelt", "codex")
+        ("none", "Eksik testi bul", "codex"), ("Explore", "test", "codex"), ("Araştırmacı", "Ses nerede", "claude"), ("araştırmacı", "x", "claude"), ("none", "Araştırma", "claude")
+        ("none", "Kodu oku", "claude"), ("none", "Belgeyi oku, özetle", "claude"), ("", "Hangi kod bunu çağırıyor: araştır", "claude"), ("general-purpose", "belge", "claude"), ("Ressam", "Giriş", "opencode")
+        ("ressam", "", "opencode"), ("none", "Yeni ekran", "opencode"), ("none", "Ekranı tasarla", "opencode"), ("none", "Renkleri değiştir", "opencode"), ("Plan", "Ayarlar ekranı", "opencode")
+    ] {
+        let d = working()
+        let first = orders(mut d)
+        if first[0] is .Open { team, .. } { assert team.contains("Testçi") } else { assert false }
+        asks_for(mut d, agent, job)
+        let out = orders(mut d)
+        assert out.len() == 1 && d.wants.len() == 0
+        if out[0] is .Open { agent: a, start, team, .. } {
+            assert a.program[0] == cli && team == ""
+            assert start.model == (match cli { "codex" => "sol", "claude" => "haiku", _ => "" }) && start.resume == "" && start.brief.contains("What you are here for") && start.folder == "C:/proje"
+            n += 1
+        }
+        assert d.works[0].gave.len() == 1 && (d.works[0].gave[0].why == "named" || d.works[0].gave[0].why == "words")
+    }
+    assert n == 20
+}
+
+test "when nobody fits the user is asked, and says who" {
+    for to in ["", "helper", "@3"] {
+        let d = working()
+        let _ = orders(mut d)
+        let lane = d.works[0].lanes[0].id
+        asks_for(mut d, "none", "Resmi sıkıştır")
+        assert orders(mut d).len() == 0 && d.wants.len() == 1 && d.works[0].lanes[0].stand is .Asking
+        let a = App { desk: d.clone(), trust: guests.Trust { file: "" } }
+        seen_well(a)
+        let call = d.wants[0].give.id.clone()
+        d.on(.Hand { call: call.clone(), to: to.clone() })
+        d.on(.Hand { call: call.clone(), to: to.clone() })
+        let out = orders(mut d)
+        assert out.len() == 1 && d.wants.len() == 0 && d.works[0].lanes[0].stand is .Working
+        match out[0] {
+            .Reply { lane: l, words, .. } => assert to == "" && l == lane && words.contains("do this yourself")
+            .Open { agent, start, .. } => assert (if to == "@3" { agent.program[0] == "opencode" } else { agent.program[0] == "claude" && start.model == "opus" })
+            _ => assert false
+        }
+    }
+    let d = working()
+    let _ = orders(mut d)
+    d.on(.Rule { rule: "helper" })
+    asks_for(mut d, "none", "Resmi sıkıştır")
+    assert orders(mut d)[0] is .Open { .. }
+    d.on(.Rule { rule: "main" })
+    asks_for(mut d, "none", "Resmi sıkıştır")
+    assert orders(mut d)[0] is .Reply { .. }
+    asks_for(mut d, "helper", "Resmi sıkıştır")
+    assert orders(mut d)[0] is .Open { .. } && d.works[0].lanes.len() == 3
+    // The caller's end takes its helpers and wishes along.
+    d.on(.Rule { rule: "ask" })
+    asks_for(mut d, "none", "Ses kes")
+    let lane = d.works[0].lanes[0].id
+    d.heard(.Event { lane, event: .Ended { how: .Stopped, text: "" } })
+    let stops: u64 = 0
+    for o in orders(mut d) { if o is .Tell { order, .. } { if order is .Stop { stops += 1 } } }
+    assert stops == 2 && d.wants.len() == 0
+}
+
+test "a helper's words go back to the one who asked, and a helper that fails is told" {
+    let d = working()
+    asks_for(mut d, "Testçi", "Yükleyici")
+    let _ = orders(mut d)
+    let h = d.works[0].lanes[1].id
+    d.heard(.Event { lane: h, event: .Said { text: "Üç test yazdım", partial: false } })
+    d.heard(.Event { lane: h, event: .Ended { how: .Done, text: "" } })
+    let out = orders(mut d)
+    assert out.len() == 1
+    if out[0] is .Reply { lane, words, .. } { assert lane == d.works[0].lanes[0].id && words.contains("Testçi finished") && words.contains("Üç test yazdım") } else { assert false }
+    asks_for(mut d, "Testçi", "Yükleyici")
+    let _ = orders(mut d)
+    d.heard(.Event { lane: d.works[0].lanes[2].id, event: .Ended { how: .Limit, text: "sınır" } })
+    if orders(mut d)[0] is .Reply { words, .. } { assert words.contains("did not finish (limit)") } else { assert false }
+    for page in [Page.Team, Page.Works, Page.Record, Page.Crew] { d.page = page; seen_well(App { desk: d.clone(), trust: guests.Trust { file: "" } }) }
+}
+
+test "the user makes, copies and removes agents, and gives them jobs directly" {
+    let d = working()
+    d.team = guests.Team {}
+    let _ = orders(mut d)
+    d.on(.Edit { id: "" })
+    assert !d.can_keep()
+    d.on(.MateName { text: " Kodcu " })
+    d.on(.MateJob { text: "Kodu yazar" })
+    d.on(.MateCli { cli: "codex" })
+    d.on(.MateModel { id: "sol" })
+    seen_well(App { desk: d.clone(), trust: guests.Trust { file: "" } })
+    d.on(.KeepMate)
+    assert d.team.mates.len() == 1 && d.team.mates[0].name == "Kodcu" && d.form is .None && d.todo[0] is .Team
+    d.on(.Twin { id: d.team.mates[0].id.clone() })
+    assert d.team.mates[1].name == "Kodcu 2" && d.team.mates[1].id != d.team.mates[0].id
+    let who = "@${d.team.mates[1].id}"
+    d.on(.Show { page: .Crew })
+    d.on(.Pick { cli: who })
+    d.on(.Write { text: "küçük iş" })
+    d.on(.Send)
+    let out = orders(mut d)
+    if out[0] is .Open { agent, start, .. } { assert agent.program[0] == "codex" && start.model == "sol" && start.brief.ends_with("küçük iş") && start.brief.starts_with("You are Kodcu 2") } else { assert false }
+    assert d.works[0].lanes[0].mate == "Kodcu 2"
+    d.on(.DropMate { id: d.team.mates[1].id.clone() })
+    assert d.team.mates.len() == 1 && d.cli == "claude"
+}
+
+test "a helper works on what its caller has, and its change lands in the caller's copy" {
+    provide { std.sys.Host } {
+        let r = rig()?
+        defer { std.sys.Fs.remove_tree(r.base) catch { std.sys.IoError { .. } => {} } }
+        r.d.split = false
+        r.d.cli = "claude"
+        crewed(mut r.d)
+        r.d.on(.Write { text: "Duman ekle" })
+        r.d.on(.Send)
+        turn(mut r)
+        let main = opened(mut r)
+        put("${main[0].folder}/a.txt", "BİR\niki\nüç\n")?
+        asks_for(mut r.d, "Testçi", "Testini yaz")
+        turn(mut r)
+        let help = opened(mut r)
+        assert help.len() == 1 && help[0].folder != main[0].folder && help[0].model == "sol"
+        assert std.sys.decode_utf8_lossy(std.sys.Fs.read("${help[0].folder}/a.txt")?).starts_with("BİR")
+        put("${help[0].folder}/a_test.txt", "sına\n")?
+        let h = r.d.works[0].lanes[1].id
+        r.d.heard(.Event { lane: h, event: .Ended { how: .Done, text: "" } })
+        turn(mut r)
+        assert r.told.len() == 1 && std.sys.Fs.exists("${main[0].folder}/a_test.txt")?
+        if r.told[0] is .Reply { words, .. } { assert words.contains("a_test.txt (+1 -0)") } else { assert false }
+        // The same place in both: the caller's stays, and it is told what the other wrote.
+        asks_for(mut r.d, "Testçi", "Testini yaz")
+        turn(mut r)
+        r.told.clear()
+        let k = r.d.works[0].lanes[2].clone()
+        put("${k.folder}/a.txt", "ONUN\niki\nüç\n")?
+        put("${main[0].folder}/a.txt", "BENİM\niki\nüç\n")?
+        r.d.heard(.Event { lane: k.id, event: .Ended { how: .Done, text: "" } })
+        turn(mut r)
+        if r.told[0] is .Reply { words, .. } { assert words.contains("NOT put") && words.contains("+ONUN") } else { assert false }
+        ends(mut r.d, WRITE)
+        turn(mut r)
+        assert joint(r.d).files.len() == 2 && joint(r.d).trouble == ""
+        r.d.on(.Take)
+        turn(mut r)
+        assert r.d.works[0].branch == "ana"
+        // The clashed one holds something nobody took, so a day later all stay.
+        r.d.now += 90_000_000
+        r.d.tidy()
+        turn(mut r)
+        assert std.sys.Fs.exists(k.folder)? && std.sys.Fs.exists(main[0].folder)?
+    }
+}
+
+test "three do the same job apart, and the chosen one is taken while another still runs" {
+    provide { std.sys.Host } {
+        let r = rig()?
+        defer { std.sys.Fs.remove_tree(r.base) catch { std.sys.IoError { .. } => {} } }
+        crewed(mut r.d)
+        r.d.on(.Race { yes: true })
+        r.d.on(.Write { text: "Hatayı düzelt" })
+        r.d.on(.Racer { who: "claude" })
+        assert !r.d.can_send()
+        for w in ["@2", "opencode", "codex", "claude", "claude"] { r.d.on(.Racer { who: w.clone() }) }
+        r.d.on(.Racer { who: "codex" })
+        assert r.d.racers == ["@2", "opencode", "claude"]
+        r.d.on(.Send)
+        turn(mut r)
+        let all = opened(mut r)
+        assert all.len() == 3 && all[0].model == "sol" && all[0].folder != all[1].folder && !all[0].brief.contains("Another agent")
+        for i in 0..3u64 { put("${all[i].folder}/a.txt", "bir\n$i\nüç\n")? }
+        ends(mut r.d, "v1")
+        ends(mut r.d, "v2")
+        turn(mut r)
+        assert r.d.works[0].joint is .None && r.d.works[0].lanes[2].joint is .None
+        let lane = r.d.works[0].lanes[1].id
+        r.d.on(.Select { lane: r.d.works[0].lanes[2].id })
+        assert r.d.works[0].joint is .None
+        r.d.on(.Select { lane })
+        for tr in [true, false] { r.d.tr = tr; seen_well(App { desk: r.d.clone(), trust: guests.Trust { file: "" } }) }
+        r.d.on(.Take)
+        turn(mut r)
+        assert r.d.works[0].branch == "ana" && std.sys.decode_utf8_lossy(std.sys.Fs.read("${r.base}/proje/a.txt")?) == "bir\n1\nüç\n"
+        let .Some(back) = read_work(r.d.works[0].id, r.log) else { assert false; return }
+        assert back.lanes[0].mate == "Testçi" && back.lanes[0].part == "v1"
+    }
+}
+
+test "writing in its own copy is not asked, and everything else is" {
+    let d = working()
+    let i = 0u64
+    let lane = d.works[0].lanes[0].id
+    let c = "C:/x/kopyalar/1/write"
+    for (repo, tool, path, free) in [
+        ("C:/proje", "Edit", "C:\\x\\kopyalar\\1\\write\\a.txt", true), ("C:/proje", "edit", "a/b.txt", true), ("", "Edit", "a.txt", false)
+        ("C:/proje", "Edit", "C:/x/kopyalar/1/write/../test/a.txt", false), ("C:/proje", "Write", "C:/başka/a.txt", false), ("C:/proje", "Write", ".git/hooks/pre-commit", false)
+        ("C:/proje", "Write", "C:/x/kopyalar/1/write/.git", false), ("C:/proje", "Edit", ".claude/settings.json", false), ("C:/proje", "Bash", "a.txt", false), ("C:/proje", "Edit", "", false)
+    ] {
+        d.works[i].repo = repo.clone()
+        d.works[i].lanes[0].part = WRITE
+        d.works[i].lanes[0].folder = c.clone()
+        d.gate.cards.clear()
+        let _ = orders(mut d)
+        d.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: "q", tool: tool.clone(), summary: "", detail: "", paths: if path == "" { [] } else { [path.clone()] } } } })
+        assert (d.gate.cards.len() == 0) == free
+        assert (orders(mut d).len() == 1) == free
+    }
+    assert near("C:\\İş\\a", "c:/İş/a/b/c.txt") == "b/c.txt" && near("C:/a", "C:/ab/c") == "C:/ab/c"
+}
+
+fn seen_well(a: App) {
+    let w = ui.Scene.open<Msg>(64, 1240.0, 740.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(a, mut sh, ui.OutlineText {}, draw)
+}

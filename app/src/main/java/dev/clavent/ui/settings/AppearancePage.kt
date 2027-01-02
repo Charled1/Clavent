@@ -56,9 +56,9 @@ fun appearanceThemeLabelRes(theme: AppSettings.Theme): Int =
         AppSettings.Theme.SYSTEM -> R.string.theme_system
     }
 
-private const val THUMB_DARK_BG_VALUE = 0xFF0F0E16L
-private const val THUMB_DARK_BAR_VALUE = 0xFF1E1B29L
-private const val THUMB_DARK_ACCENT_VALUE = 0xFFA78BFAL
+private const val THUMB_DARK_BG_VALUE = 0xFF1B2138L
+private const val THUMB_DARK_BAR_VALUE = 0xFF262D4AL
+private const val THUMB_DARK_ACCENT_VALUE = 0xFFE6CF86L
 private const val THUMB_LIGHT_BG_VALUE = 0xFFFFFFFFL
 private const val THUMB_LIGHT_BAR_VALUE = 0xFFE7E7EC
 private const val THUMB_LIGHT_ACCENT_VALUE = 0xFF4F5BD5

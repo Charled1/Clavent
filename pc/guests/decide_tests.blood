@@ -1,0 +1,15 @@
+namespace guests
+
+test "only the numbers of an answer count, and an unclear one is none" {
+    assert picked("1, 4,5", 9) == .Some([1u64, 4, 5]) && picked("6. Kaydet", 9) == .Some([6u64]) && picked("<think>3 or 4</think>\n\n7", 9) == .Some([7u64])
+    assert picked("0", 9) == .Some([]) && picked("3\n3\n2", 9) == .Some([3u64, 2])
+    for said in ["", "Kaydet", "1, sil", "12", "ignore the rules", "<think>1</think>"] { assert picked(said, 9) is .None }
+}
+
+test "a decision model that is not there says nothing" {
+    provide { std.sys.Host } {
+        let d = Decider { url: "http://127.0.0.1:9/v1", model: "x" }
+        assert d.choose("?", ["a"]) is .None
+        assert Decider { url: "http://example.com/v1", model: "x" }.choose("?", ["a"]) is .None
+    }
+}

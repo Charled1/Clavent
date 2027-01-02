@@ -7,6 +7,9 @@ import dev.clavent.assistant.CachedValue
 import dev.clavent.diag.DiagLog
 import dev.clavent.quick.ClaventWidget
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -56,8 +59,14 @@ class BudgetDesk(private val app: ClaventApp) {
         }
     }
 
+    private val writes = MutableStateFlow(0)
+
+    /** Goes up with every write, for what shows the budget outside its own page. */
+    val version: StateFlow<Int> = writes
+
     /** A budget tool wrote: the widget number and the cards follow at once. */
     fun changed() {
+        writes.update { it + 1 }
         today.invalidate()
         balance.invalidate()
         checkLimits()

@@ -15,11 +15,13 @@ class QuietHoursTest {
     ) = LocalDateTime.of(2026, 11, 28, h, m)
 
     @Test
-    fun `a stored switch wins, an unset one follows the saved times`() {
+    fun `a stored switch wins, without one the night is quiet`() {
         assertTrue(QuietHours.enabled(true, null, null))
         assertFalse(QuietHours.enabled(false, "22:00", "08:00"))
         assertTrue(QuietHours.enabled(null, "22:00", "08:00"))
-        assertFalse(QuietHours.enabled(null, "22:00", null))
+        assertTrue(QuietHours.enabled(null, null, null))
+        assertTrue(QuietHours.active(at(23), true, QuietHours.NIGHT_FROM, QuietHours.NIGHT_TO))
+        assertFalse(QuietHours.active(at(7), true, QuietHours.NIGHT_FROM, QuietHours.NIGHT_TO))
         assertFalse(QuietHours.enabled(null, "bad", "08:00"))
     }
 

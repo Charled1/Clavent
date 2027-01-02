@@ -1,0 +1,6 @@
+/// The agents the user installed, run as they are (ADR-0135, ADR-0137). No dependency, no C.
+Package {
+    name: "guests"
+    entry: "guests.main"
+    caps: [.Env, .Fs, .Stdio, .Process, .Clock, .Scheduler, .Net, .Random]
+}

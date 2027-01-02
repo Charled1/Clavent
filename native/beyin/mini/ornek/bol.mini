@@ -1,0 +1,13 @@
+let tutar = 900
+let kisi = 3
+function artir() { kisi++ }
+function azalt() { if (kisi > 1) { kisi-- } }
+function tutarEkle(n) { tutar = max(0, tutar + n) }
+function view() {
+  title("Hesap böl")
+  text(tutar + " ₺, " + kisi + " kişi")
+  big(round(tutar / kisi, 2) + " ₺")
+  button("Kişi ekle", artir)
+  button("Kişi çıkar", azalt)
+  button("50 ₺ ekle", tutarEkle, 50)
+}

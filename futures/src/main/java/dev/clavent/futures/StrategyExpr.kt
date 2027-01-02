@@ -273,7 +273,7 @@ private fun series(
     }
 }
 
-private fun local(openTime: Long) = Instant.ofEpochMilli(openTime).atZone(TradingDay.ZONE)
+private fun local(openTime: Long) = Instant.ofEpochMilli(openTime).atZone(TradingDay.zone)
 
 private fun mean(
     src: DoubleArray,

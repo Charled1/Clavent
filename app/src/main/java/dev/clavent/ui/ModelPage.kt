@@ -41,6 +41,7 @@ internal data class ModelPageUi(
     val writers: List<WriterUi>,
     val vision: String?,
     val light: String?,
+    val helpers: String? = null,
     /** What the last test of a role said, in the page's own words. */
     val tests: List<String>,
     val effort: String,
@@ -280,6 +281,8 @@ internal fun ModelOtherPart(
 ) = Column(Modifier.fillMaxWidth()) {
     val same = stringResource(R.string.model_word_same)
     val change = stringResource(R.string.model_services_change)
+    PlainLine(stringResource(R.string.model_role_helpers), ui.helpers ?: same, change) { acts.pick(PickerTarget.Helpers) }
+    MoneyNote(stringResource(R.string.model_helpers_private), Modifier.padding(bottom = Space.sm))
     PlainLine(stringResource(R.string.model_role_vision), ui.vision ?: same, change) { acts.pick(PickerTarget.Vision) }
     PlainLine(stringResource(R.string.model_role_light), ui.light ?: same, change) { acts.pick(PickerTarget.Light) }
     ui.tests.forEach { MoneyNote(it, Modifier.padding(bottom = Space.sm)) }

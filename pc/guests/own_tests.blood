@@ -1,0 +1,45 @@
+namespace guests
+
+test "an address that would carry a key in the clear is refused" {
+    for good in ["https://api.ornek.com/v1", "http://localhost:11434/v1", "http://127.0.0.1:1234/v1", "http://192.168.1.20:8000/v1", "http://[::1]:8080/v1", "http://100.84.1.2/v1"] { assert address_trouble(good) == "" }
+    for bad in ["http://api.ornek.com/v1", "http://192.168.1.20.ornek.com/v1", "http://10.1.2/v1", "http://8.8.8.8/v1"] { assert address_trouble(bad) == "open" }
+    for bad in ["", "ornek.com", "file:///c:/x", "https://a b/v1", "https://x/\"\nheader", "https://u:p@x.com/v1", "http://localhost@evil.com/v1"] { assert address_trouble(bad) == "form" }
+    assert is_key("sk-abcdef-123456") && !is_key("kısa") && !is_key("iki kelime burada") && !is_key("abc\"defghijk") && !is_key("satır\nsonu12345")
+}
+
+test "a service is asked for its models, and its key shows nowhere" {
+    provide { std.sys.Host } {
+        let base = project("servis")?
+        defer { std.sys.Fs.remove_tree(base) catch { std.sys.IoError { .. } => {} } }
+        let port = "${20_000 + std.sys.Clock.now() / 1000 % 20_000}"
+        let key = "gizli-anahtar-123456"
+        let how = std.sys.SpawnOptions.piped()
+        how.own_group = true
+        let server = std.sys.spawn_io(std.sys.argv_command([if std.os.target() is .Windows { "python" } else { "python3" }, "fake/servis.py", port.clone(), key.clone(), "$base/log"]), how)?
+        let url = "http://127.0.0.1:$port/v1/"
+        let got: Vec<str> = []
+        for _ in 0..40 {
+            got = (service_models(url, key) catch { Trouble { .. } => [] })
+            if got.len() > 0 { break }
+            std.time.sleep(std.time.millis(100))
+        }
+        let wrong = ""
+        let no: Vec<str> = service_models(url, "yanlis-anahtar-9") catch { Trouble { words } => { wrong = words.clone(); [] } }
+        server.abort()
+        assert got == ["minik-1", "kocaman-2"] && wrong == "401"
+        let nothing: Vec<str> = service_models(url, key) catch { Trouble { words } => { wrong = words.clone(); [] } }
+        assert wrong == "no answer" && no.len() + nothing.len() == 0
+        let s = Service { id: "1", name: "Deneme \"x\"", url, models: got, keyed: true }
+        let a = service_agent(s, ["opencode"], ["PATH=x", "OPENCODE_CONFIG_CONTENT=eski"], key)
+        let n: u64 = 0
+        for e in a.env { if e.contains(key) { n += 1; assert e == "CLAVENT_SERVICE_KEY=$key" }; assert !e.contains("eski") }
+        assert n == 1 && a.alone[0].contains("\"subagent\":\"deny\"") && !a.env[0].contains("subagent")
+        let _ = std.json.Value.parse(a.env[0][24..a.env[0].len()])?
+        if std.os.target() is .Windows {
+            lock_key("$base/anahtar", key)?
+            assert open_key("$base/anahtar")? == key && !kept("$base/anahtar")?.contains("gizli")
+            set("$base/anahtar", "bozuk")?
+            assert (open_key("$base/anahtar") catch { Trouble { words } => words.clone() }) == "lock"
+        }
+    }
+}

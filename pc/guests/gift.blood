@@ -1,0 +1,250 @@
+namespace guests
+
+// What leaves this computer for Clavent's own project: a bug report's words, and a fix as a draft pull request in the user's
+// own name. The sign-in is that of GitHub's own program (`gh`); nothing here ever sees a token. Everything that goes is
+// shown first, and what looks personal stops it.
+
+/// Where it goes. Tests put folders and a stand-in here.
+pub struct Hub {
+    /// Empty is: look for it when it is needed.
+    gh: Vec<str>
+    /// Where its installer puts it.
+    usual: str = ""
+    repo: str = "Charled1/Clavent"
+    host: str = "https://github.com/"
+}
+
+pub const GIFT_FILES: u64 = 12
+pub const GIFT_LINES: u64 = 400
+
+priv fn is_word(b: u8) -> bool { (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95 || b == 45 }
+priv fn is_digit(b: u8) -> bool { b >= 48 && b <= 57 }
+priv fn is_letter(b: u8) -> bool { (b >= 65 && b <= 90) || (b >= 97 && b <= 122) }
+
+/// What personal thing begins here, and where it ends; "" when none does.
+priv fn personal_at(s: str, i: u64) -> (str, u64) {
+    let n = s.len()
+    let b = s.byte(i)
+    let before = if i == 0 { 32u8 } else { s.byte(i - 1) }
+    for sign in ["sk-", "ghp_", "gho_", "ghu_", "github_pat_", "xoxb-", "xoxp-", "xoxa-", "AIza", "AKIA", "eyJ"] {
+        if !s[i..n].starts_with(sign) || is_word(before) { continue }
+        let end = i + sign.len()
+        while end < n && (is_word(s.byte(end)) || s.byte(end) == 46) { end += 1 }
+        if end - i >= sign.len() + 8 { return ("key", end) }
+    }
+    if s[i..n].starts_with("-----BEGIN") { return ("key", n) }
+    // An e-mail address, from its first letter.
+    if (is_word(b) || b == 43) && !is_word(before) && before != 46 && before != 43 {
+        let at = i
+        while at < n && (is_word(s.byte(at)) || s.byte(at) == 46 || s.byte(at) == 43) { at += 1 }
+        if at < n && s.byte(at) == 64 {
+            let end = at + 1
+            let dot: u64 = 0
+            while end < n && (is_word(s.byte(end)) || (s.byte(end) == 46 && end + 1 < n && is_word(s.byte(end + 1)))) { if s.byte(end) == 46 { dot = end }; end += 1 }
+            if dot > at + 1 && end - dot > 2 && is_letter(s.byte(dot + 1)) { return ("email", end) }
+        }
+    }
+    // A folder or file: C:\…, \\server\…, /home/…, /Users/…, a phone's storage.
+    let drive = is_letter(b) && !is_word(before) && i + 2 < n && s.byte(i + 1) == 58 && (s.byte(i + 2) == 92 || (s.byte(i + 2) == 47 && !(i + 3 < n && s.byte(i + 3) == 47)))
+    let rooted = b == 47 && !is_word(before) && (s[i..n].starts_with("/home/") || s[i..n].starts_with("/Users/") || s[i..n].starts_with("/c/") || s[i..n].starts_with("/storage/emulated") || s[i..n].starts_with("/sdcard/"))
+    let shared = b == 92 && before != 92 && before != 58 && i + 2 < n && s.byte(i + 1) == 92 && is_word(s.byte(i + 2))
+    if drive || rooted || shared {
+        // Names may hold spaces, so it goes on to a sign no name holds.
+        let end = i + 2
+        while end < n && !"\"'`<>|*?\n\r,;)]}".contains(one_byte(s.byte(end))) { end += 1 }
+        return ("path", end)
+    }
+    // A phone number: ten to fourteen digits with single signs between.
+    if (is_digit(b) || b == 43) && !is_word(before) && before != 46 {
+        let end = i + if b == 43 { 1 } else { 0 }
+        let digits: u64 = 0
+        let last = end
+        let plain = true
+        while end < n {
+            if is_digit(s.byte(end)) { digits += 1; end += 1; last = end }
+            else if " ()-".contains(one_byte(s.byte(end))) && end - last < 2 { end += 1; plain = false }
+            else { break }
+        }
+        let next = if last < n { s.byte(last) } else { 32u8 }
+        if digits >= 10 && digits <= 14 && !is_word(next) && (!plain || b == 43 || b == 48) { return ("number", last) }
+    }
+    // An account number: two letters, two digits and at least eleven more.
+    if b >= 65 && b <= 90 && !is_word(before) && i + 4 < n && s.byte(i + 1) >= 65 && s.byte(i + 1) <= 90 && is_digit(s.byte(i + 2)) && is_digit(s.byte(i + 3)) {
+        let end = i + 4
+        let many: u64 = 0
+        let last = end
+        while end < n {
+            let c = s.byte(end)
+            if is_digit(c) || (c >= 65 && c <= 90) { many += 1; end += 1; last = end } else if c == 32 && end == last { end += 1 } else { break }
+        }
+        if many >= 11 { return ("account", last) }
+    }
+    ("", i)
+}
+
+priv fn one_byte(b: u8) -> str { if b < 128 { std.sys.decode_utf8_lossy([b]) } else { "é" } }
+
+/// The text without anything personal in it. `own` are words only this user's computer knows: their name, their projects.
+pub fn clean(text: str, own: Vec<str>) -> str {
+    let out = ""
+    let from: u64 = 0
+    let i: u64 = 0
+    while i < text.len() {
+        if text.byte(i) >= 128 { i += 1; continue }
+        let (kind, end) = personal_at(text, i)
+        let to = end
+        let name = kind
+        if name == "" {
+            let (long, stop) = long_word(text, i)
+            if long { name = "key"; to = stop }
+        }
+        if name == "" { i += 1; continue }
+        out.push(text[from..i])
+        out.push("<$name>")
+        i = to
+        from = to
+    }
+    out.push(text[from..text.len()])
+    for word in own { if word.trim().len() > 2 { out = without(out, word.trim()) } }
+    out
+}
+
+/// Forty letters and digits without a break are more often a key than a word.
+priv fn long_word(s: str, i: u64) -> (bool, u64) {
+    if !is_word(s.byte(i)) || (i > 0 && is_word(s.byte(i - 1))) { return (false, i) }
+    let end = i
+    let digits: u64 = 0
+    let letters: u64 = 0
+    while end < s.len() && is_word(s.byte(end)) { if is_digit(s.byte(end)) { digits += 1 } else { letters += 1 }; end += 1 }
+    (end - i >= 24 && digits >= 3 && letters >= 3, end)
+}
+
+/// Every standing of the word by itself, big or small letters alike.
+priv fn without(s: str, word: str) -> str {
+    let low = s.ascii_lower_str()
+    let w = word.ascii_lower_str()
+    let out = ""
+    let from: u64 = 0
+    loop {
+        let at = low.find_from(w, from) catch { std.NotFound => break }
+        let end = at + w.len()
+        let whole = (at == 0 || !(is_word(low.byte(at - 1)) || low.byte(at - 1) >= 128)) && (end == low.len() || !(is_word(low.byte(end)) || low.byte(end) >= 128))
+        out.push(s[from..if whole { at } else { end }])
+        if whole { out.push("…") }
+        from = end
+    }
+    out.push(s[from..s.len()])
+    out
+}
+
+/// The first personal thing in a text that would become public, or "". A path counts when it names somebody's own folder.
+pub fn personal(text: str) -> str {
+    for i in 0..text.len() {
+        if text.byte(i) >= 128 { continue }
+        let (kind, end) = personal_at(text, i)
+        if kind == "" { continue }
+        if kind == "path" {
+            let p = text[i..end].clone().ascii_lower_str().replace("\\", "/")
+            if !(p.contains("/users/") || p.contains("/home/") || p.contains("storage/emulated")) { continue }
+        }
+        return kind
+    }
+    ""
+}
+
+/// The version, the signature, the release and the permission gate are the owner's own work.
+priv fn owners(path: str) -> bool {
+    let p = path.ascii_lower_str()
+    for start in [".github/", ".git", "policy/", "mcp/src/main/java/dev/clavent/policy/", "gradle", "settings.gradle.kts", "build.gradle.kts", "app/build.gradle.kts", "license", "security", "changelog", "version.properties"] { if p.starts_with(start) { return true } }
+    for part in ["/update/", "keystore", ".jks", ".p12", ".pem", "signing", "androidmanifest.xml", "gradle.properties", "contribution", "pc/guests/gift", "pc/guests/never"] { if p.contains(part) { return true } }
+    p.starts_with("scripts/") && (p.contains("release") || p.contains("sign") || p.contains("publish"))
+}
+
+priv fn readable(path: str) -> bool {
+    for end in [".kt", ".kts", ".xml", ".md", ".mjs", ".js", ".json", ".sh", ".ps1", ".py", ".blood", ".rs", ".toml", ".txt", ".yml", ".html", ".css"] { if path.ends_with(end) { return true } }
+    false
+}
+
+/// What stands in the way of sending it: a rule's name and what it is about, or ("", "").
+pub fn gift_gate(title: str, body: str, files: Vec<FileDiff>) -> (str, str) {
+    if title.trim() == "" || body.trim() == "" { return ("words", "") }
+    if files.len() == 0 { return ("empty", "") }
+    let lines: u64 = 0
+    for f in files { lines += f.plus + f.minus }
+    if files.len() > GIFT_FILES || lines > GIFT_LINES { return ("large", "${files.len()} / $lines") }
+    for f in files {
+        if owners(f.path) { return ("owner", f.path.clone()) }
+        if !readable(f.path) || f.lines.any({ l => l.starts_with("@Binary files") }) { return ("binary", f.path.clone()) }
+    }
+    let words = personal("$title\n$body")
+    if words != "" { return ("personal", words) }
+    for f in files {
+        if personal(f.path) != "" { return ("personal", f.path.clone()) }
+        for l in f.lines { if l.starts_with("+") { let k = personal(l[1..l.len()].clone()); if k != "" { return ("personal", "${f.path}: $k") } } }
+    }
+    ("", "")
+}
+
+priv fn gh(h: Hub, args: Vec<str>) -> str needs { std.sys.Process } fails { Trouble } {
+    if h.gh.len() == 0 { fail Trouble { words: "gh" } }
+    let argv = h.gh.clone()
+    for a in args { argv.push(a.clone()) }
+    let cmd = std.sys.argv_command(argv)
+    cmd.stdout = .Capture
+    cmd.stderr = .Capture
+    cmd.timeout_ns = GIT_NS
+    let out = std.sys.run_bytes(cmd, GIT_MOST) catch { std.sys.IoError { .. } => fail Trouble { words: "gh" } }
+    let good = match out.status { .Code(c) => c == 0, _ => false }
+    if !good { fail Trouble { words: std.sys.decode_utf8_lossy(out.stderr.clone()).trim().clone() } }
+    std.sys.decode_utf8_lossy(out.stdout.clone()).trim().clone()
+}
+
+/// GitHub's own program, or "". A fresh install is found although this program still has the old PATH.
+pub fn find_gh(usual: str) -> str needs { std.sys.Process, std.sys.Fs } {
+    let found = find_again("gh", "")
+    if found != "" { return found }
+    if usual != "" && there(usual) { usual.clone() } else { "" }
+}
+
+/// The account `gh` is signed in with, or "".
+pub fn gift_name(h: Hub) -> str needs { std.sys.Process } { gh(h, ["api", "user", "--jq", ".login"]) catch { Trouble { .. } => "" } }
+
+/// Clavent's own source, read without an account. An earlier copy is brought up to date when nobody changed it.
+pub fn gift_source(h: Hub, at: str) needs { std.sys.Process, std.sys.Fs } fails { Trouble } {
+    if there("$at/.git") {
+        let _ = git(at, ["fetch", "--quiet", "origin", "HEAD"])?
+        if git(at, ["status", "--porcelain"])? == "" { let _ = git(at, ["reset", "--hard", "--quiet", "FETCH_HEAD"])? }
+        return
+    }
+    let parent = at[0..at.rfind("/") ?? 0].clone()
+    std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => fail Trouble { words: at.clone() } }
+    let _ = git(parent, ["clone", "--quiet", "--single-branch", "--filter=blob:none", "${h.host}${h.repo}.git", at.clone()])?
+}
+
+/// Sends the shown change as one commit on a branch of the user's own copy on GitHub, and opens a draft there. The commit
+/// carries GitHub's own no-reply address, never the one in the user's git settings. Gives the page's address.
+pub fn gift_send(h: Hub, at: str, base: str, commit: str, work: u64, title: str, body: str) -> str needs { std.sys.Process, std.sys.Fs } fails { Trouble } {
+    let login = gift_name(h)
+    if login == "" { fail Trouble { words: "gh auth login" } }
+    let id = gh(h, ["api", "user", "--jq", ".id"])?
+    let branch = "katki/$work"
+    let open = gh(h, ["pr", "list", "--repo", h.repo.clone(), "--author", "@me", "--state", "open", "--json", "url", "--jq", ".[].url"])?
+    // The owner works in many at once; for everybody else one at a time is enough to look after.
+    let owner = h.repo[0..h.repo.find("/") ?? 0].clone()
+    if open != "" && login != owner { fail Trouble { words: "open: ${open.lines()[0]}" } }
+    if login != owner { let _ = gh(h, ["repo", "fork", h.repo.clone(), "--clone=false"])? }
+    let name = h.repo[(h.repo.find("/") ?? 0) + 1..h.repo.len()].clone()
+    // Somebody may have another project of the same name; nothing is ever pushed there.
+    if login != owner { if gh(h, ["api", "repos/$login/$name", "--jq", ".parent.full_name"])? != h.repo { fail Trouble { words: "$login/$name" } } }
+    let mail = "$id+$login@users.noreply.github.com"
+    let one = git(at, ["-c", "user.name=$login", "-c", "user.email=$mail", "commit-tree", "$commit^{tree}", "-p", base.clone(), "-m", title.clone()])?
+    let args: Vec<str> = []
+    if h.host.starts_with("https:") { for a in ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential"] { args.push(a.clone()) } }
+    for a in ["push", "--quiet", "${h.host}$login/$name.git", "+$one:refs/heads/$branch"] { args.push(a.clone()) }
+    let _ = git(at, args)?
+    let page = "$at.istek.md"
+    std.sys.Fs.write(page, body.clone().into_bytes().into_vec()) catch { std.sys.IoError { .. } => fail Trouble { words: page } }
+    defer { std.sys.Fs.remove(page) catch { std.sys.IoError { .. } => {} } }
+    let url = gh(h, ["pr", "create", "--repo", h.repo.clone(), "--head", "$login:$branch", "--draft", "--title", title.clone(), "--body-file", page.clone()])?
+    url.lines()[url.lines().len() - 1].trim().clone()
+}

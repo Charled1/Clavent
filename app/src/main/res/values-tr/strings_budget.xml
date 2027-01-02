@@ -11,7 +11,7 @@
     <string name="budget_see_all">Tümü</string>
     <string name="budget_empty_records">Bu dönemde kayıt yok</string>
     <string name="budget_week_title">%1$s haftası</string>
-    <string name="budget_amount_tl">%1$s TL</string>
+    <string name="budget_amount_tl">%1$s</string>
     <string name="budget_add_title">Yeni kayıt</string>
     <string name="budget_edit_title">Kaydı düzenle</string>
     <string name="budget_field_amount">Tutar (TL)</string>
@@ -48,8 +48,8 @@
     <string name="channel_budget">Bütçe limitleri</string>
     <string name="notify_desc_budget">Bir kategori limitin yüzde 80\'ine gelince bir kez, aylık limiti aşınca bir kez.</string>
     <string name="budget_limit_notif_title">Bütçe limiti</string>
-    <string name="budget_limit_notif_80">%1$s: bu ay %3$s TL limitin %2$s TL\'si harcandı (%%80).</string>
-    <string name="budget_limit_notif_100">%1$s limiti aşıldı: bu ay %2$s / %3$s TL.</string>
+    <string name="budget_limit_notif_80">%1$s: bu ay %3$s limitin %2$s kadarı harcandı (%%80).</string>
+    <string name="budget_limit_notif_100">%1$s limiti aşıldı: bu ay %2$s / %3$s.</string>
     <string name="budget_limits_title">Limitler</string>
     <string name="budget_limits_empty">Henüz limit yok. Bir kategori taşmadan haber almak için limit koy.</string>
     <string name="budget_limit_sheet_title">Aylık limit: %1$s</string>
@@ -60,10 +60,10 @@
     <string name="budget_recurring_row">Tekrarlayanlar (%1$d)</string>
     <string name="budget_recurring_empty">Tekrarlayan kayıt yok. Bir kaydı kaydederken \"Her ay tekrarla\"yı aç ya da buradan ekle.</string>
     <string name="budget_recurring_new">Tekrarlayan ekle</string>
-    <string name="budget_recurring_line">%1$s TL · ayın %2$d. günü · sonraki %3$s</string>
+    <string name="budget_recurring_line">%1$s · ayın %2$d. günü · sonraki %3$s</string>
     <string name="budget_recurring_day">Ayın günü (1–31)</string>
     <string name="budget_recurring_delete">Tekrarlayanı sil</string>
-    <string name="budget_recurring_pending_line">%1$s · %2$s TL · %3$s</string>
+    <string name="budget_recurring_pending_line">%1$s · %2$s · %3$s</string>
     <string name="budget_recurring_add">Ekle</string>
     <string name="budget_recurring_skip">Bu sefer atla</string>
     <string name="budget_recurring_approve_title">Tekrarlayan kayıt eklensin mi?</string>
@@ -72,5 +72,5 @@
     <string name="budget_source_recurring">↻ Tekrarlayan</string>
     <string name="budget_repeat_monthly">Her ay tekrarla</string>
     <string name="budget_last6_title">Son 6 ay</string>
-    <string name="budget_last6_increase">%1$s geçen aya göre +%2$s TL</string>
+    <string name="budget_last6_increase">%1$s geçen aya göre +%2$s</string>
 </resources>

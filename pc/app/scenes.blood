@@ -1,0 +1,128 @@
+namespace clavent
+
+// The scenes of a video: one agent writes them, the others work from them, and the user may change a single one.
+
+@derive(Eq, std.Json)
+pub struct Scene { seconds: u64 = 5, show: str = "", say: str = "" }
+
+@derive(Eq, std.Json)
+pub struct Script { music: str = "", scenes: Vec<Scene> = [] }
+
+const SCENES_MOST: u64 = 60
+
+/// The scenes in an agent's last words: a JSON object in a fenced block, or bare. Nothing when it is not that.
+pub fn read_script(words: str) -> Option<Script> {
+    let (from, to) = script_place(words) ?? return .None
+    let raw = words[from..to].clone().into_bytes()
+    let s = Script { music: guests.text(raw.view_of(), "music") }
+    for one in guests.each(raw.view_of(), "scenes") {
+        let row: view Vec<u8> = one
+        let long = guests.text(row.view_of(), "seconds")
+        let whole = std.num.parse_u64(long[0..long.find(".") ?? long.len()]) ?? 5
+        let c = Scene { seconds: std.num.min<u64>(std.num.max<u64>(whole, 1), 900), show: guests.text(row.view_of(), "show").trim().clone(), say: guests.text(row.view_of(), "say").trim().clone() }
+        if c.show == "" && c.say == "" { continue }
+        if s.scenes.len() < SCENES_MOST { s.scenes.push(c) }
+    }
+    if s.scenes.len() == 0 { .None } else { .Some(s) }
+}
+
+/// Where the object stands in the words.
+priv fn script_place(words: str) -> Option<(u64, u64)> {
+    let mark = words.rfind("\"scenes\"") ?? return .None
+    let before = words[0..mark]
+    let from = before.rfind("```") ?? 0
+    let open = before[from..before.len()].find("{") ?? return .None
+    let rest = words[mark..words.len()]
+    let end = rest.find("\n```") ?? rest.len()
+    let close = rest[0..end].rfind("}") ?? return .None
+    .Some((from + open, mark + close + 1))
+}
+
+pub fn script_words(s: Script) -> str { "```json\n${std.json.encode<Script>(s)}\n```" }
+
+/// The words as the user reads them: a list instead of the JSON.
+pub fn script_told(d: Desk, words: str) -> str {
+    let .Some(s) = read_script(words) else { return words.clone() }
+    let (from, to) = script_place(words) ?? return words.clone()
+    let out = words[0..from].trim().clone()
+    while out.ends_with("```") || out.ends_with("```json") { out = out[0..out.rfind("```") ?? 0].trim().clone() }
+    for i in 0..s.scenes.len() { out.push("\n${i + 1}. ${span_text(s.scenes[i].seconds * 1000, d.tr)}. ${if s.scenes[i].say == "" { s.scenes[i].show.clone() } else { s.scenes[i].say.clone() }}") }
+    let rest = words[to..words.len()].trim().clone()
+    if rest.starts_with("```") { rest = rest[3..rest.len()].trim().clone() }
+    "$out\n$rest".trim().clone()
+}
+
+/// What the one who writes the scenes is told about their form.
+pub fn script_rule() -> str {
+    "End your last message with the scenes as one fenced JSON block, exactly in this form and with nothing after it:\n```json\n{\"music\":\"the mood and instruments of the background music, in English\",\"scenes\":[{\"seconds\":6,\"show\":\"what the picture shows\",\"say\":\"the sentence that is read aloud, or empty\"}]}\n```\nA voice reads about 13 letters in a second, so keep every sentence short enough for its scene, and let the seconds add up to the length the user asked for. Write out numbers and abbreviations in \"say\" as they are spoken."
+}
+
+/// The same while nothing a part uses of the scenes has changed.
+pub fn script_print(s: Script, p: Part) -> str {
+    let all = match p.does {
+        "voice" => std.text.join([c.say.clone() for c in s.scenes], "\n")
+        "music" => s.music.clone()
+        "film" => std.text.join(["${c.seconds}" for c in s.scenes], " ")
+        _ => std.text.join([c.show.clone() for c in s.scenes], "\n")
+    }
+    let sum = std.crypto.sha256(all)
+    std.enc.hex_32(sum)[0..16].clone()
+}
+
+/// The numbers of the scenes whose picture is to be made again, or nothing when all of them are.
+pub fn changed_scenes(was: Script, now: Script) -> Vec<u64> {
+    if was.scenes.len() != now.scenes.len() { return [] }
+    [i for i in 0..now.scenes.len() if was.scenes[i].show != now.scenes[i].show]
+}
+
+/// "01" for the first.
+pub fn scene_no(i: u64) -> str { if i < 9 { "0${i + 1}" } else { "${i + 1}" } }
+
+/// The part that writes the scenes, and what they are now.
+pub fn Work.script(w: Work) -> Option<(u64, Script)> {
+    let .Some(c) = w.crew else { return .None }
+    for p in c.parts {
+        if !p.scenes { continue }
+        let .Some(j) = w.part(p.id) else { continue }
+        let text = ""
+        for s in w.talk { if s.lane == w.lanes[j].id { text = s.text.clone() } }
+        if read_script(text) is .Some(s) { return .Some((j, s.clone())) }
+    }
+    .None
+}
+
+/// The lane that makes the picture of every scene.
+pub fn Work.painter(w: Work) -> Option<u64> {
+    let .Some(c) = w.crew else { return .None }
+    for p in c.parts { if p.does != "" || !p.files { continue }; for a in p.after { if c.part(a) is .Some(k) { if c.parts[k].scenes { return w.part(p.id) } } } }
+    .None
+}
+
+/// Takes in the user's own version of one scene; what was made from it follows by itself.
+fn Desk.keep_scene(mut d: Desk) {
+    let .Some((k, form)) = d.scene else { return }
+    let .Some(i) = d.work_at(d.open) else { return }
+    let .Some((j, was)) = d.works[i].script() else { return }
+    if k >= was.scenes.len() || !(d.works[i].lanes[j].stand is .Ended) { return }
+    let now = was.clone()
+    now.scenes[k] = Scene { seconds: form.seconds, show: form.show.trim().clone(), say: form.say.trim().clone() }
+    d.scene = .None
+    if now == was { return }
+    let lane = d.works[i].lanes[j].id
+    d.note(i, Note { at: d.now, kind: "scenes", lane, a: script_words(now) })
+    d.crew_ended(i, j)
+}
+
+/// The same scene, another picture.
+fn Desk.scene_again(mut d: Desk, k: u64) {
+    let .Some(i) = d.work_at(d.open) else { return }
+    let .Some(j) = d.works[i].painter() else { return }
+    let l: view Lane = d.works[i].lanes[j]
+    if !(l.stand is .Ended) || l.print == "" { return }
+    let .Some(p) = d.works[i].part_of(j) else { return }
+    let .Some(fed) = d.works[i].fed(p) else { return }
+    d.scene = .None
+    d.works[i].lanes[j].only = [k]
+    d.works[i].lanes[j].brief = "The user does not like the picture of scene ${k + 1}. Make only ${scene_no(k)} again, clearly different, under the same file name, and leave every other file exactly as it is.\n\n${d.handed(i, j)}"
+    d.crew_begin(i, j, fed)
+}

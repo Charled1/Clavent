@@ -1,0 +1,15 @@
+[package]
+name = "clavent-terminal"
+version = "0.1.0"
+edition = "2021"
+description = "The terminal only the model uses: no window, no emulator, no packages"
+license = "GPL-3.0-only"
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

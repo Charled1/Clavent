@@ -185,7 +185,7 @@ class OwnToolSmith(
             val failed = tries.firstOrNull { !it.ok }
             val blind = failed == null && blind(next, trials.mapNotNull { it.second })
             if (failed == null && !blind) {
-                val refused = store.propose(next.tool.copy(tries = tries))
+                val refused = store.propose(next.tool.copy(tries = tries, examples = next.samples))
                 offered = refused == null
                 trouble = refused.orEmpty()
                 return offered

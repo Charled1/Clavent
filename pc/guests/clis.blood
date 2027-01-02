@@ -1,0 +1,87 @@
+namespace guests
+
+/// A program with its own command line, described and not coded. The user adds one that is not here by filling the same
+/// fields. Only its maker's own command installs it, when the user presses for it, and its sign-in is its own.
+@derive(Eq, std.Json)
+pub struct Cli {
+    id: str
+    name: str
+    /// What to look for on the PATH.
+    program: str
+    /// "claude", "codex" or "acp".
+    speaks: str = "acp"
+    /// What opens it for us.
+    open: Vec<str> = []
+    /// Settings for this one run, as `NAME=value`, where the program would otherwise not ask. The user's files stay as they are.
+    env: Vec<str> = []
+    /// The same when its helpers come from the user's own agents, so it must open none itself.
+    alone: Vec<str> = []
+    /// What signs the user in; it opens in a terminal.
+    login: str = ""
+    /// The maker's own way to install it on Windows, as a PowerShell line.
+    install: str = ""
+    /// The maker's own page on installing it.
+    page: str = ""
+    /// The page on using it from another program, and the day it was read.
+    terms: str = ""
+    /// Where its newest version is told: a page with `version` or `tag_name` in it. "" is not looked at.
+    latest: str = ""
+    /// What makes the program update itself.
+    update: Vec<str> = []
+}
+
+/// An installed program: what starts it and what opens it for us.
+pub struct Agent {
+    /// Empty when it is not installed.
+    program: Vec<str>
+    open: Vec<str> = []
+    /// Its whole environment; empty is the same as ours.
+    env: Vec<str> = []
+    alone: Vec<str> = []
+    tongue: Tongue
+}
+
+pub fn known_clis() -> Vec<Cli> {
+    [
+        Cli { id: "claude", name: "Claude Code", program: "claude", speaks: "claude", login: "claude auth login", install: "irm https://claude.ai/install.ps1 | iex", page: "https://code.claude.com/docs/en/setup", terms: "https://code.claude.com/docs/en/legal-and-compliance 2027-01-02", latest: "https://registry.npmjs.org/@anthropic-ai/claude-code/latest", update: ["update"] },
+        Cli { id: "codex", name: "Codex", program: "codex", speaks: "codex", login: "codex login", install: r"$env:CODEX_NON_INTERACTIVE='1'; irm https://chatgpt.com/codex/install.ps1 | iex", page: "https://learn.chatgpt.com/docs/app-server", terms: "https://learn.chatgpt.com/docs/app-server 2027-01-02", latest: "https://registry.npmjs.org/@openai/codex/latest", update: ["update"] },
+        Cli { id: "opencode", name: "OpenCode", program: "opencode", open: ["acp"], env: ["OPENCODE_CONFIG_CONTENT={\"permission\":{\"external_directory\":\"ask\",\"bash\":\"ask\"}}"], alone: ["OPENCODE_CONFIG_CONTENT={\"permission\":{\"external_directory\":\"ask\",\"bash\":\"ask\",\"task\":\"deny\",\"subagent\":\"deny\"}}"], login: "opencode auth login", install: "winget install --id Anomaly.OpenCode --exact", page: "https://opencode.ai/docs/", terms: "https://opencode.ai/docs/acp/ 2027-01-02", latest: "https://api.github.com/repos/anomalyco/opencode/releases/latest", update: ["upgrade"] },
+        Cli { id: "antigravity", name: "Antigravity", program: "agy", open: ["acp"], login: "agy login", install: "irm https://antigravity.google/cli/install.ps1 | iex", page: "https://antigravity.google/docs", terms: "https://antigravity.google/docs/faq 2027-01-02", latest: "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/windows_amd64.json", update: ["update"] },
+        Cli { id: "copilot", name: "GitHub Copilot", program: "copilot", open: ["--acp", "--stdio"], login: "copilot login", install: "winget install GitHub.Copilot", page: "https://docs.github.com/en/copilot/reference/acp-server", terms: "https://docs.github.com/en/copilot/reference/acp-server 2027-01-02", latest: "https://registry.npmjs.org/@github/copilot/latest", update: ["--no-auto-update", "update"] },
+        Cli { id: "grok", name: "Grok Build", program: "grok", open: ["agent", "stdio"], login: "grok login", install: "irm https://x.ai/cli/unified/install.ps1 | iex", page: "https://docs.grok.com/build/overview", terms: "https://docs.grok.com/build/overview 2027-01-02" },
+    ]
+}
+
+pub fn Cli.tongue(c: Cli) -> Tongue { if c.speaks == "claude" { .Claude } else if c.speaks == "codex" { .Codex } else { .Acp } }
+
+/// Looks for the program without starting it.
+pub fn Cli.agent(c: Cli) -> Agent needs { std.sys.Env, std.sys.Fs } {
+    let exe = find(c.program)
+    Agent { program: if exe == "" { [] } else { [exe] }, open: c.open.clone(), env: if c.env.len() == 0 { [] } else { whole_env(c.env) }, alone: if c.alone.len() == 0 { [] } else { whole_env(c.alone) }, tongue: c.tongue() }
+}
+
+/// Our environment with these settings, as `NAME=value`, over it.
+pub fn whole_env(over: Vec<str>) -> Vec<str> needs { std.sys.Env } {
+    let all = over.clone()
+    for e in std.sys.Env.vars_bytes() {
+        let name = std.text.from_utf8_lossy(e.key.view_of())
+        let ours = false
+        for one in over { if one.starts_with("$name=") { ours = true } }
+        if !ours { all.push("$name=${std.text.from_utf8_lossy(e.value.view_of())}") }
+    }
+    all
+}
+
+/// The user's own additions; one with a known id takes its place. A broken file adds nothing.
+pub fn load_clis(file: str) -> Vec<Cli> needs { std.sys.Fs } {
+    let all = known_clis()
+    let saved = std.sys.Fs.read(file) catch { std.sys.IoError { .. } => return all }
+    let more = std.json.decode_bytes<Vec<Cli>>(saved.view_of()) catch { _ => return all }
+    for c in more {
+        if c.id == "" || c.program == "" { continue }
+        let at = all.len()
+        for i in 0..all.len() { if all[i].id == c.id { at = i } }
+        if at < all.len() { all[at] = c.clone() } else { all.push(c.clone()) }
+    }
+    all
+}

@@ -96,7 +96,7 @@ class InvestMathTest {
     @Test fun gramGold() {
         val g = InvestMath.gramFromOunce(BigDecimal(2000), BigDecimal(34))
         eq(BigDecimal(2000 * 34).divide(BigDecimal("31.1035"), 6, RoundingMode.HALF_UP).toPlainString(), g)
-        eq("1750", InvestMath.ceyrekFromGram(BigDecimal(1000)))
+        eq("1603", InvestMath.ceyrekFromGram(BigDecimal(1000)))
     }
 
     private val deposit =

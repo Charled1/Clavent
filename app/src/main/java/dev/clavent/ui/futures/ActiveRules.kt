@@ -416,7 +416,7 @@ internal fun HistorySection(
 }
 
 internal fun timeText(at: Long): String =
-    Instant.ofEpochMilli(at).atZone(TradingDay.ZONE)
+    Instant.ofEpochMilli(at).atZone(TradingDay.zone)
         .format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
 
 internal const val HISTORY_ROW_LIMIT = 20

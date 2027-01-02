@@ -31,6 +31,9 @@ enum class LessonKind {
     /** Why a piece of work was closed as not done. */
     @SerialName("blocked")
     BLOCKED,
+
+    @SerialName("method")
+    METHOD,
 }
 
 /** One lesson, with tool names as the app shows them. Empty strings where a kind has no such part. */
@@ -48,6 +51,7 @@ data class Lesson(
     /** In how many turns it happened. */
     val count: Int,
     val lastAt: Long,
+    val wins: Int = 0,
 )
 
 /**
@@ -72,6 +76,7 @@ class LessonStore(
         val say: String = "",
         val count: Int = 1,
         val lastAt: Long,
+        val wins: Int = 0,
     )
 
     private val book = EngineBook(dir, "lessons", now)
@@ -97,6 +102,7 @@ class LessonStore(
     private fun lessonOf(entry: Entry) =
         Lesson(
             id = entry.id,
+            wins = entry.wins,
             kind = entry.kind,
             tool = entry.tool.removePrefix(PHONE_PREFIX),
             where = entry.where,

@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: MPL-2.0
+/// Flat things on the screen: rounded plates, soft shadows and text. A scene writes them in the
+/// order they should cover each other. Places are in screen heights from the top left.
+namespace engine.ui;
+
+/// `radius` rounds the corners and `soft` blurs the edge. For a letter, `letter` is 1 and `u`, `v`,
+/// `across` and `down` find it in the font's picture.
+@repr(C) @derive(Copy)
+pub struct Quad {
+    x: f32, y: f32, wide: f32, high: f32, u: f32, v: f32, across: f32, down: f32,
+    color: engine.space.V4, radius: f32, soft: f32, letter: f32,
+}
+
+@derive(Copy)
+pub struct Rect { x: f32, y: f32, wide: f32, high: f32 }
+
+pub const LEFT: f32 = 0.0
+pub const MIDDLE: f32 = 0.5
+pub const RIGHT: f32 = 1.0
+
+pub fn rect(x: f32, y: f32, wide: f32, high: f32) -> Rect { Rect { x, y, wide, high } }
+
+/// Grows on every side; a negative `by` shrinks.
+pub fn grown(r: Rect, by: f32) -> Rect { rect(r.x - by, r.y - by, r.wide + by * 2.0, r.high + by * 2.0) }
+
+pub fn holds(r: Rect, x: f32, y: f32) -> bool { x >= r.x && y >= r.y && x <= r.x + r.wide && y <= r.y + r.high }
+
+/// A colour as it looks on screen, with how much it covers.
+pub fn color(red: f32, green: f32, blue: f32, cover: f32) -> engine.space.V4 { engine.space.v4(red, green, blue, cover) }
+
+pub fn faded(c: engine.space.V4, by: f32) -> engine.space.V4 { color(c.x, c.y, c.z, c.w * by) }
+
+/// Writes the next quad. A full list drops the rest instead of failing.
+fn put(mut out: [Quad], mut n: u64, q: Quad) {
+    if n >= out.len() { return }
+    out[n] = q
+    n += 1
+}
+
+pub fn plate(mut out: [Quad], mut n: u64, r: Rect, radius: f32, c: engine.space.V4) {
+    put(mut out, mut n, Quad { x: r.x, y: r.y, wide: r.wide, high: r.high, u: 0.0, v: 0.0, across: 0.0, down: 0.0, color: c, radius, soft: 0.0, letter: 0.0 })
+}
+
+pub fn circle(mut out: [Quad], mut n: u64, x: f32, y: f32, radius: f32, c: engine.space.V4) {
+    plate(mut out, mut n, rect(x - radius, y - radius, radius * 2.0, radius * 2.0), radius, c)
+}
+
+/// The blurred shadow of a plate.
+pub fn shadow(mut out: [Quad], mut n: u64, r: Rect, radius: f32, soft: f32, c: engine.space.V4) {
+    let g = grown(r, soft)
+    put(mut out, mut n, Quad { x: g.x, y: g.y, wide: g.wide, high: g.high, u: 0.0, v: 0.0, across: 0.0, down: 0.0, color: c, radius: radius + soft, soft, letter: 0.0 })
+}
+
+/// The letter for a character, a question mark if the font lacks it, or nothing without a font.
+fn letter(font: [engine.font.Glyph], code: u32) -> Option<engine.font.Glyph> {
+    let low = 0u64
+    let high = font.len()
+    while low < high {
+        let mid = (low + high) / 2
+        if font[mid].code == code { return .Some(font[mid]) }
+        if font[mid].code < code { low = mid + 1 } else { high = mid }
+    }
+    if code == 63 { .None } else { letter(font, 63) }
+}
+
+/// How wide a line of text is.
+pub fn width(font: [engine.font.Glyph], text: str, size: f32) -> f32 {
+    let x = 0.0f32
+    for c in text.chars() { if letter(font, c) is .Some(g) { x = x + g.advance * size } }
+    x
+}
+
+/// How high a capital is, to centre text on what the eye sees rather than on the line.
+fn capital(font: [engine.font.Glyph]) -> f32 { if letter(font, 72) is .Some(g) { -(g.y * 2.0 + g.high) } else { 0.0f32 } }
+
+/// One line. `side` says which part of it lies at `x`; its capitals are centred on `y`.
+pub fn line(mut out: [Quad], mut n: u64, font: [engine.font.Glyph], text: str, x: f32, y: f32, size: f32, side: f32, c: engine.space.V4) {
+    let pen = x - width(font, text, size) * side
+    let base = y + capital(font) * size * 0.5
+    for code in text.chars() {
+        let .Some(g) = letter(font, code) else { continue }
+        if g.wide > 0.0 {
+            put(mut out, mut n, Quad {
+                x: pen + g.x * size, y: base + g.y * size, wide: g.wide * size, high: g.high * size,
+                u: g.u, v: g.v, across: g.across, down: g.down, color: c, radius: 0.0, soft: 0.0, letter: 1.0,
+            })
+        }
+        pen = pen + g.advance * size
+    }
+}
+
+const LINE: f32 = 1.25
+
+/// Where the line starting at byte `from` ends: at the last space that fits, or in the middle of a
+/// word that is too long by itself.
+fn line_end(font: [engine.font.Glyph], text: str, from: u64, size: f32, most: f32) -> u64 {
+    let x = 0.0f32
+    let at = from
+    let space = from
+    for c in text[from..text.len()].chars() {
+        if c == 32 { space = at }
+        if letter(font, c) is .Some(g) { x = x + g.advance * size }
+        if x > most && at > from { return if space > from { space } else { at } }
+        at += if c < 0x80 { 1u64 } else if c < 0x800 { 2u64 } else if c < 0x10000 { 3u64 } else { 4u64 }
+    }
+    at
+}
+
+/// How many lines `text` takes when none may be wider than `most`.
+pub fn lines(font: [engine.font.Glyph], text: str, size: f32, most: f32) -> u32 {
+    let count = 0u32
+    let at = 0u64
+    while at < text.len() {
+        at = line_end(font, text, at, size, most)
+        while at < text.len() && text.byte(at) == 32 { at += 1 }
+        count += 1
+    }
+    count
+}
+
+/// Text over several centred lines, from `top` down. Each takes `size * 1.25`.
+pub fn block(mut out: [Quad], mut n: u64, font: [engine.font.Glyph], text: str, x: f32, top: f32, size: f32, most: f32, c: engine.space.V4) {
+    let y = top + size * LINE * 0.5
+    let at = 0u64
+    while at < text.len() {
+        let end = line_end(font, text, at, size, most)
+        line(mut out, mut n, font, text[at..end], x, y, size, MIDDLE, c)
+        at = end
+        while at < text.len() && text.byte(at) == 32 { at += 1 }
+        y = y + size * LINE
+    }
+}
+
+pub fn height(lines: u32, size: f32) -> f32 { lines.to_f32() * size * LINE }
+
+priv fn even(code: u32) -> engine.font.Glyph { engine.font.Glyph { code, advance: 0.5, x: 0.0, y: -0.7, wide: 0.5, high: 0.7, u: 0.0, v: 0.0, across: 0.1, down: 0.1 } }
+
+priv fn blank() -> Quad { Quad { x: 0.0, y: 0.0, wide: 0.0, high: 0.0, u: 0.0, v: 0.0, across: 0.0, down: 0.0, color: color(0.0, 0.0, 0.0, 0.0), radius: 0.0, soft: 0.0, letter: 0.0 } }
+
+test "a line is centred both ways, and a letter the font lacks becomes a question mark" {
+    let font = [even(63), even(72), even(105), even(287)]
+    let out = [blank(); 8]
+    let n = 0u64
+    line(mut out, mut n, font, "Hğ€", 1.0, 0.5, 0.1, MIDDLE, color(1.0, 1.0, 1.0, 1.0))
+    assert n == 3
+    assert (out[0].x - 0.925).abs() < 0.0001 && (out[2].x + 0.05 - 1.075).abs() < 0.0001
+    assert (out[0].y + 0.035 - 0.5).abs() < 0.0001
+    assert (width(font, "Hğ€", 0.1) - 0.15).abs() < 0.0001
+}
+
+test "long text breaks at spaces and a long word breaks inside" {
+    let font = [even(63), even(72), even(287)]
+    // Each letter is half a unit wide, so four fit in two units.
+    assert lines(font, "ğğ ğğ ğğ", 1.0, 2.0) == 3
+    assert lines(font, "ğğğğğğ", 1.0, 2.0) == 2
+    assert lines(font, "ğ", 1.0, 0.1) == 1
+    assert lines(font, "", 1.0, 2.0) == 0
+}
+
+test "a full list keeps what it has" {
+    let out = [blank(); 2]
+    let n = 0u64
+    for _ in 0..5 { plate(mut out, mut n, rect(0.0, 0.0, 1.0, 1.0), 0.1, color(1.0, 1.0, 1.0, 1.0)) }
+    assert n == 2
+}

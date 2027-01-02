@@ -2,7 +2,7 @@
 <resources>
     <string name="settings_page_talk">Conversation</string>
     <string name="talk_personality">Personality</string>
-    <string name="talk_personality_hint">Applies when the engine starts next (after it goes idle, or a restart).</string>
+    <string name="talk_personality_hint">Applies from the next message.</string>
     <string name="talk_language">App language</string>
     <string name="talk_language_hint">Apart from the phone\'s language</string>
     <string name="lang_system">Phone\'s language</string>

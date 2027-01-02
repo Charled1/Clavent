@@ -1,0 +1,444 @@
+namespace clavent
+
+// What Clavent makes itself in a crew: the voice, the music and the film. No agent does these, so nobody's plan pays for
+// them; what costs money on the user's Google key is asked first, with the price Google's own page shows today.
+
+/// The name that stands where an agent's would.
+pub const MAKER: str = "clavent"
+/// The question whether money may be spent.
+pub const PAY: str = "pay"
+
+const VOICE_MODEL: str = "gemini-3.8-flash-tts"
+const MUSIC_MODEL: str = "lyria-3.5"
+const PRICES_MOST: u64 = 4_000_000
+const LETTERS_A_SECOND: u64 = 12
+
+/// Where the makers find what they need; the tests give others.
+pub struct Studio { google: str = "https://generativelanguage.googleapis.com/v1beta", prices: str = "https://ai.google.dev/gemini-api/docs/pricing.md.txt", key_file: str = "", ffmpeg: str = "", env: Vec<str> = [] }
+
+/// One thing to make. `run` is new every time, so a stop never hits the next one.
+pub struct Making {
+    lane: u64
+    run: u64
+    folder: str
+    does: str
+    script: Script = Script {}
+    /// What there is to go by when nobody wrote scenes.
+    words: str = ""
+    google: bool = false
+    /// The user said yes to the price.
+    paid: bool = false
+    /// Nothing made before is used again.
+    fresh: bool = false
+    tr: bool = true
+}
+
+/// A program by its name, also one that was installed after Clavent began.
+pub fn find_tool(name: str, env: Vec<str>) -> str needs { std.sys.Process, std.sys.Fs } {
+    let path = ""
+    let home = ""
+    for e in env {
+        let up = e.ascii_upper_str()
+        if up.starts_with("PATH=") { path = e[5..e.len()].clone() }
+        if up.starts_with("USERPROFILE=") || (home == "" && up.starts_with("HOME=")) { home = e[e.find("=") ?? 0..e.len()].clone().replace("=", "") }
+    }
+    let found = guests.find_in(name, path, home, std.os.target() is .Windows)
+    if found != "" { found } else { guests.find_again(name, home) }
+}
+
+pub enum Chore {
+    Make { what: Making }
+    /// Small pictures of a work's scenes, for the window.
+    Small { work: u64, folder: str }
+}
+
+/// Runs that were stopped. 0 is everything, when the window closes.
+pub struct Stops { runs: Vec<u64> = [] }
+
+priv fn Stops.has(mut s: Stops, from: std.sync.Channel<u64>, run: u64) -> bool {
+    loop { let .Some(r) = from.try_recv().ok() else { break }; s.runs.push(r) }
+    s.runs.contains(run) || s.runs.contains(0)
+}
+
+priv fn both(tr: bool, a: str, b: str) -> str { if tr { a.clone() } else { b.clone() } }
+
+/// Makes one after another. What was stopped ends without a word; the desk has already said so.
+pub fn makers(wanted: std.sync.Channel<Chore>, stops: std.sync.Channel<u64>, out: std.sync.Channel<Heard>, studio: Studio) needs { std.sys.Process, std.sys.Fs, std.sys.Clock } {
+    let halt = Stops {}
+    let own = Studio { google: studio.google.clone(), prices: studio.prices.clone(), key_file: studio.key_file.clone(), ffmpeg: studio.ffmpeg.clone(), env: studio.env.clone() }
+    loop {
+        let c = wanted.recv() catch { std.sync.ChannelClosed => return }
+        if own.ffmpeg == "" { own.ffmpeg = find_tool("ffmpeg", studio.env) }
+        match c {
+            .Small { work, folder } => if own.ffmpeg != "" { small_pictures(work, folder, own, out, stops, mut halt) }
+            .Make { what } => {
+                if halt.has(stops, what.run) { continue }
+                let how = guests.End.Done
+                let said = ""
+                try {
+                    let asks = match what.does {
+                        "voice" => voice(what, own, out, stops, mut halt)?
+                        "music" => music(what, own, out, stops, mut halt)?
+                        _ => { film(what, own, out, stops, mut halt)?; "" }
+                    }
+                    if asks != "" { post(out, what, .Asks { ask: guests.Ask { id: PAY, tool: PAY, summary: asks, detail: "" } }); continue }
+                } catch {
+                    guests.Trouble { words } => { how = .Failed; said = trouble_words(words, what.tr) }
+                    std.sys.IoError { kind, .. } => { how = .Failed; said = both(what.tr, "Dosya yazılamadı ya da okunamadı: $kind", "A file could not be written or read: $kind") }
+                }
+                if halt.has(stops, what.run) { continue }
+                post(out, what, .Ended { how, text: said })
+            }
+        }
+    }
+}
+
+priv fn post(out: std.sync.Channel<Heard>, m: Making, move event: guests.Event) { let _ = out.try_send(.Event { lane: m.lane, event }) }
+priv fn did(out: std.sync.Channel<Heard>, m: Making, what: str) { post(out, m, .Did { tool: MAKER, summary: what.clone() }) }
+
+/// What went wrong, and what to do about it.
+pub fn trouble_words(words: str, tr: bool) -> str {
+    match words {
+        "400" | "401" | "403" => both(tr, "Google anahtarı kabul etmedi. Anahtarı Ekipler sayfasında yeniden al.", "Google did not accept the key. Take the key again on the Crews page.")
+        "429" => both(tr, "Google anahtarının sınırı doldu. Bir süre sonra “Yeniden yaptır” de ya da Windows sesini seç.", "The Google key is at its limit. Press “Have it done again” later, or choose the Windows voice.")
+        "404" => both(tr, "Google bu modeli artık sunmuyor. Clavent’in yeni sürümü gerekir.", "Google no longer has this model. A newer Clavent is needed.")
+        "no answer" => both(tr, "Google cevap vermedi. İnternet bağlantına bak, sonra “Yeniden yaptır” de.", "Google did not answer. Check your connection, then press “Have it done again”.")
+        "blocked" => both(tr, "Google bu isteği geri çevirdi, ses dosyası gelmedi. Sözleri değiştirip yeniden dene.", "Google turned this request down and sent no sound. Change the words and try again.")
+        "lock" => both(tr, "Google anahtarı açılamadı. Ekipler sayfasında yeniden al.", "The Google key could not be opened. Take it again on the Crews page.")
+        "no voice" => both(tr, "Windows seslendiremedi. Windows ayarlarında bu dilin sesini kur ya da Google sesini seç.", "Windows could not read it aloud. Install a voice for this language in Windows settings, or choose Google's.")
+        "no ffmpeg" => both(tr, "FFmpeg bulunamadı. Sohbetteki “Kur ve bitir”e bas.", "FFmpeg was not found. Press “Install and finish” in the talk.")
+        "no pictures" => both(tr, "Birleştirecek görsel yok. Önce Görsel parçası bitmeli.", "There are no pictures to join. The Pictures part must finish first.")
+        "no edge" => both(tr, "SVG görseli açılamadı; Microsoft Edge gerekir. Görsel parçasından PNG isteyebilirsin.", "The SVG picture could not be opened; that needs Microsoft Edge. You can ask the Pictures part for PNG.")
+        "no scenes" => both(tr, "Sahne listesi okunamadı. Metin parçasını yeniden yaptır.", "The list of scenes could not be read. Have the Script part done again.")
+        _ => if words.starts_with("ffmpeg: ") { both(tr, "FFmpeg birleştiremedi: ${words[8..words.len()]}", "FFmpeg could not join it: ${words[8..words.len()]}") } else { both(tr, "Google $words numaralı hatayı verdi.", "Google answered with error $words.") }
+    }
+}
+
+/// Runs a program to its end and gives back its code and what it printed. It dies at once when the user stops the run.
+priv fn carry(argv: Vec<str>, said: str, folder: str, most_s: u64, run: u64, stops: std.sync.Channel<u64>, mut halt: Stops) -> (i32, str) needs { std.sys.Process, std.sys.Clock } fails { guests.Trouble } {
+    let cmd = std.sys.argv_command(argv)
+    if folder != "" { cmd.cwd = folder.clone() }
+    let how = std.sys.SpawnOptions.piped()
+    how.own_group = true
+    let child = std.sys.spawn_io(cmd, how) catch { std.sys.IoError { .. } => fail guests.Trouble { words: "start" } }
+    let all = said.clone().into_bytes()
+    if said != "" { child.write_all(all.view_of()) catch { std.sys.IoError { .. } => {} } }
+    child.close_stdin()
+    let until = std.sys.Clock.now() + most_s * 1_000_000_000
+    let heard = std.bytes.Bytes.new()
+    let wrong = std.bytes.Bytes.new()
+    let code: i32 = -1
+    let stopped = false
+    while std.sys.Clock.now() < until {
+        if halt.has(stops, run) { stopped = true; break }
+        let n = child.read_stdout_within(mut heard, 100_000_000) catch { std.sys.IoError { .. } => 0 }
+        let m = child.read_stderr_within(mut wrong, 1_000_000) catch { std.sys.IoError { .. } => 0 }
+        if n > 0 || m > 0 { continue }
+        let left = child.try_wait() catch { std.sys.IoError { .. } => .None }
+        if left is .Some(e) { code = match e { .Code { code } => code.to_i32(), _ => -1 }; break }
+        std.time.sleep(std.time.millis(20))
+    }
+    child.abort()
+    if stopped { fail guests.Trouble { words: "stopped" } }
+    (code, "${std.sys.decode_utf8_lossy(heard.into_vec())}${std.sys.decode_utf8_lossy(wrong.into_vec())}")
+}
+
+// Google.
+
+/// The highest price for a unit of a model on Google's own page ("per song", "per 10s audio"), in hundred-thousandths of a
+/// dollar. Nothing when the page no longer says it that way.
+pub fn price_on(page: str, model: str, unit: str) -> Option<u64> {
+    let head = page.find("(/docs/models/$model)*") ?? return .None
+    let part = page[head..page.len()].clone()
+    part = part[0..part.find("\n## ") ?? part.len()].clone()
+    // The batch way is cheaper and not ours.
+    part = part[0..part.find("\nBatch\n") ?? part.len()].clone()
+    let best: Option<u64> = .None
+    let at: u64 = 0
+    loop {
+        let here = part[at..part.len()].find("$$") ?? break
+        at += here + 1
+        let rest = part[at..part.len()]
+        let end: u64 = 0
+        while end < rest.len() && ((rest.byte(end) >= 48 && rest.byte(end) <= 57) || rest.byte(end) == 46) { end += 1 }
+        if !rest[end..rest.len()].trim().starts_with(unit) { continue }
+        let cost = hundred_thousandths(rest[0..end]) ?? continue
+        if cost > (best ?? 0) { best = .Some(cost) }
+    }
+    best
+}
+
+priv fn hundred_thousandths(s: str) -> Option<u64> {
+    let dot = s.find(".") ?? s.len()
+    let whole = (try std.num.parse_u64(s[0..dot])).ok() ?? return .None
+    let less = if dot < s.len() { s[dot + 1..s.len()].clone() } else { "" }
+    while less.len() < 5 { less.push("0") }
+    let part = (try std.num.parse_u64(less[0..5])).ok() ?? return .None
+    .Some(whole * 100_000 + part)
+}
+
+/// Dollars with cents, rounded up, never "0.00".
+pub fn dollars(cost: u64, tr: bool) -> str {
+    let cents = std.num.max<u64>((cost + 999) / 1000, 1)
+    let less = cents % 100
+    let tail = if less < 10 { "0$less" } else { "$less" }
+    if tr { "${cents / 100},$tail dolar" } else { "$$${cents / 100}.$tail" }
+}
+
+priv fn prices(studio: Studio, run: u64, stops: std.sync.Channel<u64>, mut halt: Stops) -> str needs { std.sys.Process, std.sys.Clock } fails { guests.Trouble } {
+    let (code, page) = carry([guests.curl(), "--disable", "--silent", "--fail", "--location", "--proto", "=http,https", "--max-time", "20", "--max-filesize", "$PRICES_MOST", "--user-agent", "clavent", studio.prices.clone()], "", "", 30, run, stops, mut halt)?
+    if code == 0 { page } else { "" }
+}
+
+priv fn price_line(cost: Option<u64>, tr: bool) -> str {
+    if cost is .Some(c) { return both(tr, "En çok ${dollars(c, tr)}, Google’ın bugünkü fiyat sayfasına göre.", "At most ${dollars(c, tr)}, by Google's price page today.") }
+    both(tr, "Tutarı okuyamadım. Google’ın fiyat sayfası: ai.google.dev/gemini-api/docs/pricing", "I could not read the price. Google's page: ai.google.dev/gemini-api/docs/pricing")
+}
+
+/// Sends one request and puts the sound of the answer into `to`. The key goes to curl's input and stands nowhere else.
+priv fn sound_of(studio: Studio, key: str, body: str, to: str, run: u64, stops: std.sync.Channel<u64>, mut halt: Stops) needs { std.sys.Process, std.sys.Clock, std.sys.Fs } fails { guests.Trouble, std.sys.IoError } {
+    let answer = "$to.cevap"
+    let given = "url = ${guests.quoted("${studio.google}/interactions")}\nsilent\nmax-time = 300\nproto = \"=http,https\"\nuser-agent = \"clavent\"\nheader = \"Content-Type: application/json\"\nheader = \"x-goog-api-key: $key\"\ndata-raw = ${for_curl(body)}\noutput = ${for_curl(answer)}\nwrite-out = \"%{http_code}\"\n"
+    defer { std.sys.Fs.remove(answer) catch { std.sys.IoError { .. } => {} } }
+    let (code, status) = carry([guests.curl(), "--disable", "--config", "-"], given, "", 310, run, stops, mut halt)?
+    if code != 0 || status.trim() == "000" || status.trim() == "" { fail guests.Trouble { words: "no answer" } }
+    if status.trim() != "200" { fail guests.Trouble { words: status.trim().clone() } }
+    let all = std.sys.Fs.read(answer)?
+    let data = ""
+    for step in guests.each(all.view_of(), "steps") { for c in guests.each(step.view_of(), "content") { if guests.text(c.view_of(), "type") == "audio" { data = guests.text(c.view_of(), "data") } } }
+    if data == "" { fail guests.Trouble { words: "blocked" } }
+    let bytes = data.into_bytes()
+    let sound = std.enc.base64_decode_vec(bytes.view_of(), .Standard) catch { std.Malformed => fail guests.Trouble { words: "blocked" } }
+    std.sys.Fs.write("$to.new", sound)?
+    std.sys.Fs.rename("$to.new", to)?
+}
+
+/// A word between quotes as curl's own file wants it.
+priv fn for_curl(s: str) -> str { "\"${s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "").replace("\t", "\\t")}\"" }
+
+pub fn voice_body(text: str) -> str { "{\"model\":\"$VOICE_MODEL\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":${guests.quoted(text)}}]}],\"response_format\":{\"type\":\"audio\"},\"generation_config\":{\"speech_config\":[{\"voice\":\"Kore\"}]}}" }
+
+pub fn music_body(words: str) -> str { "{\"model\":\"$MUSIC_MODEL\",\"input\":${guests.quoted("$words\nInstrumental only, no vocals.")}}" }
+
+// The voice.
+
+/// What is said, or nothing to ask when nothing was written down.
+priv fn lines_said(m: Making) -> Vec<(str, str)> {
+    if m.script.scenes.len() == 0 { return if m.words.trim() == "" { [] } else { [("01", cut(m.words, 4000))] } }
+    [(scene_no(i), m.script.scenes[i].say.clone()) for i in 0..m.script.scenes.len() if m.script.scenes[i].say != ""]
+}
+
+/// Reads aloud what changed since the last time. Gives back the question when that costs money.
+priv fn voice(m: Making, studio: Studio, out: std.sync.Channel<Heard>, stops: std.sync.Channel<u64>, mut halt: Stops) -> str needs { std.sys.Process, std.sys.Clock, std.sys.Fs } fails { guests.Trouble, std.sys.IoError } {
+    let all = lines_said(m)
+    if all.len() == 0 { fail guests.Trouble { words: "no scenes" } }
+    let todo: Vec<(str, str, str)> = []
+    for (no, text) in all {
+        let sum = std.crypto.sha256("${if m.google { VOICE_MODEL } else { "windows" }}|$text")
+        let mark = std.enc.hex_32(sum)
+        let was = std.sys.Fs.read_text("${m.folder}/.$no") catch { _ => "" }
+        if m.fresh || was != mark || !(std.sys.Fs.exists("${m.folder}/$no.wav") catch { std.sys.IoError { .. } => false }) { todo.push((no.clone(), text.clone(), mark)) }
+    }
+    if todo.len() > 0 && m.google && !m.paid {
+        let letters: u64 = 0
+        for (_, text, _) in todo { for _ in text.chars() { letters += 1 } }
+        let long = letters / LETTERS_A_SECOND + todo.len()
+        let cost: Option<u64> = .None
+        if price_on(prices(studio, m.run, stops, mut halt)?, VOICE_MODEL, "per 10s audio") is .Some(c) { cost = .Some(c * (long * 2 + 9) / 10) }
+        return "${both(m.tr, "Google ile seslendirme: ${todo.len()} sahne, yaklaşık $long saniye.", "Google's voice: ${todo.len()} scenes, about $long seconds.")} ${price_line(cost, m.tr)} ${both(m.tr, "Ücretsiz katmandaki anahtardan para alınmaz.", "A key on the free tier pays nothing.")}"
+    }
+    if m.google && todo.len() > 0 {
+        let key = guests.open_key(studio.key_file)?
+        for (no, text, mark) in todo {
+            sound_of(studio, key, voice_body(text), "${m.folder}/$no.wav", m.run, stops, mut halt)?
+            guests.whole_file("${m.folder}/.$no", mark)?
+            did(out, m, "$no.wav")
+        }
+    } else if todo.len() > 0 {
+        let given = "${if m.tr { "tr" } else { "en" }}\n"
+        for (no, text, _) in todo { given.push("${m.folder}/$no.wav|${text.replace("\n", " ").replace("\r", " ")}\n") }
+        let (code, said) = carry(["powershell", "-NoProfile", "-NonInteractive", "-Command", WINDOWS_VOICE.clone()], given, "", 120 + todo.len() * 10, m.run, stops, mut halt)?
+        if code != 0 || !said.contains("clavent-ok") { fail guests.Trouble { words: "no voice" } }
+        for (no, _, mark) in todo { guests.whole_file("${m.folder}/.$no", mark)?; did(out, m, "$no.wav") }
+    }
+    // A scene that is gone takes its voice along.
+    for f in std.sys.Fs.list(m.folder)? { if f.name.ends_with(".wav") { let here = false; for (no, _) in all { if f.name == "$no.wav" { here = true } }; if !here { std.sys.Fs.remove("${m.folder}/${f.name}")? } } }
+    post(out, m, .Said { text: both(m.tr, "${all.len()} sahne seslendirildi, ${todo.len()} tanesi yeni. Ses: ${if m.google { "Google" } else { "Windows" }}.", "${all.len()} scenes have a voice, ${todo.len()} of them new. Voice: ${if m.google { "Google" } else { "Windows" }}."), partial: false })
+    ""
+}
+
+/// Windows' own voices, through the system's speech service. First line the language, then a file and its words on each line.
+const WINDOWS_VOICE: str = "$$ErrorActionPreference='Stop'; $$in=New-Object IO.StreamReader([Console]::OpenStandardInput(),[Text.Encoding]::UTF8); $$lang=$$in.ReadLine().Trim([char]0xFEFF); Add-Type -AssemblyName System.Runtime.WindowsRuntime; $$null=[Windows.Media.SpeechSynthesis.SpeechSynthesizer,Windows.Media.SpeechSynthesis,ContentType=WindowsRuntime]; $$voice=[Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices | Where-Object { $$_.Language -like ($$lang+'-*') } | Select-Object -First 1; if($$voice -eq $$null){ exit 3 }; $$s=New-Object Windows.Media.SpeechSynthesis.SpeechSynthesizer; $$s.Voice=$$voice; $$as=([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $$_.Name -eq 'AsTask' -and $$_.GetParameters().Count -eq 1 -and $$_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation*1' })[0].MakeGenericMethod([Windows.Media.SpeechSynthesis.SpeechSynthesisStream]); while(($$l=$$in.ReadLine()) -ne $$null){ $$cut=$$l.IndexOf('|'); if($$cut -lt 1){ continue }; $$r=$$as.Invoke($$null,@($$s.SynthesizeTextToStreamAsync($$l.Substring($$cut+1)))).Result; $$f=[IO.File]::Create($$l.Substring(0,$$cut)); [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($$r).CopyTo($$f); $$f.Close() }; 'clavent-ok'"
+
+/// Windows can read this language aloud.
+pub fn windows_speaks(tr: bool) -> bool needs { std.sys.Process, std.sys.Clock } {
+    if !(std.os.target() is .Windows) { return false }
+    let halt = Stops {}
+    let stops = std.sync.Channel.new<u64>(1)
+    defer stops.release()
+    let (code, said) = carry(["powershell", "-NoProfile", "-NonInteractive", "-Command", WINDOWS_VOICE.clone()], if tr { "tr\n" } else { "en\n" }, "", 30, 1, stops, mut halt) catch { guests.Trouble { .. } => return false }
+    code == 0 && said.contains("clavent-ok")
+}
+
+// The music.
+
+priv fn music(m: Making, studio: Studio, out: std.sync.Channel<Heard>, stops: std.sync.Channel<u64>, mut halt: Stops) -> str needs { std.sys.Process, std.sys.Clock, std.sys.Fs } fails { guests.Trouble, std.sys.IoError } {
+    let words = if m.script.scenes.len() > 0 { "Calm background music under a spoken video. ${m.script.music}" } else { "A seamless loop of background music that fits this:\n${cut(m.words, 1200)}" }
+    let sum = std.crypto.sha256(words)
+    let mark = std.enc.hex_32(sum)
+    let to = "${m.folder}/muzik.mp3"
+    let was = std.sys.Fs.read_text("${m.folder}/.muzik") catch { _ => "" }
+    if !m.fresh && was == mark && (std.sys.Fs.exists(to) catch { std.sys.IoError { .. } => false }) { return "" }
+    if !m.paid {
+        let cost = price_on(prices(studio, m.run, stops, mut halt)?, MUSIC_MODEL, "per song")
+        return "${both(m.tr, "Google Lyria ile bir müzik parçası.", "One piece of music by Google's Lyria.")} ${price_line(cost, m.tr)} ${both(m.tr, "İzin vermezsen iş müziksiz sürer.", "If you say no, the job goes on without music.")}"
+    }
+    let key = guests.open_key(studio.key_file)?
+    sound_of(studio, key, music_body(words), to, m.run, stops, mut halt)?
+    guests.whole_file("${m.folder}/.muzik", mark)?
+    did(out, m, "muzik.mp3")
+    post(out, m, .Said { text: both(m.tr, "Müzik hazır.", "The music is ready."), partial: false })
+    ""
+}
+
+// The film.
+
+/// The files the parts before handed over, whose name begins with a scene's number.
+priv fn given_to(folder: str, no: str, ends: Vec<str>) -> str needs { std.sys.Fs } {
+    let dirs = std.sys.Fs.list("$folder/$GIVEN") catch { std.sys.IoError { .. } => return "" }
+    for d in dirs { for f in files_under("$folder/$GIVEN/${d.name}") catch { std.sys.IoError { .. } => [] } {
+        let name = last_part(f).lower()
+        if no != "" && (!name.starts_with(no) || (name.len() > no.len() && name.byte(no.len()) >= 48 && name.byte(no.len()) <= 57)) { continue }
+        for e in ends { if name.ends_with(e) { return "$GIVEN/${d.name}/$f" } }
+    } }
+    ""
+}
+
+priv fn four(all: [u8], i: u64) -> u64 { if i + 4 > all.len { 0 } else { all[i].to_u64() + all[i + 1].to_u64() * 256 + all[i + 2].to_u64() * 65_536 + all[i + 3].to_u64() * 16_777_216 } }
+
+/// Milliseconds of a WAV file by its own header, or 0.
+pub fn wav_ms(all: [u8]) -> u64 {
+    if all.len < 44 || all[0] != 82 || all[8] != 87 { return 0 }
+    let at: u64 = 12
+    let rate: u64 = 0
+    while at + 8 <= all.len {
+        let size = four(all, at + 4)
+        if all[at] == 102 && all[at + 1] == 109 { rate = four(all, at + 16) }
+        // A stream that was written as it came says no length; then the rest of the file is the sound.
+        if all[at] == 100 && all[at + 1] == 97 { return if rate == 0 { 0 } else { std.num.min<u64>(size, all.len - at - 8) * 1000 / rate } }
+        at += 8 + size + size % 2
+    }
+    0
+}
+
+/// Each scene becomes a clip of its own, and only the ones that changed are made again; then all are joined with the music.
+priv fn film(m: Making, studio: Studio, out: std.sync.Channel<Heard>, stops: std.sync.Channel<u64>, mut halt: Stops) needs { std.sys.Process, std.sys.Clock, std.sys.Fs } fails { guests.Trouble, std.sys.IoError } {
+    if studio.ffmpeg == "" { fail guests.Trouble { words: "no ffmpeg" } }
+    if m.script.scenes.len() == 0 { fail guests.Trouble { words: "no scenes" } }
+    let clips = ".klip"
+    std.sys.Fs.make_dir_all("${m.folder}/$clips")?
+    let (_, has) = carry([studio.ffmpeg.clone(), "-hide_banner", "-encoders"], "", "", 30, m.run, stops, mut halt)?
+    let coder = if has.contains("libx264") { ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20"].to_vec() } else { ["-c:v", "h264_mf", "-b:v", "8M"].to_vec() }
+    let last = ""
+    let names: Vec<str> = []
+    let total: u64 = 0
+    let made: u64 = 0
+    for i in 0..m.script.scenes.len() {
+        let no = scene_no(i)
+        let pic = given_to(m.folder, no, [".png", ".jpg", ".jpeg", ".webp", ".svg"])
+        // A scene without a picture keeps the one before it.
+        if pic == "" { pic = last }
+        if pic == "" { pic = given_to(m.folder, "", [".png", ".jpg", ".jpeg", ".webp", ".svg"]) }
+        if pic == "" { fail guests.Trouble { words: "no pictures" } }
+        pic = svg_drawn(m, pic, studio, stops, mut halt)?
+        last = pic.clone()
+        let wav = given_to(m.folder, no, [".wav"])
+        let long = m.script.scenes[i].seconds * 1000
+        let sum = std.crypto.Sha256.new()
+        let pic_all = std.sys.Fs.read("${m.folder}/$pic")?
+        sum.update(pic_all.view_of())
+        if wav != "" {
+            let all = std.sys.Fs.read("${m.folder}/$wav")?
+            // The sentence is never cut off.
+            long = std.num.max<u64>(long, wav_ms(all.view_of()) + 700)
+            sum.update(all.view_of())
+        }
+        sum.update("$long 1")
+        total += long
+        let name = "$no-${std.enc.hex_32(sum.finish())[0..16]}.mp4"
+        names.push(name.clone())
+        if !m.fresh && (std.sys.Fs.exists("${m.folder}/$clips/$name") catch { std.sys.IoError { .. } => false }) { continue }
+        let time = seconds_of(long)
+        let argv: Vec<str> = [studio.ffmpeg.clone(), "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-loop", "1", "-framerate", "30", "-i", pic.clone()]
+        if wav != "" { for a in ["-i", wav] { argv.push(a.clone()) } } else { for a in ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"] { argv.push(a.clone()) } }
+        // A slow move keeps a still picture alive; it goes the other way on every second scene.
+        let zoom = if i % 2 == 0 { "1+0.07*on/${long * 30 / 1000}" } else { "1.07-0.07*on/${long * 30 / 1000}" }
+        for a in ["-filter_complex", "[0:v]scale=2880:1620:force_original_aspect_ratio=increase,crop=2880:1620,zoompan=z='$zoom':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps=30,format=yuv420p[v];[1:a]aresample=48000,aformat=channel_layouts=stereo,adelay=250:all=1,apad[a]", "-map", "[v]", "-map", "[a]", "-t", time] { argv.push(a.clone()) }
+        for a in coder { argv.push(a.clone()) }
+        for a in ["-c:a", "aac", "-b:a", "160k", "-ar", "48000", "$clips/yeni.mp4"] { argv.push(a.clone()) }
+        ffmpeg_does(argv, m, stops, mut halt)?
+        std.sys.Fs.rename("${m.folder}/$clips/yeni.mp4", "${m.folder}/$clips/$name")?
+        made += 1
+        did(out, m, both(m.tr, "Sahne ${i + 1} hazır", "Scene ${i + 1} is ready"))
+    }
+    guests.whole_file("${m.folder}/$clips/liste.txt", std.text.join(["file '$n'\n" for n in names], ""))?
+    let tune = given_to(m.folder, "", [".mp3"])
+    let argv: Vec<str> = [studio.ffmpeg.clone(), "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-f", "concat", "-safe", "0", "-i", "$clips/liste.txt"]
+    if tune == "" { for a in ["-c", "copy"] { argv.push(a.clone()) } }
+    else {
+        let fade = if total > 3000 { seconds_of(total - 2500) } else { "0" }
+        for a in ["-stream_loop", "-1", "-i", tune.clone(), "-filter_complex", "[1:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.16,afade=t=out:st=$fade:d=2.5[m];[0:a][m]amix=inputs=2:duration=first:normalize=0[a]", "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", seconds_of(total)] { argv.push(a.clone()) }
+    }
+    for a in ["-movflags", "+faststart", "$clips/film.mp4"] { argv.push(a.clone()) }
+    ffmpeg_does(argv, m, stops, mut halt)?
+    std.sys.Fs.rename("${m.folder}/$clips/film.mp4", "${m.folder}/film.mp4")?
+    for f in std.sys.Fs.list("${m.folder}/$clips")? { if f.name.ends_with(".mp4") && !names.contains(f.name) { std.sys.Fs.remove("${m.folder}/$clips/${f.name}")? } }
+    let silent = true
+    for i in 0..m.script.scenes.len() { if given_to(m.folder, scene_no(i), [".wav"]) != "" { silent = false } }
+    let lacks = "${if silent { both(m.tr, " Ses yok.", " It has no voice.") } else { "" }}${if tune == "" { both(m.tr, " Müzik yok.", " It has no music.") } else { "" }}"
+    post(out, m, .Said { text: both(m.tr, "film.mp4 hazır: ${span_text(total, true)}, ${names.len()} sahne, $made tanesi yeni yapıldı.$lacks", "film.mp4 is ready: ${span_text(total, false)}, ${names.len()} scenes, $made of them newly made.$lacks"), partial: false })
+}
+
+/// FFmpeg reads no SVG; Edge, which every Windows has, turns it into a picture. As an image in a page it runs no script
+/// and loads nothing.
+priv fn svg_drawn(m: Making, pic: str, studio: Studio, stops: std.sync.Channel<u64>, mut halt: Stops) -> str needs { std.sys.Process, std.sys.Clock, std.sys.Fs } fails { guests.Trouble, std.sys.IoError } {
+    if !pic.lower().ends_with(".svg") { return pic.clone() }
+    let all = std.sys.Fs.read("${m.folder}/$pic")?
+    let sum = std.crypto.sha256(all.view_of())
+    let name = "svg-${std.enc.hex_32(sum)[0..16]}"
+    let at = std.sys.Fs.resolve("${m.folder}/.klip")?.replace("\\", "/")
+    if std.sys.Fs.exists("$at/$name.png") catch { std.sys.IoError { .. } => false } { return ".klip/$name.png" }
+    let edge = ""
+    for e in studio.env { let up = e.ascii_upper_str(); if up.starts_with("PROGRAMFILES(X86)=") || up.starts_with("PROGRAMFILES=") { let try_it = "${e[(e.find("=") ?? 0) + 1..e.len()]}/Microsoft/Edge/Application/msedge.exe"; if edge == "" && (std.sys.Fs.exists(try_it) catch { std.sys.IoError { .. } => false }) { edge = try_it } } }
+    if edge == "" { fail guests.Trouble { words: "no edge" } }
+    std.sys.Fs.write("$at/$name.svg", all)?
+    guests.whole_file("$at/$name.html", "<body style=\"margin:0;background:#fff\"><img src=\"$name.svg\" style=\"width:1920px;height:1080px;object-fit:cover;display:block\">")?
+    let address = "file:///"
+    std.enc.push_percent(mut address, at, .Path)
+    let _ = carry([edge, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions", "--hide-scrollbars", "--force-device-scale-factor=1", "--user-data-dir=$at/edge", "--window-size=1920,1080", "--screenshot=$at/$name.png", "$address/$name.html"], "", "", 60, m.run, stops, mut halt)?
+    std.sys.Fs.remove_tree("$at/edge") catch { std.sys.IoError { .. } => {} }
+    if !(std.sys.Fs.exists("$at/$name.png") catch { std.sys.IoError { .. } => false }) { fail guests.Trouble { words: "no edge" } }
+    ".klip/$name.png"
+}
+
+priv fn seconds_of(ms: u64) -> str { let less = ms % 1000; "${ms / 1000}.${if less < 10 { "00$less" } else if less < 100 { "0$less" } else { "$less" }}" }
+
+priv fn ffmpeg_does(argv: Vec<str>, m: Making, stops: std.sync.Channel<u64>, mut halt: Stops) needs { std.sys.Process, std.sys.Clock } fails { guests.Trouble } {
+    let (code, said) = carry(argv, "", m.folder, 900, m.run, stops, mut halt)?
+    if code != 0 { fail guests.Trouble { words: "ffmpeg: ${short(said, 200)}" } }
+}
+
+/// A small copy of every scene's picture for the window, 320 by 180.
+priv fn small_pictures(work: u64, folder: str, studio: Studio, out: std.sync.Channel<Heard>, stops: std.sync.Channel<u64>, mut halt: Stops) needs { std.sys.Process, std.sys.Clock, std.sys.Fs } {
+    for i in 0..SCENES_MOST {
+        let found = ""
+        for f in files_under(folder) catch { std.sys.IoError { .. } => return } { if f.starts_with(scene_no(i)) && found == "" { for e in [".png", ".jpg", ".jpeg", ".webp", ".svg"] { if f.lower().ends_with(e) { found = f.clone() } } } }
+        if found == "" { return }
+        let to = ".kucuk-${scene_no(i)}"
+        let (code, _) = carry([studio.ffmpeg.clone(), "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", found, "-vf", "scale=320:180:force_original_aspect_ratio=increase,crop=320:180", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", to.clone()], "", folder, 30, 1, stops, mut halt) catch { guests.Trouble { .. } => return }
+        if code != 0 { continue }
+        let px = std.sys.Fs.read("$folder/$to") catch { std.sys.IoError { .. } => continue }
+        std.sys.Fs.remove("$folder/$to") catch { std.sys.IoError { .. } => {} }
+        if px.len() == 320 * 180 * 4 { let _ = out.try_send(.Small { work, scene: i, px }) }
+    }
+}

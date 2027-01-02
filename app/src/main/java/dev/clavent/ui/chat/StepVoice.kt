@@ -12,7 +12,7 @@ internal data class Voice(
 /** Every tool call as a first-person sentence. A tool nobody named here still reads as a sentence, never as its name. */
 internal object StepVoice {
     private val looks =
-        setOf("status", "list", "read", "search", "find", "history", "today", "team", "match", "live", "standings", "events", "detail", "balance", "goals", "outlook", "plan", "inbox", "info", "stats")
+        setOf("status", "list", "read", "search", "find", "history", "today", "team", "match", "live", "standings", "events", "detail", "balance", "goals", "outlook", "plan", "inbox", "info", "stats", "free")
 
     fun of(
         tool: String,
@@ -69,7 +69,7 @@ internal object StepVoice {
             name in setOf("volume_set", "brightness_set", "dnd_set", "radio_set", "media_control") -> Voice(R.string.say_device_now, R.string.say_device_did)
             name in setOf("device_info", "usage_stats", "quota_status", "permission_status", "battery_status", "media_status") -> Voice(R.string.say_state_now, R.string.say_state_did)
             name.startsWith("todo") -> Voice(R.string.say_plan_now, R.string.say_plan_did)
-            name == "task" || name == "agent" || name.startsWith("subagent") || name.startsWith("delegate") -> Voice(R.string.say_helper_now, R.string.say_helper_did)
+            name == "task" || name == "agent" || name.startsWith("subagent") || name.startsWith("delegate") || name == "helper_run" -> Voice(R.string.say_helper_now, R.string.say_helper_did)
             else -> null
         }
 
@@ -91,7 +91,14 @@ internal object StepVoice {
             "sports" -> Voice(R.string.say_sports_now, R.string.say_sports_did)
             "memory", "dsh", "archive", "saved", "skill" ->
                 if (name.endsWith("_save")) Voice(R.string.say_remember_now, R.string.say_remember_did) else Voice(R.string.say_memory_now, R.string.say_memory_did)
+            "list" -> either(Voice(R.string.say_list_now, R.string.say_list_did), Voice(R.string.say_list_write_now, R.string.say_list_write_did))
             "task", "connector" -> if (name == "task_done") Voice(R.string.say_done_now, R.string.say_done_did) else Voice(R.string.say_jobs_now, R.string.say_jobs_did)
+            "social" -> either(Voice(R.string.say_social_now, R.string.say_social_did), Voice(R.string.say_social_write_now, R.string.say_social_write_did))
+            "crew" -> Voice(R.string.say_crew_now, R.string.say_crew_did)
+            "contribute" -> Voice(R.string.say_share_now, R.string.say_share_did)
+            "area" -> Voice(R.string.say_area_now, R.string.say_area_did)
+            "country" -> Voice(R.string.say_country_now, R.string.say_country_did)
+            "tool" -> Voice(R.string.say_tools_now, R.string.say_tools_did)
             "miniapp" -> Voice(R.string.say_miniapp_now, R.string.say_miniapp_did)
             "own" ->
                 if (name.endsWith("_propose")) Voice(R.string.say_own_write_now, R.string.say_own_write_did) else Voice(R.string.say_own_now, R.string.say_own_did)

@@ -25,6 +25,15 @@ data class TraceStep(
     val isError: Boolean = false,
 )
 
+/** How many times the model answered, and what it asked again with the same words. */
+@Serializable
+data class TracePace(
+    val steps: Int,
+    val again: Int = 0,
+    val tool: String = "",
+    val times: Int = 0,
+)
+
 @Serializable
 data class TraceRun(
     val id: String,
@@ -38,6 +47,7 @@ data class TraceRun(
     val steps: List<TraceStep> = emptyList(),
     /** Ended by the user's Stop, or left open by a process that died ([TraceStore.closeOrphans]); not a success. */
     val stopped: Boolean = false,
+    val pace: TracePace? = null,
 )
 
 /**
@@ -111,6 +121,15 @@ class TraceStore(private val dir: File) {
         write(next.file(), json.encodeToString(TraceRun.serializer(), next))
         updateIndex(next.summary())
         return next
+    }
+
+    @Synchronized
+    fun pace(
+        runId: String,
+        pace: TracePace,
+    ) {
+        val run = get(runId) ?: return
+        write(run.file(), json.encodeToString(TraceRun.serializer(), run.copy(pace = pace)))
     }
 
     /**
@@ -263,6 +282,19 @@ class TraceRecorder(private val store: TraceStore) {
             active[runId] = run.copy(steps = (run.steps + clean).takeLast(TraceStore.MAX_STEPS))
             publish()
             enqueue { store.step(runId, clean) }
+        }
+    }
+
+    /** How far a run is; the newest word replaces the one before. */
+    fun pace(
+        runId: String,
+        pace: TracePace,
+    ) {
+        synchronized(stateLock) {
+            val run = active[runId] ?: return
+            active[runId] = run.copy(pace = pace)
+            publish()
+            enqueue { store.pace(runId, pace) }
         }
     }
 

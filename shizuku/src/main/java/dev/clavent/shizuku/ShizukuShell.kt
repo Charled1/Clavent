@@ -72,6 +72,7 @@ internal class ShellArgsConfig {
 /** Shell-user (uid 2000) commands through Shizuku's user service, following Dsh-Android's approach (ADR-0003). */
 object ShizukuShell : PrivilegedShell {
     private const val PERMISSION_REQUEST = 4242
+    private const val ANSWER_MS = 60_000L
     private val mutex = Mutex()
 
     @Volatile private var service: IShellService? = null
@@ -135,6 +136,21 @@ object ShizukuShell : PrivilegedShell {
         if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
             Shizuku.requestPermission(PERMISSION_REQUEST)
         }
+    }
+
+    /** Asks in Shizuku's own window and waits for the answer; true once the shell may be used. */
+    suspend fun askPermission(): Boolean {
+        if (refresh() != ShizukuState.NO_PERMISSION) return _state.value == ShizukuState.READY
+        val answer = CompletableDeferred<Unit>()
+        val heard = Shizuku.OnRequestPermissionResultListener { code, _ -> if (code == PERMISSION_REQUEST) answer.complete(Unit) }
+        Shizuku.addRequestPermissionResultListener(heard)
+        try {
+            requestPermission()
+            withTimeoutOrNull(ANSWER_MS) { answer.await() }
+        } finally {
+            Shizuku.removeRequestPermissionResultListener(heard)
+        }
+        return refresh() == ShizukuState.READY
     }
 
     private suspend fun service(): IShellService =

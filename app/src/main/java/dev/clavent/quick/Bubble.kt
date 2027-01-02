@@ -372,6 +372,7 @@ class Bubble(
             when (pressOutcome(moved, text, chat.anyBusy.value)) {
                 PressOutcome.SEND -> {
                     if (label != null) onScreenTurn()
+                    chat.openMain()
                     chat.send(pushToTalkMessage(label, text))
                 }
                 PressOutcome.TO_CARD ->
@@ -785,6 +786,7 @@ class Bubble(
         val pending = pendingLook ?: return false
         pendingLook = null
         onScreenTurn()
+        chat.openMain()
         chat.send(screenContextPrefix(pending.appLabel) + pending.promptText)
         screenTurnLock.release()
         if (panelUi?.screenPreview != null) removeSide(reset = true)
@@ -880,6 +882,7 @@ class Bubble(
                 pending.instruction,
                 MAX_SCREEN_ACTION_STEPS,
             )
+        chat.openMain()
         chat.send(screenContextPrefix(pending.appLabel) + prompt)
         disarmScreenDoBudgetWhenTurnEnds()
         screenTurnLock.release()
@@ -903,10 +906,10 @@ class Bubble(
     internal var expandJob: Job? = null
 
     internal companion object {
-        const val STOP = 0xFFF25A5A.toInt()
-        const val WHITE = 0xFFFFFFFF.toInt()
-        const val PANEL = 0xFF26262B.toInt()
-        const val PANEL_STROKE = 0xFF3A3A40.toInt()
+        const val STOP = 0xFFD98573.toInt()
+        const val WHITE = 0xFFE4E0D5.toInt()
+        const val PANEL = 0xFF262D4A.toInt()
+        const val PANEL_STROKE = 0xFF39426A.toInt()
         const val PANEL_MAX_WIDTH_DP = 320
         const val DISC_DP = 56
         const val MARGIN_DP = 6

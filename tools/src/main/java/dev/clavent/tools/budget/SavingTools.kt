@@ -54,11 +54,11 @@ class BudgetSavingTool(
         if (amount != null) {
             share.setSavingShare(amount)
             onChange()
-            return ToolResult("Aylık birikim payı: ${Money.format(amount)} TL.\n" + dailyLine(), Effect.CHANGED)
+            return ToolResult("Aylık birikim payı: ${Money.format(amount)} ${Money.unit}.\n" + dailyLine(), Effect.CHANGED)
         }
         val p = pool.read(YearMonth.from(today()), today())
         val text =
-            share.savingShare()?.let { "Aylık birikim payı: ${Money.format(it)} TL · bu ay taşınan ${Money.format(p.savingMoved)} TL." }
+            share.savingShare()?.let { "Aylık birikim payı: ${Money.format(it)} ${Money.unit} · bu ay taşınan ${Money.format(p.savingMoved)} ${Money.unit}." }
                 ?: "Aylık birikim payı söylenmedi (hesapta 0)."
         return ToolResult(text, Effect.NO_CHANGE)
     }
@@ -112,7 +112,7 @@ class BudgetSavingMoveTool(
             args.amount("amount")
                 ?: pool.read(YearMonth.from(day), day).reserved.takeIf { it > 0 }
                 ?: throw ToolArgumentException("Bu ay taşınacak birikim kalmadı; tutarı açıkça ver (amount).")
-        val what = "${Money.format(amount)} TL → $target"
+        val what = "${Money.format(amount)} ${Money.unit} → $target"
         if (!ctx.requestApproval(approvalTitle(), what)) return ToolResult("Kullanıcı taşımadı: $what.", Effect.NEEDS_USER)
         val entry = Entry(day, amount, Kind.INVEST, BudgetPool.SAVING_CATEGORY, target, "")
         try {

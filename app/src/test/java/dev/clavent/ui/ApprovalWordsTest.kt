@@ -5,7 +5,6 @@ import dev.clavent.R
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.GrantSpan
 import dev.clavent.policy.TaskCalls
-import dev.clavent.sourceText
 import dev.clavent.ui.theme.SentenceWord
 import dev.clavent.ui.theme.sentence
 import kotlinx.coroutines.CompletableDeferred
@@ -117,10 +116,9 @@ class ApprovalWordsTest {
 
     private fun src(path: String) = File("src/main/java/dev/clavent/$path").readText()
 
-    @Test fun `the reasons fold behind their link and the bar carries the mode`() {
+    @Test fun `the reasons fold behind their link`() {
         val why = src("ui/ApprovalWhy.kt")
         assertTrue("ApprovalWhyLink {" in why)
         assertTrue("ApprovalWhySection(" in why)
-        assertTrue("ChatModePill(app)" in sourceText("src/main/java/dev/clavent/ui/ChatScreen.kt"))
     }
 }

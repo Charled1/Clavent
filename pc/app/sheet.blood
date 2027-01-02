@@ -1,0 +1,259 @@
+namespace clavent
+
+/// A small picture drawn by the processor: filled shapes and lines with soft edges, in the units of the drawing. The agents
+/// and the mark are drawn with it once and handed to the window as images.
+pub struct Sheet {
+    w: u64
+    h: u64
+    /// Pixels for one unit of the drawing.
+    scale: f32
+    /// Added to every point before scaling.
+    dx: f32 = 0.0
+    dy: f32 = 0.0
+    /// Red, green, blue multiplied by alpha, and alpha; 0 to 1.
+    ink: Vec<f32> = []
+}
+
+@derive(Copy) pub struct Pt { x: f32, y: f32 }
+
+/// A shape is its outlines; `open` ones are only good for lines.
+pub struct Shape { lines: Vec<Vec<Pt>> = [] }
+
+const CURVE: u64 = 14
+const ROWS: u64 = 4
+
+pub fn Sheet.new(w: u64, h: u64, scale: f32, dx: f32, dy: f32) -> Sheet {
+    Sheet { w, h, scale, dx, dy, ink: std.Vec.filled<f32>(w * h * 4, 0.0) }
+}
+
+/// Reads the few letters these drawings use: M L H V Q C Z, all from the corner of the sheet.
+pub fn shape(d: str) -> Shape {
+    let owned = std.bytes.of_str(d)
+    let b = owned.view_of()
+    let all = Shape {}
+    let now: Vec<Pt> = []
+    let at = Pt { x: 0.0, y: 0.0 }
+    let i: u64 = 0
+    let todo: u8 = 77
+    while i < b.len {
+        let c = b[i]
+        if c == 32 || c == 44 { i += 1; continue }
+        if c >= 65 && c <= 90 {
+            i += 1
+            if c == 90 {
+                if now.len() > 0 { at = now[0]; now.push(at); all.lines.push(std.mem.take(mut now)) }
+                continue
+            }
+            todo = c
+        }
+        match todo {
+            72 => { let (x, a) = number(b, i); i = a; at = Pt { x, y: at.y }; now.push(at) }
+            86 => { let (y, a) = number(b, i); i = a; at = Pt { x: at.x, y }; now.push(at) }
+            81 => {
+                let (p, a) = point(b, i)
+                let (q, e) = point(b, a)
+                i = e
+                for n in 1..CURVE + 1 {
+                    let t = n.to_f32() / CURVE.to_f32()
+                    let u = 1.0 - t
+                    now.push(Pt { x: u * u * at.x + 2.0 * u * t * p.x + t * t * q.x, y: u * u * at.y + 2.0 * u * t * p.y + t * t * q.y })
+                }
+                at = q
+            }
+            67 => {
+                let (p, a) = point(b, i)
+                let (r, m) = point(b, a)
+                let (q, e) = point(b, m)
+                i = e
+                for n in 1..CURVE + 1 {
+                    let t = n.to_f32() / CURVE.to_f32()
+                    let u = 1.0 - t
+                    now.push(Pt {
+                        x: u * u * u * at.x + 3.0 * u * u * t * p.x + 3.0 * u * t * t * r.x + t * t * t * q.x
+                        y: u * u * u * at.y + 3.0 * u * u * t * p.y + 3.0 * u * t * t * r.y + t * t * t * q.y
+                    })
+                }
+                at = q
+            }
+            _ => {
+                let (p, a) = point(b, i)
+                i = a
+                if todo == 77 {
+                    if now.len() > 0 { all.lines.push(std.mem.take(mut now)) }
+                    todo = 76
+                }
+                at = p
+                now.push(at)
+            }
+        }
+    }
+    if now.len() > 0 { all.lines.push(now) }
+    all
+}
+
+priv fn point(b: [u8], from: u64) -> (Pt, u64) {
+    let (x, a) = number(b, from)
+    let (y, e) = number(b, a)
+    (Pt { x, y }, e)
+}
+
+/// The number at or after `from`, and where it ends. At least one byte is always eaten.
+priv fn number(b: [u8], from: u64) -> (f32, u64) {
+    let i = from
+    while i < b.len && (b[i] == 32 || b[i] == 44) { i += 1 }
+    let less = i < b.len && b[i] == 45
+    if less { i += 1 }
+    let n: f32 = 0.0
+    let part: f32 = 0.0
+    while i < b.len && ((b[i] >= 48 && b[i] <= 57) || b[i] == 46) {
+        if b[i] == 46 { part = 1.0 } else {
+            n = n * 10.0 + (b[i] - 48).to_f32()
+            part *= 10.0
+        }
+        i += 1
+    }
+    if part > 1.0 { n = n / part }
+    (if less { -n } else { n }, if i == from { i + 1 } else { i })
+}
+
+/// A box with round corners.
+pub fn round_box(x: f32, y: f32, w: f32, h: f32, r: f32) -> Shape {
+    if r <= 0.0 { return Shape { lines: [[Pt { x, y }, Pt { x: x + w, y }, Pt { x: x + w, y: y + h }, Pt { x, y: y + h }, Pt { x, y }]] } }
+    let k = std.num.min<f32>(r, std.num.min<f32>(w, h) / 2.0)
+    let line: Vec<Pt> = []
+    let corners: [(f32, f32); 4] = [(x + w - k, y + k), (x + w - k, y + h - k), (x + k, y + h - k), (x + k, y + k)]
+    for c in 0..4u64 {
+        let (cx, cy) = corners[c]
+        for n in 0..CURVE + 1 {
+            let a = (c.to_f32() - 1.0 + n.to_f32() / CURVE.to_f32()) * 1.5707963
+            line.push(Pt { x: cx + k * std.f32.cos(a), y: cy + k * std.f32.sin(a) })
+        }
+    }
+    let first = line[0]
+    line.push(first)
+    Shape { lines: [line] }
+}
+
+pub fn circle(x: f32, y: f32, r: f32) -> Shape { round_box(x - r, y - r, r * 2.0, r * 2.0, r) }
+
+/// Moved and sized; a negative `sx` looks the other way.
+pub fn Shape.at(s: Shape, dx: f32, dy: f32, sx: f32, sy: f32) -> Shape {
+    Shape { lines: [[Pt { x: p.x * sx + dx, y: p.y * sy + dy } for p in l] for l in s.lines] }
+}
+
+pub fn Sheet.fill(mut s: Sheet, what: Shape, rgb: u32, alpha: f32) {
+    let edges: Vec<(Pt, Pt)> = []
+    for l in what.lines {
+        for i in 0..l.len() {
+            let a = s.place(l[i])
+            let b = s.place(l[if i + 1 == l.len() { 0 } else { i + 1 }])
+            if a.y != b.y { edges.push((a, b)) }
+        }
+    }
+    let (low, high) = span(edges, s.h)
+    let row = std.Vec.filled<f32>(s.w, 0.0)
+    for y in low..high {
+        for x in 0..s.w { row[x] = 0.0 }
+        for n in 0..ROWS {
+            let at = y.to_f32() + (n.to_f32() + 0.5) / ROWS.to_f32()
+            let hits: Vec<(f32, i32)> = []
+            for e in edges {
+                let (a, b) = e
+                if (a.y <= at) == (b.y <= at) { continue }
+                let x = a.x + (at - a.y) / (b.y - a.y) * (b.x - a.x)
+                let i = hits.len()
+                hits.push((x, if a.y < b.y { 1 } else { -1 }))
+                while i > 0 && hits[i - 1].0 > hits[i].0 { let t = hits[i]; hits[i] = hits[i - 1]; hits[i - 1] = t; i -= 1 }
+            }
+            let turns: i32 = 0
+            for i in 0..hits.len() {
+                turns += hits[i].1
+                if turns != 0 && i + 1 < hits.len() { cover(mut row, hits[i].0, hits[i + 1].0) }
+            }
+        }
+        for x in 0..s.w { if row[x] > 0.0 { s.dab(x, y, rgb, alpha * std.num.min<f32>(row[x] / ROWS.to_f32(), 1.0)) } }
+    }
+}
+
+priv fn cover(mut row: Vec<f32>, from: f32, to: f32) {
+    let a = std.num.max<f32>(from, 0.0)
+    let b = std.num.min<f32>(to, row.len().to_f32())
+    if b <= a { return }
+    let x = std.f32.floor(a)
+    while x < b {
+        row[x.to_u64()] += std.num.min<f32>(b, x + 1.0) - std.num.max<f32>(a, x)
+        x += 1.0
+    }
+}
+
+priv fn span(edges: Vec<(Pt, Pt)>, h: u64) -> (u64, u64) {
+    let low = h.to_f32()
+    let high: f32 = 0.0
+    for e in edges {
+        low = std.num.min<f32>(low, std.num.min<f32>(e.0.y, e.1.y))
+        high = std.num.max<f32>(high, std.num.max<f32>(e.0.y, e.1.y))
+    }
+    let to = std.num.min<u64>(h, (std.num.max<f32>(high, 0.0) + 1.0).to_u64())
+    (std.num.min<u64>(to, std.num.max<f32>(low, 0.0).to_u64()), to)
+}
+
+/// A line along the shape. Without `round` it ends where the shape does.
+pub fn Sheet.line(mut s: Sheet, along: Shape, rgb: u32, width: f32, round: bool, alpha: f32) {
+    let half = width * s.scale / 2.0
+    for l in along.lines {
+        let p: Vec<Pt> = [s.place(q) for q in l]
+        if p.len() < 2 { continue }
+        let (lx, hx, ly, hy) = (p[0].x, p[0].x, p[0].y, p[0].y)
+        for q in p { lx = std.num.min<f32>(lx, q.x); hx = std.num.max<f32>(hx, q.x); ly = std.num.min<f32>(ly, q.y); hy = std.num.max<f32>(hy, q.y) }
+        let first = p[0]
+        let last = p[p.len() - 1]
+        let closed = first.x == last.x && first.y == last.y
+        let x0 = std.num.max<f32>(lx - half - 1.0, 0.0).to_u64()
+        let y0 = std.num.max<f32>(ly - half - 1.0, 0.0).to_u64()
+        let x1 = std.num.min<u64>(s.w, std.num.max<f32>(hx + half + 2.0, 0.0).to_u64())
+        let y1 = std.num.min<u64>(s.h, std.num.max<f32>(hy + half + 2.0, 0.0).to_u64())
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let (px, py) = (x.to_f32() + 0.5, y.to_f32() + 0.5)
+                let far: f32 = 1000000.0
+                for i in 0..p.len() - 1 {
+                    let (a, b) = (p[i], p[i + 1])
+                    let (ux, uy) = (b.x - a.x, b.y - a.y)
+                    let long = std.f32.sqrt(ux * ux + uy * uy)
+                    if long == 0.0 { continue }
+                    let t = ((px - a.x) * ux + (py - a.y) * uy) / long
+                    let side = std.f32.abs((px - a.x) * uy - (py - a.y) * ux) / long
+                    let out = std.num.max<f32>(-t, t - long)
+                    let cut = !round && !closed && ((t < 0.0 && i == 0) || (t > long && i + 2 == p.len()))
+                    let d = if out <= 0.0 { side - half } else if cut { std.num.max<f32>(side - half, out) } else { std.f32.sqrt(side * side + out * out) - half }
+                    far = std.num.min<f32>(far, d)
+                }
+                if far < 0.5 { s.dab(x, y, rgb, alpha * std.num.min<f32>(0.5 - far, 1.0)) }
+            }
+        }
+    }
+}
+
+priv fn Sheet.place(s: Sheet, p: Pt) -> Pt { Pt { x: (p.x + s.dx) * s.scale, y: (p.y + s.dy) * s.scale } }
+
+priv fn Sheet.dab(mut s: Sheet, x: u64, y: u64, rgb: u32, a: f32) {
+    let i = (y * s.w + x) * 4
+    let keep = 1.0 - a
+    s.ink[i] = s.ink[i] * keep + ((rgb >> 16) & 255).to_f32() / 255.0 * a
+    s.ink[i + 1] = s.ink[i + 1] * keep + ((rgb >> 8) & 255).to_f32() / 255.0 * a
+    s.ink[i + 2] = s.ink[i + 2] * keep + (rgb & 255).to_f32() / 255.0 * a
+    s.ink[i + 3] = s.ink[i + 3] * keep + a
+}
+
+/// Red, green, blue, alpha; a byte each, colours not multiplied.
+pub fn Sheet.pixels(s: Sheet) -> Vec<u8> {
+    let out = std.Vec.with_capacity<u8>(s.ink.len())
+    for i in 0..s.w * s.h {
+        let a = s.ink[i * 4 + 3]
+        for c in 0..3u64 { out.push(if a > 0.0 { byte(s.ink[i * 4 + c] / a) } else { 0 }) }
+        out.push(byte(a))
+    }
+    out
+}
+
+priv fn byte(v: f32) -> u8 { (std.num.min<f32>(std.num.max<f32>(v, 0.0), 1.0) * 255.0 + 0.5).to_u8() }

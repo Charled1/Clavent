@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -36,6 +37,7 @@ import dev.clavent.budget.EntrySource
 import dev.clavent.budget.Kind
 import dev.clavent.budget.Money
 import dev.clavent.budget.db.CategoryRow
+import dev.clavent.money.CycleOutlook
 import dev.clavent.money.MoneyView
 import dev.clavent.money.QuickWords
 import dev.clavent.money.Trial
@@ -128,15 +130,19 @@ private fun leaves(
     amount: Long,
     look: MoneyLook,
 ): String {
+    val now = remember(view) { view.quickLook(0) }
     val then = remember(view, amount) { view.quickLook(amount) }
     return when {
-        then.second > 0 -> stringResource(R.string.money_quick_missing, look.about(then.second))
-        else -> stringResource(R.string.money_quick_leaves, look.about(then.first))
+        then.missing > 0 -> stringResource(R.string.money_quick_missing, look.about(then.missing))
+        then.daysLeft == 1 -> stringResource(R.string.money_quick_last, look.about(then.todayLeft))
+        then.over > 0 ->
+            pluralStringResource(R.plurals.money_if_over, then.daysLeft - 1, look.about(then.over), then.daysLeft - 1, look.about(now.perDay), look.about(then.perDay))
+        else -> stringResource(R.string.money_if_today, look.about(then.todayLeft), look.about(then.perDay))
     }
 }
 
-/** Per day and missing after [amount], without the four hundred runs: this is worked out at every keystroke. */
-private fun MoneyView.quickLook(amount: Long): Pair<Long, Long> = copy(entries = emptyList()).outlook(Trial(once = amount)).let { it.perDay to it.missing }
+/** The day and the days after it once [amount] is spent, without the four hundred runs: this is worked out at every keystroke. */
+private fun MoneyView.quickLook(amount: Long): CycleOutlook = copy(entries = emptyList()).outlook(Trial(once = amount))
 
 /** What happened in the bank's app, written down here: money in, money out, or what the fund says it holds. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)

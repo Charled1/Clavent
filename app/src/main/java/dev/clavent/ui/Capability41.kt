@@ -37,7 +37,7 @@ internal fun ModelFeature.target(): PickerTarget =
 
 internal fun PickerTarget.feature(): ModelFeature? =
     when (this) {
-        PickerTarget.Main, PickerTarget.Light -> ModelFeature.CHAT
+        PickerTarget.Main, PickerTarget.Light, PickerTarget.Helpers -> ModelFeature.CHAT
         PickerTarget.Vision -> ModelFeature.VISION
         is PickerTarget.CapabilityKind -> ModelFeature.entries.first { it.capability == capability }
         is PickerTarget.Backup -> null

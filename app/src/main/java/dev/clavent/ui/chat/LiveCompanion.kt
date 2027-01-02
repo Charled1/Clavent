@@ -14,32 +14,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalInspectionMode
+import dev.clavent.brain.Motion
+import dev.clavent.crew.CrewInk
 import dev.clavent.ui.theme.LivePalette
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
 
 private val mint = LivePalette.mint
-private val iris = LivePalette.iris
-private val ink = LivePalette.ink
 private val pearl = LivePalette.pearl
-private val wings = Brush.linearGradient(listOf(pearl, iris, LivePalette.wingShade), Offset(12f, -27f), Offset(32f, 22f))
-private val shell = Brush.linearGradient(listOf(pearl, iris, LivePalette.shellShade), Offset(-12f, -19f), Offset(8f, 18f))
-private val glass = Brush.linearGradient(listOf(LivePalette.visor, ink), Offset(-6f, -10f), Offset(1f, 6f))
-private val aura = Brush.radialGradient(listOf(iris.copy(alpha = 0.32f), iris.copy(alpha = 0f)), Offset.Zero, 50f)
 
 enum class VoiceOrbState { IDLE, LISTENING, THINKING, SPEAKING }
 
-/** A folded-wing companion. Its pose is driven by the actual voice session, never a second timer for state. */
+/** The winged phone. Its pose is driven by the actual voice session, never a second timer for state. */
 @Composable
 internal fun LiveCompanion(
     modifier: Modifier,
@@ -82,57 +77,59 @@ internal fun DrawScope.drawCompanion(
     val speaking = state == VoiceOrbState.SPEAKING
     translate(at.x, at.y) {
         scale(diameter / 100f, diameter / 100f, Offset.Zero) {
-            drawCircle(aura, 50f, Offset.Zero)
+            drawCircle(CrewInk.sun, 31f, Offset(0f, -8f))
             if (thinking > 0f) {
                 repeat(12) { i ->
                     val a = t * 3f - i * 0.14f
-                    drawCircle(mint, 1.6f - i * 0.1f, Offset(41f * cos(a), 32f * sin(a)), alpha = thinking * (1f - i / 12f))
+                    drawCircle(mint, 1.6f - i * 0.1f, Offset(41f * Motion.swing(a), 38f * Motion.wave(a)), alpha = thinking * (1f - i / 12f))
                 }
             }
-            val lift = sin(t * 2f) * 1.8f - energy * 3f
+            val lift = Motion.wave(t * 2f) * 1.8f - energy * 3f
             translate(0f, lift) {
-                val flutter = flap + 2.5f * sin(t * 4f) + 8f * energy + if (speaking) 3f * sin(t * 14f) else 0f
+                val flutter = flap + 2.5f * Motion.wave(t * 4f) + 8f * energy + if (speaking) 3f * Motion.wave(t * 14f) else 0f
                 drawWing(wing, flutter)
                 scale(-1f, 1f, Offset.Zero) { drawWing(wing, flutter) }
-                drawRoundRect(shell, Offset(-24f, -17f), Size(48f, 36f), CornerRadius(17f))
-                drawRoundRect(glass, Offset(-21.5f, -14f), Size(43f, 29f), CornerRadius(14f))
-                drawRoundRect(pearl.copy(alpha = 0.34f), Offset(-21.5f, -14f), Size(43f, 29f), CornerRadius(14f), style = Stroke(0.6f))
-                val gaze = look + Offset(3f * thinking * cos(t * 3f), -1f - 2f * thinking)
-                val blink = if (cycle in 0.70f..0.727f) 0.8f else (4.3f + energy * 1.4f) * eyes.coerceAtLeast(0.16f)
+                drawRoundRect(CrewInk.ink, Offset(-22.4f, -30.4f), Size(44.8f, 60.8f), CornerRadius(17.4f))
+                drawRoundRect(CrewInk.wing, Offset(-21f, -29f), Size(42f, 58f), CornerRadius(16f))
+                drawRoundRect(CrewInk.ink, Offset(-17.6f, -25.6f), Size(35.2f, 51.2f), CornerRadius(12.6f))
+                val gaze = look + Offset(3f * thinking * Motion.swing(t * 3f), -6f - 2f * thinking)
+                val blink = if (cycle in 0.70f..0.727f) 0.8f else (6.3f + energy * 1.4f) * eyes.coerceAtLeast(0.16f)
                 repeat(2) { i ->
-                    val x = if (i == 0) -7.5f else 7.5f
-                    drawRoundRect(mint, gaze + Offset(x - 2f, -blink), Size(4f, blink * 2f), CornerRadius(2f))
+                    val x = if (i == 0) -7f else 7f
+                    drawRoundRect(mint, gaze + Offset(x - 2.9f, -blink), Size(5.8f, blink * 2f), CornerRadius(minOf(2.9f, blink)))
                 }
                 if (speaking) {
                     repeat(5) { i ->
-                        val h = 1.8f + 1.1f * sin(t * 16f + i * 1.6f)
-                        drawLine(pearl, Offset(i * 2.6f - 5.2f, 8f - h), Offset(i * 2.6f - 5.2f, 8f + h), 1.3f)
+                        val h = 1.8f + 1.1f * Motion.wave(t * 16f + i * 1.6f)
+                        drawLine(pearl, Offset(i * 2.6f - 5.2f, 13f - h), Offset(i * 2.6f - 5.2f, 13f + h), 1.3f)
                     }
                 }
             }
             if (state == VoiceOrbState.LISTENING) {
                 repeat(13) { i ->
-                    val h = 0.8f + energy * (2f + 4f * (0.5f + 0.5f * sin(t * 10f + i))) * (1f - abs(i - 6) / 8f)
+                    val h = 0.8f + energy * (2f + 4f * (0.5f + 0.5f * Motion.wave(t * 10f + i))) * (1f - abs(i - 6) / 8f)
                     val x = (i - 6) * 3.6f
-                    drawLine(mint, Offset(x, 32f - h), Offset(x, 32f + h), 1.6f, StrokeCap.Round)
+                    drawLine(mint, Offset(x, 40f - h), Offset(x, 40f + h), 1.6f, StrokeCap.Round)
                 }
             }
         }
     }
 }
 
+/** The two feathers of the mark; [lift] turns them up from the shoulder. */
 private fun DrawScope.drawWing(
     path: Path,
     lift: Float,
-) {
+) = rotate(-1.2f * lift, Offset(14f, 2f)) {
     path.reset()
-    path.moveTo(15f, -9f)
-    path.cubicTo(22f, -10f, 32f, -15f, 39f, -23f - lift)
-    path.cubicTo(42f, -9f, 38f, 3f, 27f, 7f)
-    path.lineTo(33f, 16f + lift * 0.35f)
-    path.quadraticTo(21f, 16f, 14f, 8f)
+    path.moveTo(14f, -17f)
+    path.cubicTo(24f, -14f, 34f, -16f, 41.5f, -23f)
+    path.cubicTo(41.5f, -8f, 32f, 1.5f, 14f, 2f)
     path.close()
-    drawPath(path, wings)
-    drawPath(path, pearl.copy(alpha = 0.55f), style = Stroke(0.5f))
-    drawLine(pearl.copy(alpha = 0.46f), Offset(21f, 3f), Offset(34f, -9f - lift * 0.4f), 0.65f)
+    path.moveTo(14f, -2f)
+    path.cubicTo(22f, 2.5f, 29f, 2.5f, 35.5f, -0.5f)
+    path.cubicTo(33f, 10f, 25f, 15.5f, 14f, 14.5f)
+    path.close()
+    drawPath(path, CrewInk.ink, style = Stroke(2.4f, join = StrokeJoin.Round))
+    drawPath(path, CrewInk.wing)
 }

@@ -1,13 +1,8 @@
 <resources>
-    <string name="diag_say_working">My engine is running.</string>
-    <string name="diag_say_resting">My engine is asleep; it wakes when you write to me.</string>
-    <string name="diag_say_gave_up">My engine kept stopping, so I gave up restarting it.</string>
-    <string name="diag_gave_up_text">You can repair it or let me try once more.</string>
-    <string name="diag_no_recent_crash">It has not stopped unexpectedly in the last five minutes.</string>
-    <plurals name="diag_fell">
-        <item quantity="one">It stopped by itself %1$d time in the last five minutes. At %2$d I give up restarting it.</item>
-        <item quantity="other">It stopped by itself %1$d times in the last five minutes. At %2$d I give up restarting it.</item>
-    </plurals>
+    <string name="diag_say_working">I am working.</string>
+    <string name="diag_say_gave_up">I cannot think on this phone.</string>
+    <string name="diag_gave_up_text">A part of the app did not load. Install Clavent again.</string>
+    <string name="diag_no_recent_crash">Everything I need to think is in place.</string>
     <string name="diag_layers_fine">All in place.</string>
     <plurals name="diag_layers_missing">
         <item quantity="one">%1$d of them needs something; it is written in colour.</item>

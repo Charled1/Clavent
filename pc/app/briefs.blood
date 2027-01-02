@@ -1,0 +1,32 @@
+namespace clavent
+
+// What each part is told besides the user's own words. The agents read English well; the answer comes in the user's language.
+
+const DIFF_MOST: u64 = 60_000
+
+priv fn language(tr: bool) -> str { if tr { "Answer in Turkish." } else { "Answer in English." } }
+
+pub fn part_brief(part: str, words: str, tr: bool) -> str {
+    let common = "You work in your own copy of the project. Leave your changes in the files: do not commit, push or switch branches. ${language(tr)}"
+    if part == WRITE { return "$words\n\n---\nYour part: write the code. Another agent writes the tests at the same time in its own copy, so leave test files to it. $common" }
+    if part == TEST { return "$words\n\n---\nYour part: write only the tests for this job. Another agent writes the code at the same time in its own copy, so change nothing but test files, and do not wait for the code. $common" }
+    words.clone()
+}
+
+/// Before the user's words when the project is Clavent itself.
+pub fn gift_brief() -> str { "This is the source of Clavent, the program the user runs; the Windows version is in `pc/`, written in Blood, and the Android app is in `app/`. The change will be offered to its owner as a small pull request. Together with the tests it may touch at most ${guests.GIFT_FILES} files and ${guests.GIFT_LINES} lines; change nothing the job does not need, and nothing under `.github/`, signing, version or release files. Put no name, e-mail, key or folder path of this computer into any file. End with a few sentences for the owner: what was wrong, what you changed and how you checked it.\n\nThe job:\n" }
+
+/// In a race nobody knows of the others, so the answers stay apart.
+pub fn race_brief(words: str, tr: bool) -> str { "$words\n\n---\nYou work in your own copy of the project. Leave your changes in the files: do not commit, push or switch branches. End with two or three sentences on how you solved it and why that way. ${language(tr)}" }
+
+pub fn review_brief(words: str, joint: guests.Joint, again: bool, tr: bool) -> str {
+    let diff = ""
+    for f in joint.files {
+        diff.push("== ${f.path}\n")
+        for l in f.lines { diff.push(l); diff.push("\n") }
+    }
+    let whole = diff.len() <= DIFF_MOST
+    let list = ""
+    for f in joint.files { list.push("${f.path} (+${f.plus} -${f.minus})\n") }
+    "${if again { "The change was reworked. Review it again." } else { "Review a change other agents wrote for this job." }} Change no file.\n\nThe job:\n$words\n\n---\nYou are in a folder with the finished result. Look for real mistakes: wrong behaviour, missing cases, tests that prove nothing. For each, name the file and line and say what goes wrong. Say so plainly when you find none. ${language(tr)}\n\nChanged files:\n$list\n${if whole { "The change:\n$diff" } else { "The change is too long to put here; read the files." }}"
+}

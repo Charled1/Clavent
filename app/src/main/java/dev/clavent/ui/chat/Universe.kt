@@ -58,6 +58,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.clavent.R
+import dev.clavent.brain.Motion
 import dev.clavent.quick.BubbleMood
 import dev.clavent.quick.ClaventMascotView
 import dev.clavent.ui.home.AreaHue
@@ -68,10 +69,7 @@ import dev.clavent.ui.theme.LivePalette
 import dev.clavent.ui.theme.Space
 import kotlinx.coroutines.delay
 import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /** An app in the universe: its logo, the light it gives off, and what it would be asked. */
 internal class UniverseApp(
@@ -137,7 +135,7 @@ internal object UniverseSize {
     ): List<Int> = if (lit in most until count) (0 until most - 1).toList() + lit else (0 until minOf(count, most)).toList()
 }
 
-/** The motion as plain functions of time in ms, so that it can be checked without a screen. */
+/** The motion as plain functions of time in ms, so that it can be checked without a screen; Blood knows the same times. */
 internal object UniverseMotion {
     const val FLY_MS = 620f
     const val HOP_MS = 460f
@@ -146,30 +144,17 @@ internal object UniverseMotion {
     /** The pause before the next frame: about 60 a second while a light flies, about 15 while things only drift, less than a pixel a step. */
     fun pause(busy: Boolean): Long = if (busy) 8L else 58L
 
-    private const val STAGGER_MS = 42f
-    private const val GROW_MS = 640f
-    private const val BACK = 1.4f
-
     /** 0..1: how far the light Clavent throws has come. */
-    fun flight(since: Long): Float {
-        val t = (since / FLY_MS).coerceIn(0f, 1f)
-        return t * t * (3f - 2f * t)
-    }
+    fun flight(since: Long): Float = Motion.of(Motion.Curve.FLIGHT, since)
 
     /** A star comes out of the middle one after another and overshoots its size a little. */
     fun birth(
         rank: Int,
         since: Long,
-    ): Float {
-        val t = ((since - rank * STAGGER_MS) / GROW_MS).coerceIn(0f, 1f) - 1f
-        return 1f + (BACK + 1f) * t * t * t + BACK * t * t
-    }
+    ): Float = Motion.of(Motion.Curve.BIRTH, since, rank)
 
     /** The jump of the app the light reaches: up and down once. */
-    fun hop(since: Long): Float {
-        val t = (since - FLY_MS) / HOP_MS
-        return if (t <= 0f || t >= 1f) 0f else sin(t * PI).toFloat()
-    }
+    fun hop(since: Long): Float = Motion.of(Motion.Curve.HOP, since)
 
     /** A point of the bow between [from] and [to]. */
     fun bow(
@@ -178,10 +163,8 @@ internal object UniverseMotion {
         t: Float,
     ): Offset {
         val d = to - from
-        return from + d * t + Offset(-d.y, d.x) * (BOW * 4f * t * (1f - t))
+        return from + d * t + Offset(-d.y, d.x) * Motion.of(Motion.Curve.BOW, t)
     }
-
-    private const val BOW = 0.16f
 }
 
 private class Star {
@@ -223,7 +206,7 @@ private class UniverseClock(val still: Boolean) {
         val reached = still || at - litAt >= UniverseMotion.FLY_MS
         targets.forEach { (i, to) ->
             val s = stars.getOrPut(i) { Star() }
-            val share = if (still) 1f else 1f - exp(-dt / MOVE_MS)
+            val share = if (still) 1f else Motion.of(Motion.Curve.APPROACH, dt)
             if (!s.placed) {
                 s.x = if (at - born < UniverseMotion.BIRTH_MS) to.x else middle.x
                 s.y = if (at - born < UniverseMotion.BIRTH_MS) to.y else middle.y
@@ -248,14 +231,13 @@ private class UniverseClock(val still: Boolean) {
         val s = stars[i] ?: return middle
         if (still) return Offset(s.x, s.y)
         val t = now / 1000.0
-        val home = Offset(s.x + (DRIFT * sin(t * 0.55 + i * 1.37)).toFloat(), s.y + (DRIFT * cos(t * 0.43 + i * 1.9)).toFloat())
+        val home = Offset(s.x + DRIFT * Motion.wave(t * 0.55 + i * 1.37), s.y + DRIFT * Motion.swing(t * 0.43 + i * 1.9))
         return middle + (home - middle) * UniverseMotion.birth(rank, sinceBirth())
     }
 
     private companion object {
         const val LONG_AGO = 1_000_000L
         const val MOST_STEP_MS = 80L
-        const val MOVE_MS = 150f
         const val DRIFT = 4.5f
     }
 }
@@ -434,7 +416,7 @@ private fun App(
                 Modifier.align(if (over) Alignment.BottomEnd else Alignment.TopEnd).offset(6.dp, if (over) 8.dp else (-8).dp).clearAndSetSemantics {}.graphicsLayer {
                     clock.now
                     val up = heat()
-                    val swing = if (clock.still) 0f else sin(clock.now / 260.0).toFloat()
+                    val swing = if (clock.still) 0f else Motion.wave(clock.now / 260.0)
                     scaleX = up
                     scaleY = up
                     rotationZ = 9f * swing
@@ -497,9 +479,9 @@ private fun Face(
     face.mood = ui.mood
     face.lookAt(if (far > 0f) look!!.x / far else 0f, if (far > 0f) look!!.y / far else 0f)
     Box(
-        modifier.zIndex(2f).tourSpot(AppTour.Stop.TODAY).size(FACE).graphicsLayer {
+        modifier.zIndex(2f).size(FACE).graphicsLayer {
             clock.now
-            translationY = if (clock.still) 0f else sin(clock.now / 1500.0).toFloat() * 2.5f * density
+            translationY = if (clock.still) 0f else Motion.wave(clock.now / 1500.0) * 2.5f * density
         }.clip(CircleShape).clickable(onClickLabel = open, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -571,10 +553,10 @@ private fun DrawScope.sky(
         glow: Glow,
         alpha: Float,
     ) = light(glow, Offset((size.width * x).toFloat(), (size.height * y).toFloat()), reach, alpha)
-    cloud(0.24 + 0.05 * sin(t / 9), 0.36 + 0.02 * cos(t / 7), accent, if (c.isDark) 0.22f else 0.14f)
-    cloud(0.78 + 0.05 * cos(t / 11), 0.64 + 0.02 * sin(t / 8), mint, if (c.isDark) 0.10f else 0.16f)
+    cloud(0.24 + 0.05 * Motion.wave(t / 9), 0.36 + 0.02 * Motion.swing(t / 7), accent, if (c.isDark) 0.22f else 0.14f)
+    cloud(0.78 + 0.05 * Motion.swing(t / 11), 0.64 + 0.02 * Motion.wave(t / 8), mint, if (c.isDark) 0.10f else 0.16f)
     dust.forEach {
-        val shine = if (clock.still) 0.4f else 0.25f + 0.45f * (0.5f + 0.5f * sin(t * 1.1 + it.phase).toFloat())
+        val shine = if (clock.still) 0.4f else 0.25f + 0.45f * (0.5f + 0.5f * Motion.wave(t * 1.1 + it.phase))
         drawCircle(c.labelTertiary, it.r * density, Offset(it.x * size.width, it.y * size.height), alpha = shine)
     }
 }
@@ -592,7 +574,7 @@ private fun DrawScope.orbit(
     repeat(TAIL) { i ->
         val a = head - i * 0.035
         val fade = 1f - i / TAIL.toFloat()
-        drawCircle(LivePalette.mint, (0.6f + 1.4f * fade).dp.toPx(), middle + Offset(cos(a).toFloat(), sin(a).toFloat()) * r, alpha = fade * fade)
+        drawCircle(LivePalette.mint, (0.6f + 1.4f * fade).dp.toPx(), middle + Offset(Motion.swing(a), Motion.wave(a)) * r, alpha = fade * fade)
     }
 }
 
@@ -602,7 +584,7 @@ private fun DrawScope.aura(
     middle: Offset,
     accent: Glow,
 ) {
-    val breath = if (clock.still) 0f else sin(clock.now / 1500.0).toFloat()
+    val breath = if (clock.still) 0f else Motion.wave(clock.now / 1500.0)
     val r = (74f + 5f * breath).dp.toPx()
     light(accent, middle, r, if (c.isDark) 0.5f else 0.3f)
 }

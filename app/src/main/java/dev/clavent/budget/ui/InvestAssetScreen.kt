@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.budget.Money
 import dev.clavent.invest.AssetClass
 import dev.clavent.invest.AssetView
 import dev.clavent.invest.InvestFormat
@@ -116,7 +117,7 @@ fun InvestAssetScreen(
                     val cost = if (a.valueTry == null) money(a.holding.quantity.multiply(a.holding.avgCost), a.asset.currency) else shownTl(a.costTry)
                     Fact(R.string.invest_cost, cost)
                     if (pl != null) Fact(R.string.invest_pl, "${shownTl(pl)} (${InvestFormat.pct(percent(pl, a.costTry))})", plColor(pl))
-                    Fact(R.string.invest_realized, money(a.realizedTry ?: a.holding.realized, if (a.realizedTry != null) "TRY" else a.asset.currency))
+                    Fact(R.string.invest_realized, money(a.realizedTry ?: a.holding.realized, if (a.realizedTry != null) Money.code else a.asset.currency))
                     a.lastPrice?.let { p ->
                         Fact(R.string.invest_last, "${InvestFormat.price(p.price)} ${p.currency}")
                         Text(
@@ -230,7 +231,7 @@ internal fun money(
     v: BigDecimal,
     currency: String,
 ): String =
-    if (currency == "TRY") {
+    if (currency == Money.code) {
         shownTl(v)
     } else if (LocalHideAmounts.current) {
         MainMoneyLabels.MASK

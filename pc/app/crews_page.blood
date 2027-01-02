@@ -1,0 +1,223 @@
+namespace clavent
+
+// The crews on the first page, the form that changes one, and what a crew's job shows when parts are done.
+
+/// The ready crews and the user's own, side by side, and the way to a new one.
+fn crew_chips(d: Desk, mut v: ui.View<Msg>, room: f32) {
+    words(mut v, "ch", d.t("Ekip", "Crew"), 15.0, BOLD, BONE)
+    let all = d.all_crews()
+    let wide: Vec<f32> = [v.measure_text(c.name, font(14.5, FIRM)) + 32.0 for c in all]
+    let more = d.t("+ Kendi ekibin", "+ Your own crew")
+    wide.push(v.measure_text(more, font(14.5, FIRM)) + 32.0)
+    for row in lines_of(wide, 7.0, room) {
+        v.row("k${row[0]}", ui.Box { gap: 7.0 }) { mut v =>
+            for k in row {
+                if k == all.len() { chip(mut v, "new", more, false, ui.ImageId.none(), .EditCrew { id: "" }); continue }
+                let on = d.crew == all[k].id
+                chip(mut v, all[k].id, all[k].name, on, ui.ImageId.none(), .PickCrew { id: if on { "" } else { all[k].id.clone() } })
+            }
+        }
+    }
+}
+
+/// The names of the parts a part waits for.
+priv fn after_names(d: Desk, c: Crew, p: Part) -> str {
+    let names: Vec<str> = []
+    for a in p.after { if c.part(a) is .Some(k) { names.push(c.parts[k].name.clone()) } }
+    if names.len() == 0 { return d.t("Hemen başlar", "Begins at once") }
+    let list = std.text.join(names, ", ")
+    d.t("Önce: $list", "After: $list")
+}
+
+/// Who stands where, before the job is given.
+fn crew_page(a: App, mut v: ui.View<Msg>, room: f32, c: Crew) {
+    let d: view Desk = a.desk
+    words(mut v, "ab", c.about, 15.0, READ, DIM)
+    let hands = d.crew_hands(c)
+    let can = d.hands_on()
+    let across: u64 = 2
+    let w = (room - 12.0 * (across - 1).to_f32()) / across.to_f32()
+    let n: u64 = 0
+    while n < c.parts.len() {
+        v.row_ix(n, ui.Box { gap: 12.0 }) { mut v =>
+            for k in n..std.num.min<u64>(n + across, c.parts.len()) {
+                let p: view Part = c.parts[k]
+                let off = d.lacks(p)
+                let who = d.who(hands[k].0)
+                let box = v.style(panel(DEEP, 18.0, 15.0, 13.0))
+                v.col("p${p.id}", ui.Box { w: .Fixed(w), gap: 7.0, style: box }) { mut v =>
+                    v.row("h", ui.Box { gap: 11.0, align: .Center }) { mut v =>
+                        v.image("p", ui.Size { w: 46.0, h: 53.0 }, if p.does != "" { a.mark } else { a.pic(if off { "other" } else { who.look }, if off { .Asleep } else { .Awake }, false) })
+                        v.col("t", ui.Box { w: .Fill, gap: 1.0 }) { mut v =>
+                            words(mut v, "n", p.name, 16.0, BOLD, BONE)
+                            words(mut v, "a", after_names(d, c, p), 13.5, READ, DIM)
+                        }
+                    }
+                    words(mut v, "j", p.job, 14.0, READ, BONE)
+                    if off || d.short_of(p) != "" { lacking(d, mut v, p) }
+                    else if p.does != "" {
+                        words(mut v, "self", if p.does == "voice" { if d.by_google(p) { d.t("Google okur, tutarı önce sorulur", "Google reads it; the price is asked first") } else { d.t("Windows’un sesi okur, ücretsiz", "Windows' own voice reads it, free") } } else if p.does == "music" { d.t("Google Lyria yapar, tutarı önce sorulur", "Google's Lyria makes it; the price is asked first") } else { d.t("Clavent yapar, ücretsiz", "Clavent does it, free") }, 13.5, FIRM, GOOD)
+                        if p.does == "voice" && d.keys.contains("google") && d.speaks { v.row("v", ui.Box { gap: 7.0 }) { mut v =>
+                            chip(mut v, "g", "Google", d.by_google(p), ui.ImageId.none(), .Voice { part: p.id.clone(), model: "google" })
+                            chip(mut v, "w", "Windows", !d.by_google(p), ui.ImageId.none(), .Voice { part: p.id.clone(), model: "windows" })
+                        } }
+                    }
+                    else {
+                        if p.web { words(mut v, "web", d.t("İnternette arar ve okur", "Searches and reads the web"), 13.5, FIRM, GOOD) }
+                        if hands[k].1 != "" { words(mut v, "m", d.t("Modeli: ${model_name(d, who.cli, hands[k].1)}", "Model: ${model_name(d, who.cli, hands[k].1)}"), 13.5, READ, DIM) }
+                        let widths: Vec<f32> = [v.measure_text(d.who(i).name, font(14.5, FIRM)) + 55.0 for i in can]
+                        for row in lines_of(widths, 7.0, w - 30.0) {
+                            v.row("c${row[0]}", ui.Box { gap: 7.0 }) { mut v =>
+                                for m in row { let one = d.who(can[m]); chip(mut v, can[m], one.name, hands[k].0 == can[m], a.pic(one.look, .Awake, false), .CrewWho { part: p.id.clone(), who: can[m].clone() }) }
+                            }
+                        }
+                        if !d.able(hands[k].0) { words(mut v, "no", d.t("Bunu yapacak giriş yapılmış bir program seç.", "Choose a signed-in program for this."), 14.0, READ, BAD) }
+                    }
+                }
+            }
+        }
+        n += across
+    }
+    google_row(d, mut v, c)
+    v.row("end", ui.Box { gap: 8.0 }) { mut v => pill(mut v, "edit", d.t("Parçaları değiştir", "Change the parts"), false, true, .EditCrew { id: c.id.clone() }) }
+    words(mut v, "how", if c.project { d.t("Seçtiğin projede çalışır. Klasörün bir git projesi olmalı.", "Works on the project you choose. The folder must be a git project.") } else { d.t("Klasör seçmen gerekmez. Her parçanın boş bir klasörü olur, sonucu sıradakine dosyayla geçer.", "No folder is needed. Every part gets an empty folder and hands its result to the next as files.") }, 14.0, READ, DIM)
+}
+
+/// The form: a crew's name, and one part at a time.
+fn crew_form(a: App, mut v: ui.View<Msg>, room: f32, c: Crew) {
+    let d: view Desk = a.desk
+    words(mut v, "nh", d.t("Ekibin adı", "Name of the crew"), 14.0, FIRM, DIM)
+    let name_box = box_style(mut v, c.name)
+    v.field("name", d.t("Örnek: Haftalık bülten", "Example: Weekly letter"), c.name, ui.FieldSpec { h: .Fixed(44.0), style: name_box }, { move s => let n = c.clone(); n.name = s; Msg.SetCrew { crew: n } })
+    if !is_ready_crew(c.id) {
+        v.row("where", ui.Box { gap: 7.0 }) { mut v =>
+            let own = c.clone()
+            own.project = false
+            let on = c.clone()
+            on.project = true
+            chip(mut v, "own", d.t("Kendi klasörlerinde", "In folders of their own"), !c.project, ui.ImageId.none(), .SetCrew { crew: own })
+            chip(mut v, "pro", d.t("Projemin üstünde", "On my project"), c.project, ui.ImageId.none(), .SetCrew { crew: on })
+        }
+    }
+    words(mut v, "ph", d.t("Parçalar", "Parts"), 15.0, BOLD, BONE)
+    let wide: Vec<f32> = [v.measure_text(if p.name == "" { "…" } else { p.name.clone() }, font(14.5, FIRM)) + 32.0 for p in c.parts]
+    let more = d.t("+ Parça", "+ Part")
+    if c.parts.len() < PARTS_MOST { wide.push(v.measure_text(more, font(14.5, FIRM)) + 32.0) }
+    for row in lines_of(wide, 7.0, room) {
+        v.row("r${row[0]}", ui.Box { gap: 7.0 }) { mut v =>
+            for k in row {
+                if k == c.parts.len() { chip(mut v, "more", more, false, ui.ImageId.none(), .MorePart) }
+                else { chip(mut v, c.parts[k].id, if c.parts[k].name == "" { "…" } else { c.parts[k].name.clone() }, d.crew_part == k, ui.ImageId.none(), .CrewPart { at: k }) }
+            }
+        }
+    }
+    let at = if d.crew_part < c.parts.len() { d.crew_part } else { 0 }
+    let p: view Part = c.parts[at]
+    let box = v.style(panel(DEEP, 18.0, 16.0, 14.0))
+    v.col("part${p.id}", ui.Box { gap: 9.0, style: box }) { mut v =>
+        let inside = room - 32.0
+        words(mut v, "nh", d.t("Parçanın adı", "Name of the part"), 14.0, FIRM, DIM)
+        let nb = box_style(mut v, p.name)
+        v.field("pn", d.t("Örnek: Denetim", "Example: Check"), p.name, ui.FieldSpec { h: .Fixed(44.0), style: nb }, { move s => let n = c.clone(); n.parts[at].name = s; Msg.SetCrew { crew: n } })
+        words(mut v, "jh", d.t("Ne yapacak", "What it does"), 14.0, FIRM, DIM)
+        let jb = box_style(mut v, p.job)
+        v.field("pj", d.t("Örnek: Metni okur, yanlış bilgiyi yazar", "Example: Reads the text and writes what is wrong"), p.job, ui.FieldSpec { h: .Fixed(44.0), style: jb }, { move s => let n = c.clone(); n.parts[at].job = s; Msg.SetCrew { crew: n } })
+        words(mut v, "oh", d.t("Sonucu", "Its result"), 14.0, FIRM, DIM)
+        v.row("kind", ui.Box { gap: 7.0 }) { mut v =>
+            let text = c.clone()
+            text.parts[at].files = false
+            let files = c.clone()
+            files.parts[at].files = true
+            chip(mut v, "w", d.t("Yazı", "Words"), !p.files, ui.ImageId.none(), .SetCrew { crew: text })
+            chip(mut v, "f", d.t("Dosyalar", "Files"), p.files, ui.ImageId.none(), .SetCrew { crew: files })
+            if !c.project {
+                let web = c.clone()
+                web.parts[at].web = !p.web
+                chip(mut v, "web", d.t("İnternete baksın", "May read the web"), p.web, ui.ImageId.none(), .SetCrew { crew: web })
+            }
+        }
+        // Only parts before it can be waited for, so nobody waits in a circle.
+        if at > 0 {
+            words(mut v, "ah", d.t("Kimi beklesin", "Waits for"), 14.0, FIRM, DIM)
+            let names: Vec<f32> = [v.measure_text(c.parts[k].name, font(14.5, FIRM)) + 32.0 for k in 0..at]
+            for row in lines_of(names, 7.0, inside) {
+                v.row("a${row[0]}", ui.Box { gap: 7.0 }) { mut v =>
+                    for k in row {
+                        let id = c.parts[k].id.clone()
+                        let n = c.clone()
+                        if p.after.contains(id) { n.parts[at].after.retain({ o => o != id }) } else { n.parts[at].after.push(id) }
+                        chip(mut v, c.parts[k].id, c.parts[k].name, p.after.contains(c.parts[k].id), ui.ImageId.none(), .SetCrew { crew: n })
+                    }
+                }
+            }
+        }
+        words(mut v, "wh", d.t("Kim yapsın", "Who does it"), 14.0, FIRM, DIM)
+        if p.does != "" { words(mut v, "self", d.t("Bu parçayı Clavent kendisi yapar.", "Clavent does this part itself."), 14.5, READ, BONE) } else {
+        let can = d.hands_on()
+        let free = d.t("Clavent seçsin", "Clavent chooses")
+        let widths: Vec<f32> = [v.measure_text(free, font(14.5, FIRM)) + 32.0]
+        for i in can { widths.push(v.measure_text(d.who(i).name, font(14.5, FIRM)) + 55.0) }
+        for row in lines_of(widths, 7.0, inside) {
+            v.row("w${row[0]}", ui.Box { gap: 7.0 }) { mut v =>
+                for k in row {
+                    let n = c.clone()
+                    n.parts[at].who = if k == 0 { "" } else { can[k - 1].clone() }
+                    n.parts[at].model = ""
+                    if k == 0 { chip(mut v, "free", free, p.who == "", ui.ImageId.none(), .SetCrew { crew: n }) }
+                    else { let one = d.who(can[k - 1]); chip(mut v, can[k - 1], one.name, p.who == can[k - 1], a.pic(one.look, .Awake, false), .SetCrew { crew: n }) }
+                }
+            }
+        }
+        if p.who != "" && !p.who.starts_with("@") {
+            words(mut v, "mh", d.t("Modeli", "Model"), 14.0, FIRM, DIM)
+            model_chips(d, mut v, inside, p.who, p.model, { id => let n = c.clone(); n.parts[at].model = id.clone(); Msg.SetCrew { crew: n } })
+        }
+        }
+        if c.parts.len() > 1 { pill(mut v, "less", d.t("Bu parçayı çıkar", "Remove this part"), false, true, .LessPart { at }) }
+    }
+    v.row("end", ui.Box { gap: 8.0, pad: ui.Insets { left: 0.0, top: 8.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+        pill(mut v, "keep", d.t("Kaydet", "Save"), true, d.can_keep_crew(), .KeepCrew)
+        pill(mut v, "close", d.t("Vazgeç", "Cancel"), false, true, .CloseCrew)
+        let changed = false
+        for o in d.crews { if o.id == c.id { changed = true } }
+        if c.id != "" && changed { v.space(); pill(mut v, "drop", if is_ready_crew(c.id) { d.t("İlk hâline döndür", "As it was at first") } else { d.t("Ekibi sil", "Delete the crew") }, false, true, .DropCrew { id: c.id.clone() }) }
+    }
+}
+
+/// Under an agent on the stage: what its part is, what came out, and once more.
+fn crew_lane(d: Desk, mut v: ui.View<Msg>, w: Work, l: Lane, p: Part) {
+    let .Some(c) = w.crew else { return }
+    if l.stand is .Waiting { words(mut v, "after", after_names(d, c, p), 13.5, READ, DIM); return }
+    if !(l.stand is .Ended) || l.print == "" { return }
+    words(mut v, "made", if l.files > 0 { d.t("${l.files} dosya", "${l.files} files") } else if p.files && w.folders_own() { d.t("Dosya çıkmadı, yalnız yazdı", "It made no file, only words") } else { d.t("Yazısı hazır", "Its text is ready") }, 14.5, BOLD, BONE)
+    v.col("do", ui.Box { gap: 7.0 }) { mut v =>
+        if p.does == "film" { pill(mut v, "play", d.t("Filmi aç", "Play the film"), true, true, .Play { lane: l.id }) }
+        if w.folders_own() { pill(mut v, "show", d.t("Klasörde göster", "Show in its folder"), false, true, .Reveal { lane: l.id }) }
+        if w.folders_own() { pill(mut v, "redo", d.t("Yeniden yaptır", "Have it done again"), false, true, .Redo { lane: l.id }) }
+    }
+}
+
+/// At the end of a crew's talk.
+fn crew_end(d: Desk, mut v: ui.View<Msg>, w: Work) {
+    let .Some(c) = w.crew else { return }
+    let .Some(i) = d.work_at(w.id) else { return }
+    if d.crew_stuck(i) {
+        card(mut v, "stuck", d.t("Ekip yarım kaldı", "The crew stopped halfway"), d.t("Biten parçalar duruyor. Kalanlar kaldığı yerden başlasın mı?", "What is done is kept. Shall the others go on from here?")) { mut v => pill(mut v, "on", d.t("Ekibi sürdür", "Let the crew go on"), true, true, .CrewOn) }
+        return
+    }
+    if !w.folders_own() { return }
+    for l in w.lanes { if l.stand is .Working || l.stand is .Asking { return } }
+    // What nobody else used is what the user gets.
+    for k in 0..c.parts.len() {
+        let last = true
+        for o in c.parts { if o.after.contains(c.parts[k].id) && w.part(o.id) is .Some(_) { last = false } }
+        let .Some(j) = w.part(c.parts[k].id) else { continue }
+        let l: view Lane = w.lanes[j]
+        if (!last && (l.files == 0 || c.parts[k].does != "")) || l.print == "" { continue }
+        card(mut v, "out${c.parts[k].id}", d.t("${c.parts[k].name} hazır", "${c.parts[k].name} is ready"), if l.files > 0 { d.t("${l.files} dosya", "${l.files} files") } else { d.t("Yazısı yukarıda, bir kopyası da dosyada.", "Its text is above, and a copy is in a file.") }) { mut v => v.row("b", ui.Box { gap: 8.0 }) { mut v =>
+            let plays = c.parts[k].does == "film"
+            if plays { pill(mut v, "play", d.t("Filmi aç", "Play the film"), true, true, .Play { lane: l.id }) }
+            pill(mut v, "show", d.t("Klasörde göster", "Show in its folder"), last && !plays, true, .Reveal { lane: l.id })
+        } }
+    }
+}

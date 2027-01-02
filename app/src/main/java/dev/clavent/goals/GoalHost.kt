@@ -169,7 +169,10 @@ class GoalHost(private val app: ClaventApp) {
         text: String,
     ) = act {
         val request = option?.request
-        if (goals.answer(id, question.id, text) && request != null) app.chat.send(request)
+        if (goals.answer(id, question.id, text) && request != null) {
+            app.chat.openMain()
+            app.chat.send(request)
+        }
     }
 
     fun tools(): List<PhoneTool> = goalTools(goals, links, desk) + goalTurnTools(goals, desk, seen)

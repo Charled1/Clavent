@@ -106,10 +106,13 @@ internal fun KeepAliveService.startKeepAliveLoops(
         )
     wakes.forEach { flow -> scope.launch { flow.collect { wakeVersion.value += 1 } } }
     startPerfBatteryLoop(app)
+    // A change a dead process left half done goes back before anybody reads it.
+    scope.launch(Dispatchers.IO) { runCatching { app.areaDesk.book.sweep() }.onFailure { DiagLog.error("area-settings", "sweep failed", it) } }
     scope.launch {
         gatedLoop(wakeVersion) {
             val flags = keepAliveFlags(app)
             for (job in schedule.dueJobs(flags)) {
+                DiagLog.log("KeepAlive", "dispatch=$job")
                 dispatchKeepAliveJob(app, job, workers, schedule)
                 schedule.markRan(job)
             }
@@ -161,8 +164,10 @@ private suspend fun KeepAliveService.keepAliveFlags(app: ClaventApp): KeepAliveF
         siteApi = runCatching { AndroidSiteApi.get(app).hasRepairDue() }.getOrDefault(false),
         goals = runCatching { app.goals.active }.getOrDefault(false),
         opportunity = runCatching { app.opportunity.active }.getOrDefault(false),
+        pc = runCatching { app.pc.active }.getOrDefault(false),
         exam = runCatching { app.exam.active }.getOrDefault(false),
         ownTools = runCatching { app.ownTools.night.waiting }.getOrDefault(false),
+        areaSettings = runCatching { app.areaDesk.book.nextDue() != null }.getOrDefault(false),
     )
 }
 
@@ -218,8 +223,11 @@ private suspend fun KeepAliveService.dispatchKeepAliveJob(
         KeepAliveJob.SITE_API -> scope.launch { repairSiteRecipes(app) }
         KeepAliveJob.GOALS -> app.goals.beat()
         KeepAliveJob.OPPORTUNITY -> app.opportunity.beat()
+        // Its own coroutine: a computer that is off answers only after the line gives up.
+        KeepAliveJob.PC -> scope.launch { app.pc.beat() }
         KeepAliveJob.EXAM -> app.exam.beat()
         KeepAliveJob.OWN_TOOLS -> app.ownTools.night.beat()
+        KeepAliveJob.AREA_SETTINGS -> app.areaDesk.book.sweep()
 
         KeepAliveJob.INVEST_NOTES ->
             runCatching { app.investNotes.tick(LocalDateTime.now()) }

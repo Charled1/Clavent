@@ -13,6 +13,8 @@ import java.io.File
 object AndroidSiteApi {
     @Volatile private var instance: SiteApi? = null
 
+    fun releaseRows(): Int = instance?.releaseRows() ?: 0
+
     @Synchronized
     fun get(app: ClaventApp): SiteApi =
         instance ?: SiteApi(

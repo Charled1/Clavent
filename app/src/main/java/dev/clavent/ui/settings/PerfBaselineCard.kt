@@ -48,7 +48,6 @@ internal fun PerfBaselineBlock(base: PerfBaseline) {
         MoneyLine(stringResource(R.string.perf_cold_median), amount = base.coldMedianMs?.let { stringResource(R.string.perf_ms_value, it) } ?: none)
         MoneyLine(stringResource(R.string.perf_cold_last), amount = base.coldLastMs?.let { stringResource(R.string.perf_ms_value, it) } ?: none)
         MoneyLine(stringResource(R.string.perf_memory_app), amount = base.memory.appPssMb?.let { stringResource(R.string.perf_mb_value, it) } ?: none)
-        MoneyLine(stringResource(R.string.perf_memory_engine), amount = base.memory.enginePssMb?.let { stringResource(R.string.perf_mb_value, it) } ?: none)
         MoneyLine(stringResource(R.string.perf_drain), amount = base.drainPerHour?.let { stringResource(R.string.perf_drain_value, it) } ?: none)
         MoneyLine(stringResource(R.string.field_night), amount = nightText(base.night) ?: none)
         MoneyLine(stringResource(R.string.field_night_idle), amount = nightText(base.idleNight) ?: none, last = true)

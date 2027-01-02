@@ -1,0 +1,37 @@
+# Son derlenen APK'yı yeniden derlemeden öykünücüde açar. "ekran" dalına itince koşar, sonucu "sonuc-ekran" dalına yazar.
+name: ekran
+on:
+  push:
+    branches: [ekran]
+permissions:
+  contents: write
+concurrency:
+  group: ekran
+  cancel-in-progress: true
+jobs:
+  ekran:
+    if: github.repository == 'Charled1/clevent-yeni'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Son APK
+        run: |
+          mkdir -p cikti
+          git fetch -q --depth 1 origin sonuc
+          for p in $(git ls-tree --name-only FETCH_HEAD | grep "^app-release.apk\.[0-9]"); do git show "FETCH_HEAD:$p"; done > cikti/app-release.apk
+          test "$(sha256sum cikti/app-release.apk | cut -c1-64)" = "$(git show FETCH_HEAD:apk.sha256)"
+      - name: Oykunucu
+        shell: bash
+        run: |
+          set -o pipefail
+          # Commit yazısında [bolum: uygulama] gibi bir not varsa yalnız o denemeler koşar.
+          export BOLUM="$(git log -1 --format=%B | sed -n 's/.*\[bolum: \([a-z ]*\)\].*/\1/p')"
+          bash .github/ekran.sh 2>&1 | tee cikti/ekran.txt
+      - name: Sonuc
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAL: sonuc-ekran
+        run: rm -f cikti/*.apk; bash .github/sonuc.sh

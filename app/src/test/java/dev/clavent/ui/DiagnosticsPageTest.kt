@@ -18,11 +18,9 @@ import dev.clavent.perf.ToolLatencyStat
 import dev.clavent.policy.ScreenDayCounters
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.settings.AgentPerformanceBlock
-import dev.clavent.ui.settings.DiagGo
 import dev.clavent.ui.settings.DiagLayer
 import dev.clavent.ui.settings.DiagPillTone
 import dev.clavent.ui.settings.EngineSaid
-import dev.clavent.ui.settings.EngineStand
 import dev.clavent.ui.settings.LayersSection
 import dev.clavent.ui.settings.NanoPanel
 import dev.clavent.ui.settings.PerfBaseline
@@ -76,18 +74,17 @@ class DiagnosticsPageTest {
 
     private val wakes = WakeSummary(todayWakes = 12, todayAlarms = 9, todayRuns = 3, todaySkips = 1, windowRuns = 21, windowFailures = 1, failurePercent = 5, batteryMin = 18, batteryMax = 96)
     private val looks = ScreenDayCounters(looks = 8, actions = 5, redactions = 2, refusedLocked = 2)
-    private val base = PerfBaseline(820, 760, MemorySnapshot(310, 240), 1.4, null, null, listOf(ToolLatencyStat("screen_look", 14, 640, 2_900)))
+    private val base = PerfBaseline(820, 760, MemorySnapshot(310), 1.4, null, null, listOf(ToolLatencyStat("screen_look", 14, 640, 2_900)))
     private val log =
         listOf("12-23 14:18:30 [engine] setup finished", "12-23 14:22:01 [policy] gate=allow action=read_notif").mapNotNull(::parseDiagLine)
 
     @Composable
     private fun Page(
-        stand: EngineStand,
-        crashes: List<Pair<String, String>>,
+        works: Boolean,
         shizuku: DiagLayer,
         onClear: () -> Unit = {},
     ) {
-        EngineSaid(stand, crashes, giveUpAt = 3, auditFailures = 0) { DiagGo(stringResource(R.string.engine_repair)) {} }
+        EngineSaid(works, auditFailures = 0)
         AgentPerformanceBlock(report)
         LayersSection(
             listOf(
@@ -107,13 +104,12 @@ class DiagnosticsPageTest {
     }
 
     @Composable
-    private fun Calm() = Page(EngineStand.WORKING, emptyList(), DiagLayer("Shizuku", stringResource(R.string.diag_layer_connected), DiagPillTone.SUCCESS))
+    private fun Calm() = Page(true, DiagLayer("Shizuku", stringResource(R.string.diag_layer_connected), DiagPillTone.SUCCESS))
 
     @Composable
     private fun Fallen() =
         Page(
-            EngineStand.GAVE_UP,
-            listOf("21:38:02" to "OOM, node heap", "21:39:40" to "SIGKILL", "21:40:11" to "SIGKILL"),
+            false,
             DiagLayer("Shizuku", stringResource(R.string.diag_shizuku_down), DiagPillTone.WARN),
         )
 
@@ -168,8 +164,8 @@ class DiagnosticsPageTest {
         assertEquals(1, cleared)
     }
 
-    @Test fun `an engine that keeps stopping says how often and when it will be left alone`() {
-        val page = screen.render { Column { EngineSaid(EngineStand.WORKING, listOf("21:38:02" to "SIGKILL"), 3, 0) {} } }
-        screen.assertTextShown(page, "Son beş dakikada 1 kez kendiliğinden durdu. 3 kez olursa yeniden başlatmayı bırakırım.")
+    @Test fun unavailableBrainIsReported() {
+        val page = screen.render { Column { EngineSaid(false, 0) } }
+        screen.assertTextShown(page, page.getString(R.string.diag_say_gave_up))
     }
 }

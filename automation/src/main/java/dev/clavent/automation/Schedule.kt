@@ -28,7 +28,7 @@ object Schedule {
         now: LocalDateTime,
         chatBusy: Boolean,
         zone: ZoneId = ZoneId.systemDefault(),
-    ): Boolean = t.enabled && t.trigger.isDue(now, t.lastRunAt, zone) && !(t.idleOnly && chatBusy)
+    ): Boolean = t.enabled && t.trigger.isDue(now, t.lastRunAt, zone, t.since) && !(t.idleOnly && chatBusy)
 
     /**
      * Whether the loop starts [t] now: due, enabled, not held by an idle-only chat turn, and allowed by the

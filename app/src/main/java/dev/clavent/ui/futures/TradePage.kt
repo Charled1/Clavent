@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyChoice
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
@@ -347,7 +348,7 @@ private fun LevelChart(
         val pad = 14.dp.toPx()
         val wide = size.width * 0.56f
 
-        fun y(v: Double) = (pad + (high - v) / (high - low) * (size.height - 2 * pad)).toFloat().coerceIn(0f, size.height)
+        fun y(v: Double) = axis(v, high - low, pad, size.height - pad, low).coerceIn(0f, size.height)
         val zone = bar(0f, minOf(y(there.stop), y(p.entry)), wide, abs(y(there.stop) - y(p.entry)))
         if (keeps) drawPath(zone, c.success, alpha = 0.16f) else hatch(zone, c.warn)
         val places = spread(levels.map { y(it.price) }, 34.dp.toPx(), pad, size.height - pad)
@@ -360,7 +361,7 @@ private fun LevelChart(
         val now = Offset(wide - 26.dp.toPx(), y(play.now))
         val path = candles.takeLast(48)
         if (path.size > 1) {
-            val points = path.mapIndexed { i, k -> Offset(now.x * i / (path.size - 1), y(if (i == path.lastIndex) play.now else k.close)) }
+            val points = path.mapIndexed { i, k -> Offset(axis(i, path.size - 1, now.x), y(if (i == path.lastIndex) play.now else k.close)) }
             drawPath(linePath(points), c.accent, style = lineStroke())
             val start = path.indexOfLast { it.openTime <= p.openedAt }
             if (start >= 0) {

@@ -9,10 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.chat.StreamEvent
-import dev.clavent.engine.AgentLimits
 import dev.clavent.exam.ui.ExamActs
 import dev.clavent.exam.ui.ExamView
-import dev.clavent.goals.GoalTalk
 import dev.clavent.settings.AppSettings
 import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.ScreenshotTestApplication
@@ -146,11 +144,5 @@ class ExamPageTest {
         assertEquals(1_400, spent.of("ab12"))
         spent.forget("ab12")
         assertEquals(0, spent.of("ab12"))
-    }
-
-    @Test
-    fun `a job of the exam has its own step limit`() {
-        val user = AgentLimits()
-        assertEquals(minOf(user.stepLimit, ExamRules.CALLS), GoalTalk.limits(EXAM + "ab12", user).stepLimit)
     }
 }

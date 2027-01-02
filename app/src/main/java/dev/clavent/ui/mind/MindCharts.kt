@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.proactive.R
 import dev.clavent.signal.DayValue
 import dev.clavent.signal.Deviations
@@ -101,7 +102,7 @@ private fun RulerLine(
         )
         Box(Modifier.weight(1f).height(rulerRow), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxWidth().height(rulerRow)) {
-                fun x(p: Double) = ((p + Deviations.LIMIT) / (2 * Deviations.LIMIT)).toFloat() * (size.width - 2 * dot.toPx()) + dot.toPx()
+                fun x(p: Double) = axis(p, 2 * Deviations.LIMIT, size.width - dot.toPx(), dot.toPx(), -Deviations.LIMIT)
                 val left = x(-Deviations.EDGE)
                 val right = x(Deviations.EDGE)
                 val r = 10.dp.toPx()
@@ -175,7 +176,7 @@ internal fun OutlookChart(
             val pad = 6.dp.toPx()
             val floor = size.height - 8.dp.toPx()
 
-            fun x(i: Int) = pad + (size.width - 2 * pad) * i / (lows.size - 1).coerceAtLeast(1)
+            fun x(i: Int) = axis(i, (lows.size - 1).coerceAtLeast(1), size.width - pad, pad)
 
             fun y(v: Double) = pad + (floor - 2 * pad) * (1 - along(v, all))
             drawLine(

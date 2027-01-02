@@ -40,6 +40,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.engine.CrewStore
+import dev.clavent.engine.StartArea
 import dev.clavent.setup.FirstModel
 import dev.clavent.ui.rememberResumeCount
 import dev.clavent.ui.setup.SetupModels
@@ -65,7 +67,8 @@ fun WelcomeScreen(
     var usesPhone by rememberSaveable { mutableStateOf(false) }
     // Kept here, not on the page: coming back to the greeting must not play the waking again.
     var greeted by rememberSaveable { mutableStateOf(false) }
-    val afterModel = { stage = WelcomeFlow.afterModel(usesPhone) }
+    val afterModel = { stage = WelcomeStage.WAY }
+    var picked by rememberSaveable { mutableStateOf(listOf(StartArea.BUDGET.name, StartArea.MORNING.name)) }
     val back = WelcomeFlow.back(stage)
     BackHandler(enabled = back != null) { back?.let { stage = it } }
     val openKeyPage = {
@@ -73,19 +76,28 @@ fun WelcomeScreen(
         stage = WelcomeStage.KEY
     }
     when (stage) {
-        WelcomeStage.HELLO -> HelloPage(greeted, { greeted = true }, onMeet = { stage = WelcomeStage.WAY }, onDetail = { stage = WelcomeStage.DETAIL })
-        WelcomeStage.WAY -> WayPage(usesPhone, { usesPhone = it }) { stage = WelcomeStage.SERVICE }
-        WelcomeStage.SERVICE -> ServicePage(openKeyPage, onHaveKey = { stage = WelcomeStage.KEY }, onOther = { stage = WelcomeStage.OTHER })
-        WelcomeStage.KEY -> ConnectPage(app, openKeyPage, afterModel)
+        WelcomeStage.HELLO -> HelloPage(greeted, { greeted = true }, onMeet = { stage = WelcomeStage.AREAS }, onDetail = { stage = WelcomeStage.DETAIL })
+        WelcomeStage.WAY -> WayPage(usesPhone, { usesPhone = it }) { stage = WelcomeFlow.afterWay(usesPhone) }
+        WelcomeStage.SERVICE -> ServicePage(openKeyPage, onHaveKey = { stage = WelcomeStage.KEY }, onOther = { stage = WelcomeStage.OTHER }, onLater = afterModel)
+        WelcomeStage.KEY -> ConnectPage(app, openKeyPage, onOther = { stage = WelcomeStage.OTHER }, onNext = afterModel)
         WelcomeStage.OTHER ->
             SetupModels(app, resumed) {
                 if (app.dshProviders.hasKey(app.settings.dshProvider.value)) afterModel() else stage = WelcomeStage.SERVICE
+            }
+        WelcomeStage.AREAS ->
+            AreasPage(
+                picked.map(StartArea::valueOf).toSet(),
+                onPick = { picked = if (it.name in picked) picked - it.name else picked + it.name },
+            ) {
+                CrewStore(app.filesDir).start(picked.map(StartArea::valueOf).toSet())
+                stage = WelcomeStage.SERVICE
             }
         WelcomeStage.PHONE -> SetupScreen(app, onExit = { stage = WelcomeStage.FIRST })
         WelcomeStage.DETAIL -> SetupScreen(app, onExit = { onDone(null) })
         WelcomeStage.FIRST ->
             FirstJobPage(
-                listOf(stringResource(R.string.welcome_job_remind), stringResource(R.string.welcome_job_goal), stringResource(R.string.welcome_job_what)),
+                firstQuestions(picked.map(StartArea::valueOf)).map { stringResource(it) },
+                connected = app.dshProviders.hasKey(app.settings.dshProvider.value),
                 onJob = { onDone(it) },
                 onHome = { onDone(null) },
             )
@@ -144,6 +156,7 @@ internal fun HelloView(
 private fun ConnectPage(
     app: ClaventApp,
     onReopen: () -> Unit,
+    onOther: () -> Unit,
     onNext: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -170,7 +183,17 @@ private fun ConnectPage(
                 }
                 // A key that is not one is taken away, so that the big button is "Yapıştır" again.
                 is Connected.No ->
-                    ui = ui.copy(key = if (answer.snag == ConnectSnag.WRONG_KEY) "" else key, busy = false, note = context.getString(snagText(answer.snag)))
+                    ui =
+                        ui.copy(
+                            key = if (answer.snag == ConnectSnag.WRONG_KEY) "" else key, busy = false,
+                            note =
+                                snagNote(
+                                    context.getString(snagText(answer.snag)),
+                                    answer.why?.let {
+                                        context.getString(R.string.welcome_snag_said, it)
+                                    },
+                                ),
+                        )
             }
         }
     }
@@ -186,6 +209,8 @@ private fun ConnectPage(
             type = { ui = ui.copy(key = it, note = null) },
             tryIt = { tryKey(ui.key) },
             reopen = onReopen,
+            other = onOther,
+            later = onNext,
             name = { ui = ui.copy(name = it) },
             next = {
                 if (ui.name.isNotBlank()) app.settings.setUserName(ui.name)
@@ -202,7 +227,14 @@ internal fun snagText(snag: ConnectSnag): Int =
         ConnectSnag.LIMIT -> R.string.welcome_snag_limit
         ConnectSnag.NO_MODEL -> R.string.welcome_snag_model
         ConnectSnag.SERVICE -> R.string.welcome_snag_service
+        ConnectSnag.REFUSED -> R.string.welcome_snag_refused
     }
+
+/** What to do, then the service's own words: without them nobody can tell why a right key does not work. */
+internal fun snagNote(
+    todo: String,
+    said: String?,
+): String = listOfNotNull(todo, said).joinToString("\n\n")
 
 /** Read only when "Yapıştır" is tapped. */
 private fun clipboardText(context: Context): String? = context.getSystemService(ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()

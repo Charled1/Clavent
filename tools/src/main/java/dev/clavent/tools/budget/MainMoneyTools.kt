@@ -83,7 +83,7 @@ class MainMoneyService(
         val s = snapshot()
         val b = s.balance ?: return null
         val inGoals = s.goals.sumOf { it.view.fromMain }
-        return "Ana para: ${Money.format(b)} TL" + (if (s.goals.isEmpty()) "" else " (hedeflere sayılan ${Money.format(inGoals)}, serbest ${Money.format(s.free ?: 0)})")
+        return "Ana para: ${Money.format(b)} ${Money.unit}" + (if (s.goals.isEmpty()) "" else " (hedeflere sayılan ${Money.format(inGoals)}, serbest ${Money.format(s.free ?: 0)})")
     }
 
     fun now(): Long = clock()
@@ -204,7 +204,7 @@ private class BalanceTool(service: MainMoneyService) : MainMoneyTool(service) {
         val split = s.split
         val b = s.balance ?: return ToolResult("Main balance not known yet: no income or expense recorded. Money the user already has goes in as an income \"Devir\" with budget_add.", Effect.NO_CHANGE)
         val parts = split?.let { " (carried from earlier months ${Money.format(it.carried)}, this month +${Money.format(it.income)} income, -${Money.format(it.out)} spent)" }.orEmpty()
-        return ToolResult("Main balance: ${Money.format(b)} TL$parts. Free after goals: ${Money.format(s.free ?: 0)} TL.", Effect.NO_CHANGE)
+        return ToolResult("Main balance: ${Money.format(b)} ${Money.unit}$parts. Free after goals: ${Money.format(s.free ?: 0)} ${Money.unit}.", Effect.NO_CHANGE)
     }
 }
 
@@ -232,10 +232,10 @@ private class GoalsTool(service: MainMoneyService) : MainMoneyTool(service) {
                         p.monthlyNeeded?.let { add("needs ${Money.format(it)}/month") }
                         p.eta?.let { add("at this pace $it") } ?: if (p.view.left > 0) add("no saving pace yet") else Unit
                     }
-                "${g.priority}. [${g.id}] ${g.name}: ${Money.format(p.view.saved)} / ${Money.format(g.target)} TL (${p.percent}%) · " + parts.joinToString(" · ")
+                "${g.priority}. [${g.id}] ${g.name}: ${Money.format(p.view.saved)} / ${Money.format(g.target)} ${Money.unit} (${p.percent}%) · " + parts.joinToString(" · ")
             }
-        val head = "Main balance: ${s.balance?.let { Money.format(it) } ?: "not known"} TL · saving pace ${Money.format(s.pace)} TL/month"
-        return ToolResult("$head\n$lines\nFree: ${Money.format(s.free ?: 0)} TL", Effect.NO_CHANGE)
+        val head = "Main balance: ${s.balance?.let { Money.format(it) } ?: "not known"} ${Money.unit} · saving pace ${Money.format(s.pace)} ${Money.unit}/month"
+        return ToolResult("$head\n$lines\nFree: ${Money.format(s.free ?: 0)} ${Money.unit}", Effect.NO_CHANGE)
     }
 }
 
@@ -250,7 +250,7 @@ private class GoalCreateTool(service: MainMoneyService) : MainMoneyTool(service)
     override val inputSchema =
         schema(listOf("name", "target")) {
             prop("name", "e.g. Ev peşinatı", "string")
-            prop("target", "Target amount in TL", "string", "number")
+            prop("target", "Target amount in the user's own money, digits only", "string", "number")
             prop("due", "Optional month (2028-06) or date", "string")
             prop("icon", "One of: ${GOAL_ICONS.joinToString()}", "string")
             prop("priority", "Position in the order, 1 = filled first", "integer")
@@ -268,7 +268,7 @@ private class GoalCreateTool(service: MainMoneyService) : MainMoneyTool(service)
         val goal = SavingGoal(0, name, icon, target, due, count + 1, args.amount("share"), assetId, service.now())
         val id = service.data.insertGoal(goal)
         args.whole("priority")?.let { p -> reorder(goal.copy(id = id), p) }
-        return ToolResult("Goal [$id] $name added (${Money.format(target)} TL). budget_goals shows its share.", Effect.CHANGED)
+        return ToolResult("Goal [$id] $name added (${Money.format(target)} ${Money.unit}). budget_goals shows its share.", Effect.CHANGED)
     }
 }
 

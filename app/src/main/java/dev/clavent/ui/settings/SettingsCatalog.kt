@@ -7,18 +7,21 @@ import dev.clavent.health.HealthMetric
 import java.util.Locale
 import dev.clavent.proactive.R as PR
 
-/** The subjects of the settings home in the order they are shown (maketler-13), then the two that stand elsewhere. */
+/** The subjects of the settings home in the order they are shown, below the crew's own row; then those that stand elsewhere. */
 enum class SettingsGroup(
     /** The name of its first page, so the row and the page it opens are called the same. */
     @StringRes val title: Int,
 ) {
-    MODEL(R.string.page_model),
+    LIMITS(R.string.page_limits),
     ASK(R.string.page_ask),
     LOOK(R.string.page_look),
     TELL(R.string.page_tell),
+    MODEL(R.string.page_model),
     TALK(R.string.page_talk),
-    LINKS(R.string.page_links),
     APP(R.string.page_app),
+
+    /** Stand behind [MODEL] and [APP], each a page of its own. */
+    LINKS(R.string.page_links),
     ABOUT(R.string.set_about),
 
     /** An area keeps its settings with itself; the home only leads there. */
@@ -35,12 +38,13 @@ enum class SettingsPage(
     /** The grey second line under the top-bar title (Stitch 11/12/13); null keeps the plain title. */
     @StringRes val subtitle: Int? = null,
 ) {
+    LIMITS(SettingsGroup.LIMITS, R.string.page_limits),
+    AGENT_LIMITS(SettingsGroup.LIMITS, R.string.agent_limits_title, R.string.agent_limits_subtitle),
     MODELS(SettingsGroup.MODEL, R.string.page_model),
     DECISION(SettingsGroup.MODEL, R.string.decision_title),
     API_KEYS(SettingsGroup.MODEL, R.string.api_keys_title, R.string.api_keys_subtitle),
     SECURITY(SettingsGroup.ASK, R.string.page_ask),
     APPROVALS(SettingsGroup.ASK, R.string.grants_active),
-    AGENT_LIMITS(SettingsGroup.ASK, R.string.agent_limits_title, R.string.agent_limits_subtitle),
     APP_ACCESS(SettingsGroup.LOOK, R.string.page_look),
     TELL(SettingsGroup.TELL, R.string.page_tell),
     PROACTIVE(SettingsGroup.TELL, R.string.page_watch),
@@ -48,8 +52,10 @@ enum class SettingsPage(
     CONVERSATION(SettingsGroup.TALK, R.string.page_talk),
     LINKS(SettingsGroup.LINKS, R.string.page_links),
     PHONE_CONTROL(SettingsGroup.LINKS, R.string.page_all_links),
+    ACCOUNTS(SettingsGroup.LINKS, R.string.social_title),
     MAIL(SettingsGroup.LINKS, R.string.mail_title),
     GITHUB(SettingsGroup.LINKS, R.string.github_title),
+    PC(SettingsGroup.LINKS, R.string.pc_title),
     MCP_SKILLS(SettingsGroup.LINKS, R.string.page_pc, R.string.mcp_subtitle),
     DIAGNOSTICS(SettingsGroup.LINKS, R.string.page_records),
     APPEARANCE(SettingsGroup.APP, R.string.page_app),
@@ -80,7 +86,7 @@ enum class SettingsPage(
 }
 
 /** The subjects of the settings home. */
-val HOME_SUBJECTS: List<SettingsGroup> = SettingsGroup.entries - setOf(SettingsGroup.AREAS, SettingsGroup.NOTES)
+val HOME_SUBJECTS: List<SettingsGroup> = SettingsGroup.entries.takeWhile { it != SettingsGroup.LINKS }
 
 /** The page a subject's row opens. */
 fun SettingsGroup.mainPage(): SettingsPage = SettingsPage.entries.first { it.group == this }
@@ -177,6 +183,8 @@ val SETTINGS_ITEMS: Map<SettingsPage, List<Int>> =
         SettingsPage.EXAM to listOf(R.string.exam_title, R.string.exam_auto),
         SettingsPage.MAIL to listOf(R.string.mail_title, R.string.mail_address),
         SettingsPage.GITHUB to listOf(R.string.github_title),
+        SettingsPage.PC to listOf(R.string.pc_title),
+        SettingsPage.ACCOUNTS to listOf(R.string.social_title),
         SettingsPage.PHONE_CONTROL to
             listOf(
                 R.string.phone_connections, R.string.phone_usage_access, R.string.phone_layer_order,
@@ -244,8 +252,8 @@ val SETTINGS_ITEMS: Map<SettingsPage, List<Int>> =
             ),
         SettingsPage.DIAGNOSTICS to
             listOf(
-                R.string.tab_diag, R.string.engine_repair, R.string.agent_perf_title,
-                R.string.diag_layers, R.string.diag_log_title, R.string.diag_crashes_title,
+                R.string.tab_diag, R.string.agent_perf_title,
+                R.string.diag_layers, R.string.diag_log_title,
             ),
         SettingsPage.EXPORT to
             listOf(
@@ -281,20 +289,8 @@ val SETTINGS_ITEMS: Map<SettingsPage, List<Int>> =
             ),
         SettingsPage.ARCHIVE_SEARCH to listOf(R.string.archive_search_title),
         SettingsPage.SUBAGENT_TEMPLATES to listOf(R.string.subagent_templates_title),
-        SettingsPage.AGENT_LIMITS to
-            listOf(
-                R.string.agent_limit_phone_shape, R.string.agent_limit_phone_similar,
-                R.string.agent_limit_phone_window, R.string.agent_limit_phone_turn,
-                R.string.agent_limit_read_shape, R.string.agent_limit_read_similar,
-                R.string.agent_limit_read_window, R.string.agent_limit_read_turn,
-                R.string.agent_limit_write_shape, R.string.agent_limit_write_similar,
-                R.string.agent_limit_write_window, R.string.agent_limit_write_turn,
-                R.string.agent_limit_outward_shape, R.string.agent_limit_outward_similar,
-                R.string.agent_limit_outward_window, R.string.agent_limit_outward_turn,
-                R.string.agent_limit_outward_shared_window, R.string.agent_limit_outward_shared_turn,
-                R.string.agent_limit_step, R.string.agent_limit_loop_timeout, R.string.agent_limit_browser_idle,
-                R.string.agent_limit_subagent_depth, R.string.agent_limit_subagent_parallel,
-            ),
+        SettingsPage.LIMITS to listOf(R.string.limits_futures, R.string.limits_spend, R.string.limits_ask, R.string.limits_more),
+        SettingsPage.AGENT_LIMITS to listOf(R.string.agent_limit_browser_idle),
     )
 
 /**

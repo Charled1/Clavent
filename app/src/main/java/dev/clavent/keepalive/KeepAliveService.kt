@@ -22,11 +22,16 @@ import dev.clavent.apivault.androidApiVault
 import dev.clavent.archivefiles.archiveFileEntries
 import dev.clavent.automation.ConnectorStore
 import dev.clavent.automation.ConnectorTools
+import dev.clavent.brain.BrainNative
 import dev.clavent.budget.BudgetExport
 import dev.clavent.budget.BudgetPdf
+import dev.clavent.budget.CountryTool
 import dev.clavent.budget.mainMoneyTools
 import dev.clavent.chat.SkillDrafts
+import dev.clavent.checklist.checklistTools
 import dev.clavent.diag.DiagLog
+import dev.clavent.engine.SubagentTemplateStore
+import dev.clavent.engine.crewTools
 import dev.clavent.futures.FUTURES_SCAN_TOOLS
 import dev.clavent.futures.FUTURES_TOOLS
 import dev.clavent.futures.Kind
@@ -60,6 +65,7 @@ import dev.clavent.invest.fundPricesTool
 import dev.clavent.invest.investTools
 import dev.clavent.invest.price.Http
 import dev.clavent.invest.price.TefasReader
+import dev.clavent.katki.contributionTools
 import dev.clavent.mail.mailTools
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.McpHttpServer
@@ -82,6 +88,7 @@ import dev.clavent.shizuku.ShizukuState
 import dev.clavent.signal.mindTools
 import dev.clavent.siteapi.AndroidSiteApi
 import dev.clavent.siteapi.siteApiTools
+import dev.clavent.social.socialTools
 import dev.clavent.sports.Game
 import dev.clavent.sports.GameState
 import dev.clavent.sports.Kv
@@ -94,6 +101,7 @@ import dev.clavent.sports.sportsTools
 import dev.clavent.sports.ui.periodClock
 import dev.clavent.sports.ui.sportName
 import dev.clavent.tools.apps.InstalledApps
+import dev.clavent.tools.area.AreaCardTool
 import dev.clavent.tools.automation.SkillListTool
 import dev.clavent.tools.automation.SkillProposeTool
 import dev.clavent.tools.automation.automationTools
@@ -237,6 +245,7 @@ class KeepAliveService : Service() {
                         share = app.mainMoneyPrefs,
                         pool = app.budgetDesk.poolReader,
                         savingMoveTitle = { getString(R.string.budget_saving_move_title) },
+                        drafts = app.budgetDrafts,
                         export = { ym ->
                             val ctx = this@KeepAliveService
                             val file =
@@ -248,7 +257,7 @@ class KeepAliveService : Service() {
                         },
                     ) { getString(R.string.budget_write_failed_db) } +
                     mainMoneyTools(app.mainMoney) +
-                    moneyTools(app.money.book) +
+                    moneyTools(app.money.book) + CountryTool(app.country.store) + AreaCardTool() + checklistTools(app.checklists) +
                     siteApiTools(AndroidSiteApi.get(app)) +
                     investTools(
                         app.invest,
@@ -288,10 +297,17 @@ class KeepAliveService : Service() {
                         appName = InstalledApps(this)::label,
                     ) { getString(R.string.health_record_approve_title) } +
                     foundTools(app.healthDesk.finder, app.settings::modelSeesHealth) +
-                    mindTools(app.mind.store, app.mind.settings, app.mind.words) +
+                    mindTools(app.mind.store, app.mind.settings, app.mind.words).map(app.areaDesk::booked) +
+                    app.areaDesk.tools() +
                     app.goals.tools() +
                     app.opportunity.tools() +
                     app.exam.tools() +
+                    socialTools(app.social.desk) +
+                    contributionTools(app) +
+                    crewTools(
+                        SubagentTemplateStore(filesDir),
+                        known = { ToolRegistry.liveHandler?.all.orEmpty().map { it.name }.toSet() },
+                    ) +
                     mailTools(
                         app.mail,
                         File(Environment.getExternalStorageDirectory(), AgentFolder.PATH),
@@ -308,7 +324,7 @@ class KeepAliveService : Service() {
                                 getString(sportName(it))
                             } ?: key,
                         )
-                    } +
+                    }.map(app.areaDesk::booked) +
                     sportsSourceTools(
                         app.sports,
                         sportsMappingStore,
@@ -378,7 +394,7 @@ class KeepAliveService : Service() {
                         app.dshProviders,
                         app.settings,
                         app.usage,
-                    ) { app.dshEngine.stop() },
+                    ) {},
                 { app.settings.financeExempt.value },
                 app.agentScreen,
                 app.decisions,
@@ -386,6 +402,7 @@ class KeepAliveService : Service() {
                 secrets = app.secrets,
                 unlocker = app::unlockForAgent,
                 taskCall = app.goals.seen::phone,
+                chainTouched = app.chainLedger::touched,
                 ownerGate = { app.ownerGate.allow(it.name) },
                 audit = app.audit::write,
                 memoryItems = { app.userMemory.all().map { it.id to it.text } },
@@ -529,21 +546,25 @@ class KeepAliveService : Service() {
                 funding = { symbol, from -> app.futuresDesk.funding.load(symbol, from) },
             )
         startKeepAliveLoops(app, scanner, learning)
-        DayStartReceiver.schedule(this)
-        scope.launch {
-            val schedule = DayStartSchedule(TradingDay.ZONE)
-            while (isActive) {
-                val now = System.currentTimeMillis()
-                val wait = schedule.waitMs(now)
-                if (wait > 0L) {
-                    delay(wait)
-                    continue
+        scope.launch(Dispatchers.IO) {
+            app.futuresSettings.accountRevision.collectLatest {
+                val connected = app.futuresSettings.hasCredentials()
+                DayStartReceiver.schedule(this@KeepAliveService, connected)
+                if (!connected) return@collectLatest
+                val schedule = DayStartSchedule(TradingDay.zone)
+                while (isActive) {
+                    val now = System.currentTimeMillis()
+                    val wait = schedule.waitMs(now)
+                    if (wait > 0L) {
+                        delay(wait)
+                        continue
+                    }
+                    val captured =
+                        runCatching { app.futures.sync.captureDayStart() }
+                            .onFailure { DiagLog.error("futures-day-start", "midnight snapshot failed", it) }
+                            .getOrDefault(false)
+                    schedule.record(now, captured)
                 }
-                val captured =
-                    runCatching { app.futures.sync.captureDayStart() }
-                        .onFailure { DiagLog.error("futures-day-start", "midnight snapshot failed", it) }
-                        .getOrDefault(false)
-                schedule.record(now, captured)
             }
         }
         // The suggestion engine and the bubble live as long as this service does (G-7/O12): tie them to it here and
@@ -711,7 +732,7 @@ class KeepAliveService : Service() {
         val dayStart = now.toLocalDate().atStartOfDay(now.zone)
         val checks =
             NightChecks(
-                engine = runCatching { app.dshEngine.alive.value }.getOrDefault(false),
+                engine = BrainNative.available,
                 mcp = McpHttpServer.live.value,
                 shizuku = runCatching { ShizukuShell.refresh() == ShizukuState.READY }.getOrDefault(false),
                 eventTimes =
@@ -725,10 +746,10 @@ class KeepAliveService : Service() {
         app.proactiveFeed.add(NightShift.card(now, lines, text))
     }
 
-    /** Engine, phone-mcp and Shizuku's watchdog in one line for the expanded view. */
-    private fun servicesLine(app: ClaventApp): String {
+    /** Thinking, the phone's tools and Shizuku's watchdog in one line for the expanded view. */
+    private fun servicesLine(): String {
         fun mark(on: Boolean) = if (on) "✓" else "—"
-        val engine = runCatching { app.dshEngine.alive.value }.getOrDefault(false)
+        val engine = BrainNative.available
         val shizuku = runCatching { ShizukuShell.refresh() == ShizukuState.READY }.getOrDefault(false)
         return getString(R.string.dash_services, mark(engine), mark(McpHttpServer.live.value), mark(shizuku))
     }
@@ -739,7 +760,7 @@ class KeepAliveService : Service() {
             full,
             app.dashPrefs.get(),
             dashFacts ?: DashFacts(),
-            servicesLine(app),
+            servicesLine(),
             getString(if (full) R.string.full_approval_on_notice else R.string.keepalive_text, server?.boundPort ?: 0),
             resources.configuration.locales.toLanguageTags(),
         )

@@ -2,9 +2,9 @@
 <resources>
     <string name="model_listed">Seçili model sağlayıcının kayıtlı model listesinde.</string>
     <string name="back">Geri</string>
-    <string name="app_name">Clavent</string>
+    <string name="app_name">Clavent Yeni</string>
     <string name="channel_keepalive">Arka plan ajanı</string>
-    <string name="chat_engine_continue_prompt">Motor bu görevin ortasında yeniden başladı. Kaldığın yerden devam et. Zaten gerçekleşmiş bir eylemi tekrarlama; emin değilsen önce güncel durumu kontrol et.</string>
+    <string name="chat_engine_continue_prompt">Bu iş ortasında yarıda kaldı. Kaldığın yerden devam et. Zaten gerçekleşmiş bir eylemi tekrarlama; emin değilsen önce güncel durumu kontrol et.</string>
     <string name="futures_scan_title">Vadeli taraması</string>
     <string name="futures_learning_title">Vadeli öğrenme</string>
     <string name="futures_settings">Vadeli</string>
@@ -133,8 +133,8 @@
     <string name="futures_daily_trade_limit">Günlük işlem sınırı</string>
     <string name="nav_futures">Vadeli</string>
     <string name="keepalive_text">127.0.0.1 dinleniyor</string>
-    <string name="server_running">phone-mcp sunucusu: 127.0.0.1:%1$d</string>
-    <string name="server_not_running">phone-mcp sunucusu: çalışmıyor</string>
+    <string name="server_running">Telefon araçları: 127.0.0.1:%1$d</string>
+    <string name="server_not_running">Telefon araçları: çalışmıyor</string>
     <string name="rotate_token">Erişim anahtarını yenile</string>
 
     <string name="tab_diag">Teşhis</string>
@@ -148,7 +148,6 @@
     <string name="perf_cold_median">Açılış, çoğunlukla</string>
     <string name="perf_cold_last">Açılış, en son</string>
     <string name="perf_memory_app">Bellek, uygulama</string>
-    <string name="perf_memory_engine">Bellek, motor</string>
     <string name="perf_drain">Pil, son 24 saatte şarjsızken</string>
     <string name="perf_slowest_tools">En yavaş araçlar</string>
     <string name="perf_no_data">Henüz veri yok</string>
@@ -177,7 +176,14 @@
     <string name="approve_deny">Reddet</string>
 
     <string name="attach_unreadable">Dosya okunamadı</string>
-    <string name="attach_too_big">Dosya 100 MB sınırını aşıyor</string>
+    <string name="attach_too_big">Dosya %1$d MB sınırını aşıyor</string>
+    <string name="attach_no_room">Telefonda buna yetecek yer yok</string>
+    <string name="attach_video_note">Videonun karelerine bakarım, sesini duyamam.</string>
+    <string name="attach_sound_note">%1$s bir ses dosyası, dinleyemem.</string>
+    <string name="attach_unknown_note">%1$s dosyasını açamam. Gönderirsen model yalnız adını görür.</string>
+    <string name="chat_model_blind">%1$s resim göremiyor. Resim, video ve PDF sayfalarını görmesi için mesaj kutusunun altından resim gören bir model seç.</string>
+    <string name="chat_sent_video">Gönderdiğin video</string>
+    <string name="chat_attached_video">Eklediğin video</string>
 
 
 
@@ -196,31 +202,27 @@
     <string name="chat_editing_cancel">Düzenlemeyi iptal et</string>
     <string name="chat_edited">Düzenlendi</string>
     <string name="chat_edited_old">Düzenlendi · eski: %1$s</string>
+    <string name="plan_change_title">Plan değişikliğine izin verilsin mi?</string>
+    <string name="plan_change_detail">Önceki adım tamamlanamadı. Bu işleme bir kez izin verilsin mi?\n\n%1$s\nAraç · %2$s</string>
+    <string name="plan_replanning">Adım engellendi. Plan gözden geçiriliyor…</string>
+    <string name="plan_revised">Plan güncellendi · %1$d. değişiklik</string>
     <string name="retry_unknown_title">Tekrar yapılsın mı?</string>
     <string name="retry_unknown_detail">Bu işlem az önce yapılmış olabilir; sonucu doğrulanamadı. Tekrar edilsin mi?</string>
     <string name="pause_stopped_result">Kullanıcı bu eylemi duraklatılmışken durdurdu; çalışmadı.</string>
 
-    <string name="engine_restarting">Motor durdu; yeniden başlatılıyor, sohbet sürüyor…</string>
-    <string name="engine_turn_interrupted">Motor durdu. Son kayıtlı adımdan devam edebilirsin.</string>
-    <string name="engine_turn_interrupted_app_closed">Uygulama iş bitmeden kapandı. Son kayıtlı adımdan devam edebilirsin.</string>
-    <string name="engine_turn_silent">3 dakikadır hareket yok, bu tur durduruldu. Şimdiye kadar üretilenler korundu — devam edebilirsin.</string>
+    <string name="engine_restarting">İş yarıda kaldı, kaldığım yerden sürdürüyorum…</string>
+    <string name="engine_turn_interrupted">İş yarıda kaldı. Son adımdan devam edebilirsin.</string>
+    <string name="engine_turn_interrupted_app_closed">Uygulama iş bitmeden kapandı. Son adımdan devam edebilirsin.</string>
+    <string name="engine_turn_silent">Modelden 3 dakikadır ses yok, bağlantıyı kopmuş saydım. Şimdiye kadar yapılanlar duruyor, devam edebilirsin.</string>
     <string name="engine_continue_action">Devam et</string>
-    <string name="engine_crash_loop_title">Motor sık sık duruyor</string>
-    <string name="engine_crash_loop_blocked">Motor birkaç dakika içinde birkaç kez durdu; Clavent onu kendiliğinden yeniden başlatmayacak. Motoru onar ya da bir kez daha dene.</string>
-    <string name="engine_crash_loop_chat">Motor birkaç kez durdu ve yeniden başlatılmadı. Onarmak için Teşhis sekmesini aç ya da orada bir kez daha dene.</string>
-    <string name="engine_crash_loop_retry">Bir kez daha dene</string>
-    <string name="engine_crash_loop_line">%1$s · %2$s</string>
-    <string name="channel_engine">Yerleşik motor</string>
-    <string name="engine_running">Yerleşik motor çalışıyor</string>
-    <string name="engine_stopped_by_other">Motor başka bir sohbetten durduruldu; bu tur korundu — hazır olunca devam edebilirsin.</string>
-    <string name="task_engine_timed_out">Görev %1$d sn içinde bitmedi; motoru durduruldu.</string>
+    <string name="engine_stopped_by_other">Bütün işler durduruldu. Bu iş duruyor, devam edebilirsin.</string>
     <string name="task_engine_no_answer">Görev bir yanıt vermeden bitti.</string>
     <string name="channel_invest">Yatırım uyarıları</string>
     <string name="invest_notif_title">Yatırım</string>
     <string name="invest_alerts">Yatırım uyarıları</string>
     <string name="invest_alerts_desc">Portföy ilgi isteyince 10:00 ve 20:00\'de kısa bir not</string>
     <string name="invest_rule_deviation">%1$s portföyün %%%2$s kadarı, hedef %%%3$d.</string>
-    <string name="invest_rule_maturity">%1$s mevduatının vadesi %2$s, vade sonu %3$s TL. Yenilendi mi, çekildi mi?</string>
+    <string name="invest_rule_maturity">%1$s mevduatının vadesi %2$s, vade sonu %3$s. Yenilendi mi, çekildi mi?</string>
     <string name="invest_rule_stale">%1$d varlığın fiyatı bugün güncellenemedi.</string>
     <string name="invest_rule_move">%1$s bugün %%%2$s hareket etti.</string>
     <string name="invest_rule_pending">Bütçede portföye eklenmemiş %1$d yatırım kaydı var.</string>
@@ -245,7 +247,7 @@
     <string name="invest_later">Sonra</string>
     <string name="invest_ask">Asistana sor</string>
     <string name="invest_pending_entry">Bu yatırımı portföye ekle</string>
-    <string name="invest_pending_prompt">Bütçedeki %1$s tarihli %2$s TL yatırım kaydını portföye ekle (entry_id %3$d). Neye yatırdığımı sor.</string>
+    <string name="invest_pending_prompt">Bütçedeki %1$s tarihli %2$s yatırım kaydını portföye ekle (entry_id %3$d). Neye yatırdığımı sor.</string>
     <string name="invest_note_prompt">Asistan notu: %1$s
 Ne yapmalıyım?</string>
     <string name="invest_assistant">Asistan</string>
@@ -354,10 +356,15 @@ Ne yapmalıyım?</string>
     <string name="job_killed">Durduruldu</string>
     <string name="job_unknown">Durumu bilinmiyor</string>
     <string name="job_status_line">%1$s · %2$s</string>
-    <string name="plus_plan_on">Plan modu</string>
-    <string name="plus_plan_off">Plan modunu kapat</string>
-    <string name="plan_strip">Plan modu: Clavent önce plan yapar, sen onaylamadan uygulamaz</string>
+    <string name="plus_plan_on">Önce plan yap</string>
+    <string name="plus_plan_off">Plan yapmayı bırak</string>
+    <string name="plan_strip">Önce plan: sen onaylamadan hiçbir şey yapılmaz</string>
     <string name="plan_strip_off">Kapat</string>
+    <string name="plan_review_title">Plan hazır</string>
+    <string name="plan_review_edit">Düzelt</string>
+    <string name="plan_review_edited">Tamam</string>
+    <string name="plan_offer">Büyük bir iş. Önce planlayayım mı?</string>
+    <string name="plan_offer_yes">Planla</string>
     <string name="plan_review_approve">Onayla ve uygula</string>
     <string name="plan_review_keep">Planlamaya devam</string>
     <string name="job_stop">Durdur</string>
@@ -603,8 +610,8 @@ Ne yapmalıyım?</string>
     <string name="settings_otp_offer">SMS kodunu doldurmayı öner</string>
     <string name="settings_otp_offer_desc">Kod alanı açıkken kod gelirse bildirim doldurmayı önerir. Banka, ödeme ve kripto uygulamalarında asla.</string>
     <!-- Duplicated in :automation for TaskRunner (G2/A1); keep identical. -->
-    <string name="task_engine_closed">Görev motoru, görev bitmeden durdu.</string>
-    <string name="legacy_engine_disabled">Bu eski bir Claude/OpenCode oturumu. Okunabilir, ancak yeni mesajlar gömülü dsh motorunu kullanır.</string>
+    <string name="task_engine_closed">İş bitmeden yarıda kaldı.</string>
+    <string name="legacy_engine_disabled">Bu eski bir sohbet. Okuyabilirsin; yeni mesajını açık sohbete yaz.</string>
     <string name="chat_archive_readonly">Arşivlenmiş oturum · salt okunur</string>
     <!-- API anahtarları kasası (ADR-0067, Stitch 51/52) -->
     <string name="api_keys_title">API anahtarları</string>
@@ -665,7 +672,7 @@ Ne yapmalıyım?</string>
     <string name="provider_budget_exceeded">Bu sağlayıcının günlük bütçesi doldu. Başka bir sağlayıcı seç veya Model servislerinden limiti artır.</string>
     <string name="media_image_budget_left">Kalan günlük bütçe: %1$s</string>
     <string name="provider_budget_title">Günlük bütçe</string>
-    <string name="provider_budget_tokens">Token limiti (0 = sınırsız)</string>
+    <string name="provider_budget_tokens">Kullanım birimi limiti (0 = sınırsız)</string>
     <string name="provider_budget_requests">İstek limiti (0 = sınırsız)</string>
     <string name="provider_budget_saved">Bütçe kaydedildi</string>
     <string name="mini_badge">Clavent mini uygulaması</string>
@@ -709,7 +716,7 @@ Ne yapmalıyım?</string>
     </plurals>
     <string name="thread_listening">Dinliyorum…</string>
     <string name="thread_talk">Konuşmak için dokun</string>
-    <string name="thread_personal_agent">Kişisel ajan</string>
+    <string name="thread_personal_agent">Sohbet</string>
     <string name="thread_home">Ana ekran</string>
     <string name="thread_quiet_count">%1$d iş arka planda</string>
     <string name="thread_health">Sağlık</string>
@@ -746,4 +753,84 @@ Ne yapmalıyım?</string>
     <string name="futures_opened_detail">Giriş fiyatı %1$s</string>
     <string name="futures_wallet_running">Açık işlemler şu an %1$s.</string>
     <string name="futures_paper_reset_do">Başlat</string>
+    <string name="lesson_method">%1$s benzer %3$d turda %2$d kez başarılı oldu</string>
+    <string name="memory_change_user">%1$s · Kullanıcı düzeltmesi</string>
+    <string name="memory_change_pref">%1$s · Tercih güncellendi</string>
+    <string name="memory_change_fact">%1$s · Bilgi güncellendi</string>
+    <string name="memory_change_review">Bu öneri aynı konudaki kayıtla farklılık gösteriyor. Kaydı güncelleyebilir veya ikisini de saklayabilirsin.</string>
+    <string name="nav_map_stats">%1$s · %2$d ekran, %3$d geçiş</string>
+    <string name="nav_map_delete">Haritayı temizle, rotaları koru</string>
+    <string name="demo_begin">%1$s içinde göster · 60 saniye</string>
+    <string name="demo_explain">%1$s uygulamasını aç, işlemi göster ve buraya dön. Yalnızca düğme kimlikleri kaydedilir. Kayıt bir dakika veya 20 dokunuş sonunda durur.</string>
+    <string name="demo_stop">Durdur ve taslak olarak kaydet</string>
+    <string name="demo_saved">Taslak kaydedildi. Etkinleştirmeden önce incele.</string>
+    <string name="demo_empty">Taslak kaydedilmedi. Uygun adım bulunamadı veya kayıt yapılamadı.</string>
+    <string name="specialist_results">Araç grubuna göre doğrulanan uzman sonuçları</string>
+    <string name="specialist_limited">Az örnek</string>
+    <string name="review_title">İkinci görüş alınsın mı?</string>
+    <string name="review_scope">Yalnızca tamamlanma iddiası ve doğrulama durumu %1$s / %2$s modeline gönderilir. Ücretli kullanım olabilir.</string>
+    <string name="route_pinned">Sabit model</string>
+    <string name="route_private">Özel içerik bu modelde kalır</string>
+    <string name="route_economy">Kısa iş, geçmiş maliyeti daha düşük</string>
+    <string name="route_complex">Ayrıntılı iş, ana model</string>
+    <string name="route_normal">Ana model</string>
+    <string name="route_no_price">fiyat bilinmiyor</string>
+    <string name="route_estimate">%1$s · %2$s · Tahmin %3$s</string>
+    <string name="route_actual">Tahmin %1$s · Bildirilen %2$s</string>
+    <string name="local_read">Yerel okuma · %1$s</string>
+    <string name="local_route">Yerel rota · %1$d/%2$d adım · %3$s</string>
+    <string name="local_missing">Etkin rota bulunamadı. Uygulama sürümünü ve rota izinlerini kontrol et.</string>
+    <string name="local_unsupported">Bu yerel komut desteklenmiyor. /local time veya /local date kullan.</string>
+    <string name="skill_export_file">SKILL.md dosyasını dışa aktar</string>
+    <string name="skill_export_failed">Beceri kaydedilemedi</string>
+    <string name="skill_declared">Doğrulanmamış kaynak %1$s · sürüm %2$s · bildirilen izinler %3$s. İzin verilmedi.</string>
+    <string name="turn_later">Bir saat sonra hatırlat</string>
+    <string name="paper_risk">Simülasyon · Risk onayı eksik veya reddedildi</string>
+    <string name="paper_votes">Simülasyon · Oy koşulu sağlanmadı</string>
+    <string name="paper_pass">Simülasyon · Oylama geçti. Emir gönderilmedi.</string>
+    <string name="crew_plan_button">%1$s için plan taslağı</string>
+    <string name="crew_plan_request">%1$s rolünden %2$s için plan hazırla. %3$s Kaynakları, belirsizlikleri ve sonraki adımları göster. Değişiklik için önce sor. İşlem yapma.</string>
+    <string name="crew_plan_futures">Yalnızca örnek verilerle çalış. Üç olumlu oy ile Risk onayı içeren üç olumlu oyu karşılaştır. Her vetoyu açıkla, sermayeyi ve korumayı denetle. Gerçek emir gönderme.</string>
+    <string name="crew_plan_budget">Bu ay için birikim planı öner. Çift kayıtları ve değişken geliri kontrol et. Düzeltmelerimi koru, eksik toplamları bilinmiyor olarak göster. Para gönderme veya abonelik iptal etme.</string>
+    <string name="crew_plan_health">İzinli kaynaklardan sabah uyku özeti taslağı oluştur. Ölçüm zamanlarını belirt. Eksik ve yinelenen ölçümleri işaretle. Tanı koyma veya ilaç düzenini değiştirme.</string>
+    <string name="crew_plan_sports">Takımı ve branşı netleştir, fikstürü tarihli kaynaklardan doğrula, takvim çakışmalarında sor. Etkinlik oluşturma veya hizmet etkinleştirme.</string>
+    <string name="crew_plan_other">Hedefi netleştir, gerekli izinleri listele ve geri alınabilir bir ilk adım öner.</string>
+    <string name="turn_pending_chats">Yarım kalan sohbetler</string>
+    <string name="memory_show_origin">Kaynağı göster</string>
+    <string name="memory_missing_origin">Kaynak kayda artık erişilemiyor.</string>
+    <string name="bridge_usage">Etkin bilgisayar için /bridge sample sunucu_id iş_id veya /bridge status sunucu_id iş_id yaz. Kısa, küçük harfli iş kimliği kullan.</string>
+    <string name="bridge_pending">Teslim bekliyor. Bilgisayar çevrimiçi olunca aynı komutu tekrarla.</string>
+    <string name="bridge_complete">Bilgisayar örnek işi doğruladı. Sonuç 3 kelime.</string>
+    <string name="bridge_refused">Örnek iş gönderilmedi.</string>
+    <string name="crew_team_threshold">Ekip eşiği (ABD senti) · %1$s</string>
+    <string name="crew_spend_threshold">Ajan eşiği (ABD senti) · %1$s</string>
+    <string name="crew_spend_none">Kapalı</string>
+    <string name="crew_spend_detail">Dokunarak değiştir. Sonraki turda geçerli olur. Eşik aşılınca veya dolar tutarı bildirilmezse yeni yardımcı istekleri durur. Başlamış istekler eşiği aşabilir.</string>
+    <string name="suggestion_other_hour">Başka saatte öner</string>
+    <string name="local_nano_missing">Yerel saat ve tarih soruları için çevrimdışı olmalı, Gemini Nano’yu açmalı ve modelin hazır olmasını beklemelisin. Doğrudan /local time veya /local date de kullanabilirsin.</string>
+    <string name="crew_area_system">Sistem</string>
+    <string name="crew_role_tools">Rolün araçları · kullanım izne bağlı</string>
+    <string name="tab_agents">Ajanlar</string>
+    <string name="agent_directory">Sohbetler ve modüller</string>
+    <string name="agent_search">Ajan, görev veya modül ara</string>
+    <string name="agent_lock">Bunu değiştirme</string>
+    <string name="agent_unlock">Kilidi kaldır</string>
+    <string name="agent_restore">Eski haline dön</string>
+    <string name="agent_pause">Bu işi duraklat</string>
+    <string name="agent_why">Neden böyle ayarladın?</string>
+    <string name="agent_default">Varsayılan rol ayarları. Kayıtlı kişisel değişiklik yok.</string>
+    <string name="agent_history">%1$s · Kullanıcı değişikliği · %2$s · %3$s</string>
+    <string name="agent_summary">Ekipte %1$s · duraklatıldı %2$s · sent sınırı %3$s · model %4$s</string>
+    <string name="agent_action_done">Bu cihazda kaydedildi.</string>
+    <string name="agent_action_blocked">Değişiklik yapılmadı. Kilidi, risk korumasını veya önceki ayarları kontrol et.</string>
+    <string name="agent_help">/agent kimlik ardından neden, kilitle, aç, geri al veya duraklat yaz.</string>
+    <string name="agent_previous">Önceki ayarlar</string>
+    <string name="agent_change">Ajan ayarlarını değiştir</string>
+    <string name="agent_no_limit">yok</string>
+    <string name="agent_auto">otomatik</string>
+    <string name="agent_manage_area">%1$s ayarlarını yönet</string>
+    <string name="agent_no">Hayır</string>
+    <string name="agent_yes">Evet</string>
+    <string name="crew_cost_unknown">Maliyet bildirilmedi</string>
+    <string name="crew_result_line">%1$s · %3$d sonuçtan %2$d tanesi doğrulandı · Son çalışma %4$s · %5$s</string>
 </resources>

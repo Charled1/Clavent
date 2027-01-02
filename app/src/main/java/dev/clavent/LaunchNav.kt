@@ -2,6 +2,7 @@ package dev.clavent
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import dev.clavent.pc.PcLink
 import dev.clavent.quick.EntryIntents
 import dev.clavent.tools.apps.OpenScreens
 import dev.clavent.ui.nav.Destination
@@ -52,7 +53,8 @@ object LaunchNav {
             if (fresh) {
                 Destination.CHAT
             } else {
-                MainActivity.deepLinkDestination(intent.data)
+                Destination.PC.takeIf { PcLink.parse(intent.data) != null }
+                    ?: MainActivity.deepLinkDestination(intent.data)
                     ?: intent.tabExtra?.let(MainActivity::destinationOf)
             }
         // Bugün lives on the home page, and that is the page of a chat with nothing in it.

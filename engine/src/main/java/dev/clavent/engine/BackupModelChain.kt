@@ -22,7 +22,28 @@ enum class FailoverBlock {
     TOOL_ALREADY_RAN,
     TOOL_ERROR,
     OUTPUT_BEFORE_TIMEOUT,
+
+    /** The chat holds health or money records: they do not move to another company on their own. */
+    PRIVATE_DATA,
 }
+
+/** Tools whose results are the user's health or money records. */
+object PrivateRecords {
+    private val AREAS =
+        listOf("sms_", "mail_", "notif_", "notification_", "contact_", "contacts_", "memory_", "call_log_", "health_", "budget_", "portfolio_", "futures_", "spot_", "goal_ask", "area_card")
+
+    fun isPrivate(tool: String): Boolean = tool.substringAfterLast("__").lowercase().let { bare -> AREAS.any(bare::startsWith) }
+}
+
+/**
+ * The backups that may read this chat on. Health and money records stay with the company that already has them: its
+ * other models may take over, another company's may not.
+ */
+fun mayReadOn(
+    primary: DshRoute?,
+    backups: List<DshRoute>,
+    privateData: Boolean,
+): List<DshRoute> = if (privateData) backups.filter { it.provider == primary?.provider } else backups
 
 /** The failover verdict for one failed turn: [Retry] with the reason, or [Blocked] with why not. */
 sealed interface FailoverDecision {
@@ -43,6 +64,7 @@ data class FailoverFacts(
     val toolError: Boolean = false,
     val toolAlreadyRan: Boolean = false,
     val producedOutput: Boolean = false,
+    val privateData: Boolean = false,
 )
 
 /**
@@ -60,6 +82,7 @@ fun decideFailover(facts: FailoverFacts): FailoverDecision =
         facts.reason == null -> FailoverDecision.Blocked(FailoverBlock.NOT_RETRYABLE)
         facts.reason == FailoverReason.TIMEOUT_BEFORE_OUTPUT && facts.producedOutput ->
             FailoverDecision.Blocked(FailoverBlock.OUTPUT_BEFORE_TIMEOUT)
+        facts.privateData -> FailoverDecision.Blocked(FailoverBlock.PRIVATE_DATA)
         else -> FailoverDecision.Retry(facts.reason)
     }
 
@@ -100,4 +123,46 @@ object BackupRoutesCodec {
             null,
             stored?.lines().orEmpty().mapNotNull { SessionRouteCodec.decode(it) },
         )
+}
+
+/** Only the provider identifier is retained. A damaged binding must not allow a different recipient. */
+internal class PrivateRoutes(private val root: java.io.File) {
+    private fun file(session: String): java.io.File {
+        require(session.matches(Regex("[A-Za-z0-9][A-Za-z0-9_-]{0,120}")))
+        return java.io.File(root, "session-$session")
+    }
+
+    fun bound(session: String) = file(session).exists()
+
+    fun allowed(
+        session: String,
+        provider: String,
+    ): Boolean =
+        runCatching {
+            !bound(session) || (provider.isNotBlank() && file(session).readText() == provider)
+        }.getOrDefault(false)
+
+    @Synchronized fun bind(
+        session: String,
+        provider: String,
+    ): Boolean =
+        runCatching {
+            require(provider.isNotBlank())
+            root.mkdirs()
+            val f = file(session)
+            if (f.createNewFile()) {
+                java.io.FileOutputStream(f).use { stream ->
+                    stream.write(provider.toByteArray())
+                    stream.fd.sync()
+                }
+            }
+            allowed(session, provider)
+        }.getOrDefault(false)
+
+    fun inherit(
+        parent: String,
+        child: String,
+    ) {
+        if (bound(parent)) check(bind(child, file(parent).readText())) { "Private provider could not be verified." }
+    }
 }

@@ -15,14 +15,15 @@ import java.io.File
  * images are also sent inline, downscaled, so the engine sees them directly.
  */
 class Attachments(private val context: Context) {
-    // Attachment lives in :chat (top-level, G2/A1); same package, no import needed.
-
     fun import(uri: Uri): Attachment {
         val resolver = context.contentResolver
         val mime = resolver.getType(uri).orEmpty()
         val name = displayName(uri) ?: "dosya-${System.currentTimeMillis()}"
         val dir = File(context.filesDir, "home/uploads").apply { mkdirs() }
         val target = uniqueFile(dir, uploadName(name, mime))
+        val most = if (SentKind.ofName(target.name) == SentKind.VIDEO) MAX_VIDEO else MAX_BYTES
+        // Asked before the copy: a phone filled to the brim by a video stops working well beyond this app.
+        val room = dir.usableSpace - SPARE
         var size = 0L
         try {
             val stream =
@@ -34,7 +35,8 @@ class Attachments(private val context: Context) {
                         val n = input.read(buf)
                         if (n < 0) break
                         size += n
-                        check(size <= MAX_BYTES) { context.getString(R.string.attach_too_big) }
+                        check(size <= most) { context.getString(R.string.attach_too_big, (most / MB).toInt()) }
+                        check(size <= room) { context.getString(R.string.attach_no_room) }
                         out.write(buf, 0, n)
                     }
                 }
@@ -78,7 +80,12 @@ class Attachments(private val context: Context) {
         }
 
     companion object {
-        private const val MAX_BYTES = 100L * 1024 * 1024
+        private const val MB = 1024L * 1024
+        private const val MAX_BYTES = 100 * MB
+
+        /** A minute of a phone's best film is larger than any paper. */
+        private const val MAX_VIDEO = 1024 * MB
+        private const val SPARE = 300 * MB
         private const val MAX_SIDE = 1568
 
         /** Saved names that are plain file names of files still in [uploads]; anything else (a path, "..") is dropped. */
@@ -115,6 +122,7 @@ class Attachments(private val context: Context) {
         ): String {
             val ending = name.substringAfterLast('.', "").takeIf { it.length in 1..5 && it.all(Char::isLetterOrDigit) }
             val clean = if (ending == null) sanitize(name) else sanitize(name.substringBeforeLast('.')).take(74) + "." + sanitize(ending)
+            if (!mime.startsWith("image/") && SentKind.ofName(clean) == null) return SentKind.ending(mime)?.let { clean.take(74) + "." + it } ?: clean
             if (!mime.startsWith("image/") || imageMime(clean) != null) return clean
             val type = mime.removePrefix("image/").replace("jpeg", "jpg")
             return if (imageMime("x.$type") == null) clean else clean.take(74) + "." + type

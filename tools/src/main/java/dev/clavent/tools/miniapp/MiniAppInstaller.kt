@@ -140,15 +140,17 @@ private fun copyAppPath(
     }
 }
 
-/** The normalized manifest of a scanned source; missing index.html/manifest.json reject here. */
+/** The normalized manifest of a scanned source; a missing page or manifest.json and an app.mini that does not open reject here. */
 private fun manifestIn(
     sourceDir: File,
     source: String,
     scan: SourceScan,
 ): MiniAppManifest {
-    if (scan.files.none { it.relativePath == "index.html" }) {
-        throw MiniAppRejection("mini app source '$source' has no index.html at its root")
+    val pages = scan.files.count { it.relativePath == "index.html" || it.relativePath == MINI_SOURCE }
+    if (pages != 1) {
+        throw MiniAppRejection("mini app source '$source' must have either $MINI_SOURCE or index.html at its root")
     }
+    File(sourceDir, MINI_SOURCE).takeIf { it.isFile }?.let(::miniSourceProblem)?.let { throw MiniAppRejection(it) }
     val manifestFile = File(sourceDir, "manifest.json")
     if (!manifestFile.isFile) {
         throw MiniAppRejection("mini app source '$source' has no manifest.json at its root")

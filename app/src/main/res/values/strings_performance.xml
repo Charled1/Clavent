@@ -31,7 +31,7 @@
         <item quantity="one">Typically %1$d turn with the model in a job, %2$s each</item>
         <item quantity="other">Typically %1$d turns with the model in a job, %2$s each</item>
     </plurals>
-    <string name="agent_perf_turns_written">Tokens I write in a turn: %1$d</string>
+    <string name="agent_perf_turns_written">Usage units I write in a turn: %1$d</string>
     <string name="agent_perf_turns_cached">%1$d%% of what I read comes from the cache</string>
     <string name="agent_perf_reasons">Why not finished</string>
     <string name="agent_perf_reason_gave_up">I said I could not do it</string>

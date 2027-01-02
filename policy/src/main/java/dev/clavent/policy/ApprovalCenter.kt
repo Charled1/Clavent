@@ -25,7 +25,7 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * Phone-side approvals: a heads-up notification with Allow/Deny (works over any app) and the same
- * request in the app's own UI. Unanswered requests are denied after [TIMEOUT_MS].
+ * request in the app's own UI. Unanswered requests are denied after [TIMEOUT_MS], patient ones never.
  */
 class ApprovalCenter(
     private val context: Context,
@@ -65,6 +65,10 @@ class ApprovalCenter(
         /** Stitch 34: a card nothing may skip (UserOnly / stored always-ask) when the card was asked. */
         val mustAsk: Boolean = false,
         val miniApp: TaskCalls.MiniApp? = null,
+        /** How often the user already said yes to exactly this ([ApprovalHabits]). */
+        val yesesBefore: Int = 0,
+        /** No time limit ([TaskCalls.Patient]). */
+        val patient: Boolean = false,
     )
 
     init {
@@ -82,6 +86,8 @@ class ApprovalCenter(
 
     /** Stitch 38: the remembered mini-app tools; only a mini-app call from that app can be answered by them. */
     val miniGrants get() = grantsStore.miniGrants
+
+    private val habits = ApprovalHabits(context.getSharedPreferences(ApprovalHabits.PREFS, Context.MODE_PRIVATE))
 
     /** How long a card waits before it expires (UX bulgusu 5); tests shorten it to reach expiry fast. */
     var timeoutMs: Long = TIMEOUT_MS
@@ -227,6 +233,8 @@ class ApprovalCenter(
                 outward = ctx[TaskCalls.Outward] != null,
                 mustAsk = alwaysAsk,
                 miniApp = miniApp,
+                patient = ctx[TaskCalls.Patient] != null,
+                yesesBefore = habits.yeses(ApprovalHabits.keyOf(ctx[TaskCalls.ApprovalScope])),
             )
         return awaitCard(p)
     }
@@ -273,7 +281,7 @@ class ApprovalCenter(
         val shown = canShowCard(manager, CHANNEL)
         val answered =
             try {
-                withTimeoutOrNull(timeoutMs) { p.answer.await() }
+                if (p.patient) p.answer.await() else withTimeoutOrNull(timeoutMs) { p.answer.await() }
             } finally {
                 _pending.update { list -> list.filterNot { it.id == p.id } }
                 nonces.revoke(approvalKey(p.id))
@@ -345,6 +353,7 @@ class ApprovalCenter(
             return
         }
         if (allow && quietAfter && ApprovalLook.quietable(ApprovalLook.kind(p.tool))) quiet.start()
+        habits.answered(ApprovalHabits.keyOf(p.scope), allow)
         if (allow) applyGrantChoice(grants, grantsStore.miniGrants, createdGrants, p, grantSpan)
         p.answer.complete(allow)
     }
@@ -367,7 +376,7 @@ class ApprovalCenter(
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         val n =
-            NotificationCompat.Builder(context, CHANNEL)
+            NotificationCompat.Builder(context, CHANNEL).apply { if (!p.patient) setTimeoutAfter(timeoutMs) }
                 .setSmallIcon(iconRes)
                 .setContentTitle(p.miniApp?.let { "${it.name} · ${p.title}" } ?: p.title)
                 .setContentText(p.detail)
@@ -375,7 +384,6 @@ class ApprovalCenter(
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setOngoing(true)
-                .setTimeoutAfter(timeoutMs)
                 .setContentIntent(
                     PendingIntent.getActivity(
                         context,

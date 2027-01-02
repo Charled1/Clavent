@@ -1,0 +1,10 @@
+let kahve = 0
+function ekle() { kahve += 1 }
+function geri() { if (kahve > 0) { kahve -= 1 } }
+function view() {
+  title("Kahve sayacı")
+  big(kahve + " kahve")
+  if (kahve > 3) { text("Bugün biraz çok oldu") }
+  button("Bir kahve ekle", ekle)
+  button("Geri al", geri)
+}

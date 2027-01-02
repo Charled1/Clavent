@@ -2,6 +2,7 @@ package dev.clavent.ui.home
 
 import android.content.res.Resources
 import dev.clavent.R
+import dev.clavent.budget.Money
 import dev.clavent.budget.ui.MoneyLook
 import dev.clavent.checklist.Checklist
 import dev.clavent.futures.Position
@@ -13,17 +14,19 @@ import dev.clavent.health.HealthToday
 import dev.clavent.opportunity.IdeaState
 import dev.clavent.opportunity.LookState
 import dev.clavent.opportunity.OppDoc
+import dev.clavent.social.Post
+import dev.clavent.social.postShelves
 import dev.clavent.sports.Game
 import dev.clavent.sports.GameState
 import dev.clavent.sports.Sport
 import dev.clavent.ui.chat.DayFacts
+import dev.clavent.ui.chat.DayLine
 import dev.clavent.ui.chat.PlusInsert
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import dev.clavent.ui.chat.DayLine as Money
 
 /** What the stores said about the areas at one moment. */
 internal data class AreaReads(
@@ -53,10 +56,20 @@ internal class HomeFacts(
 
     private fun first(s: String) = s.replaceFirstChar { it.titlecase(locale) }
 
+    /** What waits for the user first, then what goes out by itself; null with neither. */
+    fun social(posts: List<Post>): String? {
+        val s = postShelves(posts)
+        return when {
+            s.yours.isNotEmpty() -> res.getString(R.string.sm_yours, s.yours.size)
+            s.planned.isNotEmpty() -> res.getString(R.string.sm_next, s.planned.size)
+            else -> null
+        }
+    }
+
     fun budget(day: DayFacts): String? {
         if (hidden) return null
-        val left = day.budgetLeft?.let { Money.budgetPart(it) }?.let { (label, amount) -> res.getString(label, amount) }
-        return (left ?: day.mainMoney?.let { res.getString(R.string.mm_day, it) })?.let(::first)
+        val left = day.budgetLeft?.let { DayLine.budgetPart(it) }?.let { (label, amount) -> res.getString(label, amount) }
+        return (left ?: day.mainMoney?.let { res.getString(R.string.mm_day, it + "\u00A0" + Money.unit) })?.let(::first)
     }
 
     fun futures(positions: List<Position>?): String? {

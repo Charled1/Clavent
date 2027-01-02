@@ -239,7 +239,9 @@ object MappedGameParser {
         val required = listOf(field("id"), field("home.name"), field("away.name"))
         val parts = required.takeIf { values -> values.all { !it.isNullOrBlank() } } ?: return null
         val (id, homeName, awayName) = parts
-        val state = stateOf(field("state"), binding)
+        // The user's own word list wins; only a word it does not know can mean a game that is not played.
+        val off = field("state")?.takeIf { word -> binding.stateValues.values.none { l -> l.any { it.trim().equals(word.trim(), true) } } }?.let(Off::of)
+        val state = if (off != null) GameState.POST else stateOf(field("state"), binding)
 
         fun side(
             prefix: String,
@@ -250,7 +252,7 @@ object MappedGameParser {
                 teamId = field("$prefix.teamId")?.takeIf { it.isNotBlank() } ?: name,
                 name = name,
                 abbr = field("$prefix.abbr").orEmpty(),
-                score = if (state == GameState.PRE) null else rawScore,
+                score = if (state == GameState.PRE || (off != null && off != Off.SUSPENDED)) null else rawScore,
             )
         }
         val period = binding.fields["period"]?.let { SportsJsonPaths.intAt(item, it) } ?: 0
@@ -265,6 +267,7 @@ object MappedGameParser {
             away = side("away", awayName.orEmpty()),
             period = period,
             tv = field("tv"),
+            off = off,
         )
     }
 

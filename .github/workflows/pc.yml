@@ -1,0 +1,41 @@
+name: PC
+
+# The Blood packages under pc/ (ADR-0137). Stand-in programs answer; no model is called.
+on:
+  pull_request:
+    paths: ["pc/**", ".github/workflows/pc.yml", "native/beyin/build.sh"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Fetch the pinned Blood compiler
+        run: bash native/beyin/build.sh blood
+      - name: Check and test
+        run: bash pc/blood.sh guests check && bash pc/blood.sh guests test && bash pc/blood.sh screen check && bash pc/blood.sh screen test
+      - name: Build
+        run: bash pc/blood.sh guests build -o ../build/guests
+  # The window itself needs Windows; what it shows and decides is tested without one.
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Fetch the pinned Blood compiler
+        run: bash native/beyin/build.sh blood
+      - name: Check and test
+        run: bash pc/blood.sh app check && bash pc/blood.sh app test

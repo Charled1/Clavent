@@ -154,7 +154,7 @@ object MedSchedule {
         }
     }
 
-    /** Percent of doses due in [from, now] that were taken; null when none was due. */
+    /** Percent of doses due in [from, now] that were taken; null when none was due. One that still waits for its answer counts neither way. */
     fun adherence(
         med: Med,
         logs: List<DoseLog>,
@@ -162,7 +162,7 @@ object MedSchedule {
         now: Long,
         zone: ZoneId,
     ): Int? {
-        val due = dues(med, from, now + 1, zone)
+        val due = dues(med, from, now + 1, zone).filter { state(med.id, it, logs, now) != DoseState.DUE }
         if (due.isEmpty()) return null
         val taken = due.count { d -> logs.any { it.medId == med.id && it.dueAt == d && it.status == DoseStatus.TAKEN } }
         return taken * 100 / due.size

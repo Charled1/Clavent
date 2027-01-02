@@ -1,5 +1,6 @@
 package dev.clavent.invest.price
 
+import dev.clavent.country.Home
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonObject
@@ -11,7 +12,7 @@ import java.time.LocalDateTime
 /** Binance public spot ticker: crypto priced in USDT, treated as USD (ADR-0036). All symbols in one call. */
 class BinanceReader(
     private val http: HttpGet,
-    private val now: () -> LocalDateTime = { LocalDateTime.now(ISTANBUL) },
+    private val now: () -> LocalDateTime = { LocalDateTime.now(Home.now.zone) },
 ) : PriceReader {
     override val source = "binance"
 

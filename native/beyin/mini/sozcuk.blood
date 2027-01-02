@@ -1,0 +1,102 @@
+/// Mini uygulama dili: sözcükler ve ara kod.
+namespace mini
+
+@derive(Show) pub struct Bad { msg: str }
+@derive(Copy, Eq) pub enum Kind { Num, Str, Id, P, Eof }
+pub struct Tok { kind: Kind, text: str, num: f64, line: u64 }
+
+const PUN: [str; 35] = ["*=", "/=", "===", "!==", "=>", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "++", "--", "(", ")", "{", "}", "[", "]", ",", ";", "+", "-", "*", "/", "%", "<", ">", "=", "!", ".", "?", ":"]
+
+fn digit(c: u8) -> bool { c >= 48 && c <= 57 }
+fn letter(c: u8) -> bool { (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95 || c >= 128 }
+
+fn text_of(b: [u8]) -> str fails { Bad } { try { std.text.from_utf8_slice(b)? } catch { std.Malformed { .. } => fail Bad { msg: "yazı bozuk" } } }
+
+pub fn lex(s: str) -> Vec<Tok> fails { Bad } { let out: Vec<Tok> = []; let line = lex_in(s, 1, 0, mut out)?; out.push(Tok { kind: .Eof, text: "", num: 0.0, line }); out }
+fn sign(mut out: Vec<Tok>, p: str, line: u64) { out.push(Tok { kind: .P, text: p.clone(), num: 0.0, line }) }
+
+/// `yazı ${değer}`: yazıların toplamı olarak okunur. Kapanış işaretinden sonraki yeri verir.
+fn template(s: str, from: u64, line: u64, lvl: u64, mut out: Vec<Tok>) -> u64 fails { Bad } {
+    let i = from
+    let n = s.len()
+    let b = std.bytes.Bytes.new()
+    sign(mut out, "(", line)
+    while true {
+        if i >= n { fail Bad { msg: "satır $line: yazı kapanmamış" } }
+        let x = s.byte(i)
+        if x == 96 { break }
+        if x == 36 && i + 1 < n && s.byte(i + 1) == 123 {
+            out.push(Tok { kind: .Str, text: text_of(b.view_of())?, num: 0.0, line })
+            b = std.bytes.Bytes.new()
+            let open = i + 2
+            let deep = 1u64
+            i = open
+            while i < n { let y = s.byte(i); if y == 123 { deep += 1 }; if y == 125 { deep -= 1; if deep == 0 { break } }; i += 1 }
+            if i >= n { fail Bad { msg: "satır $line: } eksik" } }
+            sign(mut out, "+", line); sign(mut out, "(", line)
+            let _ = lex_in(s[open..i], line, lvl + 1, mut out)?
+            sign(mut out, ")", line); sign(mut out, "+", line)
+            i += 1
+            continue
+        }
+        if x == 92 && i + 1 < n { let y = s.byte(i + 1); b.push_byte(if y == 110 { 10u8 } else { y }); i += 2; continue }
+        b.push_byte(x)
+        i += 1
+    }
+    out.push(Tok { kind: .Str, text: text_of(b.view_of())?, num: 0.0, line })
+    sign(mut out, ")", line)
+    i + 1
+}
+fn lex_in(s: str, first: u64, lvl: u64, mut out: Vec<Tok>) -> u64 fails { Bad } {
+    if lvl > 5 { fail Bad { msg: "satır $first: çok iç içe" } }
+    let i = 0u64
+    let line = first
+    let n = s.len()
+    while i < n {
+        let c = s.byte(i)
+        if c == 10 { line += 1; i += 1; continue }
+        if c == 32 || c == 9 || c == 13 { i += 1; continue }
+        if c == 47 && i + 1 < n && s.byte(i + 1) == 47 { while i < n && s.byte(i) != 10 { i += 1 }; continue }
+        let from = i
+        if digit(c) {
+            while i < n && (digit(s.byte(i)) || s.byte(i) == 46) { i += 1 }
+            let v = try { std.num.parse_f64(s[from..i])? } catch { std.Malformed { .. } => fail Bad { msg: "satır $line: sayı bozuk" } }
+            out.push(Tok { kind: .Num, text: "", num: v, line })
+            continue
+        }
+        if letter(c) {
+            while i < n && (letter(s.byte(i)) || digit(s.byte(i))) { i += 1 }
+            out.push(Tok { kind: .Id, text: s[from..i].clone(), num: 0.0, line })
+            continue
+        }
+        if c == 96 {
+            let end = template(s, i + 1, line, lvl, mut out)?
+            while i < end { if s.byte(i) == 10 { line += 1 }; i += 1 }
+            continue
+        }
+        if c == 34 || c == 39 {
+            let b = std.bytes.Bytes.new()
+            i += 1
+            while true {
+                if i >= n || s.byte(i) == 10 { fail Bad { msg: "satır $line: yazı kapanmamış" } }
+                let x = s.byte(i)
+                if x == c { i += 1; break }
+                if x == 92 {
+                    if i + 1 >= n { fail Bad { msg: "satır $line: yazı kapanmamış" } }
+                    let y = s.byte(i + 1)
+                    b.push_byte(if y == 110 { 10u8 } else { y })
+                    i += 2
+                } else { b.push_byte(x); i += 1 }
+            }
+            out.push(Tok { kind: .Str, text: text_of(b.view_of())?, num: 0.0, line })
+            continue
+        }
+        let hit = false
+        for p in PUN {
+            let k = p.len()
+            if s[i..n].starts_with(p) { out.push(Tok { kind: .P, text: p.clone(), num: 0.0, line }); i += k; hit = true; break }
+        }
+        if !hit { fail Bad { msg: "satır $line: tanımadığım işaret" } }
+    }
+    line
+}

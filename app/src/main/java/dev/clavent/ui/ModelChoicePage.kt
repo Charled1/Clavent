@@ -73,6 +73,7 @@ internal fun questionOf(target: PickerTarget): String =
         PickerTarget.Main -> stringResource(R.string.model_ask_main)
         PickerTarget.Light -> stringResource(R.string.mc_q_light)
         PickerTarget.Vision -> stringResource(R.string.mc_q_vision)
+        PickerTarget.Helpers -> stringResource(R.string.mc_q_helpers)
         is PickerTarget.Backup -> stringResource(R.string.mc_q_backup, target.slot + 1)
         is PickerTarget.CapabilityKind ->
             stringResource(
@@ -90,7 +91,7 @@ internal fun questionOf(target: PickerTarget): String =
 private fun nobodyRes(target: PickerTarget): Int? =
     when (target) {
         PickerTarget.Main, is PickerTarget.Backup -> null
-        PickerTarget.Light, PickerTarget.Vision -> R.string.mc_none_main
+        PickerTarget.Light, PickerTarget.Vision, PickerTarget.Helpers -> R.string.mc_none_main
         is PickerTarget.CapabilityKind ->
             if (target.capability == Capability.IMAGE || target.capability == Capability.VIDEO) R.string.mc_none else R.string.mc_none_phone
     }

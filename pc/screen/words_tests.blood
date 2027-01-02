@@ -1,0 +1,61 @@
+namespace screen
+
+priv fn thing(kind: i32, name: str, value: str = "", secret: bool = false) -> Item { Item { kind, name: name.clone(), value: value.clone(), secret, place: Box { x: 0, y: 0, w: 10, h: 10 } } }
+
+test "a reading names every usable thing and tells nothing of a password" {
+    let items: Vec<Item> = [thing(50004, "Ad", "Deniz"), thing(50004, "Parola", "GIZLI", true), thing(50000, "Seç"), thing(50000, "Seç"), thing(50033, "pane")]
+    let (words, marks) = tell(items, 100)
+    assert words == "1 field \"Ad\" = \"Deniz\"\n2 field \"Parola\" (password, closed)\n3 button \"Seç\"\n4 button \"Seç\"\n"
+    assert marks.len() == 4 && marks[3].nth == 1 && marks[3].of == 2
+    assert tell(items, 1).0.contains("3 more things")
+}
+
+test "a number finds the same thing later and nothing when the window changed" {
+    let items: Vec<Item> = [thing(50000, "Seç"), thing(50000, "Seç"), thing(50000, "Kaydet")]
+    let marks = tell(items, 100).1
+    let later: Vec<Item> = [thing(50020, "Yeni"), thing(50000, "Seç"), thing(50000, "Seç"), thing(50000, "Kaydet")]
+    assert find(later, marks, "2") is .One { at: 2 }
+    assert find(later, marks, "kaydet") is .One { at: 3 }
+    assert find(later, marks, "Seç") is .Many
+    assert find([thing(50000, "Seç")], marks, "2") is .Many
+    assert find([], marks, "3") is .None && find(later, marks, "9") is .None && find(later, marks, "") is .None
+}
+
+test "security, money, passwords, terminals and Clavent itself stay closed" {
+    for (program, title, class) in [("consent", "x", ""), ("?", "x", ""), ("powershell", "x", ""), ("python", "x", "ConsoleWindowClass"), ("windowsterminal", "x", ""), ("keepassxc", "x", ""), ("chrome", "Bitwarden Web Vault", ""), ("msedge", "Garanti BBVA İnternet Bankacılığı", ""), ("chrome", "İş Bankası - Chrome", ""), ("binance", "x", ""), ("chrome", "Şifreler - Chrome", ""), ("clavent", "x", "")] {
+        assert closed(Pane { id: 1, program: program.clone(), title: title.clone(), pid: 7, class: class.clone() }, 1) != ""
+    }
+    assert closed(Pane { id: 1, program: "x", title: "x", pid: 1 }, 1) != ""
+    for (program, title) in [("notepad", "Adsız - Not Defteri"), ("msedge", "git-diff - Microsoft Edge"), ("winword", "Bankta oturan adam.docx - Word")] { assert closed(Pane { id: 1, program: program.clone(), title: title.clone(), pid: 7 }, 1) == "" }
+    assert closed_page([thing(50004, "Adres", "https://www.akbank.com/giris")]) != "" && closed_page([thing(50004, "Adres", "https://blood-lang.org/akbar")]) == ""
+}
+
+test "what sends, deletes, buys or installs is asked first" {
+    for name in ["Gönder", "Send", "Kalıcı olarak sil", "Satın al", "SİPARİŞİ TAMAMLA", "Yükle", "Paylaş"] { assert heavy(name) }
+    for name in ["Kaydet", "Artır", "Silgi", "Sending options…", "İptal"] { assert !heavy(name) }
+}
+
+test "only harmless keys can be pressed" {
+    for k in ["ctrl+v", "ctrl+c", "ctrl+x", "alt+f4", "alt+tab", "win+r", "a", "ctrl", "", "ctrl+alt+delete", "ctrl+shift+esc", "b+ctrl"] { assert key_codes(k) is .None }
+    for k in ["enter", "Ctrl+S", "ctrl+shift+s", "tab", "f5", "pagedown"] { assert key_codes(k) is .Some(_) }
+    let writing = thing(50030, "Metin")
+    writing.focused = true
+    let field = thing(50004, "Mesaj")
+    field.focused = true
+    assert !heavy_key([0x0d], [writing.clone()], "notepad") && heavy_key([0x0d], [field.clone()], "whatsapp") && !heavy_key([0x2e], [field.clone()], "whatsapp")
+    assert heavy_key([0x2e], [], "outlook") && heavy_key([9], [field], "explorer") && !heavy_key([9], [], "notepad")
+}
+
+test "a picture is a whole PNG" {
+    let p = png([1, 2, 3, 0, 4, 5, 6, 0, 1, 2, 3, 0, 4, 5, 6, 0], 2, 2, 1)
+    assert p[0..8] == [137u8, 80, 78, 71, 13, 10, 26, 10] && p[p.len() - 8..p.len()] == [0x49u8, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]
+    // The zlib part stands between "IDAT" and its sum; its rows begin with the filter and then red, green, blue.
+    let n = p[33].to_u64() * 16777216 + p[34].to_u64() * 65536 + p[35].to_u64() * 256 + p[36].to_u64()
+    let rows = std.compress.deflate.inflate_zlib(p[41..41 + n], std.compress.deflate.Options {})?
+    assert rows == [0u8, 3, 2, 1, 6, 5, 4, 0, 3, 2, 1, 6, 5, 4]
+}
+
+test "the rows of an open list are its own and not another list's" {
+    let items: Vec<Item> = [thing(50003, "Şehir"), thing(50000, "Kapat"), thing(50007, "Van"), thing(50007, "Nar"), thing(50002, "Haber ver"), thing(50008, "Meyve"), thing(50007, "Nar")]
+    assert rows_of(items, 0) == [2u64, 3] && rows_of(items, 4).len() == 0 && rows_of([thing(50003, "Şehir"), thing(50000, "Aç"), thing(50008, "Meyve"), thing(50007, "Nar")], 0).len() == 0
+}

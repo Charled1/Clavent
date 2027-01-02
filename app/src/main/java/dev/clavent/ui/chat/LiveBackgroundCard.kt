@@ -55,6 +55,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.mcp.AgentStatus
 import dev.clavent.tools.screen.LivePace
 import dev.clavent.tools.screen.LiveTouch
@@ -172,7 +173,7 @@ internal fun Modifier.liveTouch(
         val unit = minOf(size.minDimension / 16f, 12.dp.toPx())
         drawCircle(LivePalette.tapBase, unit * 0.65f, pos, 1f - p)
         drawCircle(LivePalette.tapCore, unit * 0.4f, pos, 1f - p)
-        drawCircle(LivePalette.tapRing, unit * (0.8f + p * 1.8f), pos, 1f - p, style = Stroke(2.dp.toPx()))
+        drawCircle(LivePalette.tapRing, axis(p, 1, unit * 2.6f, unit * 0.8f), pos, 1f - p, style = Stroke(2.dp.toPx()))
     }
 }
 

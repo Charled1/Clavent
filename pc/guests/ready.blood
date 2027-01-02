@@ -1,0 +1,106 @@
+namespace guests
+
+/// `version` is "" when the program is not installed. `how` is the program's own word for the way the user signed in.
+@derive(Eq)
+pub struct Ready { version: str = "", signed_in: bool = false, how: str = "" }
+
+@derive(Eq)
+pub struct Model { id: str, name: str }
+
+const ASK_MS: u64 = 20000
+
+/// Asks the program itself; its login files are never opened. `place` is an empty folder, by its full path.
+pub fn ready(agent: Agent, place: str) -> Ready needs { std.sys.Process, std.sys.Clock } {
+    if agent.program.len() == 0 { return Ready {} }
+    let (code, version) = short(agent.program, ["--version"])
+    if code != 0 { return Ready {} }
+    match agent.tongue {
+        .Acp => {
+            let lines = acp_look(agent, place)
+            Ready { version, signed_in: lines.len() > 0 && at(lines[0], "result") is .Some(_) }
+        }
+        .Claude => {
+            let (signed, said) = short(agent.program, ["auth", "status"])
+            Ready { version, signed_in: signed == 0, how: text(said, "authMethod") }
+        }
+        .Codex => {
+            let lines = codex_talk(agent.program, [CODEX_ACCOUNT.clone()])
+            if lines.len() == 0 { return Ready { version } }
+            Ready { version, signed_in: codex_signed_in(at(lines[0], "result") ?? lines[0]), how: text(lines[0], "result.account.type") }
+        }
+    }
+}
+
+/// The models the user may choose. Claude Code has no list to ask for; these are the names it always takes.
+pub fn models(agent: Agent, place: str) -> Vec<Model> needs { std.sys.Process, std.sys.Clock } {
+    if agent.tongue is .Claude { return [Model { id: "haiku", name: "Haiku" }, Model { id: "sonnet", name: "Sonnet" }, Model { id: "opus", name: "Opus" }, Model { id: "fable", name: "Fable" }] }
+    if agent.tongue is .Acp {
+        let lines = acp_look(agent, place)
+        if lines.len() == 0 { return [] }
+        let result = at(lines[0], "result") ?? return []
+        return acp_models(result).2
+    }
+    let all: Vec<Model> = []
+    let next = ""
+    for _page in 0..10 {
+        let params = if next == "" { "{}" } else { "{\"cursor\":${quoted(next)}}" }
+        let lines = codex_talk(agent.program, ["{\"id\":2,\"method\":\"model/list\",\"params\":$params}"])
+        if lines.len() == 0 { break }
+        for m in each(lines[0], "result.data") {
+            if text(m, "hidden") != "true" { all.push(Model { id: text(m, "model"), name: text(m, "displayName") }) }
+        }
+        next = text(lines[0], "result.nextCursor")
+        if next == "" { break }
+    }
+    all
+}
+
+/// Opens an empty session in an empty place and leaves: whether the user is signed in, and the models, are told only there.
+priv fn acp_look(agent: Agent, place: str) -> Vec<Vec<u8>> needs { std.sys.Process, std.sys.Clock } {
+    let argv = agent.program.clone()
+    for a in agent.open { argv.push(a.clone()) }
+    quick_talk(argv, "$ACP_HELLO\n${acp_new(place)}\n", "2", agent.env)
+}
+
+/// The exit code and what it printed; -1 when it cannot be started or does not answer in time.
+priv fn short(program: Vec<str>, more: Vec<str>) -> (i32, str) needs { std.sys.Process } {
+    let argv = program.clone()
+    for a in more { argv.push(a.clone()) }
+    let cmd = std.sys.argv_command(argv)
+    cmd.stdout = .Capture
+    cmd.stderr = .Null
+    cmd.timeout_ns = ASK_MS * 1_000_000
+    let out = std.sys.run_bytes(cmd, 65536) catch { std.sys.IoError { .. } => return (-1, "") }
+    let code = match out.status { .Code { code } => code.to_i32(), _ => -1 }
+    (if out.timed_out { -1 } else { code }, std.sys.decode_utf8_lossy(out.stdout).trim())
+}
+
+priv fn codex_talk(program: Vec<str>, lines: Vec<str>) -> Vec<Vec<u8>> needs { std.sys.Process, std.sys.Clock } {
+    let argv = program.clone()
+    argv.push("app-server")
+    quick_talk(argv, "$CODEX_HELLO\n$CODEX_READY\n${std.text.join(lines, "\n")}\n", "2")
+}
+
+/// Starts the program, says all this and waits for the answer with this id. Nothing, or one line.
+priv fn quick_talk(argv: Vec<str>, say: str, id: str, env: Vec<str> = []) -> Vec<Vec<u8>> needs { std.sys.Process, std.sys.Clock } {
+    let found: Vec<Vec<u8>> = []
+    let how = std.sys.SpawnOptions.piped()
+    how.stderr = .Null
+    how.own_group = true
+    let cmd = std.sys.argv_command(argv)
+    if env.len() > 0 { cmd.env = .Some(env.clone()) }
+    let child = std.sys.spawn_io(cmd, how) catch { std.sys.IoError { .. } => return found }
+    let all = say.clone().into_bytes()
+    child.write_all(all.view_of()) catch { std.sys.IoError { .. } => {} }
+    let until = std.sys.Clock.now() + ASK_MS * 1_000_000
+    let heard = std.bytes.Bytes.new()
+    while found.len() == 0 && std.sys.Clock.now() < until {
+        let n = child.read_stdout_within(mut heard, 200_000_000) catch { std.sys.IoError { kind, .. } => if kind is .TimedOut { continue } else { 0 } }
+        if n == 0 { break }
+        let whole = std.sys.decode_utf8_lossy(heard.clone().into_vec())
+        if !whole.ends_with("\n") { continue }
+        for line in whole.lines() { if text(line, "id") == id { found.push(line.clone().into_bytes().into_vec()) } }
+    }
+    child.abort()
+    found
+}

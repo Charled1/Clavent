@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: MPL-2.0
+/// Reads the meshes of a binary glTF 2.0 file (`.glb`), as Blender exports it.
+/// Uses node transforms, normals, bone weights and each material's base colour and PNG picture. Refuses what it cannot draw
+/// instead of guessing: outside buffers, sparse or compressed data, and shapes other than triangles.
+namespace engine.glb;
+
+/// What a file is missing. `at` is a hint for the reader, not a byte offset.
+@derive(Copy)
+pub struct Unsupported { at: u32 }
+
+@derive(Copy)
+pub struct Accessor { start: u64, stride: u64, count: u64, kind: u64, lanes: u64 }
+
+pub const FLOAT: u64 = 5126
+const DEPTH: u32 = 32
+const PICTURES: u64 = 16
+
+pub fn need(ok: bool, at: u32) fails { Unsupported } { if !ok { fail Unsupported { at } } }
+
+/// The JSON chunk, then the binary chunk (empty when the file has none).
+pub fn chunks(file: [u8]) -> (u64, u64, u64, u64) fails { Unsupported } {
+    need(file.len() >= 20, 1)?
+    need(std.bytes.load_u32_le(file, 0) == 0x46546C67 && std.bytes.load_u32_le(file, 4) == 2, 2)?
+    let json = std.bytes.load_u32_le(file, 12).to_u64()
+    need(std.bytes.load_u32_le(file, 16) == 0x4E4F534A && json <= file.len() - 20, 3)?
+    let next = 20 + json
+    if file.len() - next < 8 { return (20, next, next, next) }
+    let size = std.bytes.load_u32_le(file, next).to_u64()
+    need(std.bytes.load_u32_le(file, next + 4) == 0x004E4942 && size <= file.len() - next - 8, 4)?
+    (20, next, next + 8, next + 8 + size)
+}
+
+/// Refuses files that cannot be read right without an extension. Lamps and extra material settings are
+/// not among them: the model has the right shape and colour without.
+pub fn plain(doc: std.json.Cursor) fails { std.json.Bad, Unsupported } {
+    let .Some(found) = doc.opt_field("extensionsRequired")? else { return }
+    let list = found
+    while list.next_elem()? is .Some(e) {
+        let name = e.as_str()?
+        need(name == "KHR_lights_punctual" || (name.starts_with("KHR_materials_") && name != "KHR_materials_pbrSpecularGlossiness"), 5)?
+    }
+}
+
+pub fn accessor(doc: std.json.Cursor, id: u64, bin: [u8]) -> Accessor fails { std.json.Bad, Unsupported } {
+    let a = doc.field("accessors")?.index(id)?
+    need(a.opt_field("sparse")? is .None, 10)?
+    let v = doc.field("bufferViews")?.index(a.field("bufferView")?.as_u64()?)?
+    need(v.u64_or("buffer", 0)? == 0 && v.opt_field("extensions")? is .None, 11)?
+    let kind = a.field("componentType")?.as_u64()?
+    let wide = match kind { 5121 => 1u64, 5123 => 2u64, 5125 => 4u64, 5126 => 4u64, _ => 0u64 }
+    let shape = a.field("type")?.as_str()?
+    let lanes = if shape == "SCALAR" { 1u64 } else if shape == "VEC2" { 2u64 } else if shape == "VEC3" { 3u64 } else if shape == "VEC4" { 4u64 } else if shape == "MAT4" { 16u64 } else { 0u64 }
+    need(wide > 0 && lanes > 0, 12)?
+    let count = a.field("count")?.as_u64()?
+    let stride = v.u64_or("byteStride", wide * lanes)?
+    let inside = v.u64_or("byteOffset", 0)?
+    let offset = a.u64_or("byteOffset", 0)?
+    // Every number is bounded before it is added or multiplied, so a hostile file cannot overflow.
+    let top = bin.len()
+    need(inside <= top && offset <= top && count <= top && stride <= 4096 && stride >= wide * lanes, 13)?
+    let start = inside + offset
+    need(count == 0 || start + (count - 1) * stride + wide * lanes <= top, 14)?
+    Accessor { start, stride, count, kind, lanes }
+}
+
+pub fn real(bin: [u8], at: u64) -> f32 { std.f32.from_bits(std.bytes.load_u32_le(bin, at)) }
+
+pub fn vector(bin: [u8], a: Accessor, i: u64) -> engine.space.V3 {
+    let p = a.start + i * a.stride
+    engine.space.v3(real(bin, p), real(bin, p + 4), real(bin, p + 8))
+}
+
+pub fn vector2(bin: [u8], a: Accessor, i: u64) -> engine.space.V2 {
+    let p = a.start + i * a.stride
+    engine.space.V2 { x: real(bin, p), y: real(bin, p + 4) }
+}
+
+pub fn vector4(bin: [u8], a: Accessor, i: u64) -> engine.space.V4 {
+    let p = a.start + i * a.stride
+    engine.space.v4(real(bin, p), real(bin, p + 4), real(bin, p + 8), real(bin, p + 12))
+}
+
+pub fn index_at(bin: [u8], a: Accessor, i: u64) -> u64 { lane_at(bin, a, i, 0) }
+
+/// Whole number `lane` of element `i`.
+fn lane_at(bin: [u8], a: Accessor, i: u64, lane: u64) -> u64 {
+    let wide = match a.kind { 5121 => 1u64, 5123 => 2u64, _ => 4u64 }
+    let p = a.start + i * a.stride + lane * wide
+    match a.kind {
+        5121 => bin[p].to_u64(),
+        5123 => std.bytes.load_u16_le(bin, p).to_u64(),
+        _ => std.bytes.load_u32_le(bin, p).to_u64(),
+    }
+}
+
+pub fn number(list: std.json.Cursor, i: u64) -> f32 fails { std.json.Bad } { list.index(i)?.as_f64()?.to_f32() }
+
+/// A node's own transform, from its matrix or its translation, rotation and scale.
+pub fn local(node: std.json.Cursor) -> engine.space.Mat4 fails { std.json.Bad } {
+    if node.opt_field("matrix")? is .Some(m) {
+        return engine.space.Mat4 {
+            a: engine.space.v4(number(m, 0)?, number(m, 1)?, number(m, 2)?, number(m, 3)?),
+            b: engine.space.v4(number(m, 4)?, number(m, 5)?, number(m, 6)?, number(m, 7)?),
+            c: engine.space.v4(number(m, 8)?, number(m, 9)?, number(m, 10)?, number(m, 11)?),
+            d: engine.space.v4(number(m, 12)?, number(m, 13)?, number(m, 14)?, number(m, 15)?),
+        }
+    }
+    let t = engine.space.v3(0.0, 0.0, 0.0)
+    let s = engine.space.v3(1.0, 1.0, 1.0)
+    let q = engine.space.v4(0.0, 0.0, 0.0, 1.0)
+    if node.opt_field("translation")? is .Some(v) { t = engine.space.v3(number(v, 0)?, number(v, 1)?, number(v, 2)?) }
+    if node.opt_field("scale")? is .Some(v) { s = engine.space.v3(number(v, 0)?, number(v, 1)?, number(v, 2)?) }
+    if node.opt_field("rotation")? is .Some(v) { q = engine.space.v4(number(v, 0)?, number(v, 1)?, number(v, 2)?, number(v, 3)?) }
+    engine.space.compose(t, q, s)
+}
+
+/// glTF colours are linear; the renderer works with display colours.
+fn shown(c: f32) -> f32 { if c <= 0.0031308 { c * 12.92 } else { 1.055 * c.pow(1.0 / 2.4) - 0.055 } }
+
+/// The other way round, for writing a file.
+pub fn linear(c: f32) -> f32 { if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).pow(2.4) } }
+
+/// A material's colour, one more than the number of its picture, or zero without one, and what of it can be seen through.
+@derive(Copy)
+struct Surface { tint: engine.space.V3, image: u32, clear: u32, alpha: f32, glow: engine.space.V3 }
+
+fn surface(doc: std.json.Cursor, primitive: std.json.Cursor) -> Surface fails { std.json.Bad, Unsupported } {
+    let s = Surface { tint: engine.space.v3(1.0, 1.0, 1.0), image: 0, clear: engine.draw.SOLID, alpha: 1.0, glow: engine.space.v3(0.0, 0.0, 0.0) }
+    let .Some(id) = primitive.opt_u64("material")? else { return s }
+    let material = doc.field("materials")?.index(id)?
+    if material.opt_field("alphaMode")? is .Some(a) {
+        let mode = a.as_str()?
+        s.clear = if mode == "BLEND" { engine.draw.CLEAR } else if mode == "MASK" { engine.draw.CUT } else { engine.draw.SOLID }
+    }
+    // A picture that glows only in places is not read, and its colour alone would light up the whole surface.
+    if material.opt_field("emissiveTexture")? is .None {
+        if material.opt_field("emissiveFactor")? is .Some(g) { s.glow = engine.space.v3(shown(number(g, 0)?), shown(number(g, 1)?), shown(number(g, 2)?)) }
+    }
+    let .Some(pbr) = material.opt_field("pbrMetallicRoughness")? else { return s }
+    if pbr.opt_field("baseColorFactor")? is .Some(c) {
+        s.tint = engine.space.v3(shown(number(c, 0)?), shown(number(c, 1)?), shown(number(c, 2)?))
+        if s.clear != engine.draw.SOLID { s.alpha = number(c, 3)? }
+    }
+    if s.clear == engine.draw.CUT {
+        // The renderer cuts at half, so a file that cuts elsewhere gets its alpha moved there.
+        let edge = if material.opt_field("alphaCutoff")? is .Some(e) { e.as_f64()?.to_f32() } else { 0.5f32 }
+        if edge > 0.0001 { s.alpha = s.alpha * 0.5 / edge } else { s.clear = engine.draw.SOLID; s.alpha = 1.0 }
+    }
+    let .Some(t) = pbr.opt_field("baseColorTexture")? else { return s }
+    need(t.u64_or("texCoord", 0)? == 0 && t.opt_field("extensions")? is .None, 31)?
+    let texture = doc.field("textures")?.index(t.field("index")?.as_u64()?)?
+    // Pictures always repeat, so a material that asks for something else would look wrong.
+    if texture.opt_u64("sampler")? is .Some(s) {
+        let sampler = doc.field("samplers")?.index(s)?
+        need(sampler.u64_or("wrapS", REPEAT)? == REPEAT && sampler.u64_or("wrapT", REPEAT)? == REPEAT, 32)?
+    }
+    let source = texture.field("source")?.as_u64()?
+    need(source < 1000000, 33)?
+    let _ = doc.field("images")?.index(source)?
+    s.image = source.to_u32() + 1
+    s
+}
+
+const REPEAT: u64 = 10497
+
+/// Where picture `id` lies in the file, or nothing past the last one.
+pub fn picture(file: [u8], id: u64) -> Option<(u64, u64)> fails { std.json.Bad, Unsupported } {
+    let (json, json_end, data, data_end) = chunks(file)?
+    let doc = std.json.Cursor.new(file[json..json_end])
+    let .Some(found) = doc.opt_field("images")? else { return .None }
+    let images = found
+    let n = 0u64
+    while images.next_elem()? is .Some(image) {
+        if n == id {
+            need(image.opt_field("uri")? is .None && image.field("mimeType")?.as_str()? == "image/png", 34)?
+            let v = doc.field("bufferViews")?.index(image.field("bufferView")?.as_u64()?)?
+            let start = v.u64_or("byteOffset", 0)?
+            let size = v.field("byteLength")?.as_u64()?
+            need(v.u64_or("buffer", 0)? == 0 && start <= data_end - data && size <= data_end - data - start, 35)?
+            return .Some((data + start, data + start + size))
+        }
+        n += 1
+    }
+    .None
+}
+
+fn bones(bin: [u8], a: Accessor, i: u64) -> engine.space.V4 fails { Unsupported } {
+    let x = lane_at(bin, a, i, 0)
+    let y = lane_at(bin, a, i, 1)
+    let z = lane_at(bin, a, i, 2)
+    let w = lane_at(bin, a, i, 3)
+    let most = engine.rig.JOINTS.to_u64()
+    need(x < most && y < most && z < most && w < most, 29)?
+    engine.space.v4(x.to_f32(), y.to_f32(), z.to_f32(), w.to_f32())
+}
+
+/// Writes mesh `id` as separate triangles from `out[at]` on, moved by `m`, and returns where it ended.
+pub fn mesh(doc: std.json.Cursor, id: u64, m: engine.space.Mat4, skinned: bool, bin: [u8], mut out: [engine.draw.Vertex], at: u64) -> u64
+    fails { std.json.Bad, Unsupported } {
+    let n = at
+    let list = doc.field("meshes")?.index(id)?.field("primitives")?
+    let normals = engine.space.normal_matrix(m)
+    // A mirrored node turns every triangle inside out, so its corners are read in reverse.
+    let mirrored = engine.space.determinant(m) < 0.0
+    while list.next_elem()? is .Some(p) {
+        need(p.u64_or("mode", 4)? == 4 && p.opt_field("extensions")? is .None, 20)?
+        let attributes = p.field("attributes")?
+        let place = accessor(doc, attributes.field("POSITION")?.as_u64()?, bin)?
+        let facing = accessor(doc, attributes.field("NORMAL")?.as_u64()?, bin)?
+        need(place.kind == FLOAT && place.lanes == 3 && facing.kind == FLOAT && facing.lanes == 3, 21)?
+        need(facing.count >= place.count, 22)?
+        let order = if p.opt_u64("indices")? is .Some(i) { Option<Accessor>.Some(accessor(doc, i, bin)?) } else { Option<Accessor>.None }
+        let total = if order is .Some(o) { o.count } else { place.count }
+        if order is .Some(o) { need(o.lanes == 1 && o.kind != FLOAT, 23)? }
+        need(total % 3 == 0, 24)?
+        let none = engine.space.v4(0.0, 0.0, 0.0, 0.0)
+        let owners = if skinned { Option<Accessor>.Some(accessor(doc, attributes.field("JOINTS_0")?.as_u64()?, bin)?) } else { Option<Accessor>.None }
+        let shares = if skinned { Option<Accessor>.Some(accessor(doc, attributes.field("WEIGHTS_0")?.as_u64()?, bin)?) } else { Option<Accessor>.None }
+        if owners is .Some(o) { need(o.lanes == 4 && o.kind != FLOAT && o.count >= place.count, 27)? }
+        if shares is .Some(w) { need(w.lanes == 4 && w.kind == FLOAT && w.count >= place.count, 28)? }
+        need(total <= out.len() - n, 25)?
+        let look = surface(doc, p)?
+        let spread = if look.image > 0 { Option<Accessor>.Some(accessor(doc, attributes.field("TEXCOORD_0")?.as_u64()?, bin)?) } else { Option<Accessor>.None }
+        if spread is .Some(u) { need(u.lanes == 2 && u.kind == FLOAT && u.count >= place.count, 36)? }
+        for k in 0..total {
+            let j = if mirrored { k - k % 3 + (2 - k % 3) } else { k }
+            let i = if order is .Some(o) { index_at(bin, o, j) } else { j }
+            need(i < place.count, 26)?
+            let v = vector(bin, place, i)
+            let w = engine.space.apply(m, engine.space.v4(v.x, v.y, v.z, 1.0))
+            let f = vector(bin, facing, i)
+            let g = engine.space.apply(normals, engine.space.v4(f.x, f.y, f.z, 0.0))
+            out[n] = engine.draw.Vertex {
+                at: engine.space.v3(w.x, w.y, w.z),
+                normal: engine.space.unit(engine.space.v3(g.x, g.y, g.z)),
+                color: look.tint,
+                bones: if owners is .Some(o) { bones(bin, o, i)? } else { none },
+                weights: if shares is .Some(w) { vector4(bin, w, i) } else { none },
+                uv: if spread is .Some(u) { vector2(bin, u, i) } else { engine.space.V2 { x: 0.0, y: 0.0 } },
+                image: look.image, clear: look.clear, alpha: look.alpha, glow: look.glow,
+            }
+            n += 1
+        }
+    }
+    n
+}
+
+fn draw_node(doc: std.json.Cursor, id: u64, parent: engine.space.Mat4, bin: [u8], mut out: [engine.draw.Vertex], at: u64, depth: u32) -> u64
+    fails { std.json.Bad, Unsupported } {
+    need(depth < DEPTH, 30)?
+    let node = doc.field("nodes")?.index(id)?
+    let m = engine.space.mul(parent, local(node)?)
+    let n = at
+    if node.opt_u64("mesh")? is .Some(part) {
+        // glTF places a skinned mesh by its bones alone, so its own node does not move it.
+        let skinned = node.opt_u64("skin")? is .Some(_)
+        let own = if skinned { engine.space.identity() } else { m }
+        n = mesh(doc, part, own, skinned, bin, mut out, n)?
+    }
+    if node.opt_field("children")? is .Some(found) {
+        let children = found
+        while children.next_elem()? is .Some(child) { n = draw_node(doc, child.as_u64()?, m, bin, mut out, n, depth + 1)? }
+    }
+    n
+}
+
+/// Writes the default scene as separate triangles and returns the vertex count.
+pub fn read(file: [u8], mut out: [engine.draw.Vertex]) -> u64 fails { std.json.Bad, Unsupported } {
+    let (json, json_end, data, data_end) = chunks(file)?
+    let doc = std.json.Cursor.new(file[json..json_end])
+    let bin = file[data..data_end]
+    plain(doc)?
+    let scene = doc.field("scenes")?.index(doc.u64_or("scene", 0)?)?
+    let n = 0u64
+    let roots = scene.field("nodes")?
+    while roots.next_elem()? is .Some(root) {
+        n = draw_node(doc, root.as_u64()?, engine.space.identity(), bin, mut out, n, 0)?
+    }
+    for i in 0..n { need(out[i].image.to_u64() <= PICTURES, 33)? }
+    n
+}

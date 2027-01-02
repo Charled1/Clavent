@@ -1,0 +1,146 @@
+namespace clavent
+
+// Is everything there that a job needs (PLAN-PC 16)? One page tells it, with the press that helps beside each row, and a
+// report that names programs and versions but no person, folder or computer.
+
+/// What was found at the last look.
+@derive(Eq)
+pub struct Health { busy: bool = false, known: bool = false, git: str = "", gh: str = "", net: bool = false }
+
+/// Below this a job may break in the middle: a copy of the project, a build or a film no longer fits.
+const LITTLE_MB: u64 = 2048
+const WEEK_MS: u64 = 7 * DAY_MS
+/// The window looks at the clock several times a second; a gap this long means the computer slept.
+const SLEPT_MS: u64 = 90_000
+
+/// What one program did in the last seven days, by its own count.
+@derive(Eq)
+pub struct Week { cli: str, jobs: u64 = 0, spent: u64 = 0, read: u64 = 0, wrote: u64 = 0 }
+
+/// The clock on the wall, again and again. After a sleep a silent program had no chance to speak, so its silence starts anew.
+pub fn Desk.clock(mut d: Desk, now: u64) {
+    if d.now != 0 && now > d.now + SLEPT_MS {
+        for i in 0..d.works.len() { for j in 0..d.works[i].lanes.len() { if d.works[i].lanes[j].stand is .Working { d.works[i].lanes[j].heard = now } } }
+    }
+    d.now = now
+}
+
+pub fn Desk.little_room(d: Desk) -> bool { if d.free_mb is .Some(mb) { mb < LITTLE_MB } else { false } }
+
+/// Everything is looked at anew, and every program is asked whether it is signed in.
+fn Desk.check_up(mut d: Desk) {
+    if d.health.busy { return }
+    d.health.busy = true
+    d.todo.push(.Away { what: .Check })
+    for s in d.seen { if s.agent.program.len() > 0 && !s.updating && !s.setting { d.todo.push(.Look { cli: s.cli.id.clone() }) } }
+}
+
+pub fn Desk.week(d: Desk) -> Vec<Week> {
+    let all: Vec<Week> = []
+    for s in d.seen {
+        let one = Week { cli: s.cli.id.clone() }
+        for w in d.works {
+            if d.now > w.last + WEEK_MS { continue }
+            let here = false
+            for l in w.lanes { if l.cli == one.cli { here = true; one.spent += l.spent; one.read += l.read; one.wrote += l.wrote } }
+            if here { one.jobs += 1 }
+        }
+        if one.jobs > 0 { all.push(one) }
+    }
+    all
+}
+
+fn room_text(mb: u64) -> str { if mb < 1024 { "$mb MB" } else if mb < 10240 { "${mb / 1024}.${mb % 1024 * 10 / 1024} GB" } else { "${mb / 1024} GB" } }
+
+/// How a program stands, and whether that is well.
+fn Desk.cli_stand(d: Desk, i: u64) -> (str, bool) {
+    let s: view Seen = d.seen[i]
+    if !s.asked { return (d.t("Bakıyorum", "Looking"), true) }
+    if s.is.version == "" { return (d.t("Kurulu değil", "Not installed"), false) }
+    let v = guests.version_in(s.is.version)
+    if !s.is.signed_in { return (d.t("$v, giriş yapılmamış", "$v, not signed in"), false) }
+    if d.has_newer(i) { return (d.t("$v, yenisi var: ${guests.version_in(s.newest)}", "$v, there is a newer one: ${guests.version_in(s.newest)}"), true) }
+    (d.t("$v, hazır", "$v, ready"), true)
+}
+
+/// For a bug report or a friend who helps. Nothing in it tells whose computer it is.
+pub fn Desk.health_text(d: Desk) -> str {
+    let out = "Clavent PC $VERSION, Windows ${if d.windows == "" { "?" } else { d.windows.clone() }}\n"
+    for i in 0..d.seen.len() { if d.seen[i].is.version != "" { out.push("${d.seen[i].cli.name}: ${d.cli_stand(i).0}\n") } }
+    let none = d.t("yok", "none")
+    for (name, v) in [("git", d.health.git.clone()), ("gh", d.health.gh.clone()), ("FFmpeg", if d.ffmpeg { d.t("var", "there") } else { "" })] { out.push("$name: ${if v == "" { none.clone() } else { v }}\n") }
+    out.push("${d.t("İnternet", "Internet")}: ${if d.health.net { d.t("var", "there") } else { none.clone() }}\n")
+    if d.free_mb is .Some(mb) { out.push("${d.t("Boş yer", "Free space")}: ${room_text(mb)}\n") }
+    out
+}
+
+/// The first line of what a program says of its version, only the number.
+priv fn version_of(program: str) -> str needs { std.sys.Process } {
+    if program == "" { return "" }
+    let cmd = std.sys.argv_command([program.clone(), "--version"])
+    cmd.stdout = .Capture
+    cmd.stderr = .Null
+    cmd.timeout_ns = 10_000_000_000
+    let out = std.sys.run_bytes(cmd, 4096) catch { std.sys.IoError { .. } => return "" }
+    if !(out.status is .Code(0)) { return "" }
+    for line in std.sys.decode_utf8_lossy(out.stdout).lines() { return guests.version_in(line) }
+    ""
+}
+
+/// The address is one the window asks for versions anyway.
+priv fn online() -> bool needs { std.sys.Process } {
+    let cmd = std.sys.argv_command(["curl", "--silent", "--fail", "--head", "--proto", "=https", "--max-time", "10", "--user-agent", "clavent", "https://registry.npmjs.org/"])
+    cmd.stdout = .Null
+    cmd.stderr = .Null
+    let out = std.sys.run_bytes(cmd, 16) catch { std.sys.IoError { .. } => return false }
+    out.status is .Code(0)
+}
+
+fn check_computer(env: Vec<str>, hub: guests.Hub) -> Health needs { std.sys.Process, std.sys.Fs } {
+    let gh = guests.find_gh(hub.usual)
+    Health { known: true, git: version_of(find_tool("git", env)), gh: version_of(gh), net: online() }
+}
+
+priv fn stand_row(mut v: ui.View<Msg>, key: str, name: str, said: str, well: bool, press: Option<(str, Msg)>) {
+    let row = v.style(panel(DEEP, 14.0, 14.0, 9.0))
+    v.row(key, ui.Box { gap: 10.0, align: .Center, style: row }) { mut v =>
+        v.col("t", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+            words(mut v, "n", name, 15.0, BOLD, BONE)
+            words(mut v, "s", said, 14.0, READ, if well { DIM } else { BAD })
+        }
+        if press is .Some((word, msg)) { pill(mut v, "go", word, false, true, msg.clone()) }
+    }
+}
+
+fn check_tab(d: Desk, mut v: ui.View<Msg>) {
+    let h: view Health = d.health
+    words(mut v, "p", d.t("Bir iş için gerekenler yerinde mi, buradan bakılır.", "Here you see whether everything a job needs is there."), 14.0, READ, DIM)
+    v.row("b", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+        pill(mut v, "again", if h.busy { d.t("Bakıyorum", "Looking") } else { d.t("Yeniden bak", "Look again") }, true, !h.busy, .CheckUp)
+        pill(mut v, "copy", d.t("Raporu kopyala", "Copy the report"), false, h.known, .Copy { text: d.health_text() })
+    }
+    words(mut v, "ah", d.t("Ajan programları", "Agent programs"), 15.0, BOLD, BONE)
+    for i in 0..d.seen.len() {
+        let s: view Seen = d.seen[i]
+        let (said, well) = d.cli_stand(i)
+        let press: Option<(str, Msg)> = if s.setting || s.updating { .None } else if d.can_set_up(i) { .Some((if s.is.version == "" { d.t("Kur", "Install") } else { d.t("Giriş yap", "Sign in") }, Msg.Setup { cli: s.cli.id.clone() })) } else if d.can_update(i) { .Some((d.t("Güncelle", "Update"), Msg.Update { cli: s.cli.id.clone() })) } else { .None }
+        // One the user never installed is no fault.
+        stand_row(mut v, "c${s.cli.id}", s.cli.name, if s.updating { d.t("Güncelleniyor", "Updating") } else if s.setting { d.t("Açılan pencerede sürüyor", "Going on in the window that opened") } else { said }, well || s.is.version == "", press)
+    }
+    words(mut v, "ch", d.t("Bilgisayar", "Computer"), 15.0, BOLD, BONE)
+    if d.free_mb is .Some(mb) { stand_row(mut v, "disk", d.t("Boş yer", "Free space"), if d.little_room() { d.t("${room_text(mb)} kaldı. İşler yarıda kesilebilir, biraz yer aç.", "${room_text(mb)} left. Jobs may break in the middle; make some room.") } else { room_text(mb) }, !d.little_room(), .None) }
+    if h.known {
+        stand_row(mut v, "net", d.t("İnternet", "Internet"), if h.net { d.t("Bağlı", "Connected") } else { d.t("Ulaşılamıyor. Bağlantına bak, sonra yeniden bak’a bas.", "It cannot be reached. Check your connection, then press Look again.") }, h.net, .None)
+        stand_row(mut v, "git", "git", if h.git == "" { d.t("Yok. Kod işlerinde değişiklikler ayrı kopyada tutulamaz.", "Not there. Changes to code cannot be kept in a copy of their own.") } else { h.git.clone() }, h.git != "", .None)
+        stand_row(mut v, "gh", d.t("GitHub programı", "GitHub’s program"), if h.gh == "" { d.t("Yok. Yalnız GitHub’ı kullanacaksan gerekir.", "Not there. You need it only for GitHub.") } else { h.gh.clone() }, true, if h.gh == "" && !d.hub_busy { .Some((d.t("Kur", "Install"), Msg.Hub { signed: false })) } else { .None })
+    }
+    if d.tools_seen { stand_row(mut v, "ff", "FFmpeg", if d.ffmpeg { d.t("Var", "There") } else if d.installing { d.t("Açılan pencerede kuruluyor", "Installing in the window that opened") } else { d.t("Yok. Yalnız video birleştirmek için gerekir.", "Not there. It is needed only to join a video.") }, true, if d.ffmpeg || d.installing { .None } else { .Some((d.t("Kur", "Install"), Msg.InstallFfmpeg)) }) }
+    words(mut v, "wh", d.t("Son 7 gün", "The last 7 days"), 15.0, BOLD, BONE)
+    let week = d.week()
+    if week.len() == 0 { words(mut v, "wn", d.t("Henüz iş yok.", "No jobs yet."), 14.0, READ, DIM) }
+    for w in week {
+        let size = if w.read + w.wrote == 0 { "" } else { d.t(", ${thousands(w.read + w.wrote)} jeton", ", ${thousands(w.read + w.wrote)} tokens") }
+        stand_row(mut v, "w${w.cli}", d.name_of(w.cli), "${d.t("${w.jobs} iş", "${w.jobs} jobs")}, ${span_text(w.spent, d.tr)}$size", true, .None)
+    }
+    if week.len() > 0 { words(mut v, "wt", d.t("Programların kendi bildirdiği sayılar. Planında ne kadar kaldığını göstermez.", "By the programs’ own count. It does not tell how much of your plan is left."), 14.0, READ, DIM) }
+}

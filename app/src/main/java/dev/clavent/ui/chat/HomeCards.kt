@@ -8,7 +8,7 @@ object HomeCards {
     val ALL =
         listOf(
             "budget", "futures", "health", "sports", "goals", "tasks", "lists", "memory", "invest",
-            "calendar", "notifications", "miniapps", "opportunity",
+            "calendar", "notifications", "miniapps", "opportunity", "social",
         )
     val DEFAULT = ALL.take(9).toSet() + setOf("miniapps")
     const val MAX = 12

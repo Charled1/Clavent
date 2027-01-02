@@ -41,6 +41,9 @@ data class NavStep(
     val target: Target? = null,
     val direction: String? = null,
     val key: String? = null,
+    val packageVersion: Long? = null,
+    val screen: String? = null,
+    val beforeScreen: String? = null,
 )
 
 /**
@@ -60,7 +63,7 @@ data class NavPath(
     val uses: Int = 0,
     val state: RouteState = RouteState.ACTIVE,
 ) {
-    fun sameSteps(o: NavPath): Boolean = pkg == o.pkg && steps == o.steps
+    fun sameSteps(o: NavPath): Boolean = pkg == o.pkg && steps.map { it.copy(screen = null, beforeScreen = null) } == o.steps.map { it.copy(screen = null, beforeScreen = null) }
 
     /** Names of the tapped elements, for summaries; the app itself is named by the caller. */
     fun labels(): List<String> =
@@ -94,4 +97,38 @@ object NavPathCodec {
     fun encode(steps: List<NavStep>): String = json.encodeToString(serializer, steps)
 
     fun decode(text: String): List<NavStep> = json.decodeFromString(serializer, text)
+}
+
+/** Derived from the saved paths, so forgetting a path also drops its private transitions. */
+data class ScreenMap(val screens: Set<String>, val edges: Set<Pair<String, String>>)
+
+fun screenMap(
+    paths: List<NavPath>,
+    pkg: String,
+): ScreenMap {
+    val nodes = mutableSetOf<String>()
+    val edges = mutableSetOf<Pair<String, String>>()
+    for (path in paths) {
+        var last: String? = null
+        for (step in path.steps) {
+            val here = step.screen?.takeIf { step.pkg == pkg }
+            if (here != null) {
+                nodes += here
+                if (last != null && last != here) edges += last to here
+            }
+            last = here
+        }
+    }
+    return ScreenMap(nodes, edges)
+}
+
+/** Structural identity only. Labels, editable contents and coordinates do not enter the map. */
+fun screenKey(nodes: List<UiNode>): String? {
+    val structure =
+        nodes.mapNotNull { node ->
+            node.viewId?.takeIf { it.isNotBlank() }?.let { node.className + "/" + it }
+        }.distinct().sorted()
+    if (structure.isEmpty()) return null
+    return java.security.MessageDigest.getInstance("SHA-256").digest(structure.joinToString("\n").toByteArray())
+        .take(12).joinToString("") { "%02x".format(it) }
 }

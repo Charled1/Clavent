@@ -184,5 +184,5 @@ fun JobsStrip(app: ClaventApp) {
         color = Cp.colors.accentText,
     )
     // Stitch 33: the strip opens the background-agent tree (jobs + subagents), not a plain list dialog.
-    if (open) AgentTreeDialog(app.chat, onClose = { open = false }, limits = app.settings.agentLimits.value)
+    if (open) AgentTreeDialog(app.chat, onClose = { open = false })
 }

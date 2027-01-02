@@ -62,7 +62,7 @@ class BudgetLimitWiringTest {
         assertEquals(800L, LimitAlerts.spent(month, " market "))
         val first = LimitAlerts.check(month, mapOf("Market" to 1_000), emptySet())
         assertEquals(listOf(LimitAlerts.Alert("Market", 80, 800, 1_000)), first.alerts)
-        assertEquals(setOf("2026-12|market|80"), first.sent)
+        assertEquals(setOf("2026-12|market|80|1000"), first.sent)
         // Already sent: no second warning for the same threshold.
         assertEquals(
             emptyList<LimitAlerts.Alert>(),
@@ -71,10 +71,10 @@ class BudgetLimitWiringTest {
         // Fully spent: the 100% warning is still due, and the 80% mark joins the kept set.
         val full = LimitAlerts.check(month.copy(entries = listOf(entry(1_000))), mapOf("Market" to 1_000), first.sent)
         assertEquals(listOf(100), full.alerts.map { it.threshold })
-        assertEquals(setOf("2026-12|market|80", "2026-12|market|100"), full.sent)
+        assertEquals(setOf("2026-12|market|80|1000", "2026-12|market|100|1000"), full.sent)
         // Last month's marks are dropped; a zero limit never warns.
         val stale = LimitAlerts.check(month, mapOf("Market" to 1_000), setOf("2026-11|market|80"))
-        assertEquals(setOf("2026-12|market|80"), stale.sent)
+        assertEquals(setOf("2026-12|market|80|1000"), stale.sent)
         assertEquals(emptyList<LimitAlerts.Alert>(), LimitAlerts.check(month, mapOf("Market" to 0), emptySet()).alerts)
     }
 

@@ -1,0 +1,196 @@
+namespace clavent
+
+// The phone beside the window: what it sees, and that whatever it orders happens once (PLAN-PC 15, P13).
+
+priv fn with_phone() -> Desk {
+    let d = Desk { now: 5_000_000, folder: "C:/p/oyun", cli: "claude", home: "C:/ev", main_cli: "claude", picked: true, trusted: ["C:/p/oyun"] }
+    d.seen.push(Seen { cli: guests.Cli { id: "claude", name: "Claude Code", program: "claude" }, agent: guests.Agent { program: ["x"], tongue: .Acp }, asked: true, is: guests.Ready { version: "1", signed_in: true } })
+    d.copies = false
+    d.phone.name = "MASA"
+    d.phone_said(.Paired { turn: 1, id: "a1", key: "k", words: "{\"do\":\"pair\",\"name\":\"Telefonum\"}" })
+    d.on(.Write { text: "Duman ekle" })
+    d.on(.Send)
+    d.todo.clear()
+    d
+}
+
+priv fn says(mut d: Desk, words: str) -> str {
+    d.phone_said(.Asks { turn: 7, id: "a1", words: words.clone() })
+    for t in d.todo { if t is .LineReply { turn, words } { if turn == 7 { return words.clone() } } }
+    "nothing"
+}
+
+/// How many answers went to the agents.
+priv fn told_agents(d: Desk) -> u64 { let n: u64 = 0; for t in d.todo { if t is .Hand { .. } { n += 1 } }; n }
+
+priv fn asks_to(mut d: Desk, command: str) -> str {
+    let lane = d.works[0].lanes[0].id
+    d.heard(.Event { lane, event: .Asks { ask: guests.Ask { id: "q", tool: "Bash", summary: command.clone(), detail: "", command: command.clone() } } })
+    let id = ""
+    for a in d.asks_of(0) { if a.kind == "card" { id = a.id.clone() } }
+    d.todo.clear()
+    id
+}
+
+test "a yes from the phone happens once, also when the line was cut before its receipt and after a restart" {
+    let d = with_phone()
+    let card = asks_to(mut d, "npm test")
+    assert card != "" && d.gate.cards.len() == 1
+    let order = "{\"do\":\"card\",\"n\":1,\"id\":\"$card\",\"yes\":true}"
+    assert says(mut d, order) == "{\"ok\":\"done\"}" && told_agents(d) == 1 && d.gate.cards.len() == 0
+    // The number was on its way to the disk before the agent heard anything.
+    assert d.todo[0] is .Phones
+    d.todo.clear()
+    // No receipt reached the phone, so it asks the same again.
+    assert says(mut d, order) == "{\"ok\":\"done\"}" && told_agents(d) == 0
+    d.todo.clear()
+    // Another question of the same agent is not answered by the old order either, nor by an old number.
+    let next = asks_to(mut d, "git push")
+    assert says(mut d, order) == "{\"ok\":\"done\"}" && d.gate.cards.len() == 1
+    d.todo.clear()
+    assert says(mut d, "{\"do\":\"card\",\"n\":0,\"id\":\"$next\",\"yes\":true}") == GONE && d.gate.cards.len() == 1
+    d.todo.clear()
+    // What the window answered first stays answered.
+    d.on(.Allow { card: d.gate.cards[0].id, yes: false })
+    d.todo.clear()
+    assert says(mut d, "{\"do\":\"card\",\"n\":2,\"id\":\"$next\",\"yes\":true}") == GONE && told_agents(d) == 0
+    // A new window reads the list back and knows the number.
+    let kept = std.json.decode<Vec<Phone>>(std.json.encode<Vec<Phone>>(d.phone.all))?
+    let e = with_phone()
+    e.phone.all = kept.clone()
+    let again = asks_to(mut e, "npm test")
+    assert says(mut e, "{\"do\":\"card\",\"n\":2,\"id\":\"$again\",\"yes\":true}") == GONE && e.gate.cards.len() == 1
+}
+
+test "a phone taken off the list sees nothing, and the key goes too" {
+    let d = with_phone()
+    assert says(mut d, "{\"do\":\"look\"}").contains("Duman ekle")
+    d.todo.clear()
+    d.on(.DropPhone { id: "a1" })
+    assert d.phone.keys.len() == 0 && d.phone.all.len() == 0
+    let shut = false
+    for t in d.todo { if t is .Line { shut = true } }
+    assert shut
+    d.todo.clear()
+    assert says(mut d, "{\"do\":\"look\"}") == "nothing" && says(mut d, "{\"do\":\"stop\",\"n\":9}") == "nothing" && d.todo.len() == 0
+}
+
+test "the phone sees the question whole, in its own language, or is sent to the computer" {
+    let d = with_phone()
+    let _ = asks_to(mut d, "npm run sil")
+    let en = says(mut d, "{\"do\":\"look\",\"lang\":\"en\"}")
+    assert en.contains("npm run sil") && en.contains("Allow once") && en.contains("\"state\":\"asks\"") && d.tr
+    d.todo.clear()
+    assert says(mut d, "{\"do\":\"look\",\"lang\":\"tr\"}").contains("Bir kez izin ver")
+    d.todo.clear()
+    let _ = asks_to(mut d, "echo ${"x".repeat(13_000)}")
+    let long = false
+    for a in d.asks_of(0) { if a.kind == "here" && a.code == "" { long = true } }
+    assert long
+    // The list is short; the open job has its talk.
+    assert !says(mut d, "{\"do\":\"look\"}").contains("\"me\":true")
+    d.todo.clear()
+    assert says(mut d, "{\"do\":\"open\",\"work\":${d.works[0].id}}").contains("\"me\":true")
+}
+
+test "a plan is agreed to only as it was read; questions, words and a stop reach the right job" {
+    let d = with_phone()
+    d.on(.Show { page: .Crew })
+    d.plan_first = true
+    d.on(.Write { text: "Planla" })
+    d.on(.Send)
+    let lane = d.works[0].lanes[0].id
+    let work = d.works[0].id
+    d.heard(.Uses { lane, use: guests.Use { id: "u", tool: "ask_user", steps: "{\"questions\":[{\"question\":\"Renk?\",\"options\":[\"Mavi\",\"Yeşil\"]}]}" } })
+    d.todo.clear()
+    let quest = quest_id(d.quests[0])
+    assert says(mut d, "{\"do\":\"quest\",\"n\":1,\"id\":\"$quest\",\"answers\":[{\"picked\":[\"Yeşil\",\"Uydurma\"],\"own\":\"koyu\"}]}") == "{\"ok\":\"done\"}"
+    let heard = ""
+    for t in d.todo { if t is .Hand { what } { if what is .Reply { words, .. } { heard = words.clone() } } }
+    assert heard.contains("Yeşil, koyu") && !heard.contains("Uydurma")
+    let plan = "{\"goal\":\"g\",\"steps\":[{\"what\":\"Bir\"}]}"
+    d.heard(.Uses { lane, use: guests.Use { id: "p", tool: "give_plan", steps: plan } })
+    d.heard(.Event { lane, event: .Ended { how: .Done, text: "" } })
+    let read = plan_print(d.works[0])
+    assert read.len() == 16 && d.asks_of(0)[0].kind == "plan"
+    d.on(.PlanEdit)
+    d.todo.clear()
+    assert says(mut d, "{\"do\":\"plan\",\"n\":2,\"work\":$work,\"yes\":true,\"print\":\"$read\"}") == "{\"ok\":\"busy\"}"
+    let .Some((_, f)) = d.plan_form else { assert false; return }
+    let p = f.clone()
+    p.steps[0].what = "İki"
+    d.on(.PlanSet { plan: p })
+    d.on(.PlanKeep)
+    d.todo.clear()
+    assert says(mut d, "{\"do\":\"plan\",\"n\":3,\"work\":$work,\"yes\":true,\"print\":\"$read\"}") == "{\"ok\":\"changed\"}" && d.works[0].planning()
+    d.todo.clear()
+    // The user looks at another page and is writing something; neither moves.
+    d.open = 0
+    d.draft = "yarım"
+    assert says(mut d, "{\"do\":\"plan\",\"n\":4,\"work\":$work,\"yes\":true,\"print\":\"${plan_print(d.works[0])}\"}") == "{\"ok\":\"done\"}"
+    assert d.works[0].agreed && d.open == 0 && d.draft == "yarım"
+    d.todo.clear()
+    assert says(mut d, "{\"do\":\"say\",\"n\":5,\"work\":$work,\"text\":\"hızlan\"}") == "{\"ok\":\"done\"}" && d.draft == "yarım"
+    let said = false
+    for t in d.todo { if t is .Hand { what } { if what is .Tell { order, .. } { if order is .Say { text } { said = text == "hızlan" } } } }
+    assert said
+    d.todo.clear()
+    assert says(mut d, "{\"do\":\"stop\",\"n\":6,\"work\":$work}") == "{\"ok\":\"done\"}" && told_agents(d) >= 1
+}
+
+test "a job from the phone begins in a folder that is trusted, and leaves the window's own draft alone" {
+    let d = with_phone()
+    d.on(.Show { page: .Settings })
+    d.draft = "yarım"
+    assert says(mut d, "{\"do\":\"job\",\"n\":1,\"folder\":\"C:/Windows\",\"text\":\"x\"}") == GONE
+    d.todo.clear()
+    assert says(mut d, "{\"do\":\"job\",\"n\":2,\"folder\":\"C:/p/oyun\",\"text\":\"Ses ekle\"}") == "{\"ok\":\"done\"}"
+    let n = d.works.len()
+    d.heard(.Ground { folder: "C:/p/oyun", ground: guests.Ground {} })
+    assert d.works.len() == n + 1 && d.works[0].title == "Ses ekle" && d.draft == "yarım" && d.page is .Settings
+    d.heard(.Ground { folder: "C:/p/oyun", ground: guests.Ground {} })
+    assert d.works.len() == n + 1
+}
+
+priv fn tries(path: str) -> guests.Use { guests.Use { id: "t", tool: "try_on_phone", steps: "{\"path\":\"$path\",\"about\":\"Oyun\"}" } }
+
+test "an app waits for a yes, goes to that phone alone, and its picture comes back once" {
+    let d = with_phone()
+    let lane = d.works[0].lanes[0].id
+    for bad in ["../x.apk", "a.txt", "C:/Windows/x.apk"] { d.heard(.Uses { lane, use: tries(bad) }); assert d.phone.trials.len() == 0 && told_agents(d) == 1; d.todo.clear() }
+    d.heard(.Uses { lane, use: tries("out/app.apk") })
+    let id = d.phone.trials[0].id.clone()
+    assert d.phone.trials[0].path == "C:/p/oyun/out/app.apk"
+    // Nothing is offered before it is put aside.
+    assert says(mut d, "{\"do\":\"look\"}").contains("\"trials\":[]")
+    d.todo.clear()
+    d.heard(.Weighed { trial: id.clone(), size: 9, print: "ab" })
+    assert says(mut d, "{\"do\":\"look\"}").contains("\"size\":9")
+    d.todo.clear()
+    assert says(mut d, "{\"do\":\"piece\",\"id\":\"$id\",\"at\":0}") == GONE
+    d.todo.clear()
+    assert says(mut d, "{\"do\":\"trial\",\"n\":1,\"id\":\"$id\",\"yes\":true}") == "{\"ok\":\"done\"}"
+    d.todo.clear()
+    let _ = says(mut d, "{\"do\":\"piece\",\"id\":\"$id\",\"at\":600000}")
+    assert d.todo.len() == 1 && d.todo[0] is .Piece { at, path, .. } && at == 600000 && path == "C:/ev/deneme/$id.apk"
+    d.todo.clear()
+    let shot = "{\"do\":\"shot\",\"n\":2,\"id\":\"$id\",\"well\":true,\"png\":\"iVBORw0KGgoAAAANSUhEUg==\",\"words\":\"\"}"
+    assert says(mut d, shot) == "{\"ok\":\"done\"}"
+    let seen: u64 = 0
+    for t in d.todo { if t is .Hand { what } { if what is .Reply { words, png, .. } { assert words.contains("opened") && png.len() == 16; seen += 1 } } }
+    assert seen == 1 && d.phone.trials.len() == 0
+    d.todo.clear()
+    assert says(mut d, shot) == "{\"ok\":\"done\"}" && told_agents(d) == 0
+}
+
+test "a square code ends by itself" {
+    let d = with_phone()
+    d.phone_said(.Open { at: ["192.168.1.9"], port: 8791, words: "" })
+    d.on(.PairPhone)
+    assert d.todo[d.todo.len() - 1] is .NewSecret && d.pair_code() == ""
+    d.on(.PhoneSecret { secret: "00" })
+    assert d.pair_code().starts_with("clavent://pc?k=00&p=8791&a=192.168.1.9&n=MASA")
+    d.now += CODE_MS + 1
+    d.on(.Tick)
+    assert d.pair_code() == ""
+}

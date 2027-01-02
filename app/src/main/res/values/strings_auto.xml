@@ -32,7 +32,7 @@
     <string name="bg_back">Send back to Clavent</string>
     <string name="bg_nothing">No app to move.</string>
     <string name="guard_a11y">Keep screen control on</string>
-    <string name="guard_a11y_desc">Some apps (e.g. DSH) re-enable their own accessibility service and drop others. With Shizuku, Clavent adds itself back within a minute, without removing anyone else.</string>
+    <string name="guard_a11y_desc">Some apps re-enable their own accessibility service and drop others. With Shizuku, Clavent adds itself back within a minute, without removing anyone else.</string>
     <string name="finance_exempt_title">Apps I take for banking</string>
     <string name="finance_exempt_desc">I took these for banking apps by their name. Turn on the ones that are not, and I may control their screen.</string>
     <string name="tpl_briefing">Morning briefing</string>

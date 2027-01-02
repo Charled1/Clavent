@@ -7,7 +7,9 @@ import dev.clavent.budget.Dues
 import dev.clavent.budget.Entry
 import dev.clavent.budget.Kind
 import dev.clavent.budget.MainMoney
+import dev.clavent.budget.Money
 import dev.clavent.budget.Pool
+import dev.clavent.country.Home
 import dev.clavent.signal.BalanceForecast
 import dev.clavent.signal.DaySeries
 import dev.clavent.signal.Forecast
@@ -27,14 +29,19 @@ data class Trial(
 }
 
 data class CycleOutlook(
-    /** What can be spent a day until payday; negative when the known payments do not fit. */
+    /** What the days can have until payday; once today is past its share, what the days after today can have. */
     val perDay: Long,
     /** Null while fewer than two weeks of spending are known. */
     val forecast: BalanceForecast?,
     val daysLeft: Int,
     /** Missing for the known payments; 0 when they fit. */
     val missing: Long,
+    /** What today still has of its share; negative once today went past it. Going past is allowed: the other days pay for it. */
+    val todayLeft: Long,
 ) {
+    /** How far today went past its share; 0 while it has not. On the last day there is no other day to take it from. */
+    val over: Long get() = if (daysLeft > 1) (-todayLeft).coerceAtLeast(0) else 0
+
     /** 0..100 */
     val risk: Int? get() = forecast?.let { Math.round(it.belowZero * PERCENT).toInt() }
 
@@ -92,11 +99,13 @@ object Outlooks {
         // Today shares too, with what it already spent added back. Once today has used up its share, only the other days
         // are left to divide what is there; on the last day it is simply what is there.
         val days = cycle.daysLeft(today)
-        val share = (left + pool.todaySpent) / days
+        // A sum tried out is spent today, so the answer before saving is the one the page gives after it.
+        val spent = pool.todaySpent + trial.once
+        val share = (left + spent) / days
         val perDay =
             if (days <= 1) {
                 left
-            } else if (pool.todaySpent > share) {
+            } else if (spent > share) {
                 left / (days - 1)
             } else {
                 share
@@ -109,7 +118,7 @@ object Outlooks {
                 today,
                 cycle.next.minusDays(1),
             )
-        return CycleOutlook(perDay, forecast, days, (-left).coerceAtLeast(0))
+        return CycleOutlook(perDay, forecast, days, (-left).coerceAtLeast(0), if (days <= 1) left else share - spent)
     }
 
     /** Rebuilt backwards from today's balance, so it always meets the dot. */
@@ -146,8 +155,8 @@ data class CategoryUse(
     val over: Long get() = if (usual != null && spent > usual * 115 / 100 && spent - usual >= NOTICE) spent - usual else 0
 
     private companion object {
-        /** Below this a difference is not worth a word. */
-        const val NOTICE = 10_000L
+        /** Less than this is noise and not worth a word: ₺100, €10. */
+        val NOTICE: Long get() = Home.now.pocket * 2 * Money.one
     }
 }
 

@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyChoice
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
@@ -208,7 +209,7 @@ private fun BeforeAfter(
         val lim = 1.0
         val floor = size.height - 22.dp.toPx()
 
-        fun x(v: Double) = (left + (v.coerceIn(-lim, lim) + lim) / (2 * lim) * (size.width - left - 8.dp.toPx())).toFloat()
+        fun x(v: Double) = axis(v, 2 * lim, size.width - 8.dp.toPx(), left, -lim, clip = true)
         drawLine(c.borderStrong, Offset(x(0.0), 0f), Offset(x(0.0), floor), 1.dp.toPx())
         listOf(before, after).forEachIndexed { i, s ->
             val y = (16 + i * 32).dp.toPx()
@@ -252,7 +253,7 @@ private fun Trying(
                 if (need != null) {
                     Canvas(Modifier.fillMaxWidth().padding(vertical = Space.xs).height(6.dp)) {
                         drawPath(bar(0f, 0f, size.width, size.height, 3.dp.toPx()), c.bgModule)
-                        if (have > 0) drawPath(bar(0f, 0f, size.width * have / need, size.height, 3.dp.toPx()), c.accent)
+                        if (have > 0) drawPath(bar(0f, 0f, axis(have, need, size.width), size.height, 3.dp.toPx()), c.accent)
                     }
                 }
                 Text(text, style = MaterialTheme.typography.bodySmall, color = c.labelTertiary)

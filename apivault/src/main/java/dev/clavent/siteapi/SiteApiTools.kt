@@ -23,12 +23,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.time.Instant
 
 /**
- * ADR-0102 §6: the agent's hands on the site API. Six tools, English descriptions (model-facing, like the
+ * ADR-0102 §6: the agent's hands on the site API. Seven tools, English descriptions (model-facing, like the
  * other tools). Everything that came from a site is returned inside `<untrusted>`; the policy gate is the
  * PolicyEngine's, the tools never send anything themselves.
  */
 fun siteApiTools(api: SiteApi): List<PhoneTool> =
     listOf(
+        DocumentationTool,
         FindTool(api),
         SaveTool(api),
         CallTool(api),
@@ -272,4 +273,47 @@ internal fun valuesOf(
         if (primitive == null || value is JsonNull) throw ToolArgumentException("$field.$name must be a plain value")
         primitive.content
     }
+}
+
+private object DocumentationTool : SimpleTool(
+    "site_api_preview",
+    "site",
+    Risk.READ,
+    "Preview an OpenAPI JSON document locally. Ask about missing fields. Never activates a connection. Policy: runs directly.",
+    { string("document", "OpenAPI JSON, no secrets", required = true) },
+) {
+    override suspend fun run(args: Args): ToolResult = ToolResult(untrusted("openapi", previewApi(args.reqStr("document"))), Effect.NO_CHANGE)
+}
+
+internal fun previewApi(document: String): String {
+    if (document.length > MAX_DEFINITION_CHARS) return "Provide a smaller OpenAPI JSON extract."
+    val spec =
+        runCatching { Json.parseToJsonElement(document) as? JsonObject }.getOrNull()
+            ?: return "Provide an OpenAPI JSON object."
+
+    fun JsonObject.field(key: String) = (get(key) as? JsonPrimitive)?.content
+    val url = ((spec["servers"] as? JsonArray)?.firstOrNull() as? JsonObject)?.field("url")
+    val server =
+        url?.let { runCatching { java.net.URI(it) }.getOrNull() }
+            ?.takeIf { it.scheme == "https" && it.host != null && it.userInfo == null && it.query == null && it.fragment == null }
+    return buildString {
+        appendLine("Draft only. Confirm before saving. " + (server?.toString() ?: "Which HTTPS server?"))
+        var count = 0
+        for ((path, raw) in (spec["paths"] as? JsonObject).orEmpty()) {
+            val route = raw as? JsonObject ?: continue
+            for ((method, value) in route) {
+                if (method !in setOf("get", "post", "put", "patch", "delete") || count >= 12) continue
+                val operation = value as? JsonObject ?: continue
+                val params =
+                    listOf(route, operation).flatMap { (it["parameters"] as? JsonArray).orEmpty() }
+                        .map { (it as? JsonObject)?.field("name") ?: "Which parameter?" }
+                val auth = (operation["security"] ?: spec["security"]) as? JsonArray
+                appendLine("$method $path")
+                appendLine(params.joinToString().ifEmpty { "Which parameters, if any?" })
+                appendLine(auth?.toString() ?: "Which permissions are required?")
+                count++
+            }
+        }
+        if (count == 0) appendLine("Which path and HTTP method?")
+    }.take(8192)
 }

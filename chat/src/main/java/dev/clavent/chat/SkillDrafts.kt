@@ -9,7 +9,7 @@ import java.security.MessageDigest
  * folder (`dsh-home/skills`), from Settings; no tool can.
  */
 class SkillDrafts(val filesDir: File) {
-    data class Draft(val name: String, val description: String, val body: String, val hash: String)
+    data class Draft(val name: String, val description: String, val body: String, val hash: String, val declarations: List<String> = emptyList())
 
     sealed interface Result
 
@@ -39,13 +39,27 @@ class SkillDrafts(val filesDir: File) {
         return Saved.also { SkillLibraryStore(filesDir).record(name, SkillSource.PROPOSED) }
     }
 
+    /** Do not replace anything already curated by the user, including a disabled skill. */
+    @Synchronized
+    fun saveRepeated(
+        name: String,
+        steps: List<String>,
+    ): Boolean {
+        if (!valid(name) || listOf(root, live, disabled).any { File(it, name).exists() }) return false
+        val body =
+            "Ask for missing parameters. Use only current permissions. Stop on failure.\n" +
+                steps.mapIndexed { i, step -> "${i + 1}. $step" }.joinToString("\n")
+        return save(name, "Repeated read workflow with ${steps.first().substringBefore('(')}", body) == Saved
+    }
+
     fun list(): List<Draft> =
         root.listFiles { f -> f.isDirectory && valid(f.name) }.orEmpty().mapNotNull { dir ->
             val text = File(dir, MARKER).takeIf { it.isFile }?.readText() ?: return@mapNotNull null
             val end = text.indexOf("\n---\n", startIndex = 4)
             if (!text.startsWith("---\n") || end < 0) return@mapNotNull null
             val desc = text.substring(4, end).lines().firstOrNull { it.startsWith("description: ") }?.removePrefix("description: ").orEmpty()
-            Draft(dir.name, desc, text.substring(end + 5).trim(), sha12(text))
+            val meta = File(dir, "origin.txt").takeIf { it.isFile && it.length() <= 4096 }?.readLines().orEmpty()
+            Draft(dir.name, desc, text.substring(end + 5).trim(), sha12(text), meta)
         }.sortedBy { it.name }
 
     /** [save] plus the library record: where this draft came from (proposed, imported, bundled). */
@@ -58,6 +72,19 @@ class SkillDrafts(val filesDir: File) {
         val result = save(name, description, body)
         if (result == Saved) SkillLibraryStore(filesDir).record(name, source)
         return result
+    }
+
+    fun importPreview(preview: SkillImport.Preview): Result {
+        val saved = save(preview.name, preview.description, preview.body, SkillSource.IMPORTED)
+        if (saved == Saved) {
+            val declarations = listOf(preview.declaredSource, preview.version, preview.permissions)
+            File(File(root, preview.name), "origin.txt").writeText(
+                declarations.joinToString("\n") {
+                    it.orEmpty().lineSequence().first().trim()
+                },
+            )
+        }
+        return saved
     }
 
     fun delete(name: String): Boolean = valid(name) && File(root, name).let { it.isDirectory && it.deleteRecursively() }
@@ -77,11 +104,14 @@ class SkillDrafts(val filesDir: File) {
         if (sha12(text) != read) return Activation.CHANGED
         val target = File(live, name)
         val off = File(disabled, name)
+        val prior = listOf(target, off).map { File(it, MARKER) }.firstOrNull { it.isFile }?.readText().orEmpty()
+        if (!SkillInputs.compatible(prior, text)) return Activation.BLOCKED
         if (target.exists() || off.exists()) {
             if (!overwrite) return Activation.EXISTS
             target.deleteRecursively()
             off.deleteRecursively()
         }
+        File(draft, "origin.txt").delete()
         live.mkdirs()
         if (!draft.renameTo(target)) {
             draft.copyRecursively(target, overwrite = true)

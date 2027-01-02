@@ -74,9 +74,8 @@ class DshProvidersHasKeyTest {
         val profile = ModelProfile(contextTokens = 8192, outputTokens = 512)
         source.profiles.scanned(id, mapOf("small" to profile, "extra" to profile))
         val reloaded = providers(secrets)
-        val tasks = dev.clavent.engine.engineProviders(RuntimeEnvironment.getApplication(), reloaded)
 
-        fun limits() = tasks.engineProviders().single { it.id == id }.limitsByModel
+        fun limits() = reloaded.engineProviders().single { it.id == id }.limitsByModel
         assertEquals(mapOf("small" to ModelLimits(8192, 512)), limits())
         reloaded.profiles.scanned(id, mapOf("small" to ModelProfile()))
         assertTrue(limits().isEmpty())

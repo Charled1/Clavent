@@ -200,11 +200,25 @@ class SportsHub(
         val watched = prefs.watches()
         val rank = compareBy<Game>({ !isFavorite(it) && it.id !in watched }, { it.leagueId in stale })
         val dropped = mutableSetOf<Game>()
+        val disputed = mutableMapOf<Game, Pair<Int, Int>>()
         added.forEach { own ->
             val twin = listed.firstOrNull { it !in dropped && sameGame(it, own) } ?: return@forEach
-            dropped += if (rank.compare(own, twin) < 0) twin else own
+            val (kept, left) = if (rank.compare(own, twin) < 0) own to twin else twin to own
+            dropped += left
+            if (left.leagueId !in stale) differing(kept, left)?.let { disputed[kept] = it }
         }
-        return games.filter { it !in dropped }
+        return games.filter { it !in dropped }.map { g -> disputed[g]?.let { g.copy(otherScore = it) } ?: g }
+    }
+
+    /** What [other] says when both sources give a score for the same stage of the game and the two differ. */
+    private fun differing(
+        g: Game,
+        other: Game,
+    ): Pair<Int, Int>? {
+        if (g.state != other.state || g.off != other.off) return null
+        val mine = (g.home.score ?: return null) to (g.away.score ?: return null)
+        val theirs = (other.home.score ?: return null) to (other.away.score ?: return null)
+        return theirs.takeIf { it != mine }
     }
 
     /** A club plays one game at a time, so one club on the same side at the same hour is enough; sources spell names differently. */

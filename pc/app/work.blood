@@ -1,0 +1,271 @@
+namespace clavent
+
+/// One line of a work's log. A work is nothing but its lines read in order, so closing the window loses nothing.
+@derive(Eq, std.Json)
+pub struct Note {
+    /// Milliseconds since 1970.
+    at: u64
+    /// work, ground, base, lane, copy, me, started, said, did, asks, answer, used, ended, again, taken, tidied, give, back, gift, bot, crew, fed, kept, scenes, later, plan, told, agreed, dropped, step, needs.
+    kind: str
+    lane: u64 = 0
+    a: str = ""
+    b: str = ""
+    c: str = ""
+    part: str = ""
+    /// One of the user's agents, and for a helper the lane that called it.
+    who: str = ""
+    from: u64 = 0
+}
+
+/// What a lane is there for; "" works in the user's own folder.
+pub const WRITE: str = "write"
+pub const TEST: str = "test"
+pub const REVIEW: str = "review"
+
+@derive(Copy, Eq)
+pub enum Stand {
+    /// Its turn comes when the others are done.
+    Waiting
+    Working
+    Asking
+    Ended
+    /// Clavent was closed while it worked.
+    Half
+}
+
+/// One agent at work.
+pub struct Lane {
+    id: u64
+    cli: str
+    model: str
+    part: str = ""
+    /// "" until its copy is there.
+    folder: str
+    /// The program's own session, to go on from.
+    session: str = ""
+    stand: Stand = .Working
+    how: guests.End = .Done
+    /// The last thing it did or said, in one line.
+    doing: str = ""
+    log: Vec<str> = []
+    began: u64
+    /// Milliseconds of the finished turns.
+    spent: u64 = 0
+    read: u64 = 0
+    wrote: u64 = 0
+    /// The name of the user's agent, or "" for the program as it is.
+    mate: str = ""
+    /// The lane it works for; 0 is the user.
+    from: u64 = 0
+    /// In a crew: the fingerprint of its result, how many files that is, and what it was made from.
+    print: str = ""
+    files: u64 = 0
+    fed: str = ""
+    /// The scenes as they were when it last began.
+    script: str = ""
+    // Not written down: what a helper was asked and under which call, where its copy began, and a race's own result.
+    call: str = ""
+    brief: str = ""
+    base: str = ""
+    joint: Option<guests.Joint> = .None
+    joining: bool = false
+    /// What Clavent makes now, and the only scenes that are to be new.
+    run: u64 = 0
+    only: Vec<u64> = []
+    fresh: bool = false
+    /// Pictures its own tool made in this turn.
+    painted: u64 = 0
+    /// A planner that only talked was asked once more.
+    nudged: bool = false
+    /// When its program last said anything at all.
+    heard: u64 = 0
+    /// What is missing on this computer before it can begin; written down.
+    lacks: str = ""
+}
+
+/// Who handed what to whom. `to` is "" when nobody got it; `why` is named, words, helper, user, main or self.
+pub struct Gave { at: u64, from: u64, to: str, job: str, why: str }
+
+/// `lane` is 0 for the user's own words.
+pub struct Said { lane: u64, text: str }
+
+pub struct Work {
+    id: u64
+    title: str = ""
+    folder: str = ""
+    talk: Vec<Said> = []
+    lanes: Vec<Lane> = []
+    last: u64 = 0
+    /// The git project, where the folder is in it, and the commit the copies began at.
+    repo: str = ""
+    prefix: str = ""
+    base: str = ""
+    /// The joined result that was taken, the commits it was made of, and the branch it landed on.
+    taken: str = ""
+    safe: Vec<str> = []
+    branch: str = ""
+    /// It is a fix of Clavent itself; `branch` is then the pull request's page.
+    gift: bool = false
+    /// The bot whose run it is, or "".
+    bot: str = ""
+    /// The crew as it was when the job began.
+    crew: Option<Crew> = .None
+    /// What begins once the plan is agreed to; "" when nothing was planned.
+    later: str = ""
+    plan: Option<Plan> = .None
+    told: Vec<str> = []
+    agreed: bool = false
+    dropped: bool = false
+    marks: Vec<Mark> = []
+    // From here on nothing is written down; it is made again from the copies.
+    joint: Option<guests.Joint> = .None
+    joining: bool = false
+    landing: bool = false
+    /// "" joins every part.
+    only: str = ""
+    /// Why it could not be taken.
+    refused: str = ""
+    clash: Vec<guests.Clash> = []
+    gave: Vec<Gave> = []
+}
+
+const LOG_KEPT: u64 = 6
+const QUIET_MS: u64 = 180_000
+
+/// Minutes without a sign from its program, or 0 while that is nothing unusual.
+pub fn Lane.quiet(l: Lane, now: u64) -> u64 {
+    let last = std.num.max<u64>(l.heard, l.began)
+    if !(l.stand is .Working) || now < last + QUIET_MS { 0 } else { (now - last) / 60_000 }
+}
+
+pub fn Work.lane(w: Work, id: u64) -> Option<u64> {
+    for i in 0..w.lanes.len() { if w.lanes[i].id == id { return .Some(i) } }
+    .None
+}
+
+/// The lane a list shows for the whole job: who waits for the user, then who works, then the one that stands for it.
+pub fn Work.front(w: Work) -> u64 {
+    for j in 0..w.lanes.len() { if w.lanes[j].stand is .Asking || w.lanes[j].lacks != "" { return j } }
+    for j in 0..w.lanes.len() { if w.lanes[j].stand is .Working { return j } }
+    w.main()
+}
+
+pub fn Work.part(w: Work, part: str) -> Option<u64> {
+    for i in 0..w.lanes.len() { if w.lanes[i].part == part { return .Some(i) } }
+    .None
+}
+
+/// Takes in one line; used for the line that was just written and for those read back.
+pub fn Work.hear(mut w: Work, n: Note) {
+    w.last = n.at
+    if n.kind == "work" { w.folder = n.a.clone(); w.title = title_of(n.b); return }
+    if n.kind == "me" { w.talk.push(Said { lane: 0, text: n.a.clone() }); return }
+    if n.kind == "lane" { w.lanes.push(Lane { id: n.lane, cli: n.a.clone(), model: n.b.clone(), part: n.part.clone(), folder: n.c.clone(), stand: if n.part == REVIEW || w.comes_later(n.part) { .Waiting } else { .Working }, began: n.at, mate: n.who.clone(), from: n.from }); return }
+    if n.kind == "give" { w.gave.push(Gave { at: n.at, from: n.lane, to: n.a.clone(), job: n.b.clone(), why: n.c.clone() }); return }
+    if n.kind == "bot" { w.bot = n.a.clone(); return }
+    if n.kind == "crew" { w.crew = .Some(std.json.decode<Crew>(n.a) catch { _ => return }); return }
+    if n.kind == "later" { w.later = n.a.clone(); return }
+    if n.kind == "plan" { w.plan = .Some(std.json.decode<Plan>(n.a) catch { _ => return }); return }
+    if n.kind == "told" { w.told.push("${n.a} ${n.b}"); w.talk.push(Said { lane: 0, text: "${n.a}\n${n.b}" }); return }
+    if n.kind == "agreed" { w.agreed = true; return }
+    if n.kind == "dropped" { w.dropped = true; return }
+    if n.kind == "step" { let k = std.num.parse_u64(n.a) ?? 0; w.marks.retain({ m => m.step != k }); w.marks.push(Mark { step: k, state: n.b.clone(), note: n.c.clone() }); return }
+    if n.kind == "gift" { w.gift = true; return }
+    if n.kind == "back" { if n.a != "" { w.safe.push(n.a.clone()) }; return }
+    if n.kind == "ground" { w.repo = n.a.clone(); w.prefix = n.b.clone(); return }
+    if n.kind == "base" { w.base = n.a.clone(); w.taken = ""; w.branch = ""; return }
+    if n.kind == "taken" { w.taken = n.a.clone(); w.branch = n.b.clone(); for s in n.c.split(" ") { w.safe.push(s.clone()) }; return }
+    if n.kind == "tidied" {
+        w.base = ""
+        for i in 0..w.lanes.len() { if w.lanes[i].part != "" && w.lanes[i].part != PLAN { w.lanes[i].folder = "" } }
+        return
+    }
+    let .Some(i) = w.lane(n.lane) else { return }
+    match n.kind {
+        "copy" => w.lanes[i].folder = n.a.clone()
+        "fed" => { w.lanes[i].fed = n.a.clone(); if w.script() is .Some((_, s)) { w.lanes[i].script = script_words(s) } }
+        // The user's own change stands in the place of what the agent wrote.
+        "scenes" => {
+            let k = w.talk.len()
+            while k > 0 { k -= 1; if w.talk[k].lane == n.lane { w.talk[k].text = n.a.clone(); return } }
+            w.talk.push(Said { lane: n.lane, text: n.a.clone() })
+        }
+        "kept" => { w.lanes[i].print = n.a.clone(); w.lanes[i].files = std.num.parse_u64(n.b) ?? 0 }
+        "again" => { w.lanes[i].print = ""; w.lanes[i].lacks = ""; w.lanes[i].stand = .Working; w.lanes[i].began = n.at; w.lanes[i].doing = "" }
+        "needs" => { w.lanes[i].lacks = n.a.clone(); w.lanes[i].stand = .Waiting }
+        "started" => {
+            if n.a != "" { w.lanes[i].session = n.a.clone() }
+            if n.b != "" { w.lanes[i].model = n.b.clone() }
+        }
+        "said" => {
+            w.lanes[i].doing = short(n.a, 120)
+            w.talk.push(Said { lane: n.lane, text: n.a.clone() })
+        }
+        "did" => w.lanes[i].did(if n.b == "" { n.a } else { n.b })
+        "asks" => { w.lanes[i].stand = .Asking; w.lanes[i].doing = short(n.a, 120) }
+        "answer" => if w.lanes[i].stand is .Asking { w.lanes[i].stand = .Working }
+        "used" => {
+            w.lanes[i].read += std.num.parse_u64(n.a) ?? 0
+            w.lanes[i].wrote += std.num.parse_u64(n.b) ?? 0
+        }
+        "ended" => {
+            w.lanes[i].stand = .Ended
+            w.lanes[i].lacks = ""
+            w.lanes[i].how = how_of(n.a)
+            w.lanes[i].spent += n.at - std.num.min<u64>(n.at, w.lanes[i].began)
+            if !(w.lanes[i].how is .Done) && n.b != "" { w.talk.push(Said { lane: n.lane, text: n.b.clone() }) }
+        }
+        _ => {}
+    }
+}
+
+pub fn Work.mark(w: Work, step: u64) -> Option<Mark> {
+    for m in w.marks { if m.step == step { return .Some(Mark { step, state: m.state.clone(), note: m.note.clone() }) } }
+    .None
+}
+
+/// A crew's part that needs another one first.
+priv fn Work.comes_later(w: Work, part: str) -> bool {
+    if w.crew is .Some(c) { if c.part(part) is .Some(k) { for a in c.parts[k].after { if w.part(a) is .Some(_) { return true } } } }
+    false
+}
+
+priv fn Lane.did(mut l: Lane, what: str) {
+    l.doing = short(what, 120)
+    l.log.push(l.doing.clone())
+    if l.log.len() > LOG_KEPT { let _ = l.log.remove(0) catch { std.NotFound => "" } }
+}
+
+/// What was still going when the lines ended was cut off.
+pub fn Work.cut(mut w: Work) {
+    for i in 0..w.lanes.len() { if !(w.lanes[i].stand is .Ended || w.lanes[i].stand is .Waiting) { w.lanes[i].stand = .Half; w.lanes[i].spent += w.last - std.num.min<u64>(w.last, w.lanes[i].began) } }
+}
+
+/// The first line with words in it, cut at a letter.
+pub fn short(s: str, most: u64) -> str {
+    let first = ""
+    for l in s.lines() { if l.trim() != "" { first = l.trim(); break } }
+    if first.len() <= most { return first }
+    "${first[0..first.floor_char_boundary(most)]}…"
+}
+
+priv fn title_of(brief: str) -> str { short(brief, 48) }
+
+priv fn how_of(name: str) -> guests.End {
+    for e in [guests.End.Done, guests.End.Stopped, guests.End.Failed, guests.End.Limit, guests.End.SignedOut, guests.End.Key] { if guests.name(e) == name { return e } }
+    .Failed
+}
+
+pub fn note_line(n: Note) -> Vec<u8> { "${std.json.encode<Note>(n)}\n".into_bytes().into_vec() }
+
+/// Reads a log back. A line cut in the middle is passed over.
+pub fn read_work(id: u64, log: str) -> Option<Work> {
+    let w = Work { id }
+    for line in log.lines() {
+        let n = std.json.decode<Note>(line) catch { _ => continue }
+        w.hear(n)
+    }
+    if w.title == "" && w.lanes.len() == 0 { return .None }
+    w.cut()
+    .Some(w)
+}

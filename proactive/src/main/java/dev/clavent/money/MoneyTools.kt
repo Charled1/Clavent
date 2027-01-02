@@ -5,6 +5,7 @@ import dev.clavent.budget.Cycle
 import dev.clavent.budget.Dues
 import dev.clavent.budget.Kind
 import dev.clavent.budget.Money
+import dev.clavent.country.Home
 import dev.clavent.mcp.Args
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.PhoneTool
@@ -26,10 +27,10 @@ fun moneyTools(
     today: () -> LocalDate = LocalDate::now,
 ): List<PhoneTool> = listOf(OutlookTool(book, today), PlanTool(book, today), FundTool(book, today), InboxTool(book, today))
 
-private const val LIRA = 100.0
+private val LIRA: Double get() = Money.one.toDouble()
 private const val PERCENT = 100
 
-private fun lira(v: Long) = Money.format(v) + " TL"
+private fun lira(v: Long) = Money.full(v)
 
 private abstract class MoneyTool(
     protected val book: MoneyBook,
@@ -127,7 +128,11 @@ private class OutlookTool(
                 o.missing,
             )} missing for the known payments$range$risk"
         } else {
-            "${lira(o.perDay)} a day makes it last ${o.daysLeft} days (today included, with what today already took)$range$risk"
+            if (o.over > 0) {
+                "today is ${lira(o.over)} past its share, which is allowed; the other ${o.daysLeft - 1} days get ${lira(o.perDay)} a day$range$risk"
+            } else {
+                "${lira(o.todayLeft)} left for today, ${lira(o.perDay)} a day makes it last ${o.daysLeft} days (today included)$range$risk"
+            }
         }
     }
 
@@ -273,8 +278,8 @@ private class PlanTool(
             number("inflation", "Yearly price rise, percent")
             integer("step_days", "Days between two redemptions, 1 to 31")
             integer("late_days", "How many days a late pay is waited for, 0 to 20")
-            string("holidays", "Bank holidays that move from year to year, dates like 2027-03-09, comma separated; replaces the list")
-            number("fund_price", "One share's price in lira, for fund_day")
+            string("holidays", "Bank holidays of the coming year (in Turkey only those that move from year to year), dates like 2027-03-09, comma separated; replaces the list")
+            number("fund_price", "One share's price in the user's currency, for fund_day")
             string("fund_day", "The day of fund_price; default today")
             string("price_source", "tefas (the app reads it every day) or where you read the price; then keep it up to date yourself")
             string("source", "Where tax, yearly or inflation was read")
@@ -362,9 +367,9 @@ private class PlanTool(
                         }.orEmpty()
                     ),
                 )
-                add("tax ${told(d.facts.tax)}")
+                add("tax ${d.facts.tax?.let(::told) ?: "not set, so no gain is counted"}")
                 add("yearly ${d.facts.yearly?.let(::told) ?: "not set"}; inflation ${d.facts.inflation?.let(::told) ?: "not set"}")
-                add("holidays ${d.facts.holidays.filter { it >= today }.joinToString().ifEmpty { "none ahead" }} (the fixed national days are known)")
+                add("holidays ${d.facts.holidays.filter { it >= today }.joinToString().ifEmpty { "none ahead" }}" + if (Home.now.code == "TR") " (the fixed national days are known)" else "")
                 d.plan?.let { add("plan: spend ${lira(it.spend)} until ${it.next}, ${lira(it.saving)} stays") }
                 v.questions.forEach { add(question(it)) }
                 add(if (v.stale.isEmpty()) "Nothing is old." else "Old, look up again: ${v.stale.joinToString()}")

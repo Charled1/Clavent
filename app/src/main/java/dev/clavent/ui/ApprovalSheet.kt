@@ -46,6 +46,7 @@ import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.policy.ApprovalCenter
 import dev.clavent.policy.ApprovalCountdown
+import dev.clavent.policy.ApprovalHabits
 import dev.clavent.ui.chat.WorkGo
 import dev.clavent.ui.futures.ConfirmGate
 import dev.clavent.ui.theme.Cp
@@ -86,6 +87,9 @@ internal fun ApprovalSheet(
     ApprovalPanel {
         ApprovalBody(p, words)
         Answers(p, approvals, card, sends) { next }
+        if (p.yesesBefore >= ApprovalHabits.HABIT && nextTimes(card).size > 1) {
+            Text(stringResource(R.string.approval_habit, p.yesesBefore), style = MaterialTheme.typography.bodyMedium, color = Cp.colors.labelPrimary)
+        }
         NextTimeSentence(nextTimes(card), next) { next = it }
     }
 }
@@ -107,7 +111,7 @@ internal fun ApprovalBody(
     words.about?.let { About(it) }
     ApprovalFacts(approvalFacts(p, words, sends), words.given)
     words.raw?.let { Raw(it) }
-    TimeLeft(p, sends)
+    if (!p.patient) TimeLeft(p, sends)
 }
 
 /** The panel every approval stands on. */

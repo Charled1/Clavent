@@ -23,12 +23,12 @@ internal fun ClaventApp.applyRecommendations(picks: Map<PickerTarget, DshRoute>)
             }
             PickerTarget.Light -> settings.setLightRoute(route)
             PickerTarget.Vision -> settings.setVisionRoute(route)
+            PickerTarget.Helpers -> settings.setSubagentRoute(route)
             is PickerTarget.CapabilityKind ->
                 settings.setCapabilityPick(target.capability, CapabilityPick(route.provider, route.model))
             is PickerTarget.Backup -> Unit
         }
     }
-    dshEngine.stop()
 }
 
 internal fun ClaventApp.probeProfile(
@@ -40,7 +40,7 @@ internal fun ClaventApp.probeProfile(
     val spec = dshProviders.catalog().definitions().firstOrNull { it.id == route.provider }
     val capability = feature.capability
     when {
-        spec == null -> report(false, getString(R.string.role_test_account))
+        spec == null -> report(false, getString(R.string.model_gone))
         capability != null -> testCapability(this, capability, CapabilityPick(spec.id, route.model), scope, report)
         else -> {
             report(true, null)

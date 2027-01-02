@@ -8,20 +8,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppTourTest {
-    @Test fun `it ends at the settings, which stand in the menu`() {
+    @Test fun `it ends at the settings`() {
         assertEquals(listOf(Stop.WRITE, Stop.TALK, Stop.ADD, Stop.TODAY, Stop.APPROVAL, Stop.STOP, Stop.MENU, Stop.SETTINGS), Stop.entries)
         assertEquals(1, AppTour.next(0))
         assertNull(AppTour.next(Stop.SETTINGS.ordinal))
     }
 
-    @Test fun `the menu carries the tour in and back out`() {
-        assertEquals(Stop.SETTINGS.ordinal, AppTour.withMenu(Stop.MENU.ordinal, menuOpen = true))
-        assertEquals(Stop.MENU.ordinal, AppTour.withMenu(Stop.SETTINGS.ordinal, menuOpen = false))
-        assertEquals(Stop.WRITE.ordinal, AppTour.withMenu(Stop.WRITE.ordinal, menuOpen = false))
-    }
-
     @Test fun `a tap that would open the keyboard, the microphone or nothing is only shown`() {
-        assertEquals(listOf(Stop.ADD, Stop.TODAY, Stop.MENU, Stop.SETTINGS), Stop.entries.filter { it.real })
+        assertEquals(listOf(Stop.ADD, Stop.SETTINGS), Stop.entries.filter { it.real })
     }
 
     @Test fun `it runs once, on the empty home`() {

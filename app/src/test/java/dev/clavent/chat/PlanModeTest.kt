@@ -42,13 +42,15 @@ class PlanModeTest {
         assertEquals(QuestionAnswer("plan-review", listOf("Approve"), null), PlanPrompt.review(q, approve = true, note = "ignored"))
         assertEquals(QuestionAnswer("plan-review", listOf("Keep planning"), "use the API"), PlanPrompt.review(q, approve = false, note = " use the API "))
         assertNull(PlanPrompt.review(q, approve = false, note = "").custom)
+        assertNull(PlanPrompt.review(q, approve = true, note = "", edited = "# P").custom)
+        assertEquals("# P2", PlanPrompt.review(q, approve = true, note = "", edited = " # P2 ").custom)
     }
 
     @Test
     fun `plan mode lines exist in both languages`() {
         listOf("values", "values-tr").forEach { d ->
             val all = File("src/main/res/$d").listFiles()!!.filter { it.name.startsWith("strings") }.joinToString { it.readText() }
-            listOf("plus_plan_on", "plus_plan_off", "plan_strip", "plan_strip_off", "plan_review_approve", "plan_review_keep").forEach {
+            listOf("plus_plan_on", "plus_plan_off", "plan_strip", "plan_strip_off", "plan_review_approve", "plan_review_keep", "plan_review_title", "plan_review_edit", "plan_review_edited", "plan_offer", "plan_offer_yes").forEach {
                 assertTrue("$d $it", all.contains("name=\"$it\""))
             }
         }

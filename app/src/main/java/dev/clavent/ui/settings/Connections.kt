@@ -26,14 +26,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.settings.HealthInputs
 import dev.clavent.settings.HealthIssue
 import dev.clavent.setup.ShizukuSetup
 import dev.clavent.ui.theme.Cp
-import java.text.DateFormat
-import java.util.Date
 
 /** How a way out of Clavent stands: [NOW] and [LATER] are only for the first setup, where it is still being made. */
 internal enum class LinkState { WORKS, BROKEN, NOW, LATER }
@@ -279,14 +276,6 @@ internal fun Way.cannotRes(): Int =
         Way.HEAR -> R.string.links_cannot_hear
         Way.LIVE -> R.string.links_cannot_live
     }
-
-/** When the engine last fell over lately, as the page says it; null when it has not. */
-@Composable
-internal fun lastEngineCrash(app: ClaventApp): String? {
-    val at = app.dshEngine.crashGuard.recentCrashes().lastOrNull()?.atMs ?: return null
-    val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at))
-    return stringResource(R.string.links_engine_fell_at, time)
-}
 
 /** From this letter size on a way's name may take two lines. */
 private const val LARGE_LETTERS = 1.3f

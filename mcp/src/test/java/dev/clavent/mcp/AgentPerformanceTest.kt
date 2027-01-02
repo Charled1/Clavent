@@ -182,4 +182,23 @@ class AgentPerformanceTest {
         val switched = AgentReport.of(many(40, 30, before, "old") + many(40, 10, week, "new"), from)
         assertEquals(AgentTrend.TooLittle, switched.trend)
     }
+
+    @Test fun specialistResultsExcludeCancelledWorkAndDoNotDoubleCountParentTurns() {
+        val rows = listOf("a:x:ok", "a:x:user", "a:y:doubt", "b:x:failed")
+        File(temp.root, "performance.jsonl").writeText(
+            rows.mapIndexed { i, row ->
+                val (agent, area, outcome) = row.split(":")
+                """{"v":1,"id":"s-$i","at":$from,"run":"specialist","specialist":"$agent","area":"$area","outcome":"$outcome","costUsd":${if (i == 0) "0.03" else "null"}}"""
+            }.joinToString("\n"),
+        )
+        val store = AgentPerformanceStore(temp.root)
+        assertTrue(store.work().isEmpty())
+        val report = store.specialists()
+        assertEquals(3, report.size)
+        assertEquals(0.03, report.single { it.id == "a" && it.area == "x" }.costUsd!!, 0.00001)
+        assertTrue(report.single { it.id == "b" }.costUsd == null)
+        assertTrue(report.all { it.lastAt == from })
+        assertTrue(report.all { it.limited && it.observations == 1 })
+        assertEquals(1, report.single { it.id == "a" && it.area == "x" }.verified)
+    }
 }

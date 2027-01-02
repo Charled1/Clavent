@@ -29,6 +29,17 @@ class NavReplayerTest {
 
     private fun path(vararg steps: NavStep) = NavPath(1, wa, "open Ali", steps.toList(), 0, 0)
 
+    @Test fun sameLabelOnChangedScreenCannotRun() =
+        runBlocking {
+            fun screen(element: String) = ScreenView(wa, listOf(node("Open"), node("anchor", element)), listOf("e1", "e2"))
+            val first = screen("list")
+            val recorded = path(tap("Open").copy(beforeScreen = screenKey(first.nodes)))
+            assertEquals(StopReason.SCREEN_DIFFERS, replayer(listOf(screen("checkout"))).replay(recorded).stop)
+            assertTrue(calls.isEmpty())
+            assertEquals(StopReason.END, replayer(listOf(first)).replay(recorded).stop)
+            assertEquals(1, calls.size)
+        }
+
     private val calls = mutableListOf<Pair<String, JsonObject>>()
 
     private fun replayer(

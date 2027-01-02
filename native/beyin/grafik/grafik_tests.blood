@@ -1,0 +1,108 @@
+namespace grafik
+
+fn yakin(a: f64, b: f64) -> bool { mutlak(a - b) < 0.000001 }
+fn ornek(n: u64, ilk: f64, gorunen: f64, imlec: f64) -> Vec<f64> {
+    let g: Vec<f64> = [400.0, 500.0, 1.0, ilk, gorunen, imlec, n.to_f64(), 0.0, 0.0]
+    for i in 0..n { let c = 100.0 + (i % 7).to_f64(); g.push(i.to_f64() * 60.0); g.push(c - 0.5); g.push(c + 1.0); g.push(c - 1.0); g.push(c) }
+    g
+}
+test "eksen ters, sabit ve kırpılmış" {
+    assert eksen(1.0, 0.0, 4.0, 100.0, 0.0, 0) == 75.0
+    assert eksen(1.0, 0.0, 0.0, 0.0, 100.0, 0) == 50.0
+    assert eksen(3.0, 0.0, 2.0, 0.0, 100.0, 1) == 100.0
+}
+test "göstergeler ısınır ve sabitte durur" {
+    let v = Vec.filled<f64>(60, 7.0)
+    let o = Vec.filled<f64>(60, 0.0)
+    assert gosterge(2, v, 14, 0, 0, mut o) == 1
+    assert !var_mi(o[13]) && o[14] == 50.0
+    let m = Vec.filled<f64>(180, 0.0)
+    assert gosterge(3, v, 12, 26, 9, mut m) == 1
+    assert !var_mi(m[32 * 3]) && m[33 * 3 + 2] == 0.0
+    assert gosterge(3, v, 12, 26, 9, mut o) == 0
+}
+test "adım 1, 2, 5 dizisinden seçilir" {
+    assert adim(50.0, 5.0).boy == 10.0
+    assert adim(1300.0, 5.0).boy == 200.0
+    assert yakin(adim(0.03, 5.0).boy, 0.005) && adim(0.03, 5.0).ondalik == 3.0
+}
+test "görünüm verinin dışına çıkmaz, odak yerinde kalır" {
+    let o = Vec.filled<f64>(2, 0.0)
+    assert gorunum(10.0, 50.0, 100.0, 0.0, 2.0, 200.0, 400.0, mut o) == 1
+    assert o[1] == 25.0 && o[0] + 12.5 == 35.0
+    assert gorunum(50.0, 50.0, 100.0, -900.0, 1.0, 0.0, 400.0, mut o) == 1 && o[0] == 50.0
+    assert gorunum(0.0, 50.0, 100.0, 900.0, 1.0, 0.0, 400.0, mut o) == 1 && o[0] == 0.0
+    assert gorunum(0.0, 50.0, 100.0, 0.0, 0.01, 0.0, 400.0, mut o) == 1 && o[1] == 100.0
+}
+test "sahne alanın içinde kalır ve imleci mumla eşler" {
+    let c = Vec.filled<f64>(8000, 0.0)
+    let n = sahne(ornek(60, 10.5, 30.0, 171.0), mut c)
+    assert n > 6 && (n - 6) % 6 == 0
+    assert c[0] == 25.0
+    let i = 6u64
+    while i < n.to_u64() {
+        assert c[i + 1] >= 0.0 && c[i + 1] <= 400.0 && c[i + 2] >= 0.0 && c[i + 2] <= 500.0
+        i += 6
+    }
+}
+test "eksen sayısı etiketin altında kalmaz" {
+    let c = Vec.filled<f64>(8000, 0.0)
+    let n = sahne(ornek(60, 0.0, 60.0, 171.0), mut c).to_u64()
+    let sayi = 0u64
+    let i = 6u64
+    while i < n {
+        if c[i] == ETIKET {
+            let j = 6u64
+            while j < n { if c[j] == SAYI && c[j + 2] < 300.0 { sayi += 1; assert mutlak(c[j + 2] - c[i + 2]) >= 14.0 }; j += 6 }
+        }
+        i += 6
+    }
+    assert sayi > 0
+}
+test "bozuk ya da sığmayan girdi" {
+    let c = Vec.filled<f64>(10, 0.0)
+    assert sahne(ornek(60, 0.0, 60.0, yok()), mut c) == -1
+    let g = ornek(60, 0.0, 60.0, yok())
+    g[6] = 61.0
+    assert sahne(g, mut c) == 0
+    assert sahne(ornek(0, 0.0, 60.0, yok()), mut c) == 0
+}
+test "bulutun hiçbir noktası resimden çıkmaz" {
+    let o = Vec.filled<f64>(288, 0.0)
+    for bicim in 0..6 { for an in 0..120 {
+        assert hareket(1, [bicim.to_f64(), 0.0, 0.5 + an.to_f64() / 240.0, an.to_f64() / 2.0], mut o) == 1
+        for i in 0..96 { assert mutlak(o[i * 3]) <= 1.0 && mutlak(o[i * 3 + 1]) <= 1.0 && o[i * 3 + 2] >= 0.0 && o[i * 3 + 2] <= 1.0 }
+    } }
+    assert hareket(1, [6.0, 0.0, 1.0, 1.0], mut o) == 0
+    assert hareket(1, [0.0, 0.0, 1.0], mut o) == 0
+}
+test "evren: kimse kimseye değmez, toz ve halka yerinde" {
+    let o = Vec.filled<f64>(37, 0.0)
+    assert hareket(2, [366.0, 558.0, 12.0], mut o) == 1
+    assert o[36] >= 61.9
+    for i in 0..12 { assert o[i * 3 + 2] <= 1.001 }
+    assert hareket(2, [366.0, 558.0, 13.0], mut o) == 0
+    let h = Vec.filled<f64>(2, 0.0)
+    assert hareket(3, [1.0, 92.0], mut h) == 1 && yakin(h[1], -92.0)
+    let d = Vec.filled<f64>(128, 0.0)
+    assert hareket(4, [0.0], mut d) == 1 && d[0] >= 0.02 && d[0] <= 0.98
+}
+test "eğriler başladığı ve bittiği yerde durur" {
+    assert egri(3, 0.0, 0.0) == 0.0 && egri(3, 620.0, 0.0) == 1.0
+    assert yakin(egri(4, 0.0, 3.0), 0.0) && yakin(egri(4, 1500.0, 15.0), 1.0)
+    assert egri(5, 619.0, 0.0) == 0.0 && egri(5, 850.0, 0.0) > 0.95
+    assert egri(8, 800.0, 0.0) == 0.0 && egri(8, 1300.0, 0.0) > 0.5 && egri(8, 3600.0, 0.0) == 1.0
+    assert yakin(egri(9, 3600.0, 0.0), 1.0) && yakin(egri(11, 3600.0, 0.0), 0.0)
+    assert egri(99, 1.0, 1.0) == 0.0
+}
+test "dokunuş işareti ve ip ekranda kalır" {
+    let o = Vec.filled<f64>(5, 0.0)
+    assert hareket(6, [100.0, 800.0, 1080.0, 0.0, 3.0], mut o) == 1
+    assert o[0] == 1.0 && yakin(o[1], 21.0) && yakin(o[2], 244.0) && yakin(o[3], 686.0) && yakin(o[4], -18.0)
+    assert hareket(6, [1000.0, 100.0, 1080.0, 1.0, 3.0], mut o) == 1
+    assert o[0] == 0.0 && o[2] < 1000.0 && o[3] > 100.0
+    let i = Vec.filled<f64>(6, 0.0)
+    assert hareket(7, [540.0, 2200.0, 1070.0, 400.0, 1080.0, 66.0], mut i) == 1
+    assert yakin(i[0], 911.6) && yakin(i[3], 1390.0) && yakin(i[4], 492.4) && yakin(i[5], 1004.0)
+    assert hareket(7, [540.0, 2200.0, 10.0, 400.0, 100.0, 66.0], mut i) == 0
+}

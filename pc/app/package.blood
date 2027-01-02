@@ -1,0 +1,16 @@
+/// The window (ADR-0137). Only `pkg/ui` brings C: Win32, Direct3D 12 and DirectWrite.
+Package {
+    name: "clavent"
+    entry: "clavent.main"
+    caps: [.Env, .Fs, .Stdio, .Process, .Clock, .Scheduler, .Net, .Random]
+    /// Without the flag a black console window opens behind ours.
+    ffi: .Some { value: Ffi { symbols: ["@indirect", "blood_ui_tray", "blood_ui_tray_say", "blood_ui_tray_clicked", "blood_ui_tray_gone", "blood_ui_tray_call", "SetThreadExecutionState", "RegSetKeyValueW", "RegDeleteKeyValueW", "GetDiskFreeSpaceExW"], windows: Link { libs: ["advapi32", "shell32"], ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"] } } }
+    deps: [
+        Dep { name: "guests", source: .Path { path: "../guests" }, caps: [.Env, .Fs, .Stdio, .Process, .Clock, .Scheduler, .Net, .Random] }
+        Dep { name: "screen", source: .Path { path: "../screen" }, caps: [.Env, .Fs, .Stdio, .Process, .Clock, .Scheduler, .Net, .Random], allow_ffi: true }
+        Dep { name: "ui", source: .Path { path: "../pkg/ui" }, allow_ffi: true }
+        Dep { name: "ui.desktop", source: .Path { path: "../pkg/ui/desktop" }, allow_ffi: true }
+        Dep { name: "ui.tokens", source: .Path { path: "../pkg/ui/tokens" } }
+        Dep { name: "motion", source: .Path { path: "../pkg/motion" } }
+    ]
+}

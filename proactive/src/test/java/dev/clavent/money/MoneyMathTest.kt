@@ -191,7 +191,7 @@ class MoneyMathTest {
         val now = Outlooks.of(p, spend, today)
         val then = Outlooks.of(p, spend, today, Trial(once = lira(3_000)))
         assertEquals(p.limit, now.perDay)
-        assertEquals(now.perDay - lira(300), then.perDay)
+        assertEquals((now.perDay * 10 - lira(3_000)) / 9, then.perDay)
         assertTrue(checkNotNull(then.risk) > checkNotNull(now.risk))
     }
 
@@ -202,6 +202,28 @@ class MoneyMathTest {
         assertEquals(lira(200) / 9, now.perDay)
         val little = listOf(e(today, 50))
         assertEquals(lira(1_100) / 10, Outlooks.of(pool(little, 12_100), little, today).perDay)
+    }
+
+    @Test fun `a sum tried out says what the page says once it is saved`() {
+        val before = pool(emptyList(), 20_000)
+        for (sum in listOf(500L, 900L, 3_000L, 9_000L)) {
+            val saved = listOf(e(today, sum))
+            val tried = Outlooks.of(before, emptyList(), today, Trial(once = lira(sum)))
+            val then = Outlooks.of(pool(saved, 20_000), saved, today)
+            assertEquals(then.perDay, tried.perDay)
+            assertEquals(then.todayLeft, tried.todayLeft)
+        }
+    }
+
+    @Test fun `going past today is allowed and only the other days pay for it`() {
+        val inside = Outlooks.of(pool(emptyList(), 20_000), emptyList(), today, Trial(once = lira(500)))
+        assertEquals(lira(900), inside.perDay)
+        assertEquals(lira(400), inside.todayLeft)
+        assertEquals(0, inside.over)
+        val past = Outlooks.of(pool(emptyList(), 20_000), emptyList(), today, Trial(once = lira(3_600)))
+        assertEquals(lira(2_700), past.over)
+        assertEquals(lira(600), past.perDay)
+        assertEquals(0, past.missing)
     }
 
     @Test fun `on the last day only what is still there can be spent`() {
@@ -292,6 +314,8 @@ class MoneyMathTest {
         assertEquals(RaisedPayment(4, "İnternet", lira(480), lira(580)), PaymentWatch.raised(bills, listOf(net)).single())
         assertEquals(lira(1_200), PaymentWatch.raised(bills, listOf(net)).single().yearly)
         assertEquals(emptyList<RaisedPayment>(), PaymentWatch.raised(bills.take(1), listOf(net)))
+        // The user took the new amount over: told once is enough.
+        assertEquals(emptyList<RaisedPayment>(), PaymentWatch.raised(bills, listOf(net.copy(amount = lira(580)))))
     }
 
     // ---- the file

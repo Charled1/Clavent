@@ -1,0 +1,182 @@
+namespace clavent
+
+// The code desk: who does which part, what came out of it, and the yes that lands it.
+
+const LINES_MOST: u64 = 400
+
+pub fn part_name(d: Desk, part: str) -> str {
+    match part {
+        "write" => d.t("Yazan", "Writer")
+        "test" => d.t("Testçi", "Tester")
+        "review" => d.t("Denetçi", "Reviewer")
+        "" => d.t("Sen", "You")
+        _ => part.clone()
+    }
+}
+
+/// "Yazan, Codex"
+priv fn who_of(d: Desk, w: Work, part: str) -> str { if w.part(part) is .Some(j) { if is_version(part) { d.lane_name(w.lanes[j]) } else { "${part_name(d, part)}, ${d.lane_name(w.lanes[j])}" } } else { part_name(d, part) } }
+
+/// Under "Kodu dağıt": each part with the agents that can take it.
+fn split_parts(a: App, mut v: ui.View<Msg>, room: f32) {
+    let d: view Desk = a.desk
+    for (part, title, about) in [
+        (WRITE, d.t("Yaz", "Write"), d.t("Kodu yazar, kendi kopyasında.", "Writes the code, in its own copy."))
+        (TEST, d.t("Test et", "Test"), d.t("Aynı anda testlerini yazar, kendi kopyasında.", "Writes its tests at the same time, in its own copy."))
+        (REVIEW, d.t("Denetle", "Review"), d.t("İkisi bitince sonucu okur, dosya değiştirmez.", "Reads the result when both are done and changes no file."))
+    ] {
+        let box = v.style(panel(DEEP, 18.0, 16.0, 14.0))
+        v.col("p$part", ui.Box { gap: 4.0, style: box }) { mut v =>
+            words(mut v, "t", title, 16.0, BOLD, BONE)
+            words(mut v, "a", about, 14.5, READ, DIM)
+            let can = d.hands_on()
+            let widths: Vec<f32> = [v.measure_text(d.who(i).name, font(14.5, FIRM)) + 55.0 for i in can]
+            for row in lines_of(widths, 7.0, room - 32.0) {
+                v.row("c${row[0]}", ui.Box { gap: 7.0, pad: ui.Insets { left: 0.0, top: 6.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+                    for k in row {
+                        let c = d.who(can[k])
+                        chip(mut v, can[k], c.name, d.part_cli(part) == can[k], a.pic(c.look, .Awake, false), .Part { part: part.clone(), cli: can[k].clone() })
+                    }
+                }
+            }
+        }
+    }
+    if d.part_cli(WRITE) != "" && d.part_cli(WRITE) == d.part_cli(REVIEW) { words(mut v, "same", d.t("Denetçi kendi yazdığını denetlemiş olur. Varsa başka birini seç.", "The reviewer would review its own work. Choose somebody else if you can."), 14.5, READ, BAD) }
+}
+
+/// Questions before a job begins, above the writing place.
+fn start_card(d: Desk, mut v: ui.View<Msg>) {
+    if d.looking { words(mut v, "look", d.t("Klasöre bakıyorum.", "Looking at the folder."), 14.0, READ, DIM) }
+    if d.no_git {
+        card(mut v, "nogit", d.t("Bu klasörde iş dağıtılamıyor", "The job cannot be split here"), d.t("Her ajana ayrı kopya için klasörün bir git projesi olması ve en az bir kaydı bulunması gerekir. Tek ajanla çalışabilirsin.", "Separate copies need a git project with at least one commit. One agent can still work here.")) { mut v =>
+            pill(mut v, "one", d.t("Tek ajanla yap", "Use one agent"), true, true, .Split { yes: false })
+        }
+    }
+    if d.unsure {
+        card(mut v, "unsaved", d.t("${d.ground.unsaved} dosyada kaydedilmemiş değişiklik var", "${d.ground.unsaved} files have uncommitted changes"), d.t("Ajanlar ayrı kopyada çalışacak. Bu değişiklikler de kopyaya girsin mi? Klasörün iki durumda da olduğu gibi kalır.", "The agents work in separate copies. Should these changes go along? Your folder stays as it is either way.")) { mut v =>
+            pill(mut v, "with", d.t("Girsin", "Take them along"), true, true, .Begin { unsaved: true })
+            pill(mut v, "bare", d.t("Girmesin", "Leave them out"), false, true, .Begin { unsaved: false })
+            pill(mut v, "no", d.t("Vazgeç", "Cancel"), false, true, .NotNow)
+        }
+    }
+}
+
+fn card(mut v: ui.View<Msg>, key: str, title: str, about: str, buttons: |mut ui.View<Msg>| -> ()) {
+    let box = v.style(panel(CARD, 18.0, 16.0, 15.0))
+    v.col(key, ui.Box { gap: 8.0, style: box }) { mut v =>
+        words(mut v, "h", title, 16.5, BOLD, BONE)
+        words(mut v, "p", about, 14.5, READ, DIM)
+        v.row("b", ui.Box { gap: 8.0, pad: ui.Insets { left: 0.0, top: 5.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v => buttons(mut v) }
+    }
+}
+
+fn sums(j: guests.Joint) -> (u64, u64) {
+    let plus: u64 = 0
+    let minus: u64 = 0
+    for f in j.files { plus += f.plus; minus += f.minus }
+    (plus, minus)
+}
+
+/// At the end of a job's talk: what came out, and what can be done with it.
+fn result_card(d: Desk, mut v: ui.View<Msg>, w: Work) {
+    if w.base == "" { return }
+    if w.joining { words(mut v, "joining", d.t("Sonucu topluyorum.", "Putting the result together."), 14.5, READ, DIM); return }
+    if w.landing { words(mut v, "landing", if w.gift { d.t("PR gönderiliyor.", "Sending the PR.") } else { d.t("Ana koda alıyorum.", "Taking it in.") }, 14.5, READ, DIM); return }
+    let .Some(j) = w.joint else {
+        let ready: u64 = 0
+        for l in w.lanes { if is_version(l.part) { if l.joint is .Some(t) { if t.files.len() > 0 { ready += 1 } } } }
+        if ready > 0 { words(mut v, "choose", d.t("Sonuçlar sahnede yan yana. Birini seç; ötekiler kopyalarında durur.", "The results stand side by side on the stage. Choose one; the others stay in their copies."), 14.5, READ, BONE) }
+        return
+    }
+    if j.trouble != "" {
+        card(mut v, "res", d.t("Sonuç toplanamadı", "The result could not be put together"), cut(j.trouble, 600)) { mut v => pill(mut v, "again", d.t("Yeniden dene", "Try again"), true, true, .Only { part: "" }) }
+        return
+    }
+    if j.clash.len() > 0 {
+        let c: view guests.Clash = j.clash[0]
+        card(mut v, "res", d.t("İki ajan aynı yeri değiştirdi", "Two agents changed the same place"), d.t("${j.clash.len()} dosyada anlaşamadılar. Hiçbir şey alınmadı, ikisinin yazdığı da kopyasında duruyor. Birini seçersen öteki silinmez.", "They disagree in ${j.clash.len()} files. Nothing was taken and both stay in their copies. Choosing one does not delete the other.")) { mut v =>
+            v.col("all", ui.Box { gap: 8.0 }) { mut v =>
+                pill(mut v, "see", d.t("Yan yana gör", "See both"), true, true, .Changes { yes: true })
+                for part in [c.one.clone(), c.two.clone()] { if part != "" { pill(mut v, "o$part", d.t("Yalnız ${who_of(d, w, part)}", "Only ${who_of(d, w, part)}"), false, true, .Only { part: part.clone() }) } }
+            }
+        }
+        return
+    }
+    if j.files.len() == 0 { words(mut v, "none", d.t("Hiçbir dosya değişmedi.", "No file changed."), 14.5, READ, DIM); return }
+    let (plus, minus) = sums(j)
+    let many = d.t("${j.files.len()} dosya, +$plus −$minus.", "${j.files.len()} files, +$plus −$minus.")
+    if w.taken == j.commit && w.gift {
+        card(mut v, "res", d.t("PR gönderildi", "The PR was sent"), "$many ${d.t("Taslak olarak açıldı. Gerisine Clavent’in sahibi bakar.", "It was opened as a draft. Clavent's owner looks at it from here.")}") { mut v =>
+            pill(mut v, "go", d.t("GitHub’da gör", "See it on GitHub"), true, true, .Visit { to: .Gift })
+            pill(mut v, "see", d.t("Değişiklikler", "Changes"), false, true, .Changes { yes: true })
+        }
+        return
+    }
+    if w.taken == j.commit {
+        card(mut v, "res", if w.branch == "" { d.t("Bunlar zaten ana kodunda", "All of this is in your code already") } else { d.t("Ana koda alındı", "Taken into your code") }, if w.branch == "" { many } else { d.t("$many ${w.branch} dalında tek kayıt. Uzak depoya gönderilmedi.", "$many One commit on ${w.branch}. It was not pushed.") }) { mut v => pill(mut v, "see", d.t("Değişikliklere bak", "See the changes"), false, true, .Changes { yes: true }) }
+        return
+    }
+    let said = d.findings(d.work_at(w.id) ?? 0)
+    for l in w.lanes { if l.part == REVIEW && (l.stand is .Working || l.stand is .Asking) {
+        words(mut v, "wait", d.t("Denetçi sonuca bakıyor.", "The reviewer is reading the result."), 14.5, READ, DIM)
+        return
+    } }
+    if w.gift { gift_card(d, mut v, w, many); return }
+    let title = if w.clash.len() > 0 { d.t("Sen de aynı yeri değiştirmişsin", "You changed the same place too") } else if w.refused != "" { d.t("Ana koda alınamadı", "It could not be taken") } else { d.t("Ana koda alayım mı?", "Take it into your code?") }
+    let about = if w.clash.len() > 0 { d.t("${w.clash.len()} dosyada senin son kayıtlarınla çakışıyor. Hiçbir şey alınmadı, ikisi de duruyor.", "It clashes with your latest commits in ${w.clash.len()} files. Nothing was taken and both are still there.") }
+        else if w.refused != "" { "${d.t("Hiçbir şey alınmadı. Git şunu söyledi:", "Nothing was taken. Git said:")} ${cut(w.refused, 600)}" }
+        else { d.t("$many${if w.only == "" { "" } else { " Yalnız ${who_of(d, w, w.only)}." }} Açık dalına tek kayıt olur, uzak depoya gönderilmez.", "$many${if w.only == "" { "" } else { " Only ${who_of(d, w, w.only)}." }} It becomes one commit on your open branch and is not pushed.") }
+    card(mut v, "res", title, about) { mut v =>
+        v.col("all", ui.Box { gap: 8.0 }) { mut v =>
+            pill(mut v, "take", if w.refused != "" || w.clash.len() > 0 { d.t("Yeniden dene", "Try again") } else { d.t("Ana koda al", "Take it") }, true, true, .Take)
+            pill(mut v, "see", d.t("Değişikliklere bak", "See the changes"), false, true, .Changes { yes: true })
+            if said != "" { pill(mut v, "fix", d.t("Bulduklarını yazana düzelttir", "Have the writer fix what it found"), false, true, .Fix) }
+            if w.part(REVIEW) is .Some(_) { pill(mut v, "rev", if said == "" { d.t("Denetlet", "Have it reviewed") } else { d.t("Yeniden denetlet", "Review it again") }, false, true, .Review) }
+        }
+    }
+}
+
+/// The second page of a job's stage: each changed file, and the lines of the chosen one.
+fn changes(a: App, mut v: ui.View<Msg>, w: Work) {
+    let d: view Desk = a.desk
+    let .Some(j) = w.joint else {
+        words(mut v, "none", if w.joining { d.t("Sonucu topluyorum.", "Putting the result together.") } else { d.t("Ajanlar bitince değişiklikler burada görünür.", "The changes appear here when the agents are done.") }, 15.0, READ, DIM)
+        return
+    }
+    let clash: view Vec<guests.Clash> = if j.clash.len() > 0 { j.clash } else { w.clash }
+    for c in clash {
+        words(mut v, "h${c.path}", c.path, 16.0, BOLD, BONE)
+        words(mut v, "k${c.path}", "${d.t("Kırmızı", "Red")}: ${who_of(d, w, c.one)}   ${d.t("Yeşil", "Green")}: ${if c.two == "clavent" { d.t("ajanlar", "the agents") } else { who_of(d, w, c.two) }}", 14.0, READ, DIM)
+        if c.lines.len() == 0 { words(mut v, "d${c.path}", d.t("Biri dosyayı sildi, öteki değiştirdi.", "One deleted the file, the other changed it."), 14.5, READ, BONE) }
+        else { code(d, mut v, "c${c.path}", c.lines) }
+    }
+    if j.files.len() == 0 { return }
+    words(mut v, "t", d.t("${j.files.len()} dosya değişti", "${j.files.len()} files changed"), 18.0, TITLE, BONE)
+    let open = if d.file == "" { j.files[0].path.clone() } else { d.file.clone() }
+    for f in j.files {
+        let on = f.path == open
+        let row = v.style(ui.Style { bg: .Some(rgb(if on { CARD } else { DEEP })), hover_bg: .Some(rgb(CARD)), radius: 12.0, pad: ui.Insets.xy(12.0, 7.0) })
+        v.row("f${f.path}", ui.Box { gap: 10.0, align: .Center, style: row }) { mut v =>
+            if w.part(f.part) is .Some(k) { v.image("p", ui.Size { w: 26.0, h: 30.0 }, a.pic(d.lane_look(w.lanes[k]), .Awake, false)) }
+            v.col("n", ui.Box { w: .Fill }) { mut v => words(mut v, "t", f.path, 14.5, FIRM, BONE) }
+            words(mut v, "s", "+${f.plus} −${f.minus}", 14.0, READ, GOOD)
+        }
+        v.on_click(.File { path: f.path.clone() })
+        if on { code(d, mut v, "c${f.path}", f.lines) }
+    }
+}
+
+/// Lines of a change. What is left out is said, because the user says yes to all of it.
+priv fn code(d: Desk, mut v: ui.View<Msg>, key: str, lines: Vec<str>) {
+    let box = v.style(panel(DEEP, 14.0, 10.0, 10.0))
+    v.col(key, ui.Box { style: box }) { mut v =>
+        for i in 0..std.num.min<u64>(lines.len(), LINES_MOST) {
+            let l = lines[i].clone()
+            let good = l.starts_with("+") || l.starts_with(">")
+            let bad = l.starts_with("-") || l.starts_with("<")
+            let s = v.style(ui.Style { bg: if good { .Some(rgb(0x1f3d3a)) } else if bad { .Some(rgb(0x47303a)) } else { .None }, pad: ui.Insets.xy(6.0, 1.0) })
+            v.col_ix(i, ui.Box { style: s }) { mut v => words(mut v, "t", if l == "" { " " } else { l.replace("\t", "    ") }, 13.5, ui.FACE_MONO, if good { 0xc5eadf } else if bad { 0xf8cfc8 } else { DIM }) }
+        }
+        if lines.len() > LINES_MOST { words(mut v, "more", d.t("${lines.len() - LINES_MOST} satır daha var; tamamı ajanın kopyasında.", "${lines.len() - LINES_MOST} more lines; all of them are in the agent's copy."), 14.0, FIRM, EYE) }
+    }
+}

@@ -1,5 +1,7 @@
 package dev.clavent.invest.price
 
+import dev.clavent.budget.Money
+import dev.clavent.country.Home
 import dev.clavent.invest.AssetClass
 import dev.clavent.invest.CashFunds
 import dev.clavent.invest.InvestMath
@@ -31,8 +33,8 @@ class PriceUpdater(
 
     suspend fun tick(now: LocalDateTime): TickResult {
         val live = repo.assets().filter { !it.archived && it.cls != AssetClass.DEPOSIT && it.symbol != PortfolioView.USDTRY }
-        val needsRate = live.any { it.currency == "USD" || it.isDerivedGold() }
-        val rateAsset = if (needsRate) repo.ensureAsset(AssetClass.COMMODITY, PortfolioView.USDTRY, "TRY", archived = true) else null
+        val needsRate = Money.code != "USD" && live.any { it.currency == "USD" || it.isDerivedGold() }
+        val rateAsset = if (needsRate) repo.ensureAsset(AssetClass.COMMODITY, PortfolioView.USDTRY, Money.code, archived = true) else null
         val due = live.filter { PriceSchedule.due(it.cls, repo.latest(it.id)?.at, now) }
         val rateDue = rateAsset != null && (PriceSchedule.due(AssetClass.COMMODITY, repo.latest(rateAsset.id)?.at, now) || due.any { it.isDerivedGold() })
         var updated = 0
@@ -64,7 +66,8 @@ class PriceUpdater(
         crypto.forEach { a -> cq[a.symbol]?.let { record(a, it.price, it.currency, it.source) } }
 
         val funds = due.filter { it.cls == AssetClass.FUND }
-        val fq = ask("tefas", funds.map { it.symbol })
+        val tefas = Home.now.code == "TR"
+        val fq = ask(if (tefas) "tefas" else "yahoo", funds.map { it.symbol })
         funds.forEach { a ->
             fq[a.symbol]?.let { q ->
                 record(a, q.price, q.currency, q.source)
@@ -81,13 +84,13 @@ class PriceUpdater(
         if (gold.isNotEmpty()) tickers += OUNCE_TICKER
         val yq = ask("yahoo", tickers)
         yahooAssets.forEach { a -> yq[YahooReader.ticker(a.cls, a.symbol)]?.let { record(a, it.price, it.currency, it.source) } }
-        if (rateAsset != null) yq[USDTRY_TICKER]?.let { record(rateAsset, it.price, "TRY", it.source) }
+        if (rateAsset != null) yq[USDTRY_TICKER]?.let { record(rateAsset, it.price, Money.code, it.source) }
         // Only today's rate: an old one would price gram/çeyrek wrongly when today's read failed.
-        val rate = rateAsset?.let { repo.latest(it.id) }?.takeIf { it.at.toLocalDate() == now.toLocalDate() }?.price
+        val rate = if (Money.code == "USD") BigDecimal.ONE else rateAsset?.let { repo.latest(it.id) }?.takeIf { it.at.toLocalDate() == now.toLocalDate() }?.price
         val ounce = yq[OUNCE_TICKER]
         if (rate != null && ounce != null) {
             val g = InvestMath.gramFromOunce(ounce.price, rate)
-            gold.forEach { a -> record(a, if (a.symbol == "CEYREK") InvestMath.ceyrekFromGram(g) else g, "TRY", ounce.source) }
+            gold.forEach { a -> record(a, if (a.symbol == "CEYREK") InvestMath.ceyrekFromGram(g) else g, Money.code, ounce.source) }
         }
 
         if (compactedOn != now.toLocalDate()) {
@@ -101,7 +104,7 @@ class PriceUpdater(
 
     private companion object {
         val YAHOO = setOf(AssetClass.BIST, AssetClass.GOLD, AssetClass.COMMODITY)
-        const val USDTRY_TICKER = "USDTRY=X"
+        val USDTRY_TICKER: String get() = "USD${Money.code}=X"
         const val OUNCE_TICKER = "GC=F"
     }
 }

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import dev.clavent.assistant.Narration
 import dev.clavent.decision.DecisionConfig
-import dev.clavent.engine.AgentLimits
 import dev.clavent.engine.BackupRoutesCodec
 import dev.clavent.engine.CapabilityPick
 import dev.clavent.engine.CapabilityPicks
@@ -74,6 +73,15 @@ class AppSettings(private val prefs: SharedPreferences) {
     fun setSpeakReplies(on: Boolean) {
         _speakReplies.value = on
         prefs.edit().putBoolean("speakReplies", on).apply()
+    }
+
+    /** Vadeli stays shut until the user opens it and has once read that it can lose real money. */
+    private val _futuresOpen = MutableStateFlow(prefs.getBoolean("futuresOpen", false))
+    val futuresOpen: StateFlow<Boolean> = _futuresOpen
+
+    fun setFuturesOpen(on: Boolean) {
+        _futuresOpen.value = on
+        prefs.edit().putBoolean("futuresOpen", on).apply()
     }
 
     /** Offer to fill an SMS one-time code into the open code field (each fill is a tap on the offer). */
@@ -420,7 +428,7 @@ class AppSettings(private val prefs: SharedPreferences) {
         edit.apply()
     }
 
-    private val _dshProvider = MutableStateFlow(prefs.getString("dshProvider", DshRoute.DEFAULT.provider)!!)
+    private val _dshProvider = MutableStateFlow(prefs.getString("dshProvider", null)?.takeIf { it != GONE_PROVIDER } ?: DshRoute.DEFAULT.provider)
     val dshProvider: StateFlow<String> = _dshProvider
 
     fun setDshProvider(provider: String) {
@@ -736,6 +744,16 @@ class AppSettings(private val prefs: SharedPreferences) {
         prefs.edit().putString("dshLightRoute", clean?.let(SessionRouteCodec::encode)).apply()
     }
 
+    /** The model the helpers run on; unset = the model of the chat that called them (crewRoutes in :engine). */
+    private val _subagentRoute = MutableStateFlow(SessionRouteCodec.decode(prefs.getString("dshSubagentRoute", null)))
+    val subagentRoute: StateFlow<DshRoute?> = _subagentRoute
+
+    fun setSubagentRoute(route: DshRoute?) {
+        val clean = cleanRoleRoute(route)
+        _subagentRoute.value = clean
+        prefs.edit().putString("dshSubagentRoute", clean?.let(SessionRouteCodec::encode)).apply()
+    }
+
     private val _visionRoute =
         MutableStateFlow(SessionRouteCodec.decode(prefs.getString("dshVisionRoute", null)))
     val visionRoute: StateFlow<DshRoute?> = _visionRoute
@@ -818,6 +836,14 @@ class AppSettings(private val prefs: SharedPreferences) {
 
     fun setInvestNotesRanAt(slot: String) = prefs.edit().putString("investNotesRanAt", slot).apply()
 
+    /** What the investment notes already said, and when. */
+    fun investTold(): Map<String, java.time.LocalDate> =
+        prefs.getStringSet("investTold", null).orEmpty().mapNotNull { line ->
+            runCatching { line.substringBeforeLast('|') to java.time.LocalDate.parse(line.substringAfterLast('|')) }.getOrNull()
+        }.toMap()
+
+    fun setInvestTold(told: Map<String, java.time.LocalDate>) = prefs.edit().putStringSet("investTold", told.map { "${it.key}|${it.value}" }.toSet()).apply()
+
     /** Daily summary of screen memory; off by default because it sends the day's screen text to the assistant. */
     private val _memoryDigest = MutableStateFlow(prefs.getBoolean("memoryDigest", false))
     val memoryDigest: StateFlow<Boolean> = _memoryDigest
@@ -854,21 +880,17 @@ class AppSettings(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean("screenLookShowPreview", on).apply()
     }
 
-    // ---- Agent limits (Settings › Agent limits): the parametric guard budgets, one JSON pref. ----
-    private val _agentLimits =
-        MutableStateFlow(AgentLimits.decodeStored(prefs.getString("agentLimits", null)))
-    val agentLimits: StateFlow<AgentLimits> = _agentLimits
+    /** Minutes after which a page the agent opened and nobody uses closes. */
+    private val _browserIdleMinutes = MutableStateFlow(currentBrowserIdleMinutes())
+    val browserIdleMinutes: StateFlow<Int> = _browserIdleMinutes
 
-    fun setAgentLimits(limits: AgentLimits) {
-        val clamped = limits.clamped()
-        _agentLimits.value = clamped
-        prefs.edit().putString("agentLimits", clamped.encodeStored()).apply()
+    fun setBrowserIdleMinutes(minutes: Int) {
+        _browserIdleMinutes.value = minutes.coerceIn(BROWSER_IDLE_RANGE)
+        prefs.edit().putInt("browserIdleMinutes", _browserIdleMinutes.value).apply()
     }
 
-    /** The persisted limits read fresh from prefs (another AppSettings instance may have written them). */
-    fun currentAgentLimits(): AgentLimits = AgentLimits.decodeStored(prefs.getString("agentLimits", null))
-
-    fun resetAgentLimits() = setAgentLimits(AgentLimits())
+    /** Read fresh from the store: another AppSettings may have written it. */
+    fun currentBrowserIdleMinutes(): Int = prefs.getInt("browserIdleMinutes", BROWSER_IDLE).coerceIn(BROWSER_IDLE_RANGE)
 
     // ---- Agent-created jobs (B7 master switch, Automation centre): on by default. While off, agent tasks
     // never wake automatically and task_create is refused; user tasks are untouched (ruling: gates are agent-only).
@@ -881,6 +903,11 @@ class AppSettings(private val prefs: SharedPreferences) {
     }
 
     companion object {
+        /** A sign-in only the engine before this one had. */
+        private const val GONE_PROVIDER = "deepseek-official"
+        const val BROWSER_IDLE = 2
+        val BROWSER_IDLE_RANGE = 1..30
+
         /** Minutes one live talk may be allowed. */
         val LIVE_MINUTES = 2..30
 
@@ -902,11 +929,8 @@ class AppSettings(private val prefs: SharedPreferences) {
         const val ENGINE_CLAUDE = "claude"
         const val ENGINE_OPENCODE = "opencode"
 
-        /** The embedded dsh engine (`:engine` process, no Linux add-on needed). */
+        /** What the app calls its own engine in its records. */
         const val ENGINE_DSH = "dsh"
-
-        /** The only user-selectable engine: embedded dsh, no Linux add-on. */
-        val ENGINES = listOf(ENGINE_DSH to R.string.engine_dsh)
 
         /** Groups the user can switch off, in display order. */
         val GROUPS = listOf("screen", "apps", "notify", "system", "automation", "memory")

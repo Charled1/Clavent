@@ -1,0 +1,94 @@
+namespace clavent
+
+// The three buttons: what a report holds, and a fix from the wish to the draft, with a stand-in for GitHub. Nothing leaves this computer.
+
+priv fn urls(mut d: Desk) -> Vec<str> { let all: Vec<str> = []; for t in std.mem.take(mut d.todo) { if t is .Visit { url } { all.push(url.clone()) } }; all }
+
+test "a report holds no key, address, folder, project or chat, and the user sees all of it" {
+    let d = Desk { now: 5000, user: "Ali", windows: "10.0.19045" }
+    d.team.mates.push(guests.Mate { id: "1", name: "Gizmo", job: "x", cli: "codex" })
+    let log = ""
+    for n in [
+        Note { at: 1000, kind: "work", a: "C:/Users/Ali/isler/GizliProje", b: "sohbet sırrı" }, Note { at: 1000, kind: "me", a: "sohbet sırrı" }
+        Note { at: 1000, kind: "lane", lane: 7, a: "codex", c: "C:/Users/Ali/isler/GizliProje", who: "Gizmo" }
+        Note { at: 2000, kind: "did", lane: 7, a: "Bash", b: "cat sir.txt" }, Note { at: 4000, kind: "ended", lane: 7, a: "failed", b: "ghp_abcdefghij0123456789" }
+    ] { log.push(std.text.from_utf8_lossy(note_line(n).view_of())) }
+    if read_work(3, log) is .Some(w) { d.works.push(w.clone()) }
+    d.on(.Show { page: .Bug })
+    d.on(.Visit { to: .Bug })
+    assert urls(mut d).len() == 0
+    d.on(.What { text: "GizliProje açılmıyor, C:\\Users\\Ali\\isler\\GizliProje\\a.kt; sk-ant-REDACTED ve ali@ornek.com, Ali yazdı" })
+    d.on(.Steps { text: "Gizmo & #1 seçilince" })
+    let text = d.bug_text()
+    for bad in ["Gizli", "Ali", "ali@", "ornek", "sk-ant", "Users", "sohbet", "sir.txt", "ghp_", "Gizmo"] { assert !text.contains(bad) && !d.bug_title().contains(bad) }
+    assert text.contains("açılmıyor, <path>; <key> ve <email>") && text.contains("Windows 10.0.19045") && text.contains("- codex  single: failed, 3 s")
+    d.on(.Visit { to: .Bug })
+    let all = urls(mut d)
+    assert all.len() == 1 && all[0].starts_with("https://github.com/Charled1/Clavent/issues/new?title=PC%3A%20") && all[0].contains("%26%20%231") && !all[0].contains("#")
+    seen_well(App { desk: d.clone(), trust: guests.Trust { file: "" } })
+    // Too long for an address: a shorter one, and all of it on the clipboard.
+    d.on(.What { text: std.text.join(["çok uzun" for _ in 0..200], " ") })
+    d.on(.Visit { to: .Bug })
+    let copied = ""
+    for t in d.todo { match t { .Copy { text } => copied = text.clone(), .Visit { url } => assert url.len() <= 2000 && url.contains("panoda"), _ => {} } }
+    assert copied == d.bug_text()
+    let _ = urls(mut d)
+    d.on(.Visit { to: .Coffee })
+    d.on(.Visit { to: .Similar })
+    let two = urls(mut d)
+    assert two[0] == "https://buymeacoffee.com/claventoffh" && two[1].starts_with("https://github.com/Charled1/Clavent/issues?q=is%3Aissue%20")
+}
+
+test "a fix of Clavent goes from the wish to a draft, and only after the user's yes" {
+    provide { std.sys.Host } {
+        let r = rig()?
+        defer { std.sys.Fs.remove_tree(r.base) catch { std.sys.IoError { .. } => {} } }
+        let base = r.base.clone()
+        for who in ["Charled1", "ayse"] { std.sys.Fs.make_dir_all("$base/hub/$who")?; let _ = git("$base/proje", ["clone", "--quiet", "--bare", ".", "$base/hub/$who/Clavent.git"]) }
+        let hub = guests.Hub { gh: [if std.os.target() is .Windows { "python" } else { "python3" }, "../guests/fake/gh.py", base.clone()], host: "$base/hub/" }
+        r.d.split = false
+        r.d.on(.Write { text: "yarım söz" })
+        r.d.on(.Wish { text: "Kayıtta tarih görünsün" })
+        r.d.on(.StartGift)
+        turn(mut r, hub)
+        // What the user was writing stays, and the project is not among theirs.
+        assert r.d.draft == "yarım söz" && r.d.folder == "$base/proje" && !r.d.split && r.d.folders().len() == 0 && r.d.works[0].gift && r.d.wish == ""
+        let starts = opened(mut r)
+        assert starts.len() == 2 && starts[0].brief.contains("source of Clavent") && starts[0].brief.contains("Kayıtta tarih")
+        put("${starts[0].folder}/b.txt", "anahtar ghp_abcdefghij0123456789\n")?
+        r.d.heard(.Event { lane: r.d.works[0].lanes[0].id, event: .Said { text: "Tarih eklendi, ali@ornek.com", partial: false } })
+        ends(mut r.d, WRITE)
+        ends(mut r.d, TEST)
+        turn(mut r, hub)
+        ends(mut r.d, REVIEW)
+        turn(mut r, hub)
+        // A key in the change stops it.
+        assert r.d.gift_stop(0).contains("b.txt")
+        r.d.on(.Take)
+        assert r.d.todo.len() == 0
+        seen_well(App { desk: r.d.clone(), trust: guests.Trust { file: "" } })
+        put("${starts[0].folder}/b.txt", "tarih\n")?
+        r.d.on(.Review)
+        turn(mut r, hub)
+        ends(mut r.d, REVIEW)
+        turn(mut r, hub)
+        assert r.d.gift_stop(0) == "" && !r.d.gift_text(0).1.contains("ornek") && !std.sys.Fs.exists("$base/gh.log")?
+        seen_well(App { desk: r.d.clone(), trust: guests.Trust { file: "" } })
+        put("$base/girissiz", "")?
+        r.d.on(.Take)
+        turn(mut r, hub)
+        assert r.d.works[0].refused == "gh auth login"
+        seen_well(App { desk: r.d.clone(), trust: guests.Trust { file: "" } })
+        std.sys.Fs.remove("$base/girissiz")?
+        r.d.on(.Take)
+        turn(mut r, hub)
+        assert r.d.works[0].branch == "https://github.com/Charled1/Clavent/pull/9" && r.d.works[0].taken != ""
+        assert git("$base/hub/ayse/Clavent.git", ["log", "-1", "--format=%s", "katki/${r.d.works[0].id}"]) == "Kayıtta tarih görünsün"
+        assert git("$base/proje", ["status", "--porcelain"]) == "" && git("$base/hub/Charled1/Clavent.git", ["rev-list", "--count", "--all"]) == "1"
+        r.d.on(.Visit { to: .Gift })
+        assert urls(mut r.d).contains("https://github.com/Charled1/Clavent/pull/9")
+        // Read back from its log it is still a fix, and sent.
+        if read_work(r.d.works[0].id, r.log) is .Some(w) { assert w.gift && w.taken == r.d.works[0].taken } else { assert false }
+        seen_well(App { desk: r.d.clone(), trust: guests.Trust { file: "" } })
+    }
+}

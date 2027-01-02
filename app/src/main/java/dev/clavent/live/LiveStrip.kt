@@ -25,11 +25,10 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.clavent.brain.Motion
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.LivePalette
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
 
 /** The user's voice is green, Clavent's and its hands' work violet, in both themes with enough contrast. */
 internal val liveYou: Color @Composable get() = if (Cp.colors.isDark) LivePalette.mint else YOU_LIGHT
@@ -144,7 +143,7 @@ private fun DrawScope.voiceBars(
     var x = from + step / 2
     var i = (seed % SEEDS).toInt()
     while (x < maxOf(to, from + step)) {
-        val tall = 3.dp.toPx() + 17.dp.toPx() * (QUIET_SHARE + (1 - QUIET_SHARE) * abs(sin(i * 1.7f) * cos(i * 0.61f + 1f)))
+        val tall = 3.dp.toPx() + 17.dp.toPx() * (QUIET_SHARE + (1 - QUIET_SHARE) * abs(Motion.wave(i * 1.7f) * Motion.swing(i * 0.61f + 1f)))
         drawLine(colour, Offset(x, base - tall), Offset(x, base), 2.4.dp.toPx(), StrokeCap.Round)
         x += step
         i++

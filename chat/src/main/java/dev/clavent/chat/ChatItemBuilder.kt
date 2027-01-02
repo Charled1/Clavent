@@ -19,7 +19,7 @@ fun buildChatItems(
     val toolKeys = HashMap<String, String>()
     events.forEach { e ->
         when (e) {
-            is StreamEvent.UserText -> built += ChatItem.User(key(), ContentRedaction.text(e.text), messageId = e.id)
+            is StreamEvent.UserText -> built.addUser(ChatItem.User(key(), ContentRedaction.text(e.text), messageId = e.id))
             is StreamEvent.Text -> built += ChatItem.Assistant(key(), ContentRedaction.text(e.text))
             is StreamEvent.ToolUse -> {
                 val k = key()
@@ -51,4 +51,10 @@ private fun applyToolResult(
         val redacted = clipToolResult(ContentRedaction.text(e.text), TOOL_RESULT_LIMIT)
         built[i] = (built[i] as ChatItem.Tool).copy(result = redacted, isError = e.isError)
     }
+}
+
+/** The same words again with nothing between them are one message that was asked of two models; it shows once. */
+fun MutableList<ChatItem>.addUser(said: ChatItem.User) {
+    if ((lastOrNull() as? ChatItem.User)?.text == said.text) removeAt(lastIndex)
+    add(said)
 }

@@ -1,0 +1,373 @@
+/// Ara kodu çalıştırır. Dosyaya, internete ve saate erişimi yoktur.
+namespace mini
+
+pub enum V { N(f64), S(str), B(bool), Null, L(u64), O(u64), F(u64) }
+pub enum Ui { Title(str), Text(str), Big(str), Bar { a: f64, b: f64 }, Button { text: str, f: u64, arg: Option<V> }, Check { text: str, on: bool, f: u64, arg: Option<V> }, Field { text: str, value: str, f: u64, arg: Option<V> }, Draw { kind: u64, at: Vec<f64>, text: str } }
+/// Bir telefon aracı isteği. İzni ve işi kabuk verir, cevabı `f` işlevine döner.
+pub struct Want { name: str, args: Vec<Pair>, f: u64 }
+pub struct Pair { key: str, value: V }
+/// Kabuğun verdikleri: motorun kendi saati ve rastgele sayısı yoktur.
+pub struct World { today: str, clock: str, seconds: f64, seed: u64 }
+pub struct Vm { p: Prog, g: Vec<V>, lists: Vec<Vec<V>>, objs: Vec<Vec<Pair>>, fuel: u64, cells: u64, ui: Vec<Ui>, wants: Vec<Want>, world: World }
+
+fn broken<T>() -> T fails { Bad } { fail Bad { msg: "dosya bozuk" } }
+pub fn number(n: f64) -> str {
+    let r = (n * 1000000.0).round() / 1000000.0
+    if r.abs() < 1000000000000000.0 && r == r.trunc() { "${r.to_i64()}" } else { "$r" }
+}
+fn truth(v: V) -> bool { match v { .N(n) => n != 0.0, .S(s) => !s.is_empty(), .B(b) => b, .Null => false, _ => true } }
+fn short(v: V) -> str { match v { .N(n) => number(n), .S(s) => s.clone(), .B(b) => if b { "true" } else { "false" }, .Null => "null", .L(_) => "[…]", .O(_) => "{…}", .F(_) => "işlev" } }
+fn num(v: V) -> f64 fails { Bad } { match v { .N(n) => n, .B(b) => if b { 1.0 } else { 0.0 }, _ => fail Bad { msg: "sayı bekliyordum: ${short(v)}" } } }
+fn same(a: V, b: V) -> bool { match (a, b) { (.N(x), .N(y)) => x == y, (.S(x), .S(y)) => x == y, (.B(x), .B(y)) => x == y, (.Null, .Null) => true, (.L(x), .L(y)) => x == y, (.O(x), .O(y)) => x == y, _ => false } }
+fn pop(mut s: Vec<V>) -> V fails { Bad } { try { s.pop()? } catch { std.NotFound => fail Bad { msg: "dosya bozuk" } } }
+fn peek(s: Vec<V>) -> bool fails { Bad } { if s.len() == 0 { return broken<bool>()? }; truth(s[s.len() - 1]) }
+fn cut(mut s: Vec<V>, n: u64) -> Vec<V> fails { Bad } {
+    if s.len() < n { return broken<Vec<V>>()? }
+    let out: Vec<V> = Vec.with_capacity<V>(n)
+    for _ in 0..n { out.push(pop(mut s)?) }
+    out.reverse()
+    out
+}
+fn find(o: Vec<Pair>, k: str) -> Option<u64> { for i in 0..o.len() { if o[i].key == k { return .Some(i) } }; .None }
+fn Vm.get(m: Vm, x: V, k: str) -> V fails { Bad } {
+    match x {
+        .O(q) => if find(m.objs[q], k) is .Some(i) { m.objs[q][i].value.clone() } else { V.Null },
+        .Null => fail Bad { msg: "boş değerin .$k alanı yok" },
+        _ => fail Bad { msg: ".$k alanı yok" },
+    }
+}
+fn Vm.set(mut m: Vm, x: V, k: str, move v: V) fails { Bad } {
+    let .O(q) = x else { fail Bad { msg: ".$k alanına yazılamaz" } }
+    if find(m.objs[q], k) is .Some(i) { m.objs[q][i].value = move v; return }
+    m.grow(1)?
+    m.objs[q].push(Pair { key: k.clone(), value: move v })
+}
+fn index(v: f64) -> u64 { if v < 0.0 { 0 } else { v.to_u64() } }
+
+fn Vm.show(m: Vm, v: V) -> str { if v is .L(l) { let out = ""; for i in 0..m.lists[l].len() { if i > 0 { out.push(",") }; out.push(short(m.lists[l][i])) }; out } else { short(v) } }
+fn Vm.grow(mut m: Vm, n: u64) fails { Bad } { m.cells += n; if m.cells > 100000 { fail Bad { msg: "çok fazla veri" } } }
+
+fn Vm.name(m: Vm, a: u64) -> str fails { Bad } { if a < m.p.k.len() && m.p.k[a] is .S(x) { x.clone() } else { broken<str>()? } }
+
+fn Vm.call(mut m: Vm, f: u64, move args: Vec<V>, depth: u64) -> V fails { Bad } {
+    if depth > 100 { fail Bad { msg: "iç içe çağrı çok derin" } }
+    if f >= m.p.f.len() { fail Bad { msg: "işlev yok" } }
+    let l = move args
+    while l.len() < m.p.f[f].locals.to_u64() { l.push(.Null) }
+    let s: Vec<V> = []
+    let pc = 0u64
+    while true {
+        if m.fuel == 0 { fail Bad { msg: "çok uzun sürdü, durdurdum" } }
+        m.fuel -= 1
+        if pc >= m.p.f[f].code.len() { broken<()>()? }
+        let i = m.p.f[f].code[pc]
+        let a = i.a.to_u64()
+        pc += 1
+        match i.o {
+            .Const => { if a >= m.p.k.len() { broken<()>()? }; s.push(match m.p.k[a] { .N(n) => V.N(n), .S(x) => V.S(x.clone()), .B(b) => V.B(b), .Null => V.Null }) },
+            .GLoad => { if a >= m.g.len() { broken<()>()? }; s.push(m.g[a].clone()) },
+            .GStore => { let v = pop(mut s)?; if a >= m.g.len() { broken<()>()? }; m.g[a] = move v },
+            .LLoad => { if a >= l.len() { broken<()>()? }; s.push(l[a].clone()) },
+            .LStore => { let v = pop(mut s)?; if a >= l.len() { broken<()>()? }; l[a] = move v },
+            .Pop => { let _ = pop(mut s)? },
+            .Add => {
+                let y = pop(mut s)?
+                let x = pop(mut s)?
+                if x is .N(p) && y is .N(q) { s.push(.N(p + q)) } else {
+                    let z = m.show(x)
+                    z.push(m.show(y))
+                    if z.len() > 65536 { fail Bad { msg: "yazı çok uzun" } }
+                    s.push(.S(z))
+                }
+            },
+            .Sub | .Mul | .Div | .Mod | .Lt | .Le | .Gt | .Ge => {
+                let y = num(pop(mut s)?)?
+                let x = num(pop(mut s)?)?
+                if i.o == .Div && y == 0.0 { fail Bad { msg: "sıfıra bölme" } }
+                s.push(match i.o { .Sub => V.N(x - y), .Mul => V.N(x * y), .Div => V.N(x / y), .Mod => V.N(x % y), .Lt => V.B(x < y), .Le => V.B(x <= y), .Gt => V.B(x > y), _ => V.B(x >= y) })
+            },
+            .Eq => { let y = pop(mut s)?; let x = pop(mut s)?; s.push(.B(same(x, y))) },
+            .Ne => { let y = pop(mut s)?; let x = pop(mut s)?; s.push(.B(!same(x, y))) },
+            .Not => { let x = pop(mut s)?; s.push(.B(!truth(x))) },
+            .Neg => { let x = num(pop(mut s)?)?; s.push(.N(-x)) },
+            .Jmp => { pc = a },
+            .Jz => { let x = pop(mut s)?; if !truth(x) { pc = a } },
+            .JzKeep => { if !peek(s)? { pc = a } },
+            .JnzKeep => { if peek(s)? { pc = a } },
+            .Call => { let x = cut(mut s, i.b.to_u64())?; let r = m.call(a, move x, depth + 1)?; s.push(move r) },
+            .Host => { let x = cut(mut s, i.b.to_u64())?; let r = m.host(a, move x)?; s.push(move r) },
+            .Ret => { return pop(mut s)? },
+            .End => { return .Null },
+            .List => { m.grow(a)?; let x = cut(mut s, a)?; m.lists.push(move x); s.push(.L(m.lists.len() - 1)) },
+            .Index => {
+                let y = pop(mut s)?
+                let x = pop(mut s)?
+                if x is .O(_) { let r = m.get(x, short(y))?; s.push(move r); continue }
+                let k = index(num(y)?)
+                match x {
+                    .L(q) => s.push(if k < m.lists[q].len() { m.lists[q][k].clone() } else { V.Null }),
+                    .S(t) => { let n = 0u64; let r = V.Null; for ch in t.chars() { if n == k { let o = ""; o.push_char(ch); r = .S(o) }; n += 1 }; s.push(move r) },
+                    _ => fail Bad { msg: "liste değil" },
+                }
+            },
+            .SetIndex => {
+                let v = pop(mut s)?
+                let y = pop(mut s)?
+                let x = pop(mut s)?
+                if x is .O(_) { m.set(x, short(y), move v)?; continue }
+                let k = index(num(y)?)
+                let .L(q) = x else { fail Bad { msg: "liste değil" } }
+                if k >= m.lists[q].len() { fail Bad { msg: "listede o sıra yok" } }
+                m.lists[q][k] = move v
+            },
+            .Obj => {
+                m.grow(a)?
+                let x = cut(mut s, a * 2)?
+                let o: Vec<Pair> = []
+                for j in 0..a { let key = short(x[j * 2]); let value = x[j * 2 + 1].clone(); if find(o, key) is .Some(w) { o[w].value = move value } else { o.push(Pair { key, value: move value }) } }
+                m.objs.push(move o)
+                s.push(.O(m.objs.len() - 1))
+            },
+            .Get => { let x = pop(mut s)?; let k = m.name(a)?; let r = m.get(x, k)?; s.push(move r) },
+            .Set => { let v = pop(mut s)?; let x = pop(mut s)?; let k = m.name(a)?; m.set(x, k, move v)? },
+            .Dup => { if s.len() == 0 { broken<()>()? }; s.push(s[s.len() - 1].clone()) },
+            .Dup2 => { if s.len() < 2 { broken<()>()? }; let n = s.len(); s.push(s[n - 2].clone()); s.push(s[n - 1].clone()) },
+            .FnRef => { if a >= m.p.f.len() { broken<()>()? }; s.push(.F(a)) },
+            .Len => { let x = pop(mut s)?; s.push(.N(match x { .L(q) => m.lists[q].len().to_f64(), .S(t) => { let n = 0.0f64; for _ in t.chars() { n = n + 1.0 }; n }, _ => fail Bad { msg: "uzunluğu yok" } })) },
+        }
+    }
+    .Null
+}
+
+fn random(mut w: World) -> f64 {
+    let x = w.seed
+    x = x ^ (x << 13)
+    x = x ^ (x >> 7)
+    x = x ^ (x << 17)
+    w.seed = x
+    (x >> 12).to_f64() / 4503599627370496.0
+}
+/// Sayı okunur, okunamazsa null. Virgüllü ondalık da olur.
+fn told(t: str) -> V {
+    let b = ""
+    for ch in t.chars() { if ch == ',' { b.push(".") } else if ch != ' ' { b.push_char(ch) } }
+    try { V.N(std.num.parse_f64(b)?) } catch { std.Malformed { .. } => V.Null }
+}
+fn fixed(n: f64, at: f64) -> str {
+    let d = index(at)
+    if d > 6 { d = 6 }
+    let k = 1.0f64
+    for _ in 0..d { k = k * 10.0 }
+    let whole = (n.abs() * k).round()
+    if whole >= 9000000000000000.0 { return number(n) }
+    let all = "${whole.to_i64()}"
+    while all.len() <= d { all = "0$all" }
+    let cut = all.len() - d
+    let o = if n < 0.0 && whole > 0.0 { "-" } else { "" }
+    o.push(all[0..cut])
+    if d > 0 { o.push("."); o.push(all[cut..all.len()]) }
+    o
+}
+fn target(v: V) -> u64 fails { Bad } { if v is .F(x) { x } else { fail Bad { msg: "düğme bir işlev ister" } } }
+
+fn Vm.host(mut m: Vm, h: u64, move a: Vec<V>) -> V fails { Bad } {
+    if h >= LOW.len() { broken<()>()? }
+    if a.len() < LOW[h].to_u64() { broken<()>()? }
+    if (h < 6 || h > 21) && m.ui.len() > 500 { fail Bad { msg: "ekran çok uzun" } }
+    match h {
+        0 => m.ui.push(.Title(m.show(a[0]))),
+        1 => m.ui.push(.Text(m.show(a[0]))),
+        2 => m.ui.push(.Big(m.show(a[0]))),
+        3 => m.ui.push(.Bar { a: num(a[0])?, b: num(a[1])? }),
+        4 => m.ui.push(.Button { text: m.show(a[0]), f: target(a[1])?, arg: a.get_cloned(2) }),
+        5 => m.ui.push(.Check { text: m.show(a[0]), on: truth(a[1]), f: target(a[2])?, arg: a.get_cloned(3) }),
+        6 => { m.grow(1)?; let .L(q) = a[0] else { fail Bad { msg: "liste değil" } }; m.lists[q].push(a[1].clone()) },
+        7 => { let k = index(num(a[1])?); let .L(q) = a[0] else { fail Bad { msg: "liste değil" } }; if k < m.lists[q].len() { let _ = m.lists[q].remove(k) ?? V.Null } },
+        8 => { let k = 1.0f64; if a.len() > 1 { let n = num(a[1])?; let i = 0.0f64; while i < n && i < 15.0 { k = k * 10.0; i = i + 1.0 } }; return .N((num(a[0])? * k).round() / k) },
+        9 => { return .N(num(a[0])?.floor()) },
+        10 => { let x = num(a[0])?; let y = num(a[1])?; return .N(if x < y { x } else { y }) },
+        11 => { let x = num(a[0])?; let y = num(a[1])?; return .N(if x > y { x } else { y }) },
+        12 => { return .N(num(a[0])?.abs()) },
+        13 => { let x = num(a[0])?; if x < 0.0 { fail Bad { msg: "eksi sayının kökü yok" } }; return .N(x.sqrt()) },
+        14 => { return .N(std.f64.sin(num(a[0])?)) },
+        15 => { return .N(std.f64.cos(num(a[0])?)) },
+        16 => { return .N(random(mut m.world)) },
+        17 => { return .S(fixed(num(a[0])?, num(a[1])?)) },
+        18 => { return match a[0] { .S(t) => told(t), .N(n) => V.N(n), .B(b) => V.N(if b { 1.0 } else { 0.0 }), _ => V.Null } },
+        19 => { return .S(m.world.today.clone()) },
+        20 => { return .S(m.world.clock.clone()) },
+        21 => { return .N(m.world.seconds) },
+        22 => m.ui.push(.Field { text: m.show(a[0]), value: m.show(a[1]), f: target(a[2])?, arg: a.get_cloned(3) }),
+        23 => {
+            if m.wants.len() >= 5 { fail Bad { msg: "bir dokunuşta en çok 5 araç" } }
+            let .O(q) = a[1] else { fail Bad { msg: "tool ikinci değer olarak { ad: değer } ister" } }
+            let args: Vec<Pair> = []
+            for x in m.objs[q] { if x.value is .L(_) || x.value is .O(_) || x.value is .F(_) { fail Bad { msg: "tool yalnız yazı, sayı ve doğru/yanlış alır" } }; args.push(Pair { key: x.key.clone(), value: x.value.clone() }) }
+            let f = if a.len() > 2 { target(a[2])? } else { 0u64 }
+            m.wants.push(Want { name: m.show(a[0]), args: move args, f })
+        },
+        _ => {
+            let at: Vec<f64> = []
+            let n = if h == 27 { 3u64 } else { a.len() }
+            if h == 24 && n == 8 { fail Bad { msg: "box 7 ya da 9 değer ister" } }
+            for i in 0..n { at.push(num(a[i])?) }
+            m.ui.push(.Draw { kind: h - 24, at: move at, text: if h == 27 { m.show(a[3]) } else { "" } })
+        },
+    }
+    .Null
+}
+
+pub fn start(move p: Prog, move world: World) -> Vm fails { Bad } {
+    let g: Vec<V> = []
+    for _ in p.globals { g.push(.Null) }
+    let m = Vm { p: move p, g: move g, lists: [], objs: [], fuel: 2000000, cells: 0, ui: [], wants: [], world: move world }
+    let _ = m.call(0, [], 0)?
+    m
+}
+/// İşlevin sırası; yoksa 0.
+pub fn Vm.at(m: Vm, name: str) -> u64 { for i in 1..m.p.f.len() { if m.p.f[i].name == name { return i } }; 0 }
+/// Ekrana konanlar, sırayla.
+pub fn Vm.page(m: Vm) -> [Ui] { m.ui.view_of() }
+pub fn Vm.view(mut m: Vm) fails { Bad } {
+    m.ui.clear()
+    m.fuel = 2000000
+    let _ = m.call(m.at("view"), [], 0)?
+}
+/// İşlevi çalıştırır; istemediği değerleri vermez.
+pub fn Vm.run(mut m: Vm, f: u64, move args: Vec<V>) fails { Bad } {
+    if f == 0 || f >= m.p.f.len() { fail Bad { msg: "işlev yok" } }
+    args.truncate(m.p.f[f].args.to_u64())
+    m.fuel = 2000000
+    let _ = m.call(f, move args, 0)?
+}
+/// `i` sıradaki düğmeye ya da kutuya dokunur, alana yazar. Ekran bu arada değiştiyse iş yapmaz.
+pub fn Vm.touch(mut m: Vm, i: u64, label: str, typed: str) -> bool fails { Bad } {
+    if i >= m.ui.len() { return false }
+    let args: Vec<V> = []
+    let f = match m.ui[i] {
+        .Button { text, f, arg } => { if text != label { return false }; if arg is .Some(v) { args.push(v.clone()) }; f },
+        .Check { text, f, arg, .. } => { if text != label { return false }; if arg is .Some(v) { args.push(v.clone()) }; f },
+        .Field { text, f, arg, .. } => { if text != label { return false }; args.push(.S(typed.clone())); if arg is .Some(v) { args.push(v.clone()) }; f },
+        _ => { return false },
+    }
+    m.run(f, move args)?
+    true
+}
+
+// ---- Kalan durum: let ile yazılan değerler uygulama kapanınca da kalır, const kalmaz.
+fn Vm.pack(m: Vm, v: V, lvl: u64, mut o: str) fails { Bad } {
+    if lvl > 20 { fail Bad { msg: "liste kendi içinde dönüyor" } }
+    if o.len() > 200000 { fail Bad { msg: "saklanacak veri çok büyük" } }
+    match v {
+        .N(n) => o.push("n${n.to_bits()} "),
+        .S(s) => o.push("s${s.len()} $s"),
+        .B(b) => o.push(if b { "t" } else { "f" }),
+        .L(q) => { o.push("l${m.lists[q].len()} "); for i in 0..m.lists[q].len() { m.pack(m.lists[q][i], lvl + 1, mut o)? } },
+        .O(q) => { o.push("o${m.objs[q].len()} "); for i in 0..m.objs[q].len() { let k = m.objs[q][i].key.clone(); o.push("s${k.len()} $k"); m.pack(m.objs[q][i].value, lvl + 1, mut o)? } },
+        _ => o.push("z"),
+    }
+}
+pub fn Vm.keep(m: Vm) -> str fails { Bad } {
+    let o = ""
+    for i in 0..m.g.len() { if m.p.keep[i] { let k = m.p.globals[i].clone(); o.push("s${k.len()} $k"); m.pack(m.g[i], 0, mut o)? } }
+    o
+}
+struct Rd { s: str, i: u64 }
+fn Rd.count(mut r: Rd) -> u64 fails { Bad } {
+    let n = 0u64
+    let from = r.i
+    while r.i < r.s.len() && r.s.byte(r.i) != 32 { let c = r.s.byte(r.i); if c < 48 || c > 57 || r.i - from > 19 { return broken<u64>()? }; n = n.wrapping_mul(10).wrapping_add((c - 48).to_u64()); r.i += 1 }
+    r.i += 1
+    n
+}
+fn Rd.text(mut r: Rd) -> str fails { Bad } {
+    let n = r.count()?
+    if r.i > r.s.len() || n > r.s.len() - r.i { return broken<str>()? }
+    let b = std.bytes.of_str(r.s)
+    let t = text_of(b[r.i..r.i + n])?
+    r.i += n
+    t
+}
+fn Vm.unpack(mut m: Vm, mut r: Rd, lvl: u64) -> V fails { Bad } {
+    if lvl > 20 || r.i >= r.s.len() { return broken<V>()? }
+    let c = r.s.byte(r.i)
+    r.i += 1
+    if c == 110 { return .N(std.f64.from_bits(r.count()?)) }
+    if c == 115 { return .S(r.text()?) }
+    if c == 116 { return .B(true) }
+    if c == 102 { return .B(false) }
+    if c == 108 { let n = r.count()?; m.grow(n)?; let l: Vec<V> = []; for _ in 0..n { l.push(m.unpack(mut r, lvl + 1)?) }; m.lists.push(move l); return .L(m.lists.len() - 1) }
+    if c == 111 {
+        let n = r.count()?
+        m.grow(n)?
+        let l: Vec<Pair> = []
+        for _ in 0..n { r.i += 1; let key = r.text()?; let value = m.unpack(mut r, lvl + 1)?; l.push(Pair { key, value: move value }) }
+        m.objs.push(move l)
+        return .O(m.objs.len() - 1)
+    }
+    .Null
+}
+fn kind(v: V) -> u64 { match v { .N(_) => 1, .S(_) => 2, .B(_) => 3, .L(_) => 4, .O(_) => 5, .F(_) => 6, .Null => 0 } }
+/// Yeni sürümde türü değişen değer eski hâliyle geri gelmez.
+pub fn Vm.recall(mut m: Vm, state: str) fails { Bad } {
+    let r = Rd { s: state.clone(), i: 0 }
+    while r.i < state.len() {
+        r.i += 1
+        let name = r.text()?
+        let v = m.unpack(mut r, 0)?
+        for i in 0..m.g.len() { if m.p.keep[i] && m.p.globals[i] == name && (kind(v) == kind(m.g[i]) || kind(v) == 0 || kind(m.g[i]) == 0) { m.g[i] = v.clone() } }
+    }
+}
+
+// ---- Kabukla konuşma: her parça "uzunluk boşluk baytlar".
+fn put(mut o: str, s: str) { o.push("${s.len()} $s") }
+fn part(mut r: Rd) -> str fails { Bad } { r.text()? }
+/// İstek: kaynak, durum, gün, saat, saniye, tohum, olay, sıra, etiket, yazı. Cevap: "tamam", durum, tick var mı, step var mı,
+/// parçalar, araç istekleri; ya da "hata" ve nedeni.
+pub fn answer(ask: str) -> str {
+    let o = ""
+    try { reply(ask, mut o)? } catch { Bad { msg } => { o = ""; put(mut o, "hata"); put(mut o, msg) } }
+    o
+}
+fn whole(t: str) -> u64 { try { std.num.parse_u64(t)? } catch { std.Malformed { .. } => 0, std.Overflow => 0 } }
+fn reply(ask: str, mut o: str) fails { Bad } {
+    let r = Rd { s: ask.clone(), i: 0 }
+    let src = part(mut r)?
+    let state = part(mut r)?
+    let today = part(mut r)?
+    let clock = part(mut r)?
+    let seconds = part(mut r)?
+    let seed = part(mut r)?
+    let event = part(mut r)?
+    let at = part(mut r)?
+    let label = part(mut r)?
+    let typed = part(mut r)?
+    let m = start(compile(src)?, World { today, clock, seconds: whole(seconds).to_f64(), seed: whole(seed) | 1 })?
+    m.recall(state)?
+    if event == "touch" { m.view()?; let _ = m.touch(whole(at), label, typed)? }
+    if event == "tick" { m.run(m.at("tick"), [])? }
+    if event == "answer" { m.run(whole(at), [V.S(typed)])? }
+    m.view()?
+    put(mut o, "tamam")
+    put(mut o, m.keep()?)
+    put(mut o, if m.at("tick") > 0 { "1" } else { "0" })
+    put(mut o, if m.at("step") > 0 { "1" } else { "0" })
+    put(mut o, "${m.ui.len()}")
+    for u in m.ui {
+        match u {
+            .Title(t) => { put(mut o, "title"); put(mut o, t) },
+            .Text(t) => { put(mut o, "text"); put(mut o, t) },
+            .Big(t) => { put(mut o, "big"); put(mut o, t) },
+            .Bar { a, b } => { put(mut o, "bar"); put(mut o, "$a"); put(mut o, "$b") },
+            .Button { text, .. } => { put(mut o, "button"); put(mut o, text) },
+            .Check { text, on, .. } => { put(mut o, "check"); put(mut o, text); put(mut o, if on { "1" } else { "0" }) },
+            .Field { text, value, .. } => { put(mut o, "field"); put(mut o, text); put(mut o, value) },
+            .Draw { .. } => put(mut o, "draw"),
+        }
+    }
+    put(mut o, "${m.wants.len()}")
+    for w in m.wants {
+        put(mut o, w.name); put(mut o, "${w.f}"); put(mut o, "${w.args.len()}")
+        for x in w.args { put(mut o, x.key); match x.value { .N(n) => { put(mut o, "n"); put(mut o, number(n)) }, .B(b) => { put(mut o, "b"); put(mut o, if b { "true" } else { "false" }) }, .S(t) => { put(mut o, "s"); put(mut o, t) }, _ => { put(mut o, "z"); put(mut o, "") } } }
+    }
+}

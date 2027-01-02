@@ -1,5 +1,7 @@
 package dev.clavent.opportunity
 
+import dev.clavent.budget.Money
+import dev.clavent.country.Home
 import dev.clavent.mcp.Args
 import dev.clavent.mcp.Effect
 import dev.clavent.mcp.PhoneTool
@@ -61,9 +63,10 @@ object OppTexts {
     const val MOST = 3
 }
 
-private const val KURUS = 100
+/** Numbers of a sentence are compared in hundredths, so "1,5" is exact. */
+private const val HUNDRED = 100
 
-private fun lira(kurus: Long) = BigDecimal.valueOf(kurus, 2).stripTrailingZeros().toPlainString() + " TRY"
+private fun lira(kurus: Long) = BigDecimal.valueOf(kurus, Home.now.digits).stripTrailingZeros().toPlainString() + " " + Money.code
 
 private fun Args.short(
     name: String,
@@ -142,7 +145,7 @@ private class OppRecordTool(
             string("words", "The user's own sentence with the numbers in digits, word for word", required = true)
             integer("views", "How many saw it in all so far; needs came")
             integer("came", "How many came in all so far, without people the user knows; needs views")
-            number("spent", "TRY the user spent")
+            number("spent", "${Money.code} the user spent")
             integer("minutes", "Minutes the user worked outside the app")
             string("what", "What the money or the time was for, at most $LINE characters")
         },
@@ -158,11 +161,11 @@ private class OppRecordTool(
         if (views == null && spent == null && minutes == null) throw ToolArgumentException("give views and came, spent or minutes")
         if (spent != null && spent <= 0 || minutes != null && minutes <= 0) throw ToolArgumentException("spent and minutes are above zero")
         if (corner.store.open().trial == null) return failed("NO_TRIAL: no trial runs, so there is nothing to write into.")
-        val kurus = spent?.let { Math.round(it * KURUS) }
+        val kurus = spent?.let { Math.round(it * Money.one) }
         val told = numbers(words)
-        val mine = listOfNotNull(views?.let { it * KURUS.toLong() }, came?.let { it * KURUS.toLong() }, kurus)
+        val mine = listOfNotNull(views?.let { it * HUNDRED.toLong() }, came?.let { it * HUNDRED.toLong() }, spent?.let { Math.round(it * HUNDRED) })
         // "1,5 saat" is 90 minutes in the user's own words too.
-        val timed = minutes == null || minutes * KURUS.toLong() in told || told.any { it * HOUR == minutes * KURUS.toLong() }
+        val timed = minutes == null || minutes * HUNDRED.toLong() in told || told.any { it * HOUR == minutes * HUNDRED.toLong() }
         if (!said(words) || !timed || mine.any { it !in told }) return failed("NOT_SAID: the user's own message has to hold these numbers in digits. Ask for them.")
         val what = args.str("what").orEmpty().take(LINE)
         if (views != null && came != null && !corner.count(views, came)) return failed("CHECK: came cannot be more than views.")
@@ -218,8 +221,11 @@ private class OppSetTool(private val corner: Corner) : SimpleTool(
     {
         boolean("on", "true starts the weekly look, false stops it; what was found stays")
         integer("hours", "The user's hours a week, ${OppDoc.HOUR_RANGE.first} to ${OppDoc.HOUR_RANGE.last}")
-        integer("money", "TRY one trial may cost; you can only lower it, the user raises it on the page")
-        integer("hour_value", "TRY an hour of the user counts for in the next trial's ledger, ${OppDoc.HOUR_VALUES.first / KURUS} to ${OppDoc.HOUR_VALUES.last / KURUS}; only when the user names it")
+        integer("money", "${Money.code} one trial may cost; you can only lower it, the user raises it on the page")
+        integer(
+            "hour_value",
+            "${Money.code} an hour of the user counts for in the next trial's ledger, ${OppDoc.HOUR_VALUES.first / Money.one} to ${OppDoc.HOUR_VALUES.last / Money.one}; only when the user names it",
+        )
         stringArray(
             "topics",
             "What the user knows well, up to ${OppDoc.MAX_TOPICS} short entries in their words; replaces the old list. They are searched on the web: no names, addresses or anything private",
@@ -231,10 +237,10 @@ private class OppSetTool(private val corner: Corner) : SimpleTool(
         val on = args.bool("on")
         val hours = args.int("hours")
         val topics = args.jsonArray("topics")?.map { (it as? JsonPrimitive)?.content ?: throw ToolArgumentException("topics is a list of words") }
-        val money = args.int("money")?.let { it * KURUS.toLong() }
-        val hour = args.int("hour_value")?.let { it * KURUS.toLong() }
+        val money = args.int("money")?.let { it * Money.one }
+        val hour = args.int("hour_value")?.let { it * Money.one }
         if (listOf(on, hours, topics, money, hour).all { it == null }) throw ToolArgumentException("give on, hours, topics, money or hour_value")
-        if (hour != null && hour !in OppDoc.HOUR_VALUES) throw ToolArgumentException("hour_value is ${OppDoc.HOUR_VALUES.first / KURUS} to ${OppDoc.HOUR_VALUES.last / KURUS}")
+        if (hour != null && hour !in OppDoc.HOUR_VALUES) throw ToolArgumentException("hour_value is ${OppDoc.HOUR_VALUES.first / Money.one} to ${OppDoc.HOUR_VALUES.last / Money.one}")
         if (money != null && money < 0) throw ToolArgumentException("money is not negative")
         if (hours != null && hours !in OppDoc.HOUR_RANGE) throw ToolArgumentException("hours is ${OppDoc.HOUR_RANGE.first} to ${OppDoc.HOUR_RANGE.last}")
         if (topics != null && (topics.size > OppDoc.MAX_TOPICS || topics.any { it.trim().length > OppDoc.TOPIC })) {
@@ -320,7 +326,7 @@ private class OppProposeTool(
             string("way", "How the people are reached", required = true, enum = Way.entries.map { it.key })
             number("hands_hours", "Hours in a two-week trial of work only the user can do: filming, packing, calling", required = true)
             number("desk_hours", "Hours in it of reading and approving", required = true)
-            integer("money", "TRY the trial costs", required = true)
+            integer("money", "${Money.code} the trial costs", required = true)
             boolean("needs_licence", "It needs a licence or gives health, legal or investment advice", required = true)
             boolean("others_content", "It uses content that belongs to someone else", required = true)
             boolean("behind_login", "It needs data from pages behind a login", required = true)

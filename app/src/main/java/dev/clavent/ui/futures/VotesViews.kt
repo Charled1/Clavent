@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneySection
 import dev.clavent.futures.Ballot
 import dev.clavent.futures.Council
@@ -45,6 +46,18 @@ internal fun VotesOn(votes: List<Ballot>) {
     val yes = votes.count { it.yes == true }
     val outcome = stringResource(if (Council.passed(votes)) R.string.vd_votes_passed else R.string.vd_votes_failed, Council.NEED)
     MoneySection(stringResource(R.string.vd_votes, votes.size, yes), outcome) {
+        val pilot = dev.clavent.futures.PaperCouncil.ballotBlock(votes)
+        Text(
+            stringResource(
+                when (pilot) {
+                    dev.clavent.futures.PaperCouncil.Result.RISK -> R.string.paper_risk
+                    null -> R.string.paper_pass
+                    else -> R.string.paper_votes
+                },
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = Cp.colors.labelSecondary,
+        )
         votes.forEach { vote ->
             val said =
                 stringResource(
@@ -106,7 +119,7 @@ internal fun SeatRecords(seats: List<SeatRecord>) {
                 }
                 Canvas(Modifier.fillMaxWidth().height(6.dp).clearAndSetSemantics {}) {
                     drawPath(bar(0f, 0f, size.width, size.height, 3.dp.toPx()), c.bgModule)
-                    if (s.right > 0) drawPath(bar(0f, 0f, size.width * s.right / s.votes, size.height, 3.dp.toPx()), c.accent)
+                    if (s.right > 0) drawPath(bar(0f, 0f, axis(s.right, s.votes, size.width), size.height, 3.dp.toPx()), c.accent)
                     drawLine(c.labelPrimary, Offset(size.width / 2, -3.dp.toPx()), Offset(size.width / 2, size.height + 3.dp.toPx()), 1.5.dp.toPx())
                 }
             }

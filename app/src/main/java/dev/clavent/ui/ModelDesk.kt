@@ -33,6 +33,7 @@ internal class ModelsNow(
     val vision: DshRoute?,
     val backups: List<DshRoute>,
     val picks: CapabilityPicks,
+    val helpers: DshRoute? = null,
 ) {
     fun spec(id: String): ProviderSpec? = definitions.firstOrNull { it.id == id }
 
@@ -47,6 +48,7 @@ internal class ModelsNow(
             PickerTarget.Main -> main
             PickerTarget.Light -> light
             PickerTarget.Vision -> vision
+            PickerTarget.Helpers -> helpers
             is PickerTarget.Backup -> backups.getOrNull(target.slot)
             is PickerTarget.CapabilityKind -> picks.pick(target.capability)?.takeIf { usable(target.capability, it) }?.let { DshRoute(it.provider, it.model) }
         }
@@ -87,8 +89,6 @@ internal class ModelDesk(
     var scanLine by mutableStateOf<String?>(null)
         private set
 
-    fun restart() = app.dshEngine.stop()
-
     fun ask(target: PickerTarget) {
         asking = target
         lookAt(null)
@@ -108,7 +108,6 @@ internal class ModelDesk(
     fun write(route: DshRoute) {
         app.settings.setDshProvider(route.provider)
         app.settings.setDshModel(route.model)
-        restart()
     }
 
     fun choice(now: ModelsNow): ModelChoiceUi? {
@@ -150,8 +149,7 @@ internal class ModelDesk(
             return usable.filter { it.api == ProviderSpec.API_CHAT || !target.capability.needsChatApi() }
                 .map { ModelPickerGroupUi(it.id, it.displayName, capabilityModels(app, target.capability, it)) }
         }
-        val account = ModelPickerGroupUi(DshRoute.DEFAULT.provider, app.getString(R.string.dsh_account), listOf(DshRoute.DEFAULT.model))
-        return listOf(account) + usable.map { ModelPickerGroupUi(it.id, it.displayName, app.dshProviders.modelsFor(it).distinct()) }
+        return usable.map { ModelPickerGroupUi(it.id, it.displayName, app.dshProviders.modelsFor(it).distinct()) }
     }
 
     fun use(now: ModelsNow) {
@@ -161,6 +159,10 @@ internal class ModelDesk(
             PickerTarget.Main -> write(route)
             PickerTarget.Light -> {
                 app.settings.setLightRoute(route)
+                testRole(route) { _, line -> roleSaid(route, line) }
+            }
+            PickerTarget.Helpers -> {
+                app.settings.setSubagentRoute(route)
                 testRole(route) { _, line -> roleSaid(route, line) }
             }
             PickerTarget.Vision -> {
@@ -198,6 +200,9 @@ internal class ModelDesk(
         when (val target = asking) {
             PickerTarget.Light -> app.settings.setLightRoute(null)
             PickerTarget.Vision -> app.settings.setVisionRoute(null)
+            PickerTarget.Helpers -> {
+                app.settings.setSubagentRoute(null)
+            }
             is PickerTarget.CapabilityKind -> {
                 app.settings.setCapabilityPick(target.capability, null)
                 capabilityLines = capabilityLines - target.capability
@@ -228,7 +233,7 @@ internal class ModelDesk(
     ) {
         val spec = app.dshProviders.catalog().definitions().firstOrNull { it.id == route.provider }
         if (spec == null) {
-            report(false, app.getString(R.string.role_test_account))
+            report(false, app.getString(R.string.model_gone))
             return
         }
         report(true, null)
@@ -278,7 +283,6 @@ internal class ModelDesk(
                 )
             }
             busyProviders = busyProviders - spec.id
-            if (result !is ModelCheckResult.Failed) restart()
         }
     }
 

@@ -46,8 +46,10 @@ class DoctorSummaryTest {
             assertEquals(1, s.watchPressures)
             assertEquals(Reading(120.0, 76.0), bp.latest.reading)
             assertEquals("Ramipril", s.meds.single().med.name)
-            // Two doses were due (4th and 5th, 09:00); one was taken.
-            assertEquals(50, s.meds.single().adherence)
+            // The 5th's dose, an hour late, still waits for its answer and counts neither way.
+            assertEquals(100, s.meds.single().adherence)
+            val evening = DoctorSummary.build(repo, book, prefs, at("2026-12-05T23:30"), zone)
+            assertEquals("unanswered by night, it was missed", 50, evening.meds.single().adherence)
             assertEquals("Glukoz", s.labs.single().test)
             assertEquals(listOf("Baş ağrısı"), s.complaints.map { it.title })
             assertTrue(s.reports.isEmpty() && s.notes.isEmpty())

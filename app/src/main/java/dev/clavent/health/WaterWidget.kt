@@ -15,6 +15,7 @@ import android.view.View
 import android.widget.RemoteViews
 import dev.clavent.MainActivity
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.ui.nav.Destination
 import java.text.NumberFormat
 import java.util.Date
@@ -103,7 +104,7 @@ class WaterWidget : AppWidgetProvider() {
                     quadTo(8.5f, 48f, 8f, 44f)
                     close()
                 }
-            val top = BOTTOM - (BOTTOM - TOP) * part.coerceIn(0.0, 1.0).toFloat()
+            val top = axis(part, 1, TOP, BOTTOM, clip = true)
             canvas.save()
             canvas.clipPath(shape)
             canvas.drawRect(0f, top, WIDTH, HEIGHT, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.water_fill) })

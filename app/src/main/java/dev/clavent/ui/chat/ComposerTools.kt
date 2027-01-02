@@ -39,8 +39,9 @@ import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.engine.DshRoute
 import dev.clavent.engine.ProviderSpec
-import dev.clavent.engine.of
+import dev.clavent.engine.ThinkLevels
 import dev.clavent.policy.WorkMode
+import dev.clavent.ui.FullApprovalMenuItem
 import dev.clavent.ui.effortLabel
 import dev.clavent.ui.settings.SettingsPage
 import dev.clavent.ui.theme.Cp
@@ -94,19 +95,16 @@ private fun DshModelPicker(app: ClaventApp) {
     val eff = remember(run, saved, defaultProvider, defaultModel, defaultEffort, definitions) { run.route() }
     val provider = eff.route.provider
     val model = eff.route.model
-    val thinking by app.thinkLevels.all.collectAsState()
-    val levels = thinking.of(eff.route)
+    val levels = ThinkLevels.UNKNOWN
     val effort = levels.fitting(eff.route.effort)
     var open by remember { mutableStateOf(false) }
-    val account = stringResource(R.string.dsh_account)
-    val route = "${providerName(provider, definitions, account)} · $model"
+    val route = "${providerName(provider, definitions)} · $model"
     val text = if (effort.isBlank()) route else "$route · ${effortLabel(effort)}"
     val description =
         if (eff.custom) stringResource(R.string.chat_route_custom, text) else stringResource(R.string.chat_model_effort, text)
 
-    // A level the newly picked model does not have goes back to the model's own way.
     fun pick(route: DshRoute) {
-        run.setRoute(route.copy(effort = thinking.of(route).fitting(route.effort).ifBlank { null }))
+        run.setRoute(route.copy(effort = levels.fitting(route.effort).ifBlank { null }))
         open = false
     }
     Box {
@@ -135,9 +133,6 @@ private fun DshModelPicker(app: ClaventApp) {
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             MenuHeader(text)
             MenuHeader(stringResource(R.string.dsh_provider))
-            PickItem(account, provider == DshRoute.DEFAULT.provider) {
-                pick(DshRoute(DshRoute.DEFAULT.provider, DshRoute.DEFAULT.model, eff.route.effort))
-            }
             definitions.filter { !it.requiresKey || app.dshProviders.hasKey(it.id) }.forEach { spec ->
                 PickItem(spec.displayName, spec.id == provider) {
                     val m = if (spec.models.any { it == model }) model else spec.models.firstOrNull() ?: model
@@ -146,7 +141,7 @@ private fun DshModelPicker(app: ClaventApp) {
             }
             HorizontalDivider(color = Cp.colors.border)
             MenuHeader(stringResource(R.string.dsh_model))
-            (definitions.firstOrNull { it.id == provider }?.models ?: listOf(DshRoute.DEFAULT.model)).forEach { id ->
+            (definitions.firstOrNull { it.id == provider }?.models.orEmpty()).forEach { id ->
                 PickItem(id, id == model) { pick(eff.route.copy(model = id)) }
             }
             HorizontalDivider(color = Cp.colors.border)
@@ -167,16 +162,11 @@ private fun DshModelPicker(app: ClaventApp) {
     }
 }
 
-/** The provider's own name as Settings shows it, never its id; the built-in route is the user's [account]. */
+/** The provider's own name as Settings shows it, never its id. */
 internal fun providerName(
     id: String,
     definitions: List<ProviderSpec>,
-    account: String,
-): String =
-    when (id) {
-        DshRoute.DEFAULT.provider -> account
-        else -> definitions.firstOrNull { it.id == id }?.displayName ?: id
-    }
+): String = definitions.firstOrNull { it.id == id }?.displayName ?: id
 
 /** One choice of the picker; the one in use carries the check. */
 @Composable
@@ -230,13 +220,16 @@ private fun WorkModeButton(
     Box {
         ToolLine(CpIcons.Shield, label, if (full || autonomous) Cp.colors.accentText else Cp.colors.labelSecondary) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (full) {
+            // In autonomous the full switch below carries these words itself.
+            if (full && !autonomous) {
                 Text(
                     stringResource(R.string.security_mode_full_desc),
                     Modifier.padding(horizontal = Space.lg, vertical = Space.sm),
                     style = MaterialTheme.typography.bodySmall,
                     color = Cp.colors.labelSecondary,
                 )
+            }
+            if (full) {
                 if (openSecurity != null) {
                     DropdownMenuItem(
                         text = { Text(stringResource(SettingsPage.SECURITY.title)) },
@@ -265,6 +258,7 @@ private fun WorkModeButton(
                     },
                 )
             }
+            if (autonomous) FullApprovalMenuItem(app) { open = false }
         }
     }
 }

@@ -42,6 +42,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
 import dev.clavent.budget.ui.MoneyNote
@@ -229,10 +230,10 @@ private fun LabChart(
         fun x(i: Int): Float {
             // Results of one week would lie on top of each other on a time axis.
             val at = if (span < CLOSE_MS) i / (results.size - 1f) else (results[i].takenAt - results.first().takenAt) / span
-            return side + at * (size.width - 2 * side)
+            return axis(at, 1, size.width - side, side)
         }
 
-        fun y(v: Double) = (foot * (1 - (v - scale.start) / (scale.endInclusive - scale.start))).toFloat().coerceIn(0f, foot)
+        fun y(v: Double) = axis(v, scale.endInclusive - scale.start, 0f, foot, scale.start, clip = true)
         spans.forEachIndexed { k, s ->
             val left = if (s.from == 0) 0f else (x(s.from - 1) + x(s.from)) / 2
             val right = if (s.to == results.lastIndex) size.width else (x(s.to) + x(s.to + 1)) / 2

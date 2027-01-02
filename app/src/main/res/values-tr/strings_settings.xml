@@ -90,7 +90,7 @@
 
     <string name="set_about">Hakkında</string>
     <string name="about_version">Sürüm %1$s</string>
-    <string name="about_oss">Gömülü dsh, Node.js, AndroidX, ML Kit ve Shizuku kullanır. Lisansı GPL-3.0.</string>
+    <string name="about_oss">AndroidX, ML Kit ve Shizuku kullanır. Lisansı GPL-3.0.</string>
     <string name="mem_title">Ekran hafızası</string>
     <string name="mem_confirm">Baktığın ekranlardaki metin uygulamanın içinde saklanacak ve Clavent arayabilecek. Banka uygulamaları ve parola ekranları asla kaydedilmez. İstediğin zaman duraklatabilir, silebilir ya da kapatabilirsin.</string>
     <string name="mem_show_summary">Son özeti göster</string>
@@ -123,13 +123,6 @@
     <string name="mem_delete_today_desc">Bugün kaydedilen her şey silinir. Geri alınamaz.</string>
 
     <string name="settings_model_services">Model servisleri</string>
-    <string name="dsh_account">DeepSeek hesabı</string>
-    <string name="dsh_account_desc">DeepSeek hesabınla giriş yap. Bu rota için API anahtarı saklanmaz.</string>
-    <string name="dsh_sign_in">DeepSeek\'e giriş yap</string>
-    <string name="dsh_sign_out">Çıkış yap</string>
-    <string name="dsh_account_signed_in">DeepSeek hesabına giriş yapıldı.</string>
-    <string name="dsh_account_signed_out">DeepSeek hesabına giriş yapılmadı.</string>
-    <string name="dsh_account_error">DeepSeek hesap akışı okunamadı veya başlatılamadı.</string>
     <string name="dsh_provider">Sağlayıcı</string>
     <string name="dsh_model">Model</string>
     <string name="dsh_effort">Ne kadar düşünsün?</string>
@@ -165,7 +158,6 @@
     <string name="role_vision_title">Görme</string>
     <string name="role_assign">Ata</string>
     <string name="role_test_ok">✓ Araç çağrısı çalıştı · %1$d ms</string>
-    <string name="role_test_account">DeepSeek hesabı ayrıca denenmez; motor üzerinden çalışır.</string>
     <string name="role_test_fail_no_tool">✗ Araç çağrısı desteklenmiyor</string>
     <string name="role_test_fail_no_call">✗ Model araç çağırmadı</string>
     <string name="role_test_fail_auth">✗ Anahtar reddedildi veya eksik</string>
@@ -242,7 +234,7 @@
     <string name="settings_page_bubble">Yüzen balon</string>
     <string name="settings_page_notifications">Bildirimler</string>
     <string name="settings_status_off">Kapalı</string>
-    <string name="health_engine">Asistan motoru hazır değil</string>
+    <string name="health_engine">Bu telefonda düşünemiyorum</string>
     <string name="health_a11y">Ekran kontrolü kapalı</string>
     <string name="health_privileged">Shizuku çalışmıyor, başlat</string>
     <string name="health_shizuku_missing">Shizuku kurulu değil</string>
@@ -278,7 +270,7 @@
     <string name="decision_tap_desc">"Gönder düğmesi" gibi tarifle doğru öğeyi bulurum</string>
     <string name="decision_intent">Sohbeti işten ayır</string>
     <string name="decision_intent_desc">Yalnız sohbet eden mesajlarda telefon araçlarını kapatır</string>
-    <string name="mcp_skills_title">MCP ve beceriler</string>
+    <string name="mcp_skills_title">Sunucular ve beceriler</string>
     <string name="mcp_skills_servers">MCP sunucuları</string>
     <string name="mcp_skills_skills">Beceriler</string>
     <string name="mcp_server_add">Sunucu ekle</string>
@@ -365,9 +357,6 @@
     <string name="grp_missing_notify">İzin yok: bildirim erişimi kapalı.</string>
     <string name="grp_fix">Düzelt</string>
     <!-- E7 engine repair -->
-    <string name="engine_repair">Motoru onar</string>
-    <string name="engine_repairing">Motor onarılıyor…</string>
-    <string name="engine_repair_wait_task">Bir görev çalışıyor; bitince onarabilirsin.</string>
     <string name="settings_search_none">Sonuç yok</string>
     <!-- E9 route states -->
     <string name="nav_state_trial">Deneme: bir kez tam oynatılınca aktif olur</string>
@@ -465,62 +454,10 @@
     <string name="wake_notification_title">“Clavent” bekleniyor</string>
     <string name="wake_notification_text">Asistanı açmak için “Clavent” de</string>
     <string name="wake_notification_off">Kapat</string>
-    <string name="agent_limits_title">Ajan sınırları</string>
-    <string name="agent_limits_subtitle">Tekrar koruması ve araç çağrı bütçeleri</string>
-    <string name="agent_limits_phone_section">Telefon araçları</string>
-    <string name="agent_limits_read_section">Okuma araçları</string>
-    <string name="agent_limits_write_section">Yazma araçları</string>
-    <string name="agent_limits_outward_section">Dışarı gönderen araçlar</string>
-    <string name="agent_limits_turn_section">Adımlar ve tekrar</string>
-    <string name="agent_limits_browser_section">Tarayıcı</string>
-    <string name="agent_limits_subagent_section">Yardımcılar</string>
-    <string name="agent_limit_phone_shape">Aynı türden dokunuş</string>
-    <string name="agent_limit_phone_shape_desc">Aynı türden bir dokunuşu kaç kez yapabileyim?</string>
-    <string name="agent_limit_phone_similar">Neredeyse aynı dokunuş</string>
-    <string name="agent_limit_phone_similar_desc">Neredeyse aynı dokunuşu üst üste kaç kez yapabileyim?</string>
-    <string name="agent_limit_phone_window">Bir dakikada aynı telefon aracı</string>
-    <string name="agent_limit_phone_window_desc">Bir telefon aracını bir dakikada en çok kaç kez kullanayım?</string>
-    <string name="agent_limit_phone_turn">Bir yanıtta aynı telefon aracı</string>
-    <string name="agent_limit_phone_turn_desc">Bir telefon aracını bir yanıtta en çok kaç kez kullanayım?</string>
-    <string name="agent_limit_read_shape">Aynı türden okuma</string>
-    <string name="agent_limit_read_shape_desc">Aynı türden bir okuma kaç kez çalışsın? Uyarı daha erken gelir.</string>
-    <string name="agent_limit_read_similar">Neredeyse aynı okuma</string>
-    <string name="agent_limit_read_similar_desc">Neredeyse aynı okuma üst üste kaç kez çalışsın?</string>
-    <string name="agent_limit_read_window">Bir dakikada aynı okuma aracı</string>
-    <string name="agent_limit_read_window_desc">Bir okuma aracını bir dakikada en çok kaç kez kullanayım?</string>
-    <string name="agent_limit_read_turn">Bir yanıtta aynı okuma aracı</string>
-    <string name="agent_limit_read_turn_desc">Bir okuma aracını bir yanıtta en çok kaç kez kullanayım?</string>
-    <string name="agent_limit_write_shape">Aynı türden yazma</string>
-    <string name="agent_limit_write_shape_desc">Aynı türden bir yazma kaç kez çalışsın? Uyarı daha erken gelir.</string>
-    <string name="agent_limit_write_similar">Neredeyse aynı yazma</string>
-    <string name="agent_limit_write_similar_desc">Neredeyse aynı yazma üst üste kaç kez çalışsın?</string>
-    <string name="agent_limit_write_window">Bir dakikada aynı yazma aracı</string>
-    <string name="agent_limit_write_window_desc">Bir yazma aracını bir dakikada en çok kaç kez kullanayım?</string>
-    <string name="agent_limit_write_turn">Bir yanıtta aynı yazma aracı</string>
-    <string name="agent_limit_write_turn_desc">Bir yazma aracını bir yanıtta en çok kaç kez kullanayım?</string>
-    <string name="agent_limit_outward_shape">Aynı türden gönderme</string>
-    <string name="agent_limit_outward_shape_desc">Aynı türden bir gönderme kaç kez çalışsın? Uyarı daha erken gelir.</string>
-    <string name="agent_limit_outward_similar">Neredeyse aynı gönderme</string>
-    <string name="agent_limit_outward_similar_desc">Neredeyse aynı gönderme üst üste kaç kez çalışsın?</string>
-    <string name="agent_limit_outward_window">Bir dakikada aynı gönderme aracı</string>
-    <string name="agent_limit_outward_window_desc">Bir gönderme aracını bir dakikada en çok kaç kez kullanayım?</string>
-    <string name="agent_limit_outward_turn">Bir yanıtta aynı gönderme aracı</string>
-    <string name="agent_limit_outward_turn_desc">Bir gönderme aracını bir yanıtta en çok kaç kez kullanayım?</string>
-    <string name="agent_limit_outward_shared_window">Bir dakikada bütün gönderme araçları</string>
-    <string name="agent_limit_outward_shared_window_desc">Hepsinin ortak sınırı; başka bir araca geçmek sayacı sıfırlamaz.</string>
-    <string name="agent_limit_outward_shared_turn">Bir yanıtta bütün gönderme araçları</string>
-    <string name="agent_limit_outward_shared_turn_desc">Hepsinin bir yanıttaki ortak sınırı; başka bir araca geçmek sayacı sıfırlamaz.</string>
-    <string name="agent_limit_step">Bir yanıttaki adım</string>
-    <string name="agent_limit_step_desc">Bir yanıtta en çok kaç araç kullanayım?</string>
-    <string name="agent_limit_loop_timeout">Devam sorusu (saniye)</string>
-    <string name="agent_limit_loop_timeout_desc">Takılırsam sorduğum soru kaç saniye açık kalsın? Cevap gelmezse dururum.</string>
+    <string name="agent_limits_title">Adımlar ve yinelemeler</string>
+    <string name="agent_limits_subtitle">Sınır yok, yineleme görünür</string>
     <string name="agent_limit_browser_idle">Boşta kalan tarayıcı (dakika)</string>
     <string name="agent_limit_browser_idle_desc">Açtığım sayfa kaç dakika kullanılmazsa kapansın?</string>
-    <string name="agent_limit_subagent_depth">Yardımcı katmanları</string>
-    <string name="agent_limit_subagent_depth_desc">Yardımcıların kaç kat daha yardımcı çağırabileceğini sınırlar.</string>
-    <string name="agent_limit_subagent_parallel">Aynı anda çalışan yardımcılar</string>
-    <string name="agent_limit_subagent_parallel_desc">Aynı anda kaç yardımcı çalışabilir?</string>
-    <string name="agent_limits_reset">Varsayılana dön</string>
     <string name="model_services_change">Değiştir</string>
     <string name="model_services_security_text">API anahtarları yalnızca bu cihazda, şifreli saklanır; yedeklere ve loglara girmez.</string>
     <string name="model_services_key_not_required">Anahtar gerekmez</string>
@@ -537,7 +474,6 @@
     <string name="provider_detail_delete_note">Bu sağlayıcıyı kullanan roller Ana modele döner.</string>
     <string name="provider_detail_percent">%%%1$d</string>
     <string name="provider_detail_back">Geri</string>
-    <string name="agent_limit_range">Aralık %1$d–%2$d · varsayılan %3$d</string>
     <string name="pc_connect_title">Bilgisayardan bağlan</string>
     <string name="pc_connect_copy_token">Erişim anahtarını kopyala</string>
     <string name="pc_connect_copy_claude">Claude Code komutunu kopyala</string>
@@ -593,7 +529,6 @@
     <string name="provider_row_near">bugün %1$s, sınıra yakın</string>
     <string name="provider_row_over">bugün %1$s, sınır doldu</string>
     <string name="provider_say_busy">Modellerine bakıyorum.</string>
-    <string name="provider_say_account">DeepSeek hesabınla çalışır.</string>
     <string name="provider_say_no_key">Anahtar istiyor. Eklemeden kullanamam.</string>
     <string name="provider_say_connected">Bağlı ve hazır.</string>
     <string name="provider_say_open">Anahtar istemiyor, hazır.</string>
@@ -641,13 +576,13 @@
     <string name="number_type">Sayı yaz</string>
     <string name="number_range">%1$d ile %2$d arasında</string>
     <!-- The calm settings (maketler-13) -->
-    <string name="page_model">Model</string>
+    <string name="page_model">Model, bedel ve bağlantılar</string>
     <string name="page_ask">Neyi sorarım</string>
     <string name="page_look">Nereye bakabilirim</string>
     <string name="page_tell">Ne zaman haber veririm</string>
     <string name="page_talk">Nasıl konuşurum</string>
     <string name="page_links">Bağlantılar</string>
-    <string name="page_app">Görünüm ve yedek</string>
+    <string name="page_app">Uygulama</string>
     <string name="page_notes">Defterim</string>
     <string name="page_watch">Neye bakarım</string>
     <string name="page_all_news">Bütün bildirimler</string>
@@ -666,7 +601,7 @@
     <string name="ask_no_grants">Şu an yok</string>
     <string name="ask_part_locks">Kilit ve parolalar</string>
     <string name="ask_part_locks_text">Ekran kilidi, uygulama parolaları, SMS kodları</string>
-    <string name="ask_limits_text">Bir işte en çok kaç adım atacağım</string>
+    <string name="ask_limits_text">Sınır yok, yinelemeler görünür</string>
     <string name="ask_short">Kısa bir süre sorma</string>
     <string name="ask_which">Sana ne zaman sorayım?</string>
     <string name="ask_mode_every_text">Okumak serbest, geri kalan her şeyde onayını beklerim.</string>
@@ -716,7 +651,7 @@
     <string name="book_no_tools">Henüz kendime alet yapmadım</string>
     <string name="book_archive">Arşivde ara</string>
     <string name="book_spent">Harcadığım</string>
-    <string name="book_tokens">Bugün %1$s token</string>
+    <string name="book_tokens">Bugün %1$s kullanım birimi</string>
     <plurals name="ask_grants">
         <item quantity="one">%d izin duruyor</item>
         <item quantity="other">%d izin duruyor</item>

@@ -1,0 +1,174 @@
+namespace guests
+
+/// How a job ended. Key: the user signed in with a plan but the program was about to spend an API key, so it was stopped.
+@derive(Copy, Eq)
+pub enum End { Done, Stopped, Failed, Limit, SignedOut, Key }
+
+@derive(Eq)
+pub struct Ask {
+    id: str
+    tool: str
+    summary: str
+    detail: str
+    /// The command line, when that is what it asks about.
+    command: str = ""
+    /// The files it asks about.
+    paths: Vec<str> = []
+}
+
+@derive(Eq)
+pub enum Event {
+    Started { session: str, model: str }
+    Said { text: str, partial: bool }
+    Did { tool: str, summary: str }
+    /// It made a picture with its own tool and left it somewhere outside its folder.
+    Painted { path: str }
+    Asks { ask: Ask }
+    Used { read: u64, wrote: u64, cost: str }
+    /// Always comes, once, last. `text` is the program's own last word.
+    Ended { how: End, text: str }
+    /// A line nobody understood; for the log only.
+    Unknown { line: str }
+}
+
+/// What the user says to a running job.
+@derive(Eq)
+pub enum Order {
+    Say { text: str }
+    Answer { id: str, allow: bool, why: str }
+    Stop
+}
+
+pub struct Start {
+    /// The agent's own copy of the project.
+    folder: str
+    brief: str
+    /// "" leaves the choice to the program.
+    model: str = ""
+    /// The program's own session id.
+    resume: str = ""
+    /// The user signed in with a key of their own, so spending it is what they want.
+    own_key: bool = false
+    /// It looks and tells, and writes no file.
+    read_only: bool = false
+    /// What starts the server of the tool that hands jobs to the user's agents; empty leaves the program as it is.
+    tools: Vec<str> = []
+    /// It has those tools but no agents of the user, so its own helpers stay open.
+    helpers: bool = false
+    /// The user's own tool servers, each behind Clavent's end of it.
+    links: Vec<Handed> = []
+    /// The user's skills its tool server offers, for a program that must be told of them.
+    lessons: Vec<Lesson> = []
+}
+
+/// `"command":…,"args":…` of that server, the same words in every program's settings.
+fn tool_server(tools: Vec<str>) -> str {
+    let rest: Vec<str> = [quoted(tools[i]) for i in 1..tools.len()]
+    "\"command\":${quoted(tools[0])},\"args\":[${std.text.join(rest, ",")}]"
+}
+
+@derive(Copy, Eq)
+pub enum Tongue { Claude, Codex, Acp }
+
+/// One conversation with a program: lines come in, events and lines go out. No process, no clock, no file, so every rule
+/// in it can be tested without a program.
+pub struct Talk {
+    tongue: Tongue
+    start: Start
+    events: Vec<Event> = []
+    /// Lines to write to the program.
+    out: Vec<str> = []
+    /// Questions waiting for the user: our id, and what the program needs back.
+    asked: Vec<Question> = []
+    session: str = ""
+    turn: str = ""
+    answer: str = ""
+    read: u64 = 0
+    wrote: u64 = 0
+    /// Set by a limit or a sign-in error that the result itself does not name.
+    trouble: Option<End> = .None
+    /// The job is over; what is left is for the program to leave.
+    over: bool = false
+    /// The program's result, when it has one before it leaves.
+    last: Option<Last> = .None
+    /// Nothing more will be written, so the program may finish and leave.
+    hang_up: bool = false
+    /// The program must go now.
+    cut: bool = false
+    /// Codex tells what a file question is about before it asks.
+    changes: Vec<Change> = []
+    /// An ACP program hears added words when its turn is over.
+    queue: Vec<str> = []
+    model: str = ""
+    cost: str = ""
+    last_words: str = ""
+}
+
+pub struct Last { how: End, text: str }
+
+pub struct Question { id: str, kind: str, given: str }
+
+pub struct Change { id: str, paths: Vec<str>, diff: str }
+
+pub fn Talk.open(tongue: Tongue, move start: Start) -> Talk {
+    let t = Talk { tongue, start: move start }
+    match tongue {
+        .Claude => claude_open(mut t)
+        .Codex => codex_open(mut t)
+        .Acp => acp_open(mut t)
+    }
+    t
+}
+
+/// One line from the program.
+pub fn Talk.hear(mut t: Talk, line: [u8]) {
+    if t.cut { return }
+    let known = match t.tongue {
+        .Claude => claude_hear(mut t, line)
+        .Codex => codex_hear(mut t, line)
+        .Acp => acp_hear(mut t, line)
+    }
+    if !known { t.events.push(.Unknown { line: std.sys.decode_utf8_lossy(line.to_vec()) }) }
+}
+
+/// False when the order came too late or for a question that is not open: it did nothing.
+pub fn Talk.tell(mut t: Talk, order: Order) -> bool {
+    if t.over || t.hang_up { return false }
+    match order {
+        .Say { text } => match t.tongue {
+            .Claude => claude_say(mut t, text)
+            .Codex => codex_say(mut t, text)
+            .Acp => acp_say(mut t, text)
+        }
+        .Answer { id, allow, why } => {
+            for i in 0..t.asked.len() {
+                if t.asked[i].id == id {
+                    let q = t.asked.remove(i) catch { std.NotFound { .. } => return false }
+                    match t.tongue {
+                        .Claude => claude_answer(mut t, q, allow, why)
+                        .Codex => codex_answer(mut t, q, allow)
+                        .Acp => acp_answer(mut t, q, allow)
+                    }
+                    return true
+                }
+            }
+            false
+        }
+        .Stop => match t.tongue { .Claude => false, .Codex => codex_stop(mut t), .Acp => acp_stop(mut t) }
+    }
+}
+
+fn Talk.end(mut t: Talk, how: End, text: str) {
+    if t.over { return }
+    t.over = true
+    t.asked.clear()
+    t.events.push(.Ended { how, text: text.clone() })
+}
+
+/// The program is gone. `last` is the end of what it printed as errors.
+pub fn Talk.gone(mut t: Talk, last: str) {
+    match t.last {
+        .Some(l) => t.end(l.how, l.text)
+        .None => t.end(t.trouble ?? .Failed, last)
+    }
+}

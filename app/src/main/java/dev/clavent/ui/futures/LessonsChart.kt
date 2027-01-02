@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.futures.Kind
 import dev.clavent.futures.Position
 import dev.clavent.futures.Side
@@ -249,7 +250,11 @@ private fun EquityCanvas(
             .semantics { contentDescription = summary },
     ) {
         val dash = PathEffect.dashPathEffect(floatArrayOf(Space.sm.toPx(), Space.xs.toPx()))
-        val zeroY = size.height - ((0.0 - lo) / span * size.height).toFloat()
+
+        fun x(i: Int) = axis(i, (points.size - 1).coerceAtLeast(1), size.width)
+
+        fun y(v: Double) = axis(v, span, 0f, size.height, lo)
+        val zeroY = y(0.0)
         drawLine(
             c.labelTertiary,
             Offset(0f, zeroY),
@@ -257,12 +262,11 @@ private fun EquityCanvas(
             strokeWidth = 1.dp.toPx(),
             pathEffect = dash,
         )
-        val step = size.width / (points.size - 1).coerceAtLeast(1)
         points.zipWithNext().forEachIndexed { i, (a, b) ->
             drawLine(
                 lineColor,
-                Offset(i * step, (size.height - ((a - lo) / span * size.height)).toFloat()),
-                Offset((i + 1) * step, (size.height - ((b - lo) / span * size.height)).toFloat()),
+                Offset(x(i), y(a)),
+                Offset(x(i + 1), y(b)),
                 strokeWidth = 2.dp.toPx(),
             )
         }
@@ -275,7 +279,7 @@ private fun ChartDateRow(positions: List<Position>) {
     if (dates.isEmpty()) return
     val formatter = DateTimeFormatter.ofPattern("dd MMM", Locale.getDefault())
 
-    fun dayText(at: Long): String = formatter.format(Instant.ofEpochMilli(at).atZone(TradingDay.ZONE))
+    fun dayText(at: Long): String = formatter.format(Instant.ofEpochMilli(at).atZone(TradingDay.zone))
     Row(Modifier.fillMaxWidth()) {
         Text(
             dayText(dates.first()),

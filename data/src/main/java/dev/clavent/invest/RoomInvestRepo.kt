@@ -1,5 +1,6 @@
 package dev.clavent.invest
 
+import dev.clavent.budget.Money
 import dev.clavent.budget.db.BudgetDatabase
 import dev.clavent.invest.db.AssetRow
 import dev.clavent.invest.db.DepositRow
@@ -165,7 +166,7 @@ class RoomInvestRepo(
                 return@runInTransaction WriteResult.Rejected(Reason.BAD_INPUT)
             }
             val n = dao.assets().count { it.cls == AssetClass.DEPOSIT } + 1
-            val id = dao.insertAsset(AssetRow(cls = AssetClass.DEPOSIT, symbol = "DEP-$n", name = bank.trim(), currency = "TRY"))
+            val id = dao.insertAsset(AssetRow(cls = AssetClass.DEPOSIT, symbol = "DEP-$n", name = bank.trim(), currency = Money.code))
             dao.upsertDeposit(DepositRow(id, principal, annualRate, start, end, bank.trim(), net))
             WriteResult.Ok(id)
         }

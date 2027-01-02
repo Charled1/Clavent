@@ -23,6 +23,9 @@ internal sealed interface PickerTarget {
 
     data object Vision : PickerTarget
 
+    /** The model the helpers run on. */
+    data object Helpers : PickerTarget
+
     /** One slot of the backup chain; a slot at the chain's end appends instead of replacing. */
     data class Backup(
         val slot: Int,

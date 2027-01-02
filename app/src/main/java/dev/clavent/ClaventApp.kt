@@ -17,6 +17,7 @@ import dev.clavent.automation.AutomationDraft
 import dev.clavent.automation.BackgroundHold
 import dev.clavent.automation.Origin
 import dev.clavent.automation.TaskRunner
+import dev.clavent.backup.Arrival
 import dev.clavent.budget.BudgetDesk
 import dev.clavent.budget.MainMoneyService
 import dev.clavent.budget.MoneyHost
@@ -26,25 +27,26 @@ import dev.clavent.budget.db.RoomMainMoneyData
 import dev.clavent.chat.Attachments
 import dev.clavent.chat.ChatDraft
 import dev.clavent.chat.ChatSession
+import dev.clavent.chat.FileOpener
 import dev.clavent.chat.ProjectStore
 import dev.clavent.chat.QuestionCenter
 import dev.clavent.chat.SkillDrafts
+import dev.clavent.chatgpt.ChatGptHost
 import dev.clavent.checklist.ChecklistDraft
 import dev.clavent.checklist.ChecklistDrafts
 import dev.clavent.checklist.ChecklistStore
+import dev.clavent.country.CountryHost
+import dev.clavent.decision.ChainLedger
 import dev.clavent.decision.DecisionHub
 import dev.clavent.decision.deciderFor
 import dev.clavent.diag.DiagLog
+import dev.clavent.engine.BrainParts
+import dev.clavent.engine.DshEngine
 import dev.clavent.engine.DshRoute
-import dev.clavent.engine.EngineConnection
-import dev.clavent.engine.EngineFiles
-import dev.clavent.engine.EngineInstaller
 import dev.clavent.engine.ModelDiscovery
 import dev.clavent.engine.ModelOutcomes
 import dev.clavent.engine.ModelRoutes
-import dev.clavent.engine.TaskEngine
-import dev.clavent.engine.ThinkLevelBook
-import dev.clavent.engine.learnThinkLevels
+import dev.clavent.engine.StoppableTaskEngine
 import dev.clavent.engine.wireChat
 import dev.clavent.engine.wireChatApprovals
 import dev.clavent.engine.wireChatEngine
@@ -55,6 +57,7 @@ import dev.clavent.exam.ExamHost
 import dev.clavent.futures.AgentRules
 import dev.clavent.futures.FuturesDesk
 import dev.clavent.futures.FuturesSettings
+import dev.clavent.game.MiniGameActivity
 import dev.clavent.github.GithubAccount
 import dev.clavent.goals.GoalHost
 import dev.clavent.health.HealthBook
@@ -132,6 +135,7 @@ import dev.clavent.settings.SecretStore
 import dev.clavent.shizuku.ShizukuShell
 import dev.clavent.shizuku.ShizukuState
 import dev.clavent.siteapi.SiteProbeService
+import dev.clavent.social.SocialHost
 import dev.clavent.sports.SportsHub
 import dev.clavent.sports.wireSports
 import dev.clavent.startup.AppIdentity
@@ -175,7 +179,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -183,6 +186,16 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 open class ClaventApp : Application() {
+    internal val embeddingCache = dev.clavent.memory.EmbeddingCache()
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            embeddingCache.release()
+            dev.clavent.siteapi.AndroidSiteApi.releaseRows()
+        }
+    }
+
     lateinit var approvals: ApprovalCenter
         private set
 
@@ -190,8 +203,8 @@ open class ClaventApp : Application() {
     val questions = QuestionCenter()
     lateinit var chat: ChatSession
 
-    /** The embedded dsh engine (`:engine` process) chats run on when the engine setting is dsh. */
-    lateinit var dshEngine: EngineConnection
+    /** What the chats run on: Clavent's own brain. */
+    lateinit var dshEngine: DshEngine
 
     /** On-device audit log of engine approval decisions. */
     lateinit var audit: dev.clavent.policy.AuditLog
@@ -205,6 +218,7 @@ open class ClaventApp : Application() {
     val auditFailureCount: Int get() = if (::dshApprovals.isInitialized) dshApprovals.auditFailureCount else 0
     lateinit var attachments: Attachments
         private set
+    val fileOpener by lazy { FileOpener(this) }
     lateinit var bubble: Bubble
         private set
     lateinit var settings: AppSettings
@@ -237,6 +251,10 @@ open class ClaventApp : Application() {
 
     /** The decision model (ADR-0037): screen filter, screen state, described taps, chat-only turns. */
     lateinit var decisions: DecisionHub
+        private set
+
+    /** Right and wrong touches of the second screen's chain; it switches itself off past its bar. */
+    lateinit var chainLedger: ChainLedger
         private set
 
     /** Saved routes (İş 4b, ADR-0038). The store opens lazily: memoryDb is created later in onCreate. */
@@ -294,21 +312,8 @@ open class ClaventApp : Application() {
     lateinit var checklists: ChecklistStore
         private set
 
-    /**
-     * E7 "Repair engine": stops the chat engine and drops the install mark (under the installer lock); the next client()
-     * unpacks the engine afresh. The caller keeps it away from a running task (same files).
-     */
-    suspend fun repairEngine() =
-        withContext(Dispatchers.IO) {
-            dshEngine.stop()
-            dshEngine.crashGuard.reset()
-            EngineInstaller(
-                { assets.open(it) },
-                filesDir,
-                EngineFiles.ESSENTIALS,
-            ).invalidate()
-            DiagLog.log("engine", "repair: install invalidated")
-        }
+    /** A chat that only waits for its user's word keeps nobody else from working (ADR-0152). */
+    fun chatWorks(): Boolean = chat.busy.value && questions.pending.value.isEmpty() && approvals.pending.value.none { it.patient }
 
     /** E2: the chat an agent's task_create / task_run binds to right now ([Origin]). */
     fun chatTaskOrigin(): String? = Origin.of(chat.busy.value, chat.currentSession(), tasks.running.value != null)
@@ -339,9 +344,6 @@ open class ClaventApp : Application() {
 
     /** What the agent learned from its failures; the engine writes the book (ADR-0083). */
     val lessons by lazy { LessonStore(File(filesDir, "dsh-home/android")) }
-
-    /** Which thinking levels each model has, as the engine last said. */
-    val thinkLevels by lazy { ThinkLevelBook(getSharedPreferences("think_levels", MODE_PRIVATE)) }
 
     /** What the agent could not do, kept by the engine (ADR-0108). */
     val gaps by lazy { GapStore(File(filesDir, "dsh-home/android")) }
@@ -427,8 +429,23 @@ open class ClaventApp : Application() {
     }
     val investNotes by lazy { dev.clavent.invest.investNotes(this) }
 
+    /** The technical settings the agents look after (ADR-0131). */
+    val areaDesk by lazy { dev.clavent.crew.AreaDesk(this) }
+
     /** What the widget, the cards and the limit warnings read. */
     val budgetDesk by lazy { BudgetDesk(this) }
+
+    /** Plans the agent drafted; only the user's tap on the card puts one into force. */
+    val budgetDrafts by lazy {
+        dev.clavent.budget.BudgetDrafts(
+            File(filesDir, "budget/drafts.json"),
+            budgetStore,
+            mainMoneyPrefs,
+            { budgetStore.read(it) },
+            waiting = { money.waiting },
+            changed = { budgetDesk.changed() },
+        )
+    }
 
     /** Goals over weeks (ADR-0106). */
     val goals: GoalHost by lazy { GoalHost(this) }
@@ -442,8 +459,22 @@ open class ClaventApp : Application() {
     /** The GitHub sign-in (ADR-0129). */
     val github: GithubAccount by lazy { GithubAccount(secrets) }
 
+    /** The paired computer (ADR-0149). */
+    val pc: dev.clavent.pc.PcHost by lazy { dev.clavent.pc.PcHost(this) }
+
+    /** Posts and the accounts they go to; nothing leaves without the user's word for that account. */
+    val social by lazy { SocialHost(this) }
+
+    internal val brain by lazy { BrainParts(this) }
+
+    /** The user's own ChatGPT plan as a model service (a preview at OpenAI). */
+    internal val chatGpt by lazy { ChatGptHost(this) }
+
     /** The agent's exam (ADR-0115). */
     val exam: ExamHost by lazy { ExamHost(this) }
+
+    /** Where the user lives, and what is known of it. */
+    val country: CountryHost by lazy { CountryHost(this) }
 
     /** The pay cycle, the fund and the bank inbox (ADR-0101). */
     val money: MoneyHost by lazy { MoneyHost(this) { title, text, id -> budgetDesk.notifier.post(title, text, id) } }
@@ -529,7 +560,7 @@ open class ClaventApp : Application() {
         AppIdentity.init(this)
         // Shizuku's user-service args must be configured before anything can call exec()/service():
         // the shell now fails loudly instead of caching an empty ComponentName. Harmless in the
-        // :engine process (it only stores BuildConfig strings; no binder is touched here).
+        // app's other processes (it only stores BuildConfig strings; no binder is touched here).
         ShizukuShell.configure(
             BuildConfig.APPLICATION_ID,
             BuildConfig.DEBUG,
@@ -537,12 +568,12 @@ open class ClaventApp : Application() {
         )
         // ADR-0063: self-ADB fallback link (only when Shizuku is not ready); no key material touched.
         SelfAdbLink.configure(this)
-        // The :engine process only hosts Node (EngineService): none of the app's services, stores or UI state.
-        if (getProcessName().endsWith(ENGINE_PROCESS_SUFFIX)) return
-        // The same for the process that loads one public page for the site API (ADR-0102).
+        // The process that loads one public page for the site API (ADR-0102) has none of the app's services, stores or UI state.
         if (getProcessName().endsWith(":" + SiteProbeService.PROCESS)) return
         // And for the one that runs a tool the agent wrote (ADR-0109): no key, store or service of the app exists there.
         if (getProcessName().endsWith(":" + OwnToolService.PROCESS)) return
+        // And for a mini game, which only draws.
+        if (getProcessName().endsWith(":" + MiniGameActivity.PROCESS)) return
         // E3: every user-facing channel exists from the start, so Settings › Notifications can open each one.
         runCatching { NotificationChannels.ensure(this) }.onFailure { DiagLog.error("notify", "channels", it) }
         // The bubble's status labels resolve through resources (D1).
@@ -555,7 +586,13 @@ open class ClaventApp : Application() {
             previous?.uncaughtException(thread, e)
         }
         settings = AppSettings(this)
+        // Records just brought over from today's Clavent: that one still does its jobs, so here everything waits for a word.
+        Arrival.settle(filesDir) {
+            hold.hold()
+            settings.setFuturesOpen(false)
+        }
         Looks.now = settings.look.value
+        country.start()
         // The privileged-shell backend the user picked (Phone control); PrivilegedShells reads it live.
         dev.clavent.selfadb.PrivilegedShells.configure { settings.privilegedBackend.value }
         approvals = wireApprovals(this)
@@ -572,12 +609,15 @@ open class ClaventApp : Application() {
                 appLabel = InstalledApps(this)::label,
                 onUnreachable = { reason -> settings.turnDecisionOff(reason) },
             )
+        chainLedger =
+            ChainLedger(getSharedPreferences("zincir", MODE_PRIVATE)) { settings.setDecision(settings.decision.value.copy(chain = false)) }
         val navStore = RoomNavPathStore { databases.memory.navPaths() }
         navPaths =
             NavPaths(
                 { navStore },
                 { settings.decision.value },
                 InstalledApps(this)::label,
+                versionOf = { pkg -> runCatching { packageManager.getPackageInfo(pkg, 0).longVersionCode }.getOrNull() },
             )
         traces = TraceRecorder(TraceStore(File(filesDir, "traces")))
         voice = VoiceController(this)
@@ -592,7 +632,6 @@ open class ClaventApp : Application() {
         futuresDesk = FuturesDesk(this).also { it.start() }
         dshApprovals = wireChatApprovals(this)
         dshEngine = wireChatEngine(this)
-        scope.launch { learnThinkLevels() }
         usage = UsageStore(File(filesDir, "usage.json"))
         chat = wireChat(this)
         mcpSkills =
@@ -601,10 +640,7 @@ open class ClaventApp : Application() {
                 RemoteMcpTokens(secrets),
                 dev.clavent.chat.SkillShelf(filesDir),
                 busy = { chat.anyBusy.value },
-                restart = {
-                    dshEngine.stop()
-                    chat.reload()
-                },
+                restart = { chat.reload() },
                 skillDrafts = SkillDrafts(filesDir),
             )
         scope.launch { chat.current.collect { approvals.quiet.clear() } }
@@ -629,18 +665,19 @@ open class ClaventApp : Application() {
         // Cold start (perf report #3): databases deferred below; the IO pre-open keeps the recovery screen reachable.
         memory =
             ScreenMemory(
-                this, RoomScreenNotes({ databases.memory }),
+                this, dev.clavent.memory.RecallScreens(RoomScreenNotes({ databases.memory }), userMemory),
                 enabled = { settings.memoryEnabled.value }, pausedUntil = { settings.memoryPausedUntil.value },
                 excluded = { settings.memoryExcluded.value }, label = installed::label,
             )
         PhoneAccessibilityService.onUserScreenEvent = memory::onEvent
         PhoneAccessibilityService.screenActiveFlow = AgentStatus.screenActive
+        PhoneAccessibilityService.demonstration = navPaths.demonstration
         PhoneAccessibilityService.onUserInput = { RelockWatcher.shared.userInput() }
         dev.clavent.tools.screen.agentActionHook = { RelockWatcher.shared.agentAction() }
         digest =
             DailyDigest(
                 memory.store,
-                RoomDigestStore({ databases.memory }),
+                dev.clavent.memory.RecallDigests(RoomDigestStore({ databases.memory }), userMemory),
                 ask = { prompt, date ->
                     val day = date.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))
                     tasks.oneShot(prompt, getString(R.string.digest_chat_title, day), light()).let { it.ok to it.text }
@@ -666,6 +703,7 @@ open class ClaventApp : Application() {
                 pocket = { runCatching { money.book.plan(LocalDate.now()).pocket }.getOrDefault(0) },
             )
         healthDesk = HealthDesk(this).also { it.start() }
+        social.start(scope)
         sports = wireSports(this)
         scope.launch(Dispatchers.IO) {
             runCatching { budgetDesk.notifier.check() }.onFailure { DiagLog.error("Budget", "limit check", it) }
@@ -774,7 +812,7 @@ open class ClaventApp : Application() {
         taskEngineForStop?.stopAll(getString(R.string.chat_stopped))
     }
 
-    private var taskEngineForStop: TaskEngine? = null
+    private var taskEngineForStop: StoppableTaskEngine? = null
 
     /** What the app looks like, from the next frame on. */
     fun setLook(look: AppSettings.Look) {
@@ -833,11 +871,6 @@ open class ClaventApp : Application() {
     private val replyNotifier by lazy { ReplyNotifier(this) }
 
     private fun ownsChat(activity: Activity) = activity is MainActivity || activity is QuickChatActivity
-
-    private companion object {
-        /** android:process of EngineService in the manifest. */
-        const val ENGINE_PROCESS_SUFFIX = ":engine"
-    }
 
     /** The widget's top suggestion; null before the engine exists or has published. */
     fun currentTopSuggestion(): Suggestion? = if (::suggestions.isInitialized) suggestions.suggestions.value.firstOrNull() else null

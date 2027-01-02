@@ -22,6 +22,9 @@ import dev.clavent.mcp.ToolResult
 import dev.clavent.mcp.Verification
 import dev.clavent.mcp.untrusted
 import dev.clavent.tools.R
+import dev.clavent.tools.calendar.CalendarClash
+import dev.clavent.tools.calendar.CalendarFreeTool
+import dev.clavent.tools.calendar.CalendarTool
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.Instant
@@ -55,7 +58,15 @@ private fun ContentResolver.queryLimited(
 }
 
 /** ADR-0044: read SMS, read the call log, add a calendar event. Each asks its permission on first use. */
-fun commsTools(context: Context): List<PhoneTool> = listOf(SmsReadTool(context), CallLogTool(context), CalendarAddTool(context), CalendarUpdateTool(context), CalendarDeleteTool(context))
+fun commsTools(context: Context): List<PhoneTool> =
+    listOf(
+        SmsReadTool(context),
+        CallLogTool(context),
+        CalendarAddTool(context),
+        CalendarFreeTool(noAccess = { PermissionGate.card(context, "calendar", "the calendar") }, between = CalendarTool(context)::between),
+        CalendarUpdateTool(context),
+        CalendarDeleteTool(context),
+    )
 
 private class SmsReadTool(private val context: Context) : SimpleTool(
     "sms_read",
@@ -282,7 +293,8 @@ private class CalendarAddTool(private val context: Context) : SimpleTool(
     Risk.WRITE,
     "Add an event to the phone's calendar: title, start (yyyy-MM-dd HH:mm, or yyyy-MM-dd with all_day), optional end " +
         "(default one hour), location, description, reminder_minutes (a notification that many minutes before). It goes to the " +
-        "phone's main writable calendar. For a reminder without a calendar entry use task_create remind_only.\n" +
+        "phone's main writable calendar. An event already there is not written twice, and a time already taken comes back to you " +
+        "unwritten: tell the user the times and add it with if_busy=add only when they say so. For a reminder without a calendar entry use task_create remind_only.\n" +
         "Policy: may ask; the first use asks the user for calendar access.",
     {
         string("title", "Event title", required = true)
@@ -292,17 +304,36 @@ private class CalendarAddTool(private val context: Context) : SimpleTool(
         string("location", "Where")
         string("description", "Notes")
         integer("reminder_minutes", "Remind this many minutes before (e.g. 30)")
+        string("if_busy", "ask (default): do not write over a taken time; add: the user agreed to the clash", enum = listOf("ask", "add"))
     },
 ) {
     override fun summarize(args: JsonObject) =
         "Takvime ekle: " + ((args["title"] as? JsonPrimitive)?.content ?: "?") + " · " +
             ((args["start"] as? JsonPrimitive)?.content ?: "")
 
+    /** What the calendar already holds there; null when the event may be written. */
+    private fun standing(
+        draft: EventDraft,
+        agreed: Boolean,
+    ): ToolResult? {
+        val there = CalendarTool(context).between(Instant.ofEpochMilli(draft.startMs), Instant.ofEpochMilli(draft.endMs)) ?: return null
+        return when (val clash = CalendarClash.of(draft, there)) {
+            is CalendarClash.Same -> ToolResult("This event is already in the calendar (event ${clash.event.eventId}); nothing was added. To change it use calendar_update.", Effect.NO_CHANGE)
+            is CalendarClash.Busy ->
+                ToolResult(
+                    "Not added: the user is busy then (${CalendarClash.words(clash.slots, ZoneId.systemDefault())}). Ask whether to add it anyway or at another time.",
+                    Effect.NEEDS_USER,
+                ).takeUnless { agreed }
+            CalendarClash.Free -> null
+        }
+    }
+
     override suspend fun run(args: Args): ToolResult {
         PermissionGate.ensure(context, listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), "the calendar")?.let { return it }
         val draft =
             EventDraft.parse(args.reqStr("title"), args.reqStr("start"), args.str("end"), args.bool("all_day") == true)
                 .getOrElse { return ToolResult("Invalid event: ${it.message}. Times are yyyy-MM-dd HH:mm.", Effect.FAILED) }
+        standing(draft, args.oneOf("if_busy", listOf("ask", "add")) == "add")?.let { return it }
         val calendarId =
             context.contentResolver.query(
                 CalendarContract.Calendars.CONTENT_URI,

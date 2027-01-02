@@ -8,7 +8,10 @@ import dev.clavent.ui.ApprovalLook
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 sealed interface Decision {
     data object Allow : Decision
@@ -124,7 +127,7 @@ class PolicyEngine(
         if (series?.coversPlain(guard.foregroundApp().first, tool.group) == true) asked = true
         if (tool.risk != Risk.READ && !asked) {
             val answer =
-                withContext(approvalScope(tool, args)) {
+                withContext(approvalScope(tool, args) + leaving(tool, args)) {
                     approvals.ask(tool.name, "Clavent: ${tool.verb}", tool.summarize(args))
                 }
             if (!grantIsLive(currentCoroutineContext()[TaskCalls.Grant])) return Decision.NeedsUser("The task run of '${tool.name}' has ended.")
@@ -132,7 +135,17 @@ class PolicyEngine(
             asked = true
         }
         // A card can wait for minutes: the app in front may be another one by the time the user says yes.
-        return (if (asked) bankInFront(tool, args) else null) ?: Decision.Allow
+        return (if (asked) bankInFront(tool, args) else null) ?: Decision.Allow.also { Outbound.noteTool(tool.name) }
+    }
+
+    /** A page opened with a long value in its address can carry what was just read: that card is outward. */
+    private fun leaving(
+        tool: PhoneTool,
+        args: JsonObject,
+    ): CoroutineContext {
+        val url = (args["url"] as? JsonPrimitive)?.contentOrNull ?: return EmptyCoroutineContext
+        val leaves = Outbound.addressAsks(url) || (tool.name in Outbound.POSTS && Outbound.holdsPrivate())
+        return if (tool.risk != Risk.READ && leaves) TaskCalls.Outward() else EmptyCoroutineContext
     }
 
     /** The refusal when [tool] would act on the screen and a financial app is in front right now. */

@@ -216,7 +216,7 @@ private class GoalProposeTool(
             )
             number(
                 "amount",
-                "saving: target in lira for a new one. category_limit: limit in lira, if none is set yet. days_per_week: daily least in ml, steps or minutes, if none is set yet. phone_left: how many may stay",
+                "saving: target in the user's currency for a new one. category_limit: limit in the user's currency, if none is set yet. days_per_week: daily least in ml, steps or minutes, if none is set yet. phone_left: how many may stay",
             )
             integer("per_week", "days_per_week: on how many of 7 days, 1 to 7. user_word: the same, or leave out for a goal that is done once")
             string("due", "Last day, YYYY-MM-DD; leave out when there is none")

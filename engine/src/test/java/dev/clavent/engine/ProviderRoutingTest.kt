@@ -61,9 +61,9 @@ class ProviderRoutingTest {
 
     @Test fun unverifiedVisionDefaultsToTextAndExplicitSupportRestoresImages() {
         val provider = Provider("local", "Local", "https://host/api", ProviderSpec.API_CHAT, listOf("hydrojen"), true)
-        assertTrue(AppLayerPatch.render(listOf(provider), null).contains(""""modalities":["text"]"""))
+        assertEquals(null, ModelVision.resolve("hydrojen", false, provider.visionByModel))
         val verified = provider.copy(visionByModel = mapOf("hydrojen" to true))
-        assertTrue(AppLayerPatch.render(listOf(verified), null).contains(""""modalities":["text","image"]"""))
+        assertEquals(true, ModelVision.resolve("hydrojen", false, verified.visionByModel))
     }
 
     @Test fun refusalsAreSpecificToTheImageCapability() {

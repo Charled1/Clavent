@@ -24,6 +24,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyHeadline
 import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.health.HealthMetric
@@ -138,9 +139,9 @@ internal fun MoundView(
         val pitch = minOf(width, room, 17.dp.toPx())
         val r = pitch / 2 - 1.dp.toPx()
 
-        fun x(i: Int) = width * (i + 0.5f)
+        fun x(i: Int) = axis(i + 0.5f, m.columns.size, size.width)
 
-        fun y(row: Int) = base - pitch * (row + 0.5f) - 2.dp.toPx()
+        fun y(row: Int) = axis(row + 0.5f, 1, base - pitch - 2.dp.toPx(), base - 2.dp.toPx())
         val inside = m.columns.indices.filter { m.columns[it].inside }
         val left = x(inside.first()) - width / 2
         val right = x(inside.last()) + width / 2
@@ -212,10 +213,10 @@ internal fun FewDays(n: Normal) {
         val lo = values.minOrNull() ?: 0.0
         val span = (values.maxOrNull() ?: 0.0) - lo
 
-        fun y(v: Double) = if (span <= 0.0) (top + floor) / 2 else floor - ((v - lo) / span).toFloat() * (floor - top)
+        fun y(v: Double) = axis(v, span, top, floor, lo)
         drawLine(c.borderStrong, Offset(0f, size.height), Offset(size.width, size.height), 1.4.dp.toPx())
         for (i in 0 until Deviations.MIN_DAYS) {
-            val x = step * (i + 0.5f)
+            val x = axis(i + 0.5f, Deviations.MIN_DAYS, size.width)
             if (i < values.size) {
                 val at = Offset(x, y(values[i]))
                 drawCircle(if (i == values.lastIndex) c.labelPrimary else c.accent, r, at)
@@ -240,7 +241,7 @@ internal fun RangeStrip(n: Normal?) {
         val r = 5.4.dp.toPx()
         drawLine(c.borderStrong, Offset(r, y), Offset(size.width - r, y), 2.dp.toPx(), StrokeCap.Round)
         drawLine(c.accent.copy(alpha = 0.6f), Offset(size.width / 4, y), Offset(size.width * 3 / 4, y), 6.dp.toPx(), StrokeCap.Round)
-        val dot = Offset((size.width / 2 + at * size.width / 4).coerceIn(r, size.width - r), y)
+        val dot = Offset(axis(at, 4, size.width, origin = -2).coerceIn(r, size.width - r), y)
         drawCircle(c.bgLayer1, r + 2.dp.toPx(), dot)
         drawCircle(if (n.outside) c.warn else c.labelPrimary, r, dot)
     }
@@ -269,11 +270,11 @@ internal fun WeeksView(
         val foot = size.height - from.size.height - 6.dp.toPx()
         val row = foot / m.columns.size
 
-        fun y(v: Double) = foot - ((v - m.start) / m.step).toFloat() * row
+        fun y(v: Double) = axis(v, m.step * m.columns.size, 0f, foot, m.start)
         val left = maxOf(low.size.width, high.size.width) + 10.dp.toPx()
         val line = left + (size.width - left) * WEEKS_SHARE
 
-        fun x(d: LocalDate) = line - 14.dp.toPx() - (line - left - 14.dp.toPx()) * (ChronoUnit.DAYS.between(d, today) - 1) / (Deviations.WINDOW - 1).toFloat()
+        fun x(d: LocalDate) = axis(ChronoUnit.DAYS.between(d, today), Deviations.WINDOW - 1, left, line - 14.dp.toPx(), 1)
         val top = y(usual.high)
         drawRect(c.accent.copy(alpha = BAND), Offset(left - 4.dp.toPx(), top), Size(line - left + 4.dp.toPx(), y(usual.low) - top))
         n.days.forEach { (d, v) ->

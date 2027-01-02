@@ -32,7 +32,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/health_metric_water"
-            android:textColor="#ECEDEE"
+            android:textColor="#E4E0D5"
             android:textSize="18sp" />
 
         <TextView
@@ -42,7 +42,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/water_nothing_yet"
-            android:textColor="#B4B0C4"
+            android:textColor="#C5CADC"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -57,7 +57,7 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:text="@string/water_add_one"
-        android:textColor="#17122F"
+        android:textColor="#11152A"
         android:textSize="14sp"
         android:textStyle="bold" />
 </LinearLayout>

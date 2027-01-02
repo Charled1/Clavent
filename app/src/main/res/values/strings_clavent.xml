@@ -1,7 +1,7 @@
 <resources>
     <string name="cl_waiting">Awaiting entry · %1$d</string>
     <string name="cl_entry">%1$s %2$s · awaiting entry · %3$s</string>
-    <string name="cl_exceeded">over today’s limit by %1$s TL</string>
+    <string name="cl_exceeded">over today’s limit by %1$s</string>
     <string name="cl_speaking">Speaking</string>
     <string name="cl_thinking">Preparing your response</string>
     <string name="cl_model">Model</string>

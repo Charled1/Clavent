@@ -15,6 +15,7 @@ import android.widget.RemoteViews
 import dev.clavent.ClaventApp
 import dev.clavent.MainActivity
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.diag.DiagLog
 import dev.clavent.health.HealthMetric
 import dev.clavent.health.HealthRepo
@@ -143,8 +144,7 @@ class NormalWidget : AppWidgetProvider() {
             empty: Paint,
         ) {
             val have = if (n == null) 0 else n.days.size + if (n.today != null) 1 else 0
-            val step = WIDTH / Deviations.MIN_DAYS
-            repeat(Deviations.MIN_DAYS) { i -> canvas.drawCircle(step * (i + 0.5f), HEIGHT / 2, PLACE, if (i < have) fill else empty) }
+            repeat(Deviations.MIN_DAYS) { i -> canvas.drawCircle(axis(i + 0.5f, Deviations.MIN_DAYS, WIDTH), HEIGHT / 2, PLACE, if (i < have) fill else empty) }
         }
 
         private fun mound(
@@ -167,10 +167,12 @@ class NormalWidget : AppWidgetProvider() {
             canvas.drawLine(0f, base, WIDTH, base, empty)
             canvas.drawLine(left, base, right, base, Paint(fill).apply { strokeWidth = 3f })
 
-            fun y(row: Int) = base - pitch * (row + 0.5f) - 2
-            m.columns.forEachIndexed { i, c -> repeat(c.count) { row -> canvas.drawCircle(width * (i + 0.5f), y(row), if (c.inside) r else r - LINE / 2, if (c.inside) fill else empty) } }
+            fun x(i: Int) = axis(i + 0.5f, m.columns.size, WIDTH)
+
+            fun y(row: Int) = axis(row + 0.5f, 1, base - pitch - 2, base - 2)
+            m.columns.forEachIndexed { i, c -> repeat(c.count) { row -> canvas.drawCircle(x(i), y(row), if (c.inside) r else r - LINE / 2, if (c.inside) fill else empty) } }
             val i = m.columnOf(n.today ?: return)
-            canvas.drawCircle(width * (i + 0.5f), y(m.columns[i].count), r + 1, today)
+            canvas.drawCircle(x(i), y(m.columns[i].count), r + 1, today)
         }
 
         private fun open(

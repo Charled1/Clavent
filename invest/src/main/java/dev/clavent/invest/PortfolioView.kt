@@ -1,5 +1,6 @@
 package dev.clavent.invest
 
+import dev.clavent.budget.Money
 import dev.clavent.budget.db.EntryRow
 import dev.clavent.invest.db.AssetRow
 import dev.clavent.invest.db.DepositRow
@@ -65,8 +66,8 @@ data class PortfolioView(
     val unknownValue: Boolean get() = classes.filter { it.assets.isNotEmpty() }.let { held -> held.isNotEmpty() && held.all { it.unknown } }
 
     companion object {
-        /** The archived COMMODITY asset that carries the USD/TRY rate (written by the price updater, never listed). */
-        const val USDTRY = "USDTRY"
+        /** The archived COMMODITY asset that carries the dollar's rate in the country's money (written by the price updater, never listed). */
+        val USDTRY: String get() = "USD" + Money.code
         private val MC = MathContext.DECIMAL64
 
         fun build(
@@ -84,9 +85,9 @@ data class PortfolioView(
             val prices = latest.associateBy { it.assetId }
             val rateRow =
                 assets.firstOrNull { it.cls == AssetClass.COMMODITY && it.symbol == USDTRY }
-                    ?.let { prices[it.id] }?.takeIf { it.currency == "TRY" && it.price.signum() > 0 }
-            val rate = rateRow?.price
-            val staleRate = PriceSchedule.stale(AssetClass.COMMODITY, rateRow?.at, now)
+                    ?.let { prices[it.id] }?.takeIf { it.currency == Money.code && it.price.signum() > 0 }
+            val rate = if (Money.code == "USD") BigDecimal.ONE else rateRow?.price
+            val staleRate = Money.code != "USD" && PriceSchedule.stale(AssetClass.COMMODITY, rateRow?.at, now)
             val byAsset = trades.groupBy { it.assetId }
             val depositOf = deposits.associateBy { it.assetId }
 

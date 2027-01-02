@@ -203,4 +203,25 @@ class OwnToolRunnerTest {
         assertTrue(told.text, told.text.contains("1 of 6 samples failed") && told.text.contains("iş 4: does not add up"))
         assertTrue(store.all().isEmpty())
     }
+
+    @Test fun repairMustPassOldAndNewExamplesBeforeReview() {
+        var broken = false
+        val tool =
+            tools { job, _ ->
+                if (broken && job.input["a"].toString() == "4") OwnEnd.Failed("old input failed") else fine
+            }.getValue("own_tool_propose")
+        assertEquals(Effect.CHANGED, tool.say(proposal(5)).effect)
+        store.approve("toplam", store.find("toplam")!!.waiting!!.mark)
+        val old = store.find("toplam")!!.live!!
+        val repair = proposal(5).replace("return input.a", "return Number(input.a)").replace(":4}", ":42}")
+        broken = true
+        assertEquals(Effect.FAILED, tool.say(repair).effect)
+        assertNull(store.find("toplam")!!.waiting)
+        assertEquals(old, store.find("toplam")!!.live)
+        broken = false
+        assertEquals(Effect.CHANGED, tool.say(repair).effect)
+        assertEquals(6, store.find("toplam")!!.waiting!!.tries.size)
+        assertEquals(old, store.find("toplam")!!.live)
+        assertTrue(phone.calls.isEmpty())
+    }
 }

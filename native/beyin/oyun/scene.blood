@@ -1,0 +1,124 @@
+/// A mini game: Marrow draws what the game's `view()` puts there. The game is a small text file (`app.mini`), read and
+/// compiled here on the phone; nothing of it is built into the app.
+namespace oyun.scene;
+
+pub extern service Kabuk {
+    /// 0: the source, 1: what is remembered. Minus one when there is none or it does not fit.
+    fn oku(ne: u32, mut b: [u8]) -> i64 = "oyun_oku";
+    /// 0: what is remembered, 1: why the game stopped.
+    fn yaz(ne: u32, b: [u8]) = "oyun_yaz";
+    fn saniye() -> u64 = "oyun_saniye";
+}
+
+const MOST: u64 = 65536
+pub const NAME: str = "oyun"
+
+/// The host keeps this memory over a lost window, so it holds plain bytes and no list. The game is compiled again for
+/// every picture; that takes less than a tenth of a millisecond.
+@repr(C)
+pub struct State { source: [u8; 65536], many: u64, kept: [u8; 65536], used: u64, aspect: f32, finger: f32, seed: u64, taps: u32, stopped: u32, unsaved: u32, start: f32, start_y: f32, moved: u32 }
+
+fn copied(mut to: [u8], from: [u8]) -> u64 { for i in 0..from.len() { to[i] = from[i] }; from.len() }
+
+pub fn open(mut s: State, _: u32, _: u32) needs { Kabuk } {
+    for i in 0..MOST { s.source[i] = 0; s.kept[i] = 0 }
+    s.many = std.num.max(Kabuk.oku(0, mut s.source), 0).to_u64()
+    s.used = std.num.max(Kabuk.oku(1, mut s.kept), 0).to_u64()
+    s.aspect = 0.5
+    s.finger = 0.0
+    s.seed = Kabuk.saniye()
+    s.taps = 0
+    s.stopped = 0
+    s.unsaved = 0
+    s.start = 0.0
+    s.start_y = 0.0
+    s.moved = 0
+}
+
+pub fn release(mut s: State) { s.moved = 1 }
+
+/// The finger's place across the screen is the second value of `step`; a short touch calls `tap()`.
+pub fn pointer(mut s: State, _: u32, phase: u32, x: f32, y: f32) {
+    let across = x / s.aspect
+    s.finger = std.num.clamp(across * 6.0 - 3.0, -3.0, 3.0)
+    if phase == 0 { s.start = x; s.start_y = y; s.moved = 0 }
+    if (x - s.start).abs() > 0.02 || (y - s.start_y).abs() > 0.02 { s.moved = 1 }
+    if phase == 2 && s.moved == 0 && s.taps < 5 { s.taps += 1 }
+}
+
+pub fn keys(mut _: State, _: f32, _: f32) {}
+pub fn zoom(mut _: State, _: f32) {}
+
+/// One picture of the game: its rules for `dt` seconds, then what it draws.
+fn play(mut s: State, dt: f32) -> mini.Vm fails { mini.Bad } {
+    let seed = s.seed
+    // Any number will do, as long as the next picture has another one.
+    s.seed = s.seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407)
+    let m = mini.start(mini.compile(std.text.from_utf8_lossy(s.source[0..s.many]))?, mini.World { today: "", clock: "", seconds: 0.0, seed: seed | 1 })?
+    m.recall(std.text.from_utf8_lossy(s.kept[0..s.used]))?
+    let tap = m.at("tap")
+    while s.taps > 0 { s.taps -= 1; if tap > 0 { m.run(tap, [])? } }
+    m.run(m.at("step"), [mini.V.N(dt.to_f64()), mini.V.N(s.finger.to_f64())])?
+    m.view()?
+    let kept = m.keep()?
+    if kept.len() > MOST { fail mini.Bad { msg: "saklanacak veri çok büyük" } }
+    s.used = copied(mut s.kept, std.bytes.of_str(kept))
+    s.unsaved = 1
+    m
+}
+
+fn v3(x: f32, y: f32, z: f32) -> engine.space.V3 { engine.space.v3(x, y, z) }
+
+/// A box of its own width, height and depth.
+fn sized(at: engine.space.V3, wide: f32, high: f32, deep: f32) -> engine.space.Mat4 {
+    engine.space.Mat4 { a: engine.space.v4(wide, 0.0, 0.0, 0.0), b: engine.space.v4(0.0, high, 0.0, 0.0), c: engine.space.v4(0.0, 0.0, deep, 0.0), d: engine.space.v4(at.x, at.y, at.z, 1.0) }
+}
+
+pub fn frame(
+    mut s: State, dt: f32, aspect: f32, _: [engine.rig.Rig], _: [engine.space.Mat4], font: [engine.font.Glyph],
+    mut view: engine.draw.View, mut _: [engine.space.Mat4], mut out: [engine.draw.Draw], mut flat: [engine.ui.Quad], mut _: [engine.puff.Puff],
+) -> u32 needs { Kabuk } {
+    s.aspect = aspect
+    // Seven wide and fifteen high fit on a phone held upright.
+    let target = v3(0.0, 6.5, 0.0)
+    let eye = v3(0.0, 9.0, 10.0)
+    view = engine.draw.view(eye, target, aspect, engine.space.unit(v3(0.5, 1.0, 0.6)), v3(0.0, 4.0, 0.0), 12.0)
+    view.sky = v3(0.106, 0.129, 0.22)
+    if s.stopped == 1 { return 0 }
+    let n = 0u64
+    let q = 0u64
+    try {
+        let m = play(mut s, dt)?
+        for u in m.page() {
+            let .Draw { kind, at, text } = u else { continue }
+            if kind < 2 {
+                if n >= out.len() { continue }
+                let place = v3(at[0].to_f32(), at[1].to_f32(), at[2].to_f32())
+                let c = at.len() - 3
+                let model = if at.len() == 9 { sized(place, at[3].to_f32(), at[4].to_f32(), at[5].to_f32()) } else { engine.space.place(place, 0.0, at[3].to_f32()) }
+                out[n] = engine.draw.placed(kind.to_u32(), model, v3(at[c].to_f32(), at[c + 1].to_f32(), at[c + 2].to_f32()))
+                n += 1
+            } else if kind == 2 {
+                engine.ui.plate(mut flat, mut q, engine.ui.rect(at[0].to_f32() * aspect, at[1].to_f32(), at[2].to_f32() * aspect, at[3].to_f32()), 0.02, engine.ui.color(0.067, 0.082, 0.165, std.num.clamp(at[4].to_f32(), 0.0, 1.0)))
+            } else {
+                engine.ui.line(mut flat, mut q, font, text, at[0].to_f32() * aspect, at[1].to_f32(), std.num.clamp(at[2].to_f32(), 0.01, 0.3), engine.ui.LEFT, engine.ui.color(0.894, 0.878, 0.835, 1.0))
+            }
+        }
+    } catch { mini.Bad { msg } => { s.stopped = 1; Kabuk.yaz(1, std.bytes.of_str(msg)); return 0 } }
+    view.quads = q.to_u32()
+    n.to_u32()
+}
+
+/// Writes what the game remembers next to its source; the app takes it from there. Nothing goes into the host's own save.
+pub fn save(s: State, mut _: [u8]) -> u32 needs { Kabuk } { if s.unsaved == 1 && s.stopped == 0 { Kabuk.yaz(0, s.kept[0..s.used]) }; 0 }
+pub fn load(mut _: State, _: [u8]) {}
+pub fn save_due(mut _: State) -> bool { false }
+
+pub fn model_name(_: u32) -> str { "" }
+pub fn sound_name(_: u32) -> str { "" }
+pub fn font_name() -> str { "oyun.ttf" }
+pub fn back(mut _: State) -> bool { false }
+pub fn volume(_: State) -> f32 { 1.0 }
+pub fn loops(_: u32) -> bool { false }
+pub fn mixer(rate: f32) -> engine.sound.Mixer { engine.sound.start(rate) }
+pub fn cues(mut _: State, mut _: [engine.sound.Cue]) -> u32 { 0 }

@@ -13,12 +13,13 @@ import java.nio.file.StandardCopyOption
  * own session logs are compressed and move at engine start (`former-home.mjs`); its attachments are named by their digest.
  */
 internal object FormerPaths {
-    private const val FORMER_PACKAGE = "dev.claudephone"
+    /** The first name, and today's Clavent, whose records come over when the user asks for them. */
+    private const val FORMER_PACKAGES = """dev\.(?:claudephone|clavent)"""
     private const val PROBE_BYTES = 4096
     private val ENGINE_OWN = listOf("sessions", "attachments").map { "${BackupArchive.DIR_FILES}/dsh-home/$it/" }
 
     /** `/` may stand escaped in JSON. A longer package name (`….forge`) is another app. */
-    private val FORMER = Regex("""(\\?/data\\?/(?:user\\?/0|data)\\?/)${Regex.escape(FORMER_PACKAGE)}(?![\w.])""")
+    private val FORMER = Regex("""(\\?/data\\?/(?:user\\?/0|data)\\?/)$FORMER_PACKAGES(?![\w.])""")
 
     fun rewrite(
         extracted: File,
@@ -26,7 +27,6 @@ internal object FormerPaths {
         filesDir: File,
     ) {
         val own = filesDir.absoluteFile.parentFile?.name ?: return
-        if (own == FORMER_PACKAGE) return
         (manifest.files.map { it.entry } + manifest.sharedPrefs.map { it.entry })
             .filterNot { entry -> ENGINE_OWN.any(entry::startsWith) }
             .map { BackupArchive.safeResolve(extracted, it) }

@@ -238,13 +238,13 @@ class BuildGateTest {
         assertFalse(File("src/main/res/values/strings_proactive.xml").isFile)
     }
 
-    @Test fun `the engine peer and attachment type live in their modules`() {
+    @Test fun `the brain and attachment type live in their modules`() {
         val settings = rootText("settings.gradle.kts")
         assertTrue(settings, settings.contains("\":engine\""))
         val appGradle = File("build.gradle.kts").readText()
         assertTrue(appGradle, appGradle.contains("project(\":engine\")"))
-        val peer = rootFile("engine/src/main/java/dev/clavent/engine/JsonRpcPeer.kt")
-        assertTrue("JsonRpcPeer.kt should live in :engine", peer.isFile)
+        val peer = rootFile("brain/src/main/java/dev/clavent/brain/BrainNative.kt")
+        assertTrue("BrainNative.kt should live in :brain", peer.isFile)
         assertFalse(File("src/main/java/dev/clavent/engine/JsonRpcPeer.kt").isFile)
         val attachment = rootFile("chat/src/main/java/dev/clavent/chat/Attachment.kt")
         assertTrue("Attachment.kt should live in :chat", attachment.isFile)
@@ -286,7 +286,7 @@ class BuildGateTest {
     }
 
     @Test fun `the legacy runtime module is gone`() {
-        // ADR-0066: the proot/Claude/OpenCode compatibility module was removed; dsh is the only engine.
+        // ADR-0066: the proot/Claude/OpenCode compatibility module was removed; the embedded brain is the only engine.
         val settings = rootText("settings.gradle.kts")
         assertFalse(settings, settings.contains("\":runtime\""))
         val appGradle = File("build.gradle.kts").readText()
@@ -577,16 +577,16 @@ class BuildGateTest {
         val files =
             listOf(
                 "DshEngine.kt",
-                "EngineEnv.kt",
-                "EngineHome.kt",
-                "EngineInstaller.kt",
-                "EngineKnowledge.kt",
+                "BrainChat.kt",
+                "BrainTaskEngine.kt",
+                "BrainEvents.kt",
+                "BrainPrompt.kt",
                 "IdleTimer.kt",
                 "ModelDiscovery.kt",
                 "ProviderDraft.kt",
-                "AppLayerPatch.kt",
+                "RemoteTools.kt",
                 "ModelReadiness.kt",
-                "EngineLaunch.kt",
+                "TurnWork.kt",
             )
         for (f in files) {
             val moved = rootFile("engine/src/main/java/dev/clavent/engine/$f")
@@ -704,9 +704,9 @@ class BuildGateTest {
     }
 
     @Test fun `task engine lives in engine with its seams in mcp and decision`() {
-        val engine = rootFile("engine/src/main/java/dev/clavent/engine/TaskEngine.kt")
-        assertTrue("TaskEngine.kt should live in :engine", engine.isFile)
-        assertFalse(File("src/main/java/dev/clavent/engine/TaskEngine.kt").isFile)
+        val engine = rootFile("engine/src/main/java/dev/clavent/engine/BrainTaskEngine.kt")
+        assertTrue("BrainTaskEngine.kt should live in :engine", engine.isFile)
+        assertFalse(File("src/main/java/dev/clavent/engine/BrainTaskEngine.kt").isFile)
         assertFalse(engine.readText(), engine.readText().contains("decisions: dev.clavent.decision.DecisionHub"))
         val kill = rootFile("mcp/src/main/java/dev/clavent/automation/LegacyKill.kt")
         assertTrue("LegacyKill.kt should live in :mcp", kill.isFile)
@@ -718,10 +718,13 @@ class BuildGateTest {
         assertFalse(File("../tools/src/main/java/dev/clavent/tools/screen/ScreenDecider.kt").isFile)
     }
 
-    @Test fun `the task engine launcher lives in the engine module`() {
-        val launcher = rootFile("engine/src/main/java/dev/clavent/engine/TaskEngineLauncher.kt")
-        assertTrue("TaskEngineLauncher.kt should live in :engine", launcher.isFile)
-        assertFalse(File("src/main/java/dev/clavent/engine/TaskEngineLauncher.kt").isFile)
+    @Test fun chatAndTasksUseTheEmbeddedBrainOnly() {
+        val wiring = File("src/main/java/dev/clavent/engine/EngineWire.kt").readText()
+        assertTrue(wiring.contains("wireBrain("))
+        assertTrue(wiring.contains("wireBrainChat("))
+        assertFalse(rootFile("engine/src/main/java/dev/clavent/engine/TaskEngineLauncher.kt").exists())
+        assertFalse(File("src/main/AndroidManifest.xml").readText().contains("EngineService"))
+        assertFalse(File("build.gradle.kts").readText().contains("buildDshEngine"))
     }
 
     @Test fun `the pure assistant files live in the assistant module`() {
@@ -764,7 +767,7 @@ class BuildGateTest {
     @Test fun `quick entry logic lives in the overlay module`() {
         val settings = rootText("settings.gradle.kts")
         assertTrue(settings, settings.contains("\":overlay\""))
-        val files = listOf("EntryIntents.kt", "MascotPose.kt", "QuickEntry.kt")
+        val files = listOf("EntryIntents.kt", "MascotPose.kt")
         for (f in files) {
             val moved = rootFile("overlay/src/main/java/dev/clavent/quick/$f")
             assertTrue("$f should live in :overlay", moved.isFile)

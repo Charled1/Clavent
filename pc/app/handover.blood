@@ -1,0 +1,78 @@
+namespace clavent
+
+// How the parts of a crew hand their results on: each part has a folder, its last words and a record lie beside it, and the
+// next part gets copies, so nobody reaches into another's folder.
+
+const FILES_MOST: u64 = 3000
+const HASHED_MOST: u64 = 268_435_456
+/// Where a part finds what the others made; never counted as its own.
+pub const GIVEN: str = "gelen"
+
+const ASIDE: str = ".once"
+
+priv fn is_one_of(file: str, scenes: Vec<u64>) -> bool { for k in scenes { if file.starts_with(scene_no(k)) { return true } }; false }
+
+/// The files under a folder by their names from there, sorted. What begins with a dot steers programs and is no result.
+pub fn files_under(at: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let out: Vec<str> = []
+    let open: Vec<str> = [""]
+    while open.len() > 0 && out.len() < FILES_MOST {
+        let dir = open.pop() ?? ""
+        for f in std.sys.Fs.list("$at/$dir")? {
+            if f.name.starts_with(".") || f.name == "node_modules" || (dir == "" && f.name == GIVEN) { continue }
+            let name = "$dir${f.name}"
+            if f.kind is .Dir { open.push("$name/") } else if f.kind is .File { out.push(name) }
+        }
+    }
+    out.sort()
+    out
+}
+
+/// The same for the same files with the same contents, and for nothing else.
+pub fn print_of(at: str, files: Vec<str>, text: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let all = std.crypto.Sha256.new()
+    if files.len() == 0 { all.update(text) }
+    for f in files {
+        let size = std.sys.Fs.lstat("$at/$f")?.len
+        all.update("$f\n$size\n")
+        if size <= HASHED_MOST { let one = std.sys.Fs.read("$at/$f")?; let sum = std.crypto.sha256(one.view_of()); all.update(sum[..]) }
+    }
+    std.enc.hex_32(all.finish())
+}
+
+/// Makes a part's folder ready: what it gets is put in fresh.
+pub fn lay(run: str, part: str, from: Vec<str>, only: Vec<u64> = []) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let at = "$run/$part"
+    std.sys.Fs.make_dir_all(at)?
+    std.sys.Fs.remove_tree("$at/$GIVEN")?
+    for f in from {
+        for file in files_under("$run/$f") catch { std.sys.IoError { .. } => [] } {
+            let to = "$at/$GIVEN/$f/$file"
+            std.sys.Fs.make_dir_all(to[0..to.rfind("/") ?? 0])?
+            let _ = std.sys.Fs.copy_file("$run/$f/$file", to)?
+        }
+    }
+    // Only some scenes are to be new, so the others are put aside and come back untouched.
+    std.sys.Fs.remove_tree("$at/$ASIDE")?
+    if only.len() > 0 {
+        std.sys.Fs.make_dir_all("$at/$ASIDE")?
+        for file in files_under(at)? { if !file.contains("/") && !is_one_of(file, only) { let _ = std.sys.Fs.copy_file("$at/$file", "$at/$ASIDE/$file")? } }
+    }
+    std.sys.Fs.resolve(at)?.replace("\\", "/")
+}
+
+/// Puts a part's last words and its record beside its folder; gives back the fingerprint and the files.
+pub fn keep_part(run: str, files: bool, text: str, note: Made, only: Vec<u64> = []) -> Made needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(run)?
+    let at = "$run/${note.part}"
+    let made = note.clone()
+    if only.len() > 0 && (std.sys.Fs.exists("$at/$ASIDE") catch { std.sys.IoError { .. } => false }) {
+        for f in std.sys.Fs.list("$at/$ASIDE")? { let _ = std.sys.Fs.copy_file("$at/$ASIDE/${f.name}", "$at/${f.name}")? }
+        std.sys.Fs.remove_tree("$at/$ASIDE")?
+    }
+    if files { made.files = files_under(at)? }
+    made.print = print_of(at, made.files, text)?
+    guests.whole_file("$run/${note.part}.md", text)?
+    guests.whole_file("$run/${note.part}.json", std.json.encode<Made>(made))?
+    made
+}

@@ -4,6 +4,7 @@ import dev.clavent.assistant.SuggestionRules
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 
 /**
  * The stretch the money has to last (ADR-0101): from the pay that came in until the day before [next]. Without a known
@@ -67,7 +68,7 @@ object Paydays {
             generateSequence(ym.atEndOfMonth()) { it.minusDays(1) }.filter(open).elementAt(-payday - 1)
         }
 
-    /** The incomes big enough to be a pay: at least half of the largest one of the last months. */
+    /** The incomes big enough to be a pay: at least half of what a month usually brings. */
     fun pays(
         entries: List<Entry>,
         today: LocalDate,
@@ -77,17 +78,23 @@ object Paydays {
                 it.kind == Kind.INCOME && it.date <= today && it.date > today.minusMonths(WINDOW_MONTHS) &&
                     SuggestionRules.fold(it.category.trim()) != CARRY
             }
-        val top = income.maxOfOrNull { it.amount } ?: return emptyList()
-        return income.filter { it.amount * 2 >= top }.sortedBy { it.date }
+        val usual = usual(income) ?: return emptyList()
+        return income.filter { it.amount * 2 >= usual }.sortedBy { it.date }
     }
+
+    /** The middle one of the months' largest incomes: one sale or bonus does not make the pays look small. */
+    private fun usual(income: List<Entry>): Long? = income.groupBy { YearMonth.from(it.date) }.values.map { l -> l.maxOf { it.amount } }.sorted().let { it.getOrNull((it.size - 1) / 2) }
 
     /** Null until two months in a row were paid around the same day. */
     fun find(
         entries: List<Entry>,
         today: LocalDate,
     ): FoundPayday? {
-        val pays = pays(entries, today).groupBy { YearMonth.from(it.date.plusDays(SPREAD.toLong())) }.toSortedMap().values.map { it.maxBy(Entry::amount) }
-        if (pays.size < 2) return null
+        val months = pays(entries, today).groupBy { YearMonth.from(it.date.plusDays(SPREAD.toLong())) }.toSortedMap().values.toList()
+        if (months.size < 2) return null
+        // Of a month with more than one large income, the one nearest to the usual pay is the pay.
+        val usual = usual(months.flatten()) ?: return null
+        val pays = months.map { l -> l.minBy { abs(it.amount - usual) } }
         val last = pays.takeLast(3)
         // Counted from the middle of a month, so the 31st and the 1st are neighbours.
         val gaps = last.zipWithNext { a, b -> ChronoUnit.DAYS.between(a.date, b.date) }
@@ -131,7 +138,7 @@ object Dues {
     /** Paying the card bill is a payment of the month, not a day's habit. */
     fun isCard(e: Entry): Boolean = (e.kind == Kind.VARIABLE || e.kind == Kind.FIXED) && CARD.containsMatchIn(SuggestionRules.fold("${e.category} ${e.note}"))
 
-    /** Fixed costs that leave before the next payday; one of this month that is overdue leaves tomorrow. */
+    /** Costs that leave before the next payday; every overdue one, also of the months before, leaves tomorrow. */
     fun recurring(
         recurring: List<Recurring>,
         today: LocalDate,
@@ -143,7 +150,16 @@ object Dues {
                     val day = RecurringCatchUp.dateIn(ym, r.day)
                     if (day >= cycle.next) null else Due(maxOf(day, today.plusDays(if (day < today) 1 else 0)), r.note.ifBlank { r.category }, r.amount, recurringId = r.id)
                 }
-            }.sortedBy { it.day }.toList()
+            }.plus(missed(recurring, today)).sortedBy { it.day }.toList()
+
+    /** Payments of earlier months still waiting for "paid" or "skip": a new month does not forget them. One never answered here is paid elsewhere. */
+    private fun missed(
+        recurring: List<Recurring>,
+        today: LocalDate,
+    ): List<Due> =
+        recurring.filter { (it.kind == Kind.FIXED || it.kind == Kind.VARIABLE) && it.lastPosted != null }.flatMap { r ->
+            RecurringCatchUp.due(r, today).filter { it < today.withDayOfMonth(1) }.map { Due(today.plusDays(1), r.note.ifBlank { r.category }, r.amount, recurringId = r.id) }
+        }
 
     /** The card bill expected before payday, from the last months' bills; null when it was paid or never seen twice. */
     fun card(
@@ -154,16 +170,22 @@ object Dues {
     ): Due? {
         if (recurring.any { it.active && CARD.containsMatchIn(SuggestionRules.fold("${it.category} ${it.note}")) }) return null
         val bills = entries.filter { isCard(it) && it.date <= today }.groupBy { YearMonth.from(it.date) }.toSortedMap()
-        val past = bills.entries.toList().takeLast(CARD_MONTHS)
+        val ym = YearMonth.from(today)
+        val before = bills.filterKeys { it != ym }.values
+        val paid = bills[ym].orEmpty()
+        // A small payment in between is not the bill: the month counts as paid from half of a usual one on.
+        val usual = before.takeIf { it.isNotEmpty() }?.let { l -> median(l.map { m -> m.maxOf { it.amount } }) }
+        val settled = paid.isNotEmpty() && (usual == null || paid.maxOf { it.amount } * 2 >= usual)
+        val past = (if (settled) bills.entries.toList() else bills.entries.filter { it.key != ym }).takeLast(CARD_MONTHS)
         if (past.size < 2) return null
         // The month's biggest payment sets the day; small extra payments only add to the amount.
         val day = median(past.map { (_, l) -> l.maxBy(Entry::amount).date.dayOfMonth.toLong() }).toInt()
         val label = past.last().value.maxBy(Entry::amount).category
-        val ym = YearMonth.from(today)
-        val month = if (ym in bills) ym.plusMonths(1) else ym
+        val month = if (settled) ym.plusMonths(1) else ym
         val due = maxOf(RecurringCatchUp.dateIn(month, day), today.plusDays(1))
         if (due >= cycle.next) return null
-        return Due(due, label, median(past.map { (_, l) -> l.sumOf { it.amount } }), guess = true)
+        val rest = median(past.map { (_, l) -> l.sumOf { it.amount } }) - if (settled) 0 else paid.sumOf { it.amount }
+        return if (rest <= 0) null else Due(due, label, rest, guess = true)
     }
 
     private fun median(v: List<Long>): Long = v.sorted().let { (it[(it.size - 1) / 2] + it[it.size / 2]) / 2 }

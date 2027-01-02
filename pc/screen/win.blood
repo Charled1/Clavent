@@ -1,0 +1,104 @@
+namespace screen
+
+// What is used of Windows itself. Handles and pointers are plain words here; only this file and `uia.blood` see them.
+
+@target(os: "windows")
+pub shareable extern service Win {
+    priv fn top(of: u64) -> u64 = "GetTopWindow"
+    priv fn next(w: u64, how: u32) -> u64 = "GetWindow"
+    priv fn is_there(w: u64) -> i32 = "IsWindow"
+    priv fn is_shown(w: u64) -> i32 = "IsWindowVisible"
+    priv fn is_small(w: u64) -> i32 = "IsIconic"
+    priv fn title(w: u64, @ptr mut out: [u16], most: i32) -> i32 = "GetWindowTextW"
+    priv fn class(w: u64, @ptr mut out: [u16], most: i32) -> i32 = "GetClassNameW"
+    priv fn owner(w: u64, mut pid: u32) -> u32 = "GetWindowThreadProcessId"
+    priv fn front() -> u64 = "GetForegroundWindow"
+    priv fn to_front(w: u64) -> i32 = "SetForegroundWindow"
+    priv fn switch_to(w: u64, by_key: i32) = "SwitchToThisWindow"
+    priv fn join(a: u32, b: u32, on: i32) -> i32 = "AttachThreadInput"
+    priv fn lift(w: u64) -> i32 = "BringWindowToTop"
+    priv fn thread() -> u32 = "GetCurrentThreadId"
+    priv fn show(w: u64, how: i32) -> i32 = "ShowWindow"
+    priv fn rect(w: u64, @ptr mut out: [i32]) -> i32 = "GetWindowRect"
+    /// A POINT of two 32-bit numbers crosses as one word.
+    priv fn at(point: u64) -> u64 = "WindowFromPoint"
+    priv fn root(w: u64, how: u32) -> u64 = "GetAncestor"
+    priv fn send(n: u32, @ptr all: [u32], size: i32) -> u32 = "SendInput"
+    priv fn last_input(@ptr mut out: [u32]) -> i32 = "GetLastInputInfo"
+    priv fn mouse(@ptr mut out: [i32]) -> i32 = "GetCursorPos"
+    priv fn ticks() -> u32 = "GetTickCount"
+    priv fn metric(what: i32) -> i32 = "GetSystemMetrics"
+    priv fn dpi(how: i64) -> i32 = "SetProcessDpiAwarenessContext"
+    priv fn print(w: u64, dc: u64, how: u32) -> i32 = "PrintWindow"
+    priv fn dc(w: u64) -> u64 = "GetDC"
+    priv fn free_dc(w: u64, dc: u64) -> i32 = "ReleaseDC"
+    priv fn dc_like(dc: u64) -> u64 = "CreateCompatibleDC"
+    priv fn bitmap(dc: u64, w: i32, h: i32) -> u64 = "CreateCompatibleBitmap"
+    priv fn choose(dc: u64, what: u64) -> u64 = "SelectObject"
+    priv fn drop(what: u64) -> i32 = "DeleteObject"
+    priv fn drop_dc(dc: u64) -> i32 = "DeleteDC"
+    priv fn bits(dc: u64, bitmap: u64, from: u32, n: u32, @ptr mut out: [u8], @ptr mut head: [u32], use: u32) -> i32 = "GetDIBits"
+    priv fn dwm(w: u64, what: u32, mut out: u32, size: u32) -> i32 = "DwmGetWindowAttribute"
+    priv fn com(mut cookie: u64) -> i32 = "CoIncrementMTAUsage"
+    priv fn create(@ptr class: [u8], outer: u64, how: u32, @ptr iid: [u8], mut out: u64) -> i32 = "CoCreateInstance"
+    priv fn words(@ptr s: [u16], n: u32) -> u64 = "SysAllocStringLen"
+    priv fn free_words(s: u64) = "SysFreeString"
+    priv fn open(how: u32, inherit: i32, pid: u32) -> u64 = "OpenProcess"
+    priv fn image(p: u64, flags: u32, @ptr mut out: [u16], mut n: u32) -> i32 = "QueryFullProcessImageNameW"
+    priv fn close(h: u64) -> i32 = "CloseHandle"
+    priv fn me() -> u32 = "GetCurrentProcessId"
+}
+
+@derive(Copy, Eq)
+pub struct Box { x: i32 = 0, y: i32 = 0, w: i32 = 0, h: i32 = 0 }
+
+/// One open window. `program` is its file's name in small letters, without the ending.
+@derive(Eq)
+pub struct Pane { id: u64, program: str, title: str, pid: u32, class: str = "" }
+
+/// The windows the user can see, the front one first. Nothing outside Windows.
+pub fn panes() -> Vec<Pane> needs { Win } {
+    let all: Vec<Pane> = []
+    if std.os.target() is .Windows {
+        let w = Win.top(0)
+        while w != 0 && all.len() < 200 {
+            if seen(w) {
+                let p = pane(w)
+                if p.title != "" { all.push(p) }
+            }
+            w = Win.next(w, 2)
+        }
+    }
+    all
+}
+
+priv fn seen(w: u64) -> bool needs { Win } {
+    if Win.is_shown(w) == 0 { return false }
+    let hidden: u32 = 0
+    let _ = Win.dwm(w, 14, mut hidden, 4)
+    hidden == 0
+}
+
+fn pane(w: u64) -> Pane needs { Win } {
+    let words = [0u16; 512]
+    let n = Win.title(w, mut words, 512).to_u64()
+    let pid: u32 = 0
+    let _ = Win.owner(w, mut pid)
+    let sort = [0u16; 128]
+    let m = Win.class(w, mut sort, 128).to_u64()
+    Pane { id: w, program: program_of(pid), title: std.utf16.utf16_to_utf8_lossy(words[0..n]), pid, class: std.utf16.utf16_to_utf8_lossy(sort[0..m]) }
+}
+
+priv fn program_of(pid: u32) -> str needs { Win } {
+    let p = Win.open(0x1000, 0, pid)
+    // Windows lets nobody look at a program of the administrator.
+    if p == 0 { return "?" }
+    let words = [0u16; 1024]
+    let n: u32 = 1024
+    let ok = Win.image(p, 0, mut words, mut n)
+    let _ = Win.close(p)
+    if ok == 0 { return "?" }
+    let path = std.utf16.utf16_to_utf8_lossy(words[0..n.to_u64()]).lower()
+    let name = path[(path.rfind("\\") ?? 0) + 1..path.len()].clone()
+    if name.ends_with(".exe") { name[0..name.len() - 4].clone() } else { name }
+}

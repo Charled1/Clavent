@@ -29,6 +29,7 @@ import dev.clavent.automation.QueuedTaskRun
 import dev.clavent.automation.Schedule
 import dev.clavent.automation.TaskOrigin
 import dev.clavent.automation.TaskRunState
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyNote
 import dev.clavent.budget.ui.MoneySection
@@ -320,9 +321,8 @@ private fun JobPast(
     if (history.isNotEmpty()) {
         MoneySection(stringResource(R.string.jd_last, history.size)) {
             Canvas(Modifier.fillMaxWidth().height(32.dp)) {
-                val step = size.width / EDITOR_RECENT_RUNS
                 history.forEachIndexed { i, run ->
-                    val point = Offset(step * (i + .5f), center.y)
+                    val point = Offset(axis(i + .5f, EDITOR_RECENT_RUNS, size.width), center.y)
                     when (run.state) {
                         TaskRunState.SUCCEEDED -> drawCircle(c.success, 5.dp.toPx(), point)
                         TaskRunState.FAILED -> drawCircle(c.warn, 5.dp.toPx(), point, style = Stroke(2.dp.toPx()))

@@ -47,6 +47,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyGo
 import dev.clavent.budget.ui.MoneyHeadline
 import dev.clavent.budget.ui.MoneyLine
@@ -372,7 +373,7 @@ private fun ReachBar(
         val y = 14.dp.toPx()
         val pen = 8.dp.toPx()
         // Four times what counts at all is as far as the line goes.
-        val x = (size.width * reach / (outcome.worth * REACH_SPAN)).toFloat().coerceIn(size.width * 0.25f, size.width * 0.8f)
+        val x = axis(reach, outcome.worth * REACH_SPAN, size.width).coerceIn(size.width * 0.25f, size.width * 0.8f)
         drawLine(c.borderStrong, Offset(pen / 2, y), Offset(size.width - pen / 2, y), pen, StrokeCap.Round)
         drawLine(c.success, Offset(x, y), Offset(size.width - pen / 2, y), pen, StrokeCap.Round)
         drawCircle(c.bgBase, 11.dp.toPx(), Offset(x, y))
@@ -451,15 +452,14 @@ internal fun TrialCalendar(v: TrialView) {
     val row = if (t.order.size > 4) 28 else 36
     Canvas(Modifier.fillMaxWidth().padding(top = Space.lg).height((24 + row * t.order.size).dp).semantics { contentDescription = desc }) {
         val left = max(new.size.width, old.size.width) + 12.dp.toPx()
-        val step = (size.width - left) / DAYS
-        names.forEachIndexed { i, n -> drawText(n, topLeft = Offset(left + step * (i + 0.5f) - n.size.width / 2, 0f)) }
+        names.forEachIndexed { i, n -> drawText(n, topLeft = Offset(axis(i + 0.5f, DAYS, size.width, left) - n.size.width / 2, 0f)) }
         t.order.forEachIndexed { k, on ->
             val y = (24 + row * (k + 0.5f)).dp.toPx()
             val name = if (on) new else old
             drawText(name, topLeft = Offset(0f, y - name.size.height / 2))
             for (i in 0 until DAYS) {
                 val d = t.starts[k].plusDays(i.toLong())
-                val at = Offset(left + step * (i + 0.5f), y)
+                val at = Offset(axis(i + 0.5f, DAYS, size.width, left), y)
                 if (d == v.today) {
                     drawCircle(c.labelPrimary, 11.dp.toPx(), at)
                     drawText(number, topLeft = Offset(at.x - number.size.width / 2, at.y - number.size.height / 2))
@@ -575,7 +575,7 @@ private fun GapRuler(
         val y = 14.dp.toPx()
         val span = maxOf(outcome.worth * REACH_SPAN, abs(r.low), abs(r.high))
 
-        fun x(v: Double) = (size.width / 2 * (1 + v / span)).toFloat().coerceIn(8.dp.toPx(), size.width - 8.dp.toPx())
+        fun x(v: Double) = axis(v, span, size.width, size.width / 2).coerceIn(8.dp.toPx(), size.width - 8.dp.toPx())
         drawLine(c.borderStrong, Offset(0f, y), Offset(size.width, y), 1.4.dp.toPx())
         drawLine(c.labelTertiary, Offset(size.width / 2, 2.dp.toPx()), Offset(size.width / 2, 2 * y - 2.dp.toPx()), 1.6.dp.toPx())
         drawLine(color.copy(alpha = 0.45f), Offset(x(r.low), y), Offset(x(r.high), y), 8.dp.toPx(), StrokeCap.Round)

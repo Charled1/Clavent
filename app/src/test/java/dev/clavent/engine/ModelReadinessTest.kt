@@ -16,12 +16,10 @@ class ModelReadinessTest {
 
     private fun r(
         engineError: String? = null,
-        account: Boolean = true,
-        signedIn: Boolean? = true,
         needsKey: Boolean = true,
-        hasKey: Boolean = false,
+        hasKey: Boolean = true,
         last: TurnOutcome? = null,
-    ) = modelReadiness(engineError, account, signedIn, needsKey, hasKey, route, last)
+    ) = modelReadiness(engineError == null, needsKey, hasKey, route, last)
 
     @Test
     fun `an engine that cannot start comes first`() {
@@ -29,14 +27,9 @@ class ModelReadinessTest {
     }
 
     @Test
-    fun `the account route needs a sign-in`() {
-        assertEquals(Readiness.SIGN_IN_NEEDED, r(signedIn = false, last = TurnOutcome(route, ok = true)))
-    }
-
-    @Test
     fun `a key provider needs its key`() {
-        assertEquals(Readiness.KEY_NEEDED, r(account = false, hasKey = false))
-        assertEquals(Readiness.UNTRIED, r(account = false, needsKey = false))
+        assertEquals(Readiness.KEY_NEEDED, r(hasKey = false))
+        assertEquals(Readiness.UNTRIED, r(needsKey = false, hasKey = false))
     }
 
     @Test
@@ -48,23 +41,15 @@ class ModelReadinessTest {
     }
 
     @Test
-    fun `an unreadable account state does not claim signed out`() {
-        assertEquals(Readiness.UNTRIED, r(signedIn = null))
-    }
-
-    @Test
-    fun `the setup step counts a signed-in account or a key`() {
-        assertTrue(credentialReady(account = true, signedIn = true, needsKey = true, hasKey = false))
-        assertFalse(credentialReady(account = true, signedIn = false, needsKey = true, hasKey = true))
-        assertFalse(credentialReady(account = true, signedIn = null, needsKey = true, hasKey = false))
-        assertTrue(credentialReady(account = false, signedIn = null, needsKey = true, hasKey = true))
-        assertTrue(credentialReady(account = false, signedIn = null, needsKey = false, hasKey = false))
-        assertFalse(credentialReady(account = false, signedIn = null, needsKey = true, hasKey = false))
+    fun setupChecksTheRequiredKey() {
+        assertTrue(credentialReady(needsKey = true, hasKey = true))
+        assertTrue(credentialReady(needsKey = false, hasKey = false))
+        assertFalse(credentialReady(needsKey = true, hasKey = false))
     }
 
     @Test
     fun `every state has a text in both languages`() {
-        val names = listOf("ready_engine_failed", "ready_sign_in", "ready_key", "ready_last_failed", "ready_untried", "ready_ok")
+        val names = listOf("ready_engine_failed", "ready_offline", "ready_key", "ready_last_failed", "ready_untried", "ready_ok")
         listOf("values", "values-tr").forEach { dir ->
             val xml = File("../engine/src/main/res/$dir/strings_engine.xml").readText()
             names.forEach { assertTrue("$dir $it", xml.contains("name=\"$it\"")) }
@@ -80,33 +65,20 @@ class ModelReadinessTest {
     }
 
     @Test
-    fun `the DeepSeek route uses the account only while it has no key`() {
-        assertTrue(usesAccount(DshRoute.DEFAULT.provider, hasKey = false))
-        assertFalse(usesAccount(DshRoute.DEFAULT.provider, hasKey = true))
-        assertFalse(usesAccount("openrouter", hasKey = false))
-    }
-
-    @Test
     fun `a chat turn is refused before it starts when the route has no credential`() {
         assertEquals(
             R.string.chat_need_key,
-            credentialBlock(account = false, signedIn = null, needsKey = true, hasKey = false),
+            credentialBlock(needsKey = true, hasKey = false),
         )
-        assertEquals(
-            R.string.chat_need_sign_in,
-            credentialBlock(account = true, signedIn = false, needsKey = true, hasKey = false),
-        )
-        assertNull("a key is enough", credentialBlock(account = false, signedIn = null, needsKey = true, hasKey = true))
-        assertNull("a keyless endpoint", credentialBlock(account = false, signedIn = null, needsKey = false, hasKey = false))
-        assertNull("signed in", credentialBlock(account = true, signedIn = true, needsKey = true, hasKey = false))
-        assertNull("unreadable account: the engine's own error shows", credentialBlock(account = true, signedIn = null, needsKey = true, hasKey = false))
+        assertNull("a key is enough", credentialBlock(needsKey = true, hasKey = true))
+        assertNull("a keyless endpoint", credentialBlock(needsKey = false, hasKey = false))
     }
 
     @Test
     fun `the refusals have texts in both languages`() {
         listOf("values", "values-tr").forEach { dir ->
             val xml = File("../engine/src/main/res/$dir/strings_engine.xml").readText()
-            listOf("chat_need_key", "chat_need_sign_in").forEach { assertTrue("$dir $it", xml.contains("name=\"$it\"")) }
+            listOf("chat_need_key").forEach { assertTrue("$dir $it", xml.contains("name=\"$it\"")) }
         }
     }
 }

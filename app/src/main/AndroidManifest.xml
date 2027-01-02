@@ -75,6 +75,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="clavent" android:host="open" />
             </intent-filter>
+            <!-- The square on the user's computer (ADR-0149): it only asks, see PcLink and PcDesk.offer. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="clavent" android:host="pc" />
+            </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
@@ -157,6 +164,7 @@
             </intent-filter>
         </activity>
 
+        <receiver android:name=".assistant.SuggestionLaterReceiver" android:exported="false" />
         <receiver android:name=".quick.LiveWidget" android:exported="false" android:label="@string/clavent_live">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -211,17 +219,6 @@
             android:name=".owntool.OwnToolService"
             android:exported="false"
             android:process=":owntools" />
-
-        <!-- Embedded dsh engine (ADR-0023): Node runs once per process, so it gets its own; never exported. -->
-        <service
-            android:name=".engine.EngineService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse"
-            android:process=":engine">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Personal on-device agent: embedded dsh engine for the user&apos;s chats" />
-        </service>
 
         <service
             android:name=".live.LiveService"
@@ -285,6 +282,39 @@
             </intent-filter>
         </receiver>
 
+        <!-- A finished post: who posts, or the user's own tap. Never over the lock screen. -->
+        <activity
+            android:name=".social.PostActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Clavent.Main"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- The browser's way back after a sign-in; the scheme belongs to docs/social/bluesky-client.json. -->
+        <activity
+            android:name=".social.OauthReturnActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="dev.clavent" />
+                <data android:scheme="io.github.charled1" />
+                <data android:path="/oauth" />
+            </intent-filter>
+        </activity>
+        <receiver
+            android:name=".social.SocialReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- ADR-0113: the measuring week's alarm and the two buttons of its offer. -->
         <receiver
             android:name=".health.TrialReceiver"
@@ -328,6 +358,18 @@
                 android:resource="@xml/widget_normal_info" />
         </receiver>
 
+        <!-- A mini game drawn by Marrow, in a process that ends with it; never exported. -->
+        <activity
+            android:name=".game.MiniGameActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density"
+            android:exported="false"
+            android:process=":game"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="clavent_game" />
+        </activity>
         <activity
             android:name=".health.WaterDayActivity"
             android:excludeFromRecents="true"

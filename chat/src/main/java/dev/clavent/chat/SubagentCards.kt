@@ -34,6 +34,8 @@ data class SubagentCard(
     val id: String,
     val name: String,
     val state: SubagentState,
+    /** What it was asked to do, in a line. */
+    val doing: String? = null,
 )
 
 object SubagentCards {
@@ -69,7 +71,7 @@ object SubagentCards {
         stopped: Set<String>,
     ): List<SubagentCard> =
         rows.filter { it.depth == 1 && (it.running || it.id in stopped) }
-            .map { SubagentCard(it.id, it.name, if (it.id in stopped) SubagentState.STOPPED else SubagentState.RUNNING) }
+            .map { SubagentCard(it.id, it.name, if (it.id in stopped) SubagentState.STOPPED else SubagentState.RUNNING, it.activity) }
 }
 
 private fun JsonObject.text(key: String): String? {

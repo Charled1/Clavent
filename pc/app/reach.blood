@@ -1,0 +1,242 @@
+namespace clavent
+
+// Who may use the screen, and when (PLAN-PC 8a). One agent holds it at a time, the user opens each program to a job, and
+// the user's hand on the mouse or the keyboard stops everything until they give it back.
+
+pub const SCREEN: str = "ekran:"
+/// Somebody else may have it when the holder asked for nothing this long.
+const IDLE_MS: u64 = 30_000
+const DID_SHOWN: u64 = 6
+
+pub struct Request { lane: u64, use: guests.Use, allowed: bool = false, done: u64 = 0, program: str = "" }
+
+pub struct Grant { work: u64, program: str }
+
+pub struct Reach {
+    /// The lane that uses the screen now; 0 is nobody.
+    holder: u64 = 0
+    at: u64 = 0
+    /// The user took over.
+    held_off: bool = false
+    /// What the worker does now.
+    going: Option<Request> = .None
+    line: Vec<Request> = []
+    /// Waiting for the user's yes.
+    asked: Vec<Request> = []
+    grants: Vec<Grant> = []
+    sight: Option<Sight> = .None
+    did: Vec<str> = []
+}
+
+/// A reviewer, a bot that may not write and a fix for Clavent itself have no business on the screen. A bot has it only
+/// when it may ask, because every program is a question.
+fn Desk.may_see(d: Desk, i: u64, j: u64) -> bool {
+    let w: view Work = d.works[i]
+    if !d.screen || w.gift || w.lanes[j].part == REVIEW || w.lanes[j].part == PLAN { return false }
+    if w.bot == "" { return true }
+    if d.bot_at(w.bot) is .Some(k) { d.bots[k].files && d.bots[k].asks } else { false }
+}
+
+fn Desk.uses(mut d: Desk, lane: u64, use: guests.Use) {
+    let .Some((i, j)) = d.lane_at(lane) else { return }
+    if !d.may_see(i, j) { d.todo.push(.Hand { what: .Reply { lane, id: use.id.clone(), words: "The user closed the screen to agents." } }); return }
+    d.reach.line.push(Request { lane, use: use.clone() })
+    d.next_look()
+}
+
+priv fn Desk.granted(d: Desk, work: u64) -> Vec<str> { [g.program.clone() for g in d.reach.grants if g.work == work] }
+
+/// Sets the next request off when the screen is free for it.
+fn Desk.next_look(mut d: Desk) {
+    if d.reach.held_off { return }
+    if d.reach.going is .Some(_) { return }
+    if d.reach.holder != 0 && d.now > d.reach.at + IDLE_MS && d.reach.line.len() > 0 {
+        let waits = false
+        for r in d.reach.asked { if r.lane == d.reach.holder { waits = true } }
+        if !waits { d.reach.holder = 0; d.todo.push(.See { what: .Free }) }
+    }
+    for k in 0..d.reach.line.len() {
+        let lane = d.reach.line[k].lane
+        if d.reach.holder != 0 && d.reach.holder != lane { continue }
+        let .Some((i, _)) = d.lane_at(lane) else { continue }
+        let r = d.reach.line.remove(k) catch { std.NotFound => return }
+        if d.reach.holder == 0 { d.reach.did.clear() }
+        d.reach.holder = lane
+        d.reach.at = d.now
+        d.todo.push(.See { what: .Use { lane, use: r.use.clone(), granted: d.granted(d.works[i].id), allowed: r.allowed, done: r.done, decider: d.decider() } })
+        d.reach.going = .Some(r)
+        return
+    }
+}
+
+/// The model the user chose for small questions: "s-12|small-1".
+fn Desk.decider(d: Desk) -> Option<guests.Decider> {
+    let cut = d.decides.find("|") ?? return .None
+    let id = d.decides[0..cut].clone()
+    for s in d.services { if "${guests.SERVICE}${s.id}" == id { return .Some(guests.Decider { url: s.url.clone(), model: d.decides[cut + 1..d.decides.len()].clone(), key: if d.seen_of(id) is .Some(i) { guests.key_of(d.seen[i].agent.env) } else { "" } }) } }
+    .None
+}
+
+fn Desk.seen_there(mut d: Desk, lane: u64, id: str, how: Glance) {
+    let .Some(r) = d.reach.going else { return }
+    if r.lane != lane || r.use.id != id { return }
+    let now = r.clone()
+    d.reach.going = .None
+    d.reach.at = d.now
+    let .Some((i, j)) = d.lane_at(lane) else { d.next_look(); return }
+    match how {
+        .Words { words, png, did } => {
+            for s in did { d.reach.did.push(s.clone()) }
+            while d.reach.did.len() > DID_SHOWN { let _ = d.reach.did.remove(0) catch { std.NotFound => "" } }
+            if did.len() > 0 { d.note(i, Note { at: d.now, kind: "did", lane, a: d.t("Ekran", "Screen"), b: std.text.join([d.step_words(s) for s in did], ", ") }) }
+            d.todo.push(.Hand { what: .Reply { lane, id: id.clone(), words: words.clone(), png: png.clone() } })
+        }
+        .Touched { done } => { now.done = done; now.allowed = false; d.reach.line.insert(0, now) catch { std.NotFound => {} }; d.take_over(); return }
+        .Needs { program, title } => { now.program = program.clone()
+            // One card for a program, however many of its windows are wanted at once.
+            for o in d.reach.asked { if o.lane == lane && o.program == program { d.reach.asked.push(now); d.next_look(); return } }
+            d.ask_screen(i, j, now, program, title, "") }
+        .Asks { program, title, what, done } => { now.done = done; d.ask_screen(i, j, now, program, title, what) }
+    }
+    d.next_look()
+}
+
+/// `what` is "" when the whole program is asked for.
+priv fn Desk.ask_screen(mut d: Desk, i: u64, j: u64, r: Request, program: str, title: str, what: str) {
+    let lane = r.lane
+    let ask = guests.Ask { id: "$SCREEN${r.use.id}", tool: if what == "" { "screen" } else { "screen step" }, summary: if what == "" { d.program_name(program) } else { what.clone() }, detail: "${d.program_name(program)}: $title${if r.use.goal == "" { "" } else { "\n${r.use.goal}" }}" }
+    d.reach.asked.push(r.clone())
+    d.note(i, Note { at: d.now, kind: "asks", lane, a: ask.summary.clone(), b: ask.detail.clone() })
+    let who = d.lane_name(d.works[i].lanes[j])
+    let folder = d.works[i].lanes[j].folder.clone()
+    if d.gate.take(lane, who, folder, ask, d.now * 1_000_000) is .Some(w) { d.answered(w, false) }
+    d.wave(lane)
+    d.todo.push(.Down)
+}
+
+fn Desk.screen_answer(mut d: Desk, id: str, yes: bool) {
+    for k in 0..d.reach.asked.len() {
+        if "$SCREEN${d.reach.asked[k].use.id}" != id { continue }
+        let r = d.reach.asked.remove(k) catch { std.NotFound => return }
+        if !yes {
+            let more = std.mem.take(mut d.reach.asked)
+            for o in more { let n = o.clone(); if r.program != "" && n.lane == r.lane && n.program == r.program { d.todo.push(.Hand { what: .Reply { lane: n.lane, id: n.use.id.clone(), words: "The user did not allow this program. Do not try it another way." } }) } else { d.reach.asked.push(n) } }
+            d.todo.push(.Hand { what: .Reply { lane: r.lane, id: r.use.id.clone(), words: "The user did not allow this. Do not try it another way.${if r.done > 0 { " ${r.done} steps before it are done." } else { "" }}" } }); d.next_look(); return }
+        if r.program != "" { if d.lane_at(r.lane) is .Some((i, _)) { d.reach.grants.push(Grant { work: d.works[i].id, program: r.program.clone() }) } } else { r.allowed = true }
+        let program = r.program.clone()
+        let lane = r.lane
+        r.program = ""
+        d.reach.line.insert(0, r) catch { std.NotFound => {} }
+        if program != "" {
+            let more = std.mem.take(mut d.reach.asked)
+            for o in more { let n = o.clone(); if n.lane == lane && n.program == program { n.program = ""; d.reach.line.push(n) } else { d.reach.asked.push(n) } }
+        }
+        d.next_look()
+        return
+    }
+}
+
+/// The user wants the mouse and the keyboard.
+fn Desk.take_over(mut d: Desk) {
+    if d.reach.holder == 0 { return }
+    d.reach.held_off = true
+    d.todo.push(.See { what: .Free })
+}
+
+fn Desk.go_on(mut d: Desk) {
+    if !d.reach.held_off { return }
+    d.reach.held_off = false
+    d.todo.push(.See { what: .Again })
+    d.next_look()
+}
+
+/// The lane ended: what it still wanted is forgotten and the screen is free.
+fn Desk.screen_left(mut d: Desk, lane: u64) {
+    d.reach.line.retain({ r => r.lane != lane })
+    d.reach.asked.retain({ r => r.lane != lane })
+    if d.reach.going is .Some(r) { if r.lane == lane { d.reach.going = .None } }
+    if d.reach.holder == lane {
+        d.reach.holder = 0
+        d.reach.held_off = false
+        d.reach.sight = .None
+        d.todo.push(.See { what: .Free })
+    }
+    d.next_look()
+}
+
+/// The name the user knows a program by.
+pub fn Desk.program_name(d: Desk, p: str) -> str {
+    match p { "notepad" => d.t("Not Defteri", "Notepad"), "msedge" => "Edge", "chrome" => "Chrome", "firefox" => "Firefox", "explorer" => d.t("Dosya Gezgini", "File Explorer"), "winword" => "Word", "excel" => "Excel", "calculatorapp" => d.t("Hesap Makinesi", "Calculator"), _ => p.clone() }
+}
+
+// How it looks: the window as the agent sees it, what was done in it, and the two buttons.
+
+fn screen_stage(d: Desk, mut v: ui.View<Msg>, w: Work, room: f32) {
+    if d.reach.holder == 0 { return }
+    let .Some(j) = w.lane(d.reach.holder) else { return }
+    // Until the user opened a program nothing of theirs is used.
+    if d.granted(w.id).len() == 0 { return }
+    let box = v.style(ui.Style { bg: .Some(rgb(DEEP)), radius: 18.0, pad: ui.Insets.all(16.0), border_w: 2.5, border: .Some(rgb(if d.reach.held_off { EYE } else { DEEP })) })
+    v.row("screen", ui.Box { gap: 18.0, style: box }) { mut v =>
+        if d.reach.sight is .Some(s) { if s.lane == d.reach.holder { window_view(mut v, s, std.num.min<f32>(room * 0.55, 460.0)) } }
+        v.col("t", ui.Box { w: .Fill, gap: 8.0 }) { mut v =>
+            words(mut v, "h", if d.reach.held_off { d.t("Ekran sende", "You have the screen") } else { d.t("${d.lane_name(w.lanes[j])} ekranını kullanıyor", "${d.lane_name(w.lanes[j])} is using your screen") }, 16.5, BOLD, BONE)
+            if d.reach.sight is .Some(s) { if s.lane == d.reach.holder { words(mut v, "p", "${d.program_name(s.program)}: ${short(s.title, 60)}", 14.0, READ, DIM) } }
+            words(mut v, "e", if d.reach.held_off { d.t("Bir şeye dokunulmuyor. Bitince sürdür.", "Nothing is touched. Go on when you are done.") } else { d.t("Fareye ya da klavyeye dokunursan durur.", "It stops when you touch the mouse or the keyboard.") }, 14.5, READ, BONE)
+            for i in 0..d.reach.did.len() { v.col_ix(i, ui.Box {}) { mut v => words(mut v, "d", short(d.step_words(d.reach.did[i]), 70), 14.0, READ, if i + 1 == d.reach.did.len() { GOOD } else { DIM }) } }
+            v.row("b", ui.Box { gap: 8.0, pad: ui.Insets { left: 0.0, top: 5.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+                if d.reach.held_off { pill(mut v, "on", d.t("Sürdür", "Go on"), true, true, .GoOn) } else { pill(mut v, "me", d.t("Ben devralıyorum", "I take over"), true, true, .TakeOver) }
+                pill(mut v, "stop", d.t("Durdur", "Stop"), false, true, .Stop { lane: d.reach.holder })
+            }
+        }
+    }
+}
+
+/// The one switch for it, under the programs.
+fn screen_part(d: Desk, mut v: ui.View<Msg>) {
+    words(mut v, "sh", d.t("Ajanlar bu bilgisayarı kullanabilsin mi?", "May agents use this computer?"), 15.0, BOLD, BONE)
+    v.row("sc", ui.Box { gap: 7.0 }) { mut v =>
+        chip(mut v, "y", if d.full { d.t("Açık", "Open") } else { d.t("Her programı bana sorsun", "Ask me for each program") }, d.screen, ui.ImageId.none(), .Screen { yes: true })
+        chip(mut v, "n", d.t("Kapalı", "Closed"), !d.screen, ui.ImageId.none(), .Screen { yes: false })
+    }
+    words(mut v, "sa", d.t("Terminaller, parola yöneticileri, banka sayfaları ve Windows'un güvenlik pencereleri hep kapalıdır. Açılan pencerenin yazıları işi yapan modele gider.", "Terminals, password managers, bank pages and Windows' security windows are always closed. What an opened window says goes to the model that works."), 14.0, READ, DIM)
+    if !d.screen { return }
+    words(mut v, "dh", d.t("Karar modeli", "Decision model"), 15.0, BOLD, BONE)
+    let all: Vec<(str, str)> = [("", d.t("Kapalı", "Off"))]
+    for s in d.services { for m in s.models { all.push(("${guests.SERVICE}${s.id}|$m", "$m, ${s.name}")) } }
+    for k in 0..all.len() { v.row_ix(k, ui.Box { gap: 7.0 }) { mut v => chip(mut v, "dc", all[k].1, d.decides == all[k].0, ui.ImageId.none(), .Decides { id: all[k].0.clone() }) } }
+    words(mut v, "da", d.t("Küçük ve hızlı bir model, büyük pencerelerden işe yarayan öğeleri seçer ve tarif edilen düğmeyi bulur. Açarsan pencerenin yazıları ona da gider. Modeller sayfasında adresiyle eklediğin modellerden seçilir; bu bilgisayardaki bir modelde yazılar dışarı çıkmaz.", "A small, quick model picks what matters from large windows and finds the button that is described. When it is on, what the window says goes to it too. Choose from the models you added by address on the Models page; with a model on this computer nothing leaves it."), 14.0, READ, DIM)
+}
+
+/// "tap Kaydet" in the user's words.
+pub fn Desk.step_words(d: Desk, s: str) -> str {
+    let cut = s.find(" ") ?? s.len()
+    let name = s[cut..s.len()].trim().clone()
+    match s[0..cut].clone() {
+        "tap" => d.t("Dokundu: $name", "Tapped: $name")
+        "write" => d.t("Yazdı: $name", "Wrote in: $name")
+        "add" => d.t("Ekledi: $name", "Added to: $name")
+        "key" => d.t("Tuş: $name", "Key: $name")
+        "down" => d.t("Aşağı kaydırdı", "Scrolled down")
+        "up" => d.t("Yukarı kaydırdı", "Scrolled up")
+        "wait" => d.t("Bekledi", "Waited")
+        "point" => d.t("Resimde bir yere dokundu", "Tapped a spot")
+        _ => s.clone()
+    }
+}
+
+priv fn window_view(mut v: ui.View<Msg>, s: Sight, wide: f32) {
+    let high = wide * s.tall
+    let paper = v.style(ui.Style { bg: .Some(rgb(BG)), radius: 10.0, clip_children: true })
+    v.stack("view", ui.Box { w: .Fixed(wide), h: .Fixed(high), style: paper }) { mut v =>
+        for i in 0..s.spots.len() {
+            let p = s.spots[i]
+            let writing = p.kind == 50004 || p.kind == 50030
+            let fill = if p.hot { EYE } else if p.kind == 50020 { LINE } else if writing { DEEP } else { CHOSEN }
+            let look = v.style(ui.Style { bg: .Some(rgb(fill)), radius: 3.0, border_w: if writing && !p.hot { 1.0 } else { 0.0 }, border: .Some(rgb(LINE)) })
+            v.col_ix(i, ui.Box { pad: ui.Insets { left: p.x * wide, top: p.y * high, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+                v.rect("s", ui.Box { w: .Fixed(std.num.max<f32>(p.w * wide - 1.0, 2.0)), h: .Fixed(std.num.max<f32>(p.h * high - 1.0, 2.0)), style: look })
+            }
+        }
+    }
+}

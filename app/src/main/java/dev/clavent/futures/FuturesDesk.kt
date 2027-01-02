@@ -6,6 +6,7 @@ import android.os.PowerManager
 import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.diag.DiagLog
+import dev.clavent.engine.CrewStore
 import dev.clavent.notify.QuietHours
 import dev.clavent.seedBundledSkillLibrary
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +47,7 @@ class FuturesDesk(private val app: ClaventApp) {
                     .onFailure { DiagLog.error("futures-notify", "rule change notice failed", it) }
             },
             onUndone = { change -> notifier.clearRuleChange(change) },
+            locked = { CrewStore.RISK in CrewStore(app.filesDir).state().locked },
         )
     }
 

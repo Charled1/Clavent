@@ -3,6 +3,7 @@ package dev.clavent.ui.settings
 import android.content.Context
 import dev.clavent.R
 import dev.clavent.notify.NotificationChannels
+import dev.clavent.notify.QuietHours
 import dev.clavent.signal.Area
 import dev.clavent.signal.Share
 import dev.clavent.ui.ComposeRenderHarness
@@ -44,6 +45,7 @@ class TalkInteractionTest {
     @Test fun quietHoursCanBeSwitchedOnWhereTheyAreSaid() =
         with { harness ->
             val prefs = RuntimeEnvironment.getApplication().getSharedPreferences("quiet-test", Context.MODE_PRIVATE)
+            prefs.edit().putBoolean(QuietHours.KEY_ENABLED, false).commit()
             val nights = QuietNights(prefs)
             val activity = harness.render { QuietHoursChoice(nights) }
             harness.click(activity, activity.getString(R.string.home_quiet_on, DEFAULT_FROM, DEFAULT_TO))

@@ -1,0 +1,110 @@
+namespace clavent
+
+// One sign-in to GitHub for every agent (PLAN-PC 19): what is open to them, what they may change there, and a repository
+// as a project.
+
+pub const HUB: str = "github:"
+
+/// A change on GitHub that waits for a yes.
+pub struct HubAsk { lane: u64, id: str, args: str, folder: str }
+
+fn Desk.hub_look(mut d: Desk) {
+    if d.hub_busy { return }
+    d.hub_busy = true
+    d.todo.push(.Away { what: .HubLook {} })
+}
+
+/// The same lanes that get the user's tools; one that only looks changes nothing there either.
+fn Desk.may_hub(d: Desk, i: u64, j: u64) -> bool {
+    let w: view Work = d.works[i]
+    if d.opened_hub.mode == "" || w.gift || w.lanes[j].part == REVIEW || (d.only_reads(i, j) && !d.plans(i, j)) { return false }
+    if w.bot != "" { return if d.bot_at(w.bot) is .Some(k) { d.bots[k].asks } else { false } }
+    true
+}
+
+fn Desk.hub_use(mut d: Desk, lane: u64, use: guests.Use) {
+    let .Some((i, j)) = d.lane_at(lane) else { return }
+    if !d.may_hub(i, j) { d.reply(lane, use.id, "The user has not opened GitHub to agents."); return }
+    let args = use.steps.clone().into_bytes()
+    let what = guests.text(args.view_of(), if use.tool == "github_read" { "what" } else { "do" })
+    let repo = guests.text(args.view_of(), "repo")
+    if use.tool == "github_read" && what == "repos" {
+        let all = if d.opened_hub.mode == "all" { d.hub.repos.clone() } else { d.opened_hub.repos.clone() }
+        d.reply(lane, use.id, if all.len() == 0 { "There is none." } else { std.text.join(all, "\n") })
+        return
+    }
+    if !d.opened_hub.has(repo) { d.reply(lane, use.id, "The user has not opened this repository to agents. Do not try it another way."); return }
+    if use.tool == "github_read" {
+        d.note(i, Note { at: d.now, kind: "did", lane, a: "GitHub", b: "$what $repo" })
+        d.todo.push(.Away { what: .HubRead { lane, call: use.id.clone(), args: use.steps.clone() } })
+        return
+    }
+    if d.plans(i, j) { d.reply(lane, use.id, "You are planning. Change nothing."); return }
+    let wrong = guests.write_trouble(args.view_of())
+    if wrong != "" { d.reply(lane, use.id, wrong); return }
+    d.hub_asks.push(HubAsk { lane, id: use.id.clone(), args: use.steps.clone(), folder: d.works[i].lanes[j].folder.clone() })
+    d.put_card(i, j, guests.Ask { id: "$HUB${use.id}", tool: "github", summary: d.hub_words(what, repo, guests.number(args.view_of(), "number"), guests.text(args.view_of(), "branch"), guests.text(args.view_of(), "base")), detail: "${guests.text(args.view_of(), "title")}\n${guests.text(args.view_of(), "body")}".trim().clone() })
+}
+
+priv fn Desk.hub_words(d: Desk, what: str, repo: str, n: u64, branch: str, base: str) -> str {
+    match what {
+        "issue" => d.t("$repo: yeni kayıt aç", "$repo: open an issue")
+        "comment" => d.t("$repo #$n: yorum yaz", "$repo #$n: comment")
+        "close" => d.t("$repo #$n: kapat", "$repo #$n: close")
+        "push" => d.t("$repo: klasöründeki kaydedilmiş değişiklikleri $branch dalına gönder", "$repo: push the commits of its folder to $branch")
+        "pull" => d.t("$repo: $branch dalından ${if base == "" { "ana dala" } else { "$base dalına" }} PR aç", "$repo: open a pull request from $branch to ${if base == "" { "the main branch" } else { base }}")
+        _ => d.t("$repo #$n: PR’ı birleştir", "$repo #$n: merge the pull request")
+    }
+}
+
+fn Desk.hub_answer(mut d: Desk, id: str, yes: bool) {
+    let at = d.hub_asks.len()
+    for k in 0..d.hub_asks.len() { if "$HUB${d.hub_asks[k].id}" == id { at = k } }
+    if at == d.hub_asks.len() { return }
+    let .Some(a) = (try d.hub_asks.remove(at)).ok() else { return }
+    if !yes { d.reply(a.lane, a.id, "The user did not allow this. Do not try it another way."); return }
+    d.todo.push(.Away { what: .HubWrite { lane: a.lane, call: a.id.clone(), args: a.args.clone(), folder: a.folder.clone() } })
+}
+
+fn hub_tab(d: Desk, mut v: ui.View<Msg>) {
+    let none = ui.ImageId.none()
+    words(mut v, "p", d.t("Bir kez gir, bütün ajanlar depolarını görsün. Giriş GitHub’ın kendi programında olur; anahtarın ajanlara verilmez.", "Sign in once and every agent can see your repositories. You sign in inside GitHub’s own program; no agent is given your key."), 14.0, READ, DIM)
+    if d.hub.who == "" {
+        v.row("in", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+            pill(mut v, "go", if d.hub.program { d.t("GitHub’a gir", "Sign in to GitHub") } else { d.t("GitHub programını kur", "Install GitHub’s program") }, true, !d.hub_busy, .Hub { signed: d.hub.program })
+            pill(mut v, "look", d.t("Yeniden bak", "Look again"), false, !d.hub_busy, .HubLook)
+            if d.hub_busy { words(mut v, "b", d.t("Bakıyorum", "Looking"), 14.0, READ, EYE) }
+        }
+        return
+    }
+    v.row("who", ui.Box { gap: 10.0, align: .Center }) { mut v =>
+        v.col("t", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+            words(mut v, "n", d.hub.who, 15.5, BOLD, BONE)
+            words(mut v, "o", d.t("Çıkış, bu bilgisayardaki GitHub girişini kapatır.", "Signing out ends the GitHub sign-in of this computer."), 14.0, READ, DIM)
+        }
+        pill(mut v, "x", d.t("Çıkış yap", "Sign out"), false, !d.hub_busy, .HubLeave)
+    }
+    words(mut v, "oh", d.t("Ajanlar neyi görsün?", "What may agents see?"), 15.0, BOLD, BONE)
+    v.row("m", ui.Box { gap: 7.0 }) { mut v =>
+        chip(mut v, "n", d.t("Hiçbirini", "Nothing"), d.opened_hub.mode == "", none, .HubOpen { mode: "" })
+        chip(mut v, "a", d.t("Hepsini", "Everything"), d.opened_hub.mode == "all", none, .HubOpen { mode: "all" })
+        chip(mut v, "s", d.t("Seçtiklerimi", "What I choose"), d.opened_hub.mode == "some", none, .HubOpen { mode: "some" })
+    }
+    words(mut v, "on", if d.opened_hub.mode == "" { d.t("Şu an kapalı.", "It is off now.") } else if d.full { d.t("Okurlar ve tam onay açık olduğu için sormadan gönderip birleştirebilirler.", "They read, and because full approval is on they can push and merge without asking.") } else { d.t("Okumak serbest. Göndermek, yorum, PR ve birleştirme her seferinde sorulur.", "Reading is free. Pushing, comments, pull requests and merging are asked every time.") }, 14.0, READ, if d.full && d.opened_hub.mode != "" { EYE } else { DIM })
+    words(mut v, "rh", d.t("Depolarım", "My repositories"), 15.0, BOLD, BONE)
+    let box = box_style(mut v, d.hub_filter)
+    v.field("hubf", d.t("Ara", "Search"), d.hub_filter, ui.FieldSpec { h: .Fixed(44.0), style: box }, { move s => Msg.HubFilter { text: s } })
+    if d.hub_trouble != "" { words(mut v, "tr", if d.hub_trouble == "taken" { d.t("Bu adda başka bir klasör var: ${d.projects}", "There is another folder of this name: ${d.projects}") } else { d.t("Depo getirilemedi.", "The repository could not be fetched.") }, 14.0, READ, BAD) }
+    let n: u64 = 0
+    for r in d.hub.repos {
+        if !r.lower().contains(d.hub_filter.trim().lower()) || n >= 30 { continue }
+        n += 1
+        let row = v.style(panel(DEEP, 14.0, 14.0, 8.0))
+        v.row("r$r", ui.Box { gap: 8.0, align: .Center, style: row }) { mut v =>
+            v.col("t", ui.Box { w: .Fill }) { mut v => words(mut v, "n", r, 14.5, READ, if d.opened_hub.has(r) { BONE } else { DIM }) }
+            if d.opened_hub.mode == "some" { let on = d.opened_hub.repos.contains(r); pill(mut v, "s", if on { d.t("Kapat", "Close") } else { d.t("Ajanlara aç", "Open to agents") }, !on, true, .HubRepo { name: r.clone() }) }
+            pill(mut v, "p", if d.hub_fetching == r { d.t("Getiriyorum", "Fetching") } else { d.t("Burada çalış", "Work here") }, false, d.hub_fetching == "", .HubProject { name: r.clone() })
+        }
+    }
+    if n == 30 { words(mut v, "more", d.t("Daha fazlası var; aramayla daralt.", "There are more; narrow it with the search."), 14.0, READ, DIM) }
+}

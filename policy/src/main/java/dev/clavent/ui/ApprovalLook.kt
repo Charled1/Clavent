@@ -20,6 +20,12 @@ object ApprovalLook {
     /** Tasarım turu 5: money and lock are confirmed with a fingerprint (or the phone's PIN), never a bare tap. */
     fun needsBiometric(kind: ApprovalKind): Boolean = kind == ApprovalKind.MONEY || kind == ApprovalKind.LOCK
 
+    /**
+     * The card of this tool may wait for hours (ADR-0152). A tap on the screen, an unlock and a price are true only now, and the
+     * screen tools hold the phone for everyone while they ask: those keep their minute.
+     */
+    fun keeps(tool: String): Boolean = kind(tool) !in setOf(ApprovalKind.SCREEN, ApprovalKind.MONEY, ApprovalKind.LOCK) && !tool.substringAfterLast("__").startsWith("screen_")
+
     /** Tasarım turu 5: only message and screen approvals can be quieted for ten minutes. */
     fun quietable(kind: ApprovalKind): Boolean = kind == ApprovalKind.MESSAGE || kind == ApprovalKind.SCREEN
 

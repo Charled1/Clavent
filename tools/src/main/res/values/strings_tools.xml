@@ -52,4 +52,6 @@
     <string name="miniapp_network_detail_reads">This mini app can read data from this phone and may send what it reads to:\n%1$s</string>
     <string name="web_ask_title">Click "%1$s"?</string>
     <string name="web_ask_detail">"%2$s" will be clicked on %1$s.</string>
+    <string name="explicit_link">Link these memories?</string>
+    <string name="explicit_unlink">Remove this memory link?</string>
 </resources>

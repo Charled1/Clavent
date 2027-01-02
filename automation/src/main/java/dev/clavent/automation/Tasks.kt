@@ -10,6 +10,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.UUID
 
@@ -45,6 +46,8 @@ data class AgentTask(
     val expiresAt: Long? = null,
     /** B7: consecutive failed runs; FailureBrake pauses an agent task at its limit. */
     val consecutiveFailures: Int = 0,
+    /** When this plan began to count (made, switched on or given another time); an hour already past then waits for its next day. */
+    val since: Long = 0,
 ) {
     companion object {
         const val DELIVER_NOTIFY = "notify"
@@ -150,7 +153,9 @@ data class Trigger(
         now: LocalDateTime,
         lastRunAt: Long,
         zone: ZoneId = ZoneId.systemDefault(),
+        since: Long = 0,
     ): Boolean {
+        val from = LocalDateTime.ofInstant(Instant.ofEpochMilli(since), zone).truncatedTo(ChronoUnit.MINUTES)
         val last = if (lastRunAt == 0L) null else LocalDateTime.ofInstant(Instant.ofEpochMilli(lastRunAt), zone)
         return when (type) {
             "daily" -> {
@@ -158,14 +163,14 @@ data class Trigger(
                 val todayAt = now.toLocalDate().atTime(h, m)
                 // Late is better than never (O10): a task missed while the phone was off still runs once that
                 // day when the app comes back, instead of silently skipping to tomorrow.
-                !now.isBefore(todayAt) && (last == null || last.isBefore(todayAt))
+                !now.isBefore(todayAt) && !todayAt.isBefore(from) && (last == null || last.isBefore(todayAt))
             }
             // Same "late but the same day" rule as daily, on the listed days only.
             "weekly" -> {
                 if (now.dayOfWeek.value !in days.orEmpty()) return false
                 val (h, m) = time?.split(":")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 } ?: return false
                 val todayAt = now.toLocalDate().atTime(h, m)
-                !now.isBefore(todayAt) && (last == null || last.isBefore(todayAt))
+                !now.isBefore(todayAt) && !todayAt.isBefore(from) && (last == null || last.isBefore(todayAt))
             }
             "interval" -> {
                 val mins = minutes?.takeIf { it >= 5 } ?: return false
@@ -270,7 +275,13 @@ class TaskStore(
     }
 
     @Synchronized
-    fun upsert(task: AgentTask) = save(all().filterNot { it.id == task.id } + task)
+    fun upsert(task: AgentTask) {
+        val all = all()
+        val old = all.firstOrNull { it.id == task.id }
+        // Made at 14:00 for "every day 08:00" it must not run at once; the same when it is switched on or its time changes.
+        val begins = old == null || old.trigger != task.trigger || (task.enabled && !old.enabled)
+        save(all.filterNot { it.id == task.id } + if (begins) task.copy(since = now().toEpochMilli()) else task)
+    }
 
     @Synchronized
     fun delete(id: String): Boolean {

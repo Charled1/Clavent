@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
+import android.media.MediaMetadataRetriever
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
 import dev.clavent.chat.Attachments
+import dev.clavent.chat.SentKind
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.CpIcons
 import dev.clavent.ui.theme.Radius
@@ -76,12 +78,16 @@ private fun UserFile(
         return
     }
     picture.bitmap?.let {
-        Image(
-            it.asImageBitmap(),
-            stringResource(R.string.chat_sent_picture),
-            Modifier.fillMaxWidth().heightIn(max = 180.dp).clip(Radius.md),
-            contentScale = ContentScale.Crop,
-        )
+        val film = SentKind.ofName(name) == SentKind.VIDEO
+        Box(Modifier.fillMaxWidth().heightIn(max = 180.dp).clip(Radius.md)) {
+            Image(
+                it.asImageBitmap(),
+                stringResource(if (film) R.string.chat_sent_video else R.string.chat_sent_picture),
+                Modifier.fillMaxWidth(),
+                contentScale = ContentScale.Crop,
+            )
+            if (film) FilmMark(Modifier.align(Alignment.BottomStart))
+        }
         return
     }
     Row(
@@ -89,7 +95,7 @@ private fun UserFile(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
-        Icon(if (Attachments.imageMime(name) != null) CpIcons.Image else CpIcons.Document, null, Modifier.size(18.dp), tint = Cp.colors.labelSecondary)
+        Icon(fileIcon(name), null, Modifier.size(18.dp), tint = Cp.colors.labelSecondary)
         Text(name, style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
     }
 }
@@ -118,7 +124,11 @@ private fun DraftFile(
     val remove = stringResource(R.string.chat_remove_attachment, name)
     if (picture.loading || picture.bitmap != null) {
         Box(Modifier.size(96.dp).clip(Radius.md).background(Cp.colors.bgModule)) {
-            picture.bitmap?.let { Image(it.asImageBitmap(), stringResource(R.string.chat_attached_picture), Modifier.size(96.dp), contentScale = ContentScale.Crop) }
+            picture.bitmap?.let {
+                val film = SentKind.ofName(name) == SentKind.VIDEO
+                Image(it.asImageBitmap(), stringResource(if (film) R.string.chat_attached_video else R.string.chat_attached_picture), Modifier.size(96.dp), contentScale = ContentScale.Crop)
+                if (film) FilmMark(Modifier.align(Alignment.BottomStart))
+            }
             Box(
                 Modifier.align(Alignment.TopEnd).size(48.dp).clickable(onClickLabel = remove, role = Role.Button, onClick = onRemove),
                 contentAlignment = Alignment.TopEnd,
@@ -135,7 +145,7 @@ private fun DraftFile(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
-        Icon(if (Attachments.imageMime(name) != null) CpIcons.Image else CpIcons.Document, null, Modifier.size(18.dp), tint = Cp.colors.labelSecondary)
+        Icon(fileIcon(name), null, Modifier.size(18.dp), tint = Cp.colors.labelSecondary)
         Text(
             name,
             Modifier.widthIn(max = 160.dp),
@@ -150,6 +160,13 @@ private fun DraftFile(
     }
 }
 
+/** Tells a film from a photo; both are shown as one picture. */
+@Composable
+private fun FilmMark(modifier: Modifier) =
+    Box(modifier.padding(Space.xs).size(24.dp).clip(CircleShape).background(Cp.colors.bgModule), Alignment.Center) {
+        Icon(CpIcons.Play, null, Modifier.size(14.dp), tint = Cp.colors.labelPrimary)
+    }
+
 @Composable
 private fun rememberPicture(
     name: String,
@@ -157,7 +174,7 @@ private fun rememberPicture(
     side: Int,
 ): Picture {
     val key = "$folder/$name@$side"
-    val picture by produceState(seen.get(key).let { Picture(it, loading = it == null && Attachments.imageMime(name) != null) }, key) {
+    val picture by produceState(seen.get(key).let { Picture(it, loading = it == null && hasPicture(name)) }, key) {
         value = Picture(withContext(Dispatchers.IO) { runCatching { keepPicture(name, folder, side) }.getOrNull() }, loading = false)
     }
     return picture
@@ -195,8 +212,9 @@ internal fun userPicture(
     folder: File,
     side: Int = PICTURE_SIDE,
 ): Bitmap? {
-    if (Attachments.imageMime(name) == null) return null
+    if (!hasPicture(name)) return null
     val path = Attachments.restorable(listOf(name), folder).singleOrNull()?.path ?: return null
+    if (SentKind.ofName(name) == SentKind.VIDEO) return videoPicture(path, side)
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(path, bounds)
     var sample = 1
@@ -205,6 +223,50 @@ internal fun userPicture(
     val turn = runCatching { turnOf(path) }.getOrDefault(0f)
     return if (turn == 0f) flat else Bitmap.createBitmap(flat, 0, 0, flat.width, flat.height, Matrix().apply { postRotate(turn) }, true)
 }
+
+/** The first moment that shows something; most films begin in the dark. */
+private fun videoPicture(
+    path: String,
+    side: Int,
+): Bitmap? {
+    val r = MediaMetadataRetriever()
+    try {
+        r.setDataSource(path)
+        return r.getScaledFrameAtTime(FIRST_LOOK_US, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, side, side)
+    } finally {
+        r.release()
+    }
+}
+
+private const val FIRST_LOOK_US = 500_000L
+
+private fun hasPicture(name: String) = SentKind.ofName(name).let { it == SentKind.PICTURE || it == SentKind.VIDEO }
+
+private fun fileIcon(name: String) =
+    when (SentKind.ofName(name)) {
+        SentKind.PICTURE -> CpIcons.Image
+        SentKind.VIDEO -> CpIcons.Play
+        else -> CpIcons.Document
+    }
+
+/** What the user should know of the waiting files before they send them; said once for each kind. */
+@Composable
+internal fun DraftNotes(names: List<String>) {
+    val kinds = names.map { SentKind.ofName(it) to it }
+    if (kinds.any { it.first == SentKind.VIDEO }) FileLine(stringResource(R.string.attach_video_note))
+    kinds.firstOrNull { it.first == SentKind.SOUND }?.let { FileLine(stringResource(R.string.attach_sound_note, it.second)) }
+    val folder = File(LocalContext.current.filesDir, "home/uploads")
+    val closed by produceState<String?>(null, names) {
+        value =
+            withContext(Dispatchers.IO) {
+                Attachments.restorable(names, folder).firstOrNull { runCatching { SentKind.of(it) }.getOrNull() == SentKind.UNKNOWN }?.name
+            }
+    }
+    closed?.let { FileLine(stringResource(R.string.attach_unknown_note, it)) }
+}
+
+@Composable
+internal fun FileLine(text: String) = Text(text, Modifier.padding(horizontal = Space.sm), style = MaterialTheme.typography.bodySmall, color = Cp.colors.labelSecondary)
 
 private fun turnOf(path: String): Float =
     when (ExifInterface(path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {

@@ -289,6 +289,11 @@ class MindTest {
         assertEquals(emptyList<FindingKind>(), kinds(a, touching))
         assertEquals(listOf(FindingKind.CLASH), kinds(a, over))
         assertEquals(emptyList<FindingKind>(), kinds(a.copy(allDay = true), over))
+        // A whole morning runs into both of the things inside it, not only the first.
+        val morning = EventRecord("d", "Kurs", today.plusDays(1).atTime(9, 0), today.plusDays(1).atTime(13, 0))
+        assertEquals(2, kinds(morning, a, touching).size)
+        val after = MindInputs(today, emptyList(), events = listOf(a, over), now = today.plusDays(1).atTime(12, 0))
+        assertTrue(MindScan.run(after, Track(emptyList()), emptyList(), 0).findings.isEmpty())
     }
 
     @Test

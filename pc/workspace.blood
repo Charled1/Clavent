@@ -1,0 +1,9 @@
+/// `pkg` is Blood's own source at the release we pin; blood.sh puts it there (ADR-0138).
+Workspace {
+    members: [
+        "guests", "app", "screen", "trial"
+        "pkg/abi", "pkg/color", "pkg/gpu", "pkg/motion", "pkg/ui"
+        "pkg/ui/authority", "pkg/ui/doc", "pkg/ui/handoff"
+        "pkg/ui/render_plan", "pkg/ui/tokens", "pkg/ui/desktop", "pkg/verify"
+    ]
+}

@@ -1,0 +1,96 @@
+namespace guests
+
+priv fn crew() -> Team {
+    Team { mates: [
+        Mate { id: "1", name: "Araştırmacı", job: "Kodu ve belgeyi okur, araştırma yapar", cli: "claude", model: "haiku" }
+        Mate { id: "2", name: "Testçi", job: "Test yazar", cli: "codex" }
+        Mate { id: "3", name: "Designer", job: "Designs screens and colours", cli: "antigravity" }
+    ] }
+}
+
+priv fn js(s: str) -> Vec<u8> { s.clone().into_bytes().into_vec() }
+
+test "a job goes to the agent it was asked for, or the one whose job it is" {
+    let t = crew()
+    for (agent, job, who) in [
+        ("Testçi", "her şey", 1u64), (" testçi ", "", 1u64), ("DESIGNER", "", 2u64), ("Araştırmacı", "test", 0u64)
+        ("none", "Test yaz", 1u64), ("none", "Testleri düzelt", 1u64), ("", "Ses için araştırma", 0u64), ("none", "Araştır: hangi kitaplık", 0u64)
+        ("none", "Design the settings screen", 2u64), ("none", "Pick colours for the map", 2u64), ("Explore", "Belgeyi oku", 0u64)
+    ] { assert t.fit(agent, job) == .Some(who) }
+    for job in ["Resmi sıkıştır", "Write a file", "Compress the picture", ""] { assert t.fit("none", job) is .None }
+    assert Team {}.fit("x", "y") is .None
+}
+
+test "each program is given the tool and its own helpers are closed" {
+    let tools: Vec<str> = ["C:/Program Files/c.exe", "--tools", "C:/iş", "0"]
+    let claude = program_arguments(.Claude, Start { folder: ".", brief: "x", tools: tools.clone() })
+    let at: u64 = 0
+    for i in 0..claude.len() { if claude[i] == "--mcp-config" { at = i } }
+    assert text(js(claude[at + 1]), "mcpServers.clavent.command") == "C:/Program Files/c.exe"
+    assert claude.contains("Agent,Task,Workflow,ListAgents,SendMessage") && !program_arguments(.Claude, Start { folder: ".", brief: "x" }).contains("--mcp-config")
+    let codex = Talk.open(.Codex, Start { folder: ".", brief: "x", tools: tools.clone() })
+    codex.hear(js("{\"id\":2,\"result\":{\"account\":{\"type\":\"chatgpt\"}}}"))
+    let line = js(codex.out[codex.out.len() - 1])
+    assert text(line, "params.config.features.multi_agent") == "false"
+    assert each(line, "params.config.mcp_servers.clavent.args").len() == 3
+    let acp = Talk.open(.Acp, Start { folder: ".", brief: "x", tools: tools.clone() })
+    acp.hear(js("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}"))
+    let servers = each(js(acp.out[acp.out.len() - 1]), "params.mcpServers")
+    assert servers.len() == 1 && text(servers[0], "name") == "clavent"
+}
+
+test "the tool asks through its folder and waits for the answer" {
+    provide { std.sys.Host } {
+        let place = "${std.sys.Env.var("TEMP") ?? "/tmp"}/clavent-ekip-${std.sys.Clock.now()}".replace("\\", "/")
+        std.sys.Fs.make_dir_all(place)?
+        defer { std.sys.Fs.remove_tree(place) catch { std.sys.IoError { .. } => {} } }
+        crew().save("$place/team.json")?
+        let b = Booth { place: place.clone(), patience: 1000 }
+        let hello = b.hear(js("{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\"}}"), 1)
+        assert text(js(hello[0]), "result.protocolVersion") == "2025-11-25"
+        assert b.hear(js("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"), 1).len() == 0
+        let list = b.hear(js("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"), 1)
+        let tools = each(js(list[0]), "result.tools")
+        assert tools.len() == 2 && each(tools[0], "inputSchema.properties.agent.enum").len() == 4
+        assert text(tools[0], "description").contains("- Testçi: Test yazar")
+        let call = "{\"jsonrpc\":\"2.0\",\"id\":\"a\",\"method\":\"tools/call\",\"params\":{\"name\":\"give_to_agent\",\"arguments\":{\"agent\":\"Testçi\",\"job\":\"Sınama\",\"brief\":\"Şunu \\\"sına\\\"\"}}}"
+        assert b.hear(js(call), 5).len() == 0 && b.look(6).len() == 0
+        let give = std.json.decode_bytes<Give>(std.sys.Fs.read("$place/5-1.ask")?.view_of()) catch { _ => Give { id: "" } }
+        assert give == Give { id: "5-1", agent: "Testçi", job: "Sınama", brief: "Şunu \"sına\"" }
+        let late = b.look(2000)
+        assert late.len() == 1 && late[0].contains("agent_result") && b.open.len() == 0
+        whole_file("$place/5-1.answer", "bitti ş")?
+        assert b.hear(js("{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"agent_result\",\"arguments\":{\"id\":\"5-1\"}}}"), 3000).len() == 0
+        let done = b.look(3001)
+        assert done.len() == 1 && done[0].contains("bitti ş") && raw(js(done[0]), "id") == "7"
+        assert b.hear(js("{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"agent_result\",\"arguments\":{\"id\":\"../x\"}}}"), 1)[0].contains("no such job")
+    }
+}
+
+test "the screen is offered only when it is open to the agent, and a picture travels with its words" {
+    provide { std.sys.Host } {
+        let place = "${std.sys.Env.var("TMPDIR") ?? std.sys.Env.var("TEMP") ?? "/tmp"}/clavent-ekran-${std.time.wall_ns()}".replace("\\", "/")
+        std.sys.Fs.make_dir_all(place)?
+        defer { std.sys.Fs.remove_tree(place) catch { std.sys.IoError { .. } => {} } }
+        let closed = Booth { place: place.clone() }
+        let list = "{\"id\":1,\"method\":\"tools/list\"}".into_bytes()
+        assert !closed.hear(list.view_of(), 0)[0].contains("screen_read") && closed.hear(list.view_of(), 0)[0].contains("give_to_agent")
+        let b = Booth { place: place.clone(), crew: false, screen: true }
+        let told = b.hear(list.view_of(), 0)[0].clone().into_bytes()
+        let names: Vec<str> = [text(t, "name") for t in each(told.view_of(), "result.tools")]
+        assert names == ["screen_windows", "screen_read", "screen_act", "screen_picture", "agent_result"]
+        let call = "{\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"screen_act\",\"arguments\":{\"window\":77,\"steps\":[{\"do\":\"tap\",\"target\":\"3\"}]}}}".into_bytes()
+        assert closed.hear(call.view_of(), 5)[0].contains("no such tool")
+        assert b.hear(call.view_of(), 5).len() == 0
+        let asked = std.json.decode_bytes<Use>(std.sys.Fs.read("$place/5-1.use")?.view_of())?
+        assert asked.window == 77 && asked.tool == "screen_act" && asked.steps == "[{\"do\":\"tap\",\"target\":\"3\"}]"
+        std.sys.Fs.write("$place/5-1.png", [1, 2, 3])?
+        whole_file("$place/5-1.answer", "here")?
+        assert b.look(6)[0].contains("\"data\":\"AQID\",\"mimeType\":\"image/png\"")
+    }
+}
+
+test "a program without the user's agents keeps its own helpers" {
+    let a = program_arguments(.Claude, Start { folder: ".", brief: "x", tools: ["c.exe", "--tools"], helpers: true })
+    assert a.contains("--mcp-config") && !a.contains("--disallowedTools")
+}

@@ -31,6 +31,29 @@ data class League(
 
 enum class GameState { PRE, LIVE, POST }
 
+/** Why a game is not being played although its hour came: it never started, was called off, or stopped part way. */
+enum class Off(
+    val said: String,
+) {
+    POSTPONED("postponed"),
+    CANCELLED("cancelled"),
+    SUSPENDED("suspended"),
+    ;
+
+    companion object {
+        /** From a source's own status word ("STATUS_POSTPONED", "canceled", "Abandoned"); null when it is none of these. */
+        fun of(word: String?): Off? {
+            val w = word?.lowercase() ?: return null
+            return when {
+                "postpone" in w -> POSTPONED
+                "cancel" in w -> CANCELLED
+                "suspend" in w || "abandon" in w -> SUSPENDED
+                else -> null
+            }
+        }
+    }
+}
+
 data class Side(
     val teamId: String,
     val name: String,
@@ -66,7 +89,17 @@ data class Game(
     val period: Int = 0,
     /** True between periods: the [period] just ended and the next has not started. */
     val breakAfter: Boolean = false,
+    /** Set when the game was postponed, cancelled or stopped; [state] is then POST but there is no result. */
+    val off: Off? = null,
+    /** Another source's score, home first, when it disagrees with this one. */
+    val otherScore: Pair<Int, Int>? = null,
 ) {
+    /** Nothing more will come from this game; a postponed or stopped one may still be played. */
+    val over: Boolean get() = state == GameState.POST && (off == null || off == Off.CANCELLED)
+
+    /** A finished game with a result. */
+    val played: Boolean get() = state == GameState.POST && off == null
+
     fun has(teamId: String) = home.teamId == teamId || away.teamId == teamId
 }
 

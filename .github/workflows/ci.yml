@@ -23,11 +23,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - name: Build and exercise the host brain
+        run: bash native/beyin/build.sh host
       - name: Android jars for Robolectric
         run: bash scripts/fetch-robolectric.sh 14-robolectric-10818077-i7 15-robolectric-12650502-i7
       # Modules without Android have no testDebugUnitTest; their tests run as plain "test".
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest :apivault:test :browser:test :mcp:test --continue --console=plain
+        run: ./gradlew -PrequireBrain=true testDebugUnitTest :apivault:test :browser:test :mcp:test --continue --console=plain
       # G2/A3: coverage of the tests above.
       - name: Coverage report
         run: ./gradlew :app:jacocoDebugUnitTestReport --console=plain
@@ -59,9 +61,6 @@ jobs:
           printf 'storeFile=ci.jks\nstorePassword=throwaway\nkeyAlias=ci\nkeyPassword=throwaway\n' > keystore.properties
       - name: Release build
         run: ./gradlew :app:assembleRelease --console=plain
-      # They import the SDK the build above staged.
-      - name: Engine tests
-        run: node --test engine/test/*.test.mjs
 
   style:
     runs-on: ubuntu-latest

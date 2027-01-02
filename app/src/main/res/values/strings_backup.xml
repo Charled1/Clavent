@@ -3,7 +3,7 @@
 <resources>
     <string name="backup_page_title">Backup</string>
     <string name="backup_secrets_note">If you did not include them in the backup, you have to enter API keys, passwords, the device PIN and Binance keys again afterwards.</string>
-    <string name="backup_include_secrets_warn">Anyone who gets this file and its password also gets your API keys, passwords and tokens. Choose a strong password and share the file with no one.</string>
+    <string name="backup_include_secrets_warn">Anyone who gets this file and its password also gets your API keys, passwords and access keys. Choose a strong password and share the file with no one.</string>
     <string name="backup_preview_portable_health">Health data in this backup will be re-encrypted with this device\'s key during the restore.</string>
     <string name="backup_preview_portable_secrets">This backup carries stored secrets; they will be saved on this device during the restore.</string>
     <string name="backup_create">Back up</string>

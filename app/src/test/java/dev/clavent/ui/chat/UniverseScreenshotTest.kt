@@ -21,7 +21,6 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.R
 import dev.clavent.quick.BubbleMood
 import dev.clavent.settings.AppSettings
-import dev.clavent.ui.ApprovalChatModePill
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.home.AreaHue
 import dev.clavent.ui.theme.ClaventTheme
@@ -100,7 +99,6 @@ class UniverseScreenshotTest {
                     stringResource(R.string.app_name),
                     leading = { CpIconButton(CpIcons.Menu, stringResource(R.string.chat_menu), {}, tint = Cp.colors.labelPrimary) },
                     actions = {
-                        ApprovalChatModePill(stringResource(R.string.full_approval_label)) {}
                         CpIconButton(CpIcons.MoreVertical, stringResource(R.string.chat_more), {}, tint = Cp.colors.labelPrimary)
                     },
                 )

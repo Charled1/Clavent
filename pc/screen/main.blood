@@ -1,0 +1,37 @@
+namespace screen
+
+// By hand, to see what an agent would be told: `screen` lists the windows, `screen <id>` reads one, and
+// `screen <id> <do> <target> [text]` does one step there.
+
+priv fn put(line: str) needs { std.sys.Stdio } { std.sys.Stdio.write_out("$line\n".into_bytes().view_of()) catch { std.sys.IoError { .. } => {} } }
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, Win, std.Unsafe } { provide { Com } {
+        let args = std.os.args()
+        if args.len() == 0 {
+            for p in panes() { let no = closed(p, me()); put("${p.id} ${p.program}${if no == "" { " ${p.title}" } else { " ($no)" }}") }
+            return 0
+        }
+        let .Some(u) = Uia.open() else { put("no accessibility"); return 1 }
+        defer u.close()
+        let w = std.num.parse_u64(args[0]) ?? 0
+        let marks: Vec<Mark> = []
+        let g = Guard {}
+        g.accept()
+        if args.len() == 3 && args[1] == "picture" {
+            let p = picture(u, w)
+            put("${p.w}x${p.h} ${p.no}")
+            std.sys.Fs.write(args[2], p.png) catch { std.sys.IoError { .. } => return 1 }
+            return 0
+        }
+        if args.len() > 2 {
+            // Several at once: `screen <id> steps '[{"do":"tap","target":"Ad"}]'`
+            let all: Vec<Step> = if args[1] == "steps" { std.json.decode_bytes<Vec<Step>>(args[2].clone().into_bytes().view_of()) catch { _ => return 2 } } else { [Step { do: args[1].clone(), target: args[2].clone(), text: if args.len() > 3 { args[3].clone() } else { "" } }] }
+            let went = act(u, w, marks, all, false, mut g)
+            put("done ${went.done} trouble ${went.trouble} asks ${went.asks} touched ${went.touched}")
+        }
+        let r = read(u, w, 200)
+        put(if r.no != "" { r.no.clone() } else { r.words.clone() })
+        0
+    } }
+}

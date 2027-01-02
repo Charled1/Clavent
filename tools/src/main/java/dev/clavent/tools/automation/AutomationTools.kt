@@ -164,7 +164,10 @@ fun automationTools(
             Risk.WRITE,
             "automation",
             "Run an automation task now (in the background; the result arrives as a notification).\nPolicy: runs directly.",
-            { string("id", "Task id from task_list", required = true) },
+            {
+                string("id", "Task id from task_list", required = true)
+                boolean("urgent", "Only when the user requests urgency. Go before normal queued tasks without interrupting running work.")
+            },
         ) {
             override suspend fun run(
                 args: Args,
@@ -172,7 +175,7 @@ fun automationTools(
             ): ToolResult {
                 val id = args.reqStr("id")
                 if (runner.store.all().none { it.id == id }) return ToolResult("No task $id.", Effect.FAILED)
-                runner.run(id, origin = origin())
+                runner.run(id, origin = origin(), urgent = args.bool("urgent") == true)
                 return ToolResult("Started $id.", Effect.CHANGED)
             }
         },

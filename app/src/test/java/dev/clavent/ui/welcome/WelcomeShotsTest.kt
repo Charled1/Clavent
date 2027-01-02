@@ -26,7 +26,7 @@ class WelcomeShotsTest {
 
     @Test fun way() = SettingsShots.shots("welcome-way") { WayPage(false, {}) {} }
 
-    @Test fun service() = SettingsShots.shots("welcome-service") { ServicePage({}, {}, {}) }
+    @Test fun service() = SettingsShots.shots("welcome-service") { ServicePage({}, {}, {}, {}) }
 
     @Test fun key() =
         SettingsShots.shots("welcome-key") {
@@ -37,7 +37,7 @@ class WelcomeShotsTest {
 
     @Test fun firstJob() =
         SettingsShots.shots("welcome-first") {
-            FirstJobPage(listOf("Yarın 9'da su içmemi hatırlat", "Bu hafta için bana küçük bir hedef öner", "Bana neler yapabildiğini anlat"), {}, {})
+            FirstJobPage(listOf("Bütçem ne kadar?", "Sağlığım bugün nasıl?", "Bana neler yapabildiğini anlat"), connected = true, {}, {})
         }
 
     @Test fun tourMenu() = SettingsShots.shots("tour-menu") { Box { TourLight(AppTour.Stop.MENU.ordinal, Rect(40f, 60f, 136f, 156f), nothing) } }

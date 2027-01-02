@@ -6,9 +6,7 @@ import dev.clavent.engine.DshEngine
 import dev.clavent.engine.EngineUpdate
 import dev.clavent.ui.ScreenshotTestApplication
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -36,8 +34,6 @@ class ChatSessionJudgeFailureTest {
         override fun stop() = Unit
 
         override val current: DshClient? = null
-
-        override val alive: StateFlow<Boolean> = MutableStateFlow(false)
 
         override val updates: SharedFlow<EngineUpdate> = MutableSharedFlow()
     }

@@ -22,6 +22,31 @@ class NotifyPolicyTest {
         enabled: Boolean = true,
     ) = NotifyPolicy.pick(current, sent, { it in dismissed }, showing, enabled)
 
+    @Test fun repeatedLaterActionsShiftOnlyThatHourAndNeverOverridePreferences() {
+        val day = java.time.LocalDate.of(2026, 12, 20)
+        val days = (1L..3L).map { day.minusDays(it).toString() }.toSet()
+        val hours = mapOf(SuggestionTiming.key(bill.kind, 8) to days)
+
+        fun picks(
+            hour: Int,
+            quiet: Boolean = false,
+            enabled: Boolean = true,
+        ) = NotifyPolicy.pick(
+            listOf(bill).filterNot {
+                SuggestionTiming.deferred(hours[SuggestionTiming.key(it.kind, hour)].orEmpty(), day)
+            },
+            emptySet(),
+            { false },
+            false,
+            enabled && !quiet,
+        )
+        assertTrue(picks(8).isEmpty())
+        assertEquals(listOf(bill), picks(9))
+        assertTrue(picks(9, quiet = true).isEmpty())
+        assertTrue(picks(9, enabled = false).isEmpty())
+        assertTrue(!SuggestionTiming.deferred(days, day.plusDays(15)))
+    }
+
     @Test fun only_urgent_kinds() {
         val others =
             listOf(

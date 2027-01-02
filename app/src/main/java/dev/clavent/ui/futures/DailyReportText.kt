@@ -71,5 +71,5 @@ internal fun reportDay(
 internal fun reportMoment(at: Long): String =
     Instant
         .ofEpochMilli(at)
-        .atZone(TradingDay.ZONE)
+        .atZone(TradingDay.zone)
         .format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.getDefault()))

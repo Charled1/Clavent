@@ -30,6 +30,9 @@ import dev.clavent.ClaventApp
 import dev.clavent.R
 import dev.clavent.backup.backupPage
 import dev.clavent.budget.db.MainMoneyPrefs
+import dev.clavent.country.Home
+import dev.clavent.engine.Crew
+import dev.clavent.engine.CrewStore
 import dev.clavent.exam.ui.ExamPage
 import dev.clavent.futures.FuturesEnv
 import dev.clavent.health.HealthMetric
@@ -44,11 +47,13 @@ import dev.clavent.setup.SetupLinks
 import dev.clavent.shizuku.ShizukuShell
 import dev.clavent.support.CoffeePage
 import dev.clavent.ui.futures.FuturesSettingsSection
+import dev.clavent.ui.futures.VadeliGate
 import dev.clavent.ui.gaps.GapsPage
 import dev.clavent.ui.nav.Destination
 import dev.clavent.ui.owntools.OwnToolsPage
 import dev.clavent.ui.search.ArchiveSearchPage
 import dev.clavent.ui.settings.AboutPage
+import dev.clavent.ui.settings.AccountsPage
 import dev.clavent.ui.settings.AgentLimitsPage
 import dev.clavent.ui.settings.ApiKeysPage
 import dev.clavent.ui.settings.AppAccessPage
@@ -64,6 +69,7 @@ import dev.clavent.ui.settings.HOME_SUBJECTS
 import dev.clavent.ui.settings.HealthFix
 import dev.clavent.ui.settings.HomeRow
 import dev.clavent.ui.settings.LicensesPage
+import dev.clavent.ui.settings.LimitsPage
 import dev.clavent.ui.settings.LinksPage
 import dev.clavent.ui.settings.LocalOpenSettingsPage
 import dev.clavent.ui.settings.LocalSettingsNav
@@ -72,6 +78,7 @@ import dev.clavent.ui.settings.McpSkillsPage
 import dev.clavent.ui.settings.NotebookPage
 import dev.clavent.ui.settings.NotificationsPage
 import dev.clavent.ui.settings.PhoneControlPage
+import dev.clavent.ui.settings.PlainDoor
 import dev.clavent.ui.settings.PlainFold
 import dev.clavent.ui.settings.PlainSwitch
 import dev.clavent.ui.settings.PrivacyPage
@@ -103,6 +110,7 @@ import dev.clavent.ui.settings.cutSentence
 import dev.clavent.ui.settings.cutWays
 import dev.clavent.ui.settings.fixLabel
 import dev.clavent.ui.settings.healthFix
+import dev.clavent.ui.settings.limitsLine
 import dev.clavent.ui.settings.liveSettings
 import dev.clavent.ui.settings.mainPage
 import dev.clavent.ui.settings.onBackKey
@@ -114,6 +122,7 @@ import dev.clavent.ui.theme.LocalSettingsFocus
 import dev.clavent.ui.theme.PageNote
 import dev.clavent.ui.theme.PageScaffold
 import dev.clavent.ui.theme.Space
+import java.util.Locale
 
 /**
  * Everything the user can set (maketler-13): a home of eight subjects that each say how they stand; a page is one
@@ -158,6 +167,7 @@ internal fun openSettingsPage(
     SettingsPage.MINI_APPS -> onNavigate(Destination.APPS)
     SettingsPage.MEMORY -> onNavigate(Destination.MEMORY)
     SettingsPage.DIAGNOSTICS -> onNavigate(Destination.DIAGNOSTICS)
+    SettingsPage.PC -> onNavigate(Destination.PC)
     else -> nav.open(page)
 }
 
@@ -170,7 +180,7 @@ private fun SettingsHome(
 ) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
-    val health = rememberHealthInputs(resumed).copy(engineReady = !app.dshEngine.crashGuard.isTripped())
+    val health = rememberHealthInputs(resumed)
     val heldSince by app.hold.since.collectAsState()
     val res = context.resources
     val locale = res.configuration.locales[0]
@@ -201,13 +211,14 @@ private fun SettingsHome(
     }
     val trouble = settingsTrouble(app, health, resumed, { fixHealth(context, health, it, open) }) { open(SettingsPage.FUTURES) }
     PageScaffold(scroll = nav.scroll) {
+        val crew = remember(resumed) { CrewStore(app.filesDir).state().let { s -> Crew.all.count { s.works(it.id, System.currentTimeMillis()) } } }
         SettingsHomeView(
-            ui = SettingsHomeUi(trouble, homeRows(app, health, resumed), heldSince != null),
+            ui = SettingsHomeUi(trouble, homeRows(app, health, resumed), heldSince != null, crew),
             acts =
                 SettingsHomeActs(
                     subject = { open(it.mainPage()) },
-                    area = open,
                     pause = { if (it) app.hold.hold() else app.hold.release() },
+                    crew = { onNavigate(Destination.CREW) },
                 ),
             found = found.takeIf { query.isNotBlank() },
         ) {
@@ -263,7 +274,13 @@ private fun homeRows(
     val cut = cutWays(health).size
     return HOME_SUBJECTS.map { group ->
         when (group) {
-            SettingsGroup.MODEL -> HomeRow(group, model.ifBlank { null })
+            SettingsGroup.LIMITS -> HomeRow(group, limitsLine(app))
+            SettingsGroup.MODEL ->
+                HomeRow(
+                    group,
+                    if (cut == 0) model.ifBlank { null } else pluralStringResource(R.plurals.links_say_cut, cut, cut),
+                    warn = cut > 0,
+                )
             SettingsGroup.ASK ->
                 HomeRow(
                     group,
@@ -295,8 +312,6 @@ private fun homeRows(
                         name.ifBlank { null }?.let { stringResource(R.string.talk_row_name, it) },
                     ).joinToString(", ").ifEmpty { null },
                 )
-            SettingsGroup.LINKS ->
-                HomeRow(group, if (cut == 0) stringResource(R.string.links_say_all) else pluralStringResource(R.plurals.links_say_cut, cut, cut), warn = cut > 0)
             SettingsGroup.APP ->
                 HomeRow(group, stringResource(appearanceThemeLabelRes(theme)) + ", " + backupLine(backupAt).replaceFirstChar { it.lowercase() })
             else -> HomeRow(group, stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
@@ -337,7 +352,16 @@ private fun SettingsPageBody(
 ) {
     val context = LocalContext.current
     when (page) {
-        SettingsPage.MODELS -> DshModelServices(app, resumed)
+        SettingsPage.LIMITS -> LimitsPage(app)
+
+        SettingsPage.MODELS -> {
+            DshModelServices(app, resumed)
+            val nav = LocalSettingsNav.current
+            if (nav.providerId == null && nav.part == null) {
+                PlainDoor(stringResource(R.string.page_links), stringResource(R.string.links_door)) { nav.open(SettingsPage.LINKS) }
+                PlainDoor(stringResource(R.string.settings_usage), last = true) { nav.open(SettingsPage.USAGE) }
+            }
+        }
 
         SettingsPage.DECISION -> DecisionSection(app)
 
@@ -350,6 +374,7 @@ private fun SettingsPageBody(
 
         SettingsPage.OWN_TOOLS -> OwnToolsPage(app, resumed)
         SettingsPage.EXAM -> ExamPage(app)
+        SettingsPage.ACCOUNTS -> AccountsPage(app)
         SettingsPage.MAIL -> MailPage(app)
         SettingsPage.GITHUB -> GithubPage(app)
 
@@ -363,7 +388,7 @@ private fun SettingsPageBody(
         SettingsPage.TELL -> TellPage(app, resumed)
 
         SettingsPage.LINKS -> {
-            val health = rememberHealthInputs(resumed).copy(engineReady = !app.dshEngine.crashGuard.isTripped())
+            val health = rememberHealthInputs(resumed)
             val openPage = LocalOpenSettingsPage.current
             LinksPage(app, health, onFix = { fixHealth(context, health, it, openPage) }, onPage = openPage)
         }
@@ -371,8 +396,14 @@ private fun SettingsPageBody(
         SettingsPage.NOTEBOOK ->
             NotebookPage(app, resumed, LocalOpenSettingsPage.current)
 
-        SettingsPage.APPEARANCE ->
+        SettingsPage.APPEARANCE -> {
             AppearancePage(app)
+            val nav = LocalSettingsNav.current
+            PlainDoor(stringResource(R.string.nav_country), Home.now.name(Locale.getDefault())) { onNavigate(Destination.COUNTRY) }
+            PlainDoor(stringResource(R.string.set_about), stringResource(R.string.about_version, BuildConfig.VERSION_NAME), last = true) {
+                nav.open(SettingsPage.ABOUT)
+            }
+        }
 
         SettingsPage.NOTIFICATIONS ->
             NotificationsPage(app, resumed)
@@ -387,7 +418,7 @@ private fun SettingsPageBody(
             approvalGrantsPage(app, resumed)
 
         SettingsPage.FUTURES ->
-            FuturesSettingsSection(app, LocalSettingsNav.current.part, LocalSettingsNav.current::openPart)
+            VadeliGate(app) { FuturesSettingsSection(app, LocalSettingsNav.current.part, LocalSettingsNav.current::openPart) }
 
         SettingsPage.BUDGET -> BudgetSwitches(app.mainMoneyPrefs, onChange = app.budgetDesk::changed)
         SettingsPage.HEALTH -> HealthSwitches(app.healthPrefs)
@@ -419,7 +450,7 @@ private fun SettingsPageBody(
             PrivacyPage(app, onNavigate)
 
         SettingsPage.FEEDBACK ->
-            FeedbackPage(app)
+            FeedbackPage()
 
         SettingsPage.COFFEE ->
             CoffeePage(app)
@@ -428,6 +459,7 @@ private fun SettingsPageBody(
         SettingsPage.MINI_APPS,
         SettingsPage.MEMORY,
         SettingsPage.DIAGNOSTICS,
+        SettingsPage.PC,
         -> Unit
 
         SettingsPage.WHAT_DID_I_DO ->

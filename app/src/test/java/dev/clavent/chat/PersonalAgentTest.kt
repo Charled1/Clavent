@@ -52,6 +52,37 @@ class PersonalAgentTest {
         assertTrue(chat.isPersonal(chat.current.value))
     }
 
+    @Test fun whatIsAskedOnTheHomePageIsSaidInTheOneChat() {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().putString("main-thread", "agent").commit()
+        val chat = chat()
+        chat.goHome(prewarm = false)
+        val home = chat.current.value
+        assertTrue(chat.isHome(home))
+        assertFalse(chat.isPersonal(home))
+        chat.goHome(prewarm = false)
+        assertSame("the home page is not built again under the finger", home, chat.current.value)
+        chat.leaveHome()
+        assertEquals("agent", chat.currentSession())
+        chat.newChat(prewarm = false)
+        val own = chat.current.value
+        assertFalse("a chat the user opened is not the home page", chat.isHome(own))
+        chat.leaveHome()
+        assertSame("and what is written there stays there", own, chat.current.value)
+    }
+
+    @Test fun theModelPickedOnTheHomePageGoesAlong() {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit()
+        val chat = chat()
+        val picked = dev.clavent.engine.DshRoute("google", "gemini-3.6-flash")
+        chat.goHome(prewarm = false)
+        chat.current.value.setRoute(picked)
+        chat.leaveHome()
+        assertTrue(chat.isPersonal(chat.current.value))
+        assertEquals(picked, chat.current.value.routeFlow.value)
+        chat.goHome(prewarm = false)
+        assertTrue(chat.isHome(chat.current.value))
+    }
+
     private companion object {
         const val PREFS = "chat"
     }

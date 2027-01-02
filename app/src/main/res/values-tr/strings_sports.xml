@@ -154,6 +154,11 @@
     <string name="sports_none_read">Okuyabildiğim liglerde maç yok.</string>
     <string name="sports_only_followed">Yalnız takip ettiklerim</string>
     <string name="sports_over">Bitti</string>
+    <string name="sports_alert_off">%1$s – %2$s: %3$s</string>
+    <string name="sports_off_postponed">Ertelendi</string>
+    <string name="sports_off_cancelled">İptal</string>
+    <string name="sports_off_suspended">Yarıda kaldı</string>
+    <string name="sports_other_source">Başka kaynak %1$d–%2$d diyor</string>
     <string name="sports_table_of">%1$s puan durumu</string>
     <string name="sports_place">%1$s: %2$s %3$s. sırada.</string>
     <string name="sports_place_points">%1$s: %2$s %3$s. sırada, %4$s puanı var.</string>

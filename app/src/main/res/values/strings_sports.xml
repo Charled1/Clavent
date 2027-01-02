@@ -154,6 +154,11 @@
     <string name="sports_none_read">No games in the leagues I could read.</string>
     <string name="sports_only_followed">Only the leagues I follow</string>
     <string name="sports_over">Ended</string>
+    <string name="sports_alert_off">%1$s – %2$s: %3$s</string>
+    <string name="sports_off_postponed">Postponed</string>
+    <string name="sports_off_cancelled">Cancelled</string>
+    <string name="sports_off_suspended">Stopped</string>
+    <string name="sports_other_source">Another source says %1$d–%2$d</string>
     <string name="sports_table_of">%1$s table</string>
     <string name="sports_place">%1$s: %2$s are in place %3$s.</string>
     <string name="sports_place_points">%1$s: %2$s are in place %3$s with %4$s points.</string>

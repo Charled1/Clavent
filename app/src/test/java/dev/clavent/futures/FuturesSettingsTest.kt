@@ -132,6 +132,24 @@ class FuturesSettingsTest {
         store: FuturesStore = InMemoryFuturesStore(),
     ) = FuturesSettings(prefs, secrets, store)
 
+    @Test fun dayStartRechecksOnlyTheActiveAccount() =
+        runBlocking {
+            val settings = fixture()
+            assertFalse(settings.hasCredentials())
+            val before = settings.accountRevision.value
+            settings.setKey(FuturesEnv.REAL, "other", "unused")
+            assertEquals(before, settings.accountRevision.value)
+            settings.setKey(FuturesEnv.DEMO, "sample", "sample")
+            assertTrue(settings.hasCredentials())
+            assertEquals(before + 1, settings.accountRevision.value)
+            settings.clearKey(FuturesEnv.DEMO)
+            assertFalse(settings.hasCredentials())
+            assertEquals(before + 2, settings.accountRevision.value)
+            settings.setUseTestnet(false, confirmed = true)
+            assertTrue(settings.hasCredentials())
+            assertEquals(before + 3, settings.accountRevision.value)
+        }
+
     @Test fun `the virtual limit and its reset are kept`() {
         val settings = fixture()
         settings.setPaperStart(250)

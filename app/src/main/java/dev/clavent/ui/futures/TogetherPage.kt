@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
+import dev.clavent.brain.Motion
 import dev.clavent.budget.ui.MoneyChoice
 import dev.clavent.budget.ui.MoneyHeadline
 import dev.clavent.budget.ui.MoneyNote
@@ -52,9 +54,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asin
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** Hepsi birlikte: are the open trades separate ideas, and what do they lose together? */
@@ -188,7 +188,7 @@ private fun Links(
                 if (trades.size == 1) return@map middle
                 val turn = if (trades.size == 2) i * PI else i * 2 * PI / trades.size - PI / 2
                 val lift = if (trades.size == 3) 18.dp.toPx() else 0f
-                middle + Offset((cos(turn) * size.width * 0.34).toFloat(), (sin(turn) * size.height * 0.36).toFloat() + lift)
+                middle + Offset(Motion.swing(turn) * size.width * 0.34f, Motion.wave(turn) * size.height * 0.36f + lift)
             }
         pairs.forEach { (i, j, l) ->
             val against = trades[i].position.side != trades[j].position.side
@@ -273,7 +273,7 @@ private fun Bitcoin(
                 val y = row.toPx() * i + 6.dp.toPx()
                 label(measurer, coinName(t.position.symbol), strong, Offset(0f, y + 10.dp.toPx()))
                 val v = changes[i] ?: return@forEachIndexed
-                val wide = (abs(v) / most * (size.width - middle) * 0.62f).toFloat()
+                val wide = axis(abs(v), most, (size.width - middle) * 0.62f)
                 val shape = bar(if (v < 0) middle - wide else middle, y, wide, 20.dp.toPx())
                 if (v < 0) hatch(shape, c.warn) else drawPath(shape, c.success)
                 val gone = 7.dp.toPx()
@@ -333,12 +333,12 @@ private fun Tomorrow(
             val most = counts.max().coerceAtLeast(1)
             counts.forEachIndexed { i, n ->
                 if (n == 0) return@forEachIndexed
-                val tall = (n.toFloat() / most * floor).coerceAtLeast(2.dp.toPx())
+                val tall = axis(n, most, floor).coerceAtLeast(2.dp.toPx())
                 val shape = bar(i * step + 1, floor - tall, step - 2, tall, 2.dp.toPx())
                 if (low + (high - low) * i / bars <= linked.badBelow) hatch(shape, c.warn) else drawPath(shape, c.labelTertiary, alpha = 0.55f)
             }
             drawLine(c.borderStrong, Offset(0f, floor), Offset(size.width, floor), 1.dp.toPx())
-            val zero = ((0 - low) / (high - low).coerceAtLeast(1e-9) * size.width).toFloat().coerceIn(0f, size.width)
+            val zero = axis(0, (high - low).coerceAtLeast(1e-9), size.width, origin = low, clip = true)
             drawLine(c.labelPrimary, Offset(zero, 0f), Offset(zero, floor + 4.dp.toPx()), 1.dp.toPx())
             label(measurer, cash.signed(low), small, Offset(0f, size.height - 8.dp.toPx()))
             label(measurer, cash.signed(high), small, Offset(size.width, size.height - 8.dp.toPx()), 1f)

@@ -52,6 +52,7 @@ private fun scoreTalk(
     g: Game,
     side: Side,
 ): DayTalk.Score? {
+    if (g.off != null) return null
     val other = if (side.teamId == g.home.teamId) g.away else g.home
     val a = side.score ?: return null
     val b = other.score ?: return null

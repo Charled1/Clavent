@@ -24,21 +24,20 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Ayarlar (maketler-13): the eight subjects, the one thing that waits, what a search finds, and the notebook. */
+/** Ayarlar (maketler-13): the crew and seven subjects, the one thing that waits, what a search finds, and the notebook. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = ScreenshotTestApplication::class, qualifiers = "tr-w390dp-h1000dp-xhdpi")
 class SettingsHomeShotsTest {
     private val details =
         mapOf(
+            SettingsGroup.LIMITS to "Vadeli’de günde %3, aynı anda en çok 2 ajan",
             SettingsGroup.MODEL to "deepseek-v4.1-flash",
             SettingsGroup.ASK to "Yalnız ödemelerde sor",
             SettingsGroup.LOOK to "3 uygulamada senin kuralın geçerli",
             SettingsGroup.TELL to "23:00 ile 07:30 arası sessiz",
             SettingsGroup.TALK to "Kısa ve net, sana Deniz diyorum",
-            SettingsGroup.LINKS to "Her şey çalışıyor.",
             SettingsGroup.APP to "Koyu, son yedek 12 Aralık 2026",
-            SettingsGroup.ABOUT to "Sürüm 1.1.0",
         )
 
     private fun usual(
@@ -47,7 +46,7 @@ class SettingsHomeShotsTest {
     ) = SettingsHomeUi(
         trouble,
         HOME_SUBJECTS.map {
-            val cut = trouble != null && it == SettingsGroup.LINKS
+            val cut = trouble != null && it == SettingsGroup.MODEL
             HomeRow(it, if (cut) "Shizuku kapalı" else details[it], warn = cut)
         },
         paused,

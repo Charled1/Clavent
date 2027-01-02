@@ -53,6 +53,7 @@ internal data class MemoryClock(
 }
 
 internal class NoteActs(
+    val source: (String) -> Unit = {},
     val fix: (UserMemory) -> Unit = {},
     val back: (UserMemory) -> Unit = {},
     val forget: (UserMemory) -> Unit = {},
@@ -125,7 +126,20 @@ private fun WhereFrom(
             .padding(start = Space.lg, end = Space.lg, top = Space.md, bottom = Space.xs).testTag("memory-note"),
     ) {
         Text(whereFrom(m, fading, clock).joinToString(" "), style = MaterialTheme.typography.bodyMedium, color = c.labelSecondary)
+        for (change in m.changes.asReversed()) {
+            val reason =
+                when (change.reason) {
+                    "user_edit" -> R.string.memory_change_user
+                    "preference_update" -> R.string.memory_change_pref
+                    else -> R.string.memory_change_fact
+                }
+            val time = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", clock.locale).format(Instant.ofEpochMilli(change.at).atZone(clock.zone))
+            Text(stringResource(reason, time) + if (change.source.isBlank()) "" else " · ${change.source}", style = MaterialTheme.typography.bodySmall, color = c.labelSecondary)
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
+            if (m.source.startsWith("chat:") || m.source.startsWith("task:")) {
+                MoneyGo(stringResource(R.string.memory_show_origin), Modifier) { acts.source(m.source) }
+            }
             MoneyGo(stringResource(R.string.about_fix), Modifier) { acts.fix(m) }
             if (m.previous.isNotBlank()) MoneyGo(stringResource(R.string.about_back), Modifier) { acts.back(m) }
             MoneyGo(stringResource(R.string.learning_forget), Modifier, color = c.labelTertiary) { acts.forget(m) }

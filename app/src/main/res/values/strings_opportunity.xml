@@ -146,7 +146,7 @@
     <string name="opp_line_money">Money spent</string>
     <string name="opp_add_money">Add a cost</string>
     <string name="opp_add_time">Add time</string>
-    <string name="opp_add_lira">Amount, ₺</string>
+    <string name="opp_add_lira">Amount, %1$s</string>
     <string name="opp_add_minutes">Minutes</string>
     <string name="opp_add_what">What for?</string>
     <string name="opp_cancel">Cancel</string>
@@ -187,11 +187,11 @@
     <string name="opp_sum_pocket">In your pocket</string>
     <string name="opp_sum_time">%1$s of your work</string>
     <string name="opp_sum_real">Real result</string>
-    <string name="opp_model_note">The corner used about %1$s tokens. I do not know their price, so they are not in the total.</string>
+    <string name="opp_model_note">The corner used about %1$s usage units. I do not know their price, so they are not in the total.</string>
     <string name="opp_trials">Trials</string>
     <string name="opp_set_money">One trial at most</string>
     <string name="opp_set_hour">An hour of yours is worth</string>
-    <string name="opp_set_note">Both apply to the next trial; a running plan does not change. A month never costs more than 500 ₺ in all.</string>
+    <string name="opp_set_note">Both apply to the next trial; a running plan does not change. A month never costs more than %1$s in all.</string>
     <string name="opp_home_trial">Came: %1$d, needed: %2$d</string>
     <string name="opp_stop_trial">The running trial ends too, what I found stays</string>
     <string name="opp_home_rest">Waits for your decision</string>

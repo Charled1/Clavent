@@ -1,0 +1,40 @@
+namespace cc
+
+/// Blood asks one compiler for everything. Here only GCC brings Windows' own headers, so the C of `pkg/ui` goes to GCC;
+/// everything else, and the linking, stays with Clang.
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let ours = false
+        for a in args { if a.ends_with(".c") || a.ends_with(".i") { ours = true } }
+        if !ours { return start(std.sys.Env.var("CC_CLANG") ?? "clang", args) }
+        let kept: Vec<str> = ["-D_WIN32_WINNT=0x0A00", "-w", "-mno-stack-arg-probe", "-march=x86-64-v3"]
+        let headers = std.sys.Env.var("CC_HEADERS") ?? ""
+        for a in ["-nostdinc", "-isystem", "$headers/gcc", "-isystem", "$headers/windows"] { kept.push(a.clone()) }
+        let skip = false
+        for a in args {
+            if skip {
+                // Blood reads back which headers were used; the `-MF` file already says it.
+                if a.ends_with(".inc") { std.sys.Fs.write(a, []) catch { _ => {} } }
+                skip = false
+                continue
+            }
+            if a == "-Xclang" { skip = true; continue }
+            // A fetched package is first preprocessed (`.i`), read by Blood, and only then compiled.
+            if a == "-E" || a == "-x" { kept.push(a.clone()); continue }
+            if !a.starts_with("-") || a == "-c" || a == "-o" || a == "-MD" || a == "-MF" || a.starts_with("-I") || a.starts_with("-D") || a.starts_with("-std") || a.starts_with("-O") {
+                kept.push(a.clone())
+            }
+        }
+        start(std.sys.Env.var("CC_GCC") ?? "gcc", kept)
+    }
+}
+
+fn start(program: str, args: Vec<str>) -> u8 needs { std.sys.Process, std.sys.Stdio } {
+    let cmd = std.sys.command(program)
+    for a in args { std.sys.arg(mut cmd, a) }
+    let out = std.sys.run_bytes(cmd, 4194304) catch { _ => { std.sys.Stdio.eprintln("cc: could not start $program"); return 1 } }
+    std.sys.Stdio.write_out(out.stdout) catch { _ => {} }
+    if out.stderr.len() > 0 { std.sys.Stdio.eprintln(std.sys.decode_utf8_lossy(out.stderr)) }
+    if out.status is .Code(0) { 0 } else { 1 }
+}

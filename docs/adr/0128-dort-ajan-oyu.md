@@ -20,3 +20,9 @@ sayı dolmadı, otomatik giriş açık olduğu hâlde hiç gerçek işlem açıl
 
 **Bilinen sınır.** Üyeler aynı modeli kullanır, aynı yanlışı birlikte yapabilirler. Oy çokluğu kazancın kanıtı değildir.
 Önerilen küçük deneme boyu ve ek zarar freni kullanıcı kararıyla eklenmedi. Her oylama dört ek model çağrısıdır.
+
+## 2.0 sanal pilotu · 1 Ocak 2027 · #50
+
+`PaperCouncil` yalnız sentetik verilerle çalışır. Dört koltuğun en az üçünden açık olumlu oy gerekir. Risk bu üçünden biri olmalıdır. Risk yanıtı yoksa, belirsizse veya olumsuzsa diğer üç olumlu oy yeterli sayılmaz. Aynı koltuğun iki kez oy vermesi kabul edilmez.
+
+Oylamayı geçen fikir için fiyatın güncelliği, kullanıcı onayının kapsamı ve süresi, hesap, yön, miktar ve dokuz bağımsız denetim ayrıca sınanır. Sanal kayıt aynı kimlikle yalnız bir kez oluşturulabilir. `PaperCouncilTest` eski ve önerilen kararı aynı oylarla karşılaştırır. Bu pilot gerçek işlem yoluna bağlanmamıştır ve gerçek hesapta emir yetkisi vermez.

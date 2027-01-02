@@ -94,7 +94,6 @@ data class Change(
 
 object ExamRules {
     const val KEPT = 8
-    const val CALLS = 25
 
     /** Files and the phone's own data sheet; nothing that sends, opens or remembers. */
     val TOOLS = setOf("file_list", "file_read", "file_search", "file_stats", "file_write", "device_info")

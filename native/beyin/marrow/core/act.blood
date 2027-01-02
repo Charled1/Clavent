@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: MPL-2.0
+/// What a character is doing: the clip it plays and, for a moment, the one before it, so that moves flow into
+/// each other. Every character has one of its own; many can share a model.
+namespace engine.act;
+
+const NONE: u32 = 0xFFFFFFFF
+/// Seconds one move takes to become the next.
+const FADE: f32 = 0.18
+
+/// `now` and `old` are clips of the model's rig. `mixed` runs from zero, all `old`, to one, all `now`.
+@repr(C) @derive(Copy)
+pub struct Act { now: u32, time: f32, old: u32, old_time: f32, mixed: f32, once: u32 }
+
+pub fn start() -> Act { Act { now: NONE, time: 0.0, old: NONE, old_time: 0.0, mixed: 1.0, once: 0 } }
+
+fn length(rig: engine.rig.Rig, clip: u32) -> f32 { if clip < rig.count { engine.rig.seconds(rig.clips[clip.to_u64()]) } else { 1.0 } }
+
+fn change(mut a: Act, to: u32, time: f32, once: u32) {
+    // In the middle of a change, what is seen most goes on fading.
+    if a.now != NONE && a.mixed >= 0.5 {
+        a.old = a.now
+        a.old_time = a.time
+    }
+    a.mixed = if a.old == NONE || a.now == NONE { 1.0 } else if a.mixed >= 0.5 { 0.0 } else { a.mixed }
+    a.now = to
+    a.time = time
+    a.once = once
+}
+
+/// Goes on with a clip that starts over again and again. Returns whether the model has it; if not, nothing changes.
+pub fn play(mut a: Act, rig: engine.rig.Rig, name: str) -> bool {
+    let .Some(clip) = engine.rig.find(rig, name) else { return false }
+    if clip == a.now && a.once == 0 { return true }
+    // From walking to running the same foot stays in front.
+    let time = if a.now < rig.count && a.once == 0 { a.time / length(rig, a.now) * length(rig, clip) } else { 0.0f32 }
+    change(mut a, clip, time, 0)
+    true
+}
+
+/// Plays a clip once from its beginning and keeps its last pose.
+pub fn once(mut a: Act, rig: engine.rig.Rig, name: str) -> bool {
+    let .Some(clip) = engine.rig.find(rig, name) else { return false }
+    change(mut a, clip, 0.0, 1)
+    true
+}
+
+/// Whether a clip that plays once is over.
+pub fn done(a: Act, rig: engine.rig.Rig) -> bool { a.once == 0 || a.time >= length(rig, a.now) }
+
+fn onward(time: f32, long: f32, dt: f32, once: bool) -> f32 {
+    let t = time + dt
+    if once { return if t > long { long } else { t } }
+    if t < long { t } else if t < long * 2.0 { t - long } else { 0.0 }
+}
+
+/// Call once in every step of the game. `rate` is how fast the clip plays; one is as it was made.
+pub fn step(mut a: Act, rig: engine.rig.Rig, rate: f32, dt: f32) {
+    a.time = onward(a.time, length(rig, a.now), dt * rate, a.once == 1)
+    if a.mixed < 1.0 {
+        a.old_time = onward(a.old_time, length(rig, a.old), dt * rate, false)
+        a.mixed = if a.mixed + dt / FADE > 1.0 { 1.0 } else { a.mixed + dt / FADE }
+    }
+}
+
+/// Stands, walks or runs by the clips "idle", "walk" and "run", as fast as the ground goes by. `walk` and `run` are
+/// the speeds the clips were made for, in metres a second.
+pub fn go(mut a: Act, rig: engine.rig.Rig, speed: f32, walk: f32, run: f32, dt: f32) {
+    let standing = a.now >= rig.count || engine.rig.find(rig, "idle") is .Some(still) && still == a.now
+    // A little to spare on both sides, or it would flicker in between.
+    let running = engine.rig.find(rig, "run") is .Some(clip) && clip == a.now
+    let border = (walk + run) * 0.5 * (if running { 0.9 } else { 1.1f32 })
+    if speed > border && play(mut a, rig, "run") {
+        step(mut a, rig, speed / run, dt)
+    } else if speed > walk * (if standing { 0.15 } else { 0.08f32 }) && play(mut a, rig, "walk") {
+        step(mut a, rig, speed / walk, dt)
+    } else {
+        let _ = play(mut a, rig, "idle")
+        step(mut a, rig, 1.0, dt)
+    }
+}
+
+/// Between two steps of the game, for drawing. `t` runs from zero to one.
+pub fn between(a: Act, b: Act, t: f32) -> Act {
+    let c = b
+    if a.now != b.now || a.old != b.old { return c }
+    // A clip that just started over has nothing to mix with.
+    if b.time > a.time { c.time = a.time + (b.time - a.time) * t }
+    if b.old_time > a.old_time { c.old_time = a.old_time + (b.old_time - a.old_time) * t }
+    if b.mixed > a.mixed { c.mixed = a.mixed + (b.mixed - a.mixed) * t }
+    c
+}
+
+/// Whether a foot came down in this step. In "walk" and "run" the left heel lands a little after a quarter of
+/// the clip and the right one half a clip later.
+pub fn landed(before: Act, now: Act, rig: engine.rig.Rig) -> bool {
+    if before.now != now.now || now.now >= rig.count || before.time == now.time { return false }
+    let name = rig.clips[now.now.to_u64()].name
+    if name != engine.rig.tag("walk") && name != engine.rig.tag("run") { return false }
+    let a = footfall(before.time, length(rig, now.now))
+    let b = footfall(now.time, length(rig, now.now))
+    // Starting the clip over is not a step by itself.
+    a != b && !(now.time < before.time && b + 2 == a)
+}
+
+fn footfall(t: f32, long: f32) -> i32 { ((t / long - 0.29) * 2.0).floor().to_i32() }
+
+/// Writes the pose into `out` from place `n` on. Returns what belongs into `skinned` of the character's
+/// `Draw`, which is zero, the pose the model was made in, when there is no clip or no room.
+pub fn pose(a: Act, rig: engine.rig.Rig, baked: [engine.space.Mat4], mut out: [engine.space.Mat4], mut n: u32) -> u32 {
+    let from = n.to_u64()
+    let joints = rig.joints.to_u64()
+    if joints == 0 || a.now >= rig.count || joints > out.len() || from > out.len() - joints { return 0 }
+    let now = rig.clips[a.now.to_u64()]
+    let mixing = a.mixed < 1.0 && a.old < rig.count
+    let old = rig.clips[(if mixing { a.old } else { a.now }).to_u64()]
+    // Slow at both ends, which looks like weight.
+    let k = a.mixed * a.mixed * (3.0 - 2.0 * a.mixed)
+    for j in 0..joints {
+        let m = engine.rig.sample(rig, now, baked, a.time, j)
+        out[from + j] = if mixing { engine.space.mix(engine.rig.sample(rig, old, baked, a.old_time, j), m, k) } else { m }
+    }
+    n += rig.joints
+    from.to_u32() + 1
+}
+
+priv fn raised(y: f32) -> engine.space.Mat4 { engine.space.place(engine.space.v3(0.0, y, 0.0), 0.0, 1.0) }
+
+/// One bone; "idle" of three seconds, "walk" of 0.8, "run" of 0.6 and "wave" of one.
+priv fn figure() -> engine.rig.Rig {
+    let rig = engine.rig.none()
+    rig.joints = 1
+    for (name, frames) in [("idle", 91u32), ("walk", 25), ("run", 19), ("wave", 31)] {
+        rig.clips[rig.count.to_u64()] = engine.rig.Clip { name: engine.rig.tag(name), start: 0, frames }
+        rig.count += 1
+    }
+    rig
+}
+
+test "a pose lies between two samples, and between two moves" {
+    let baked = [raised(0.0), raised(2.0), raised(10.0), raised(20.0)]
+    let rig = engine.rig.none()
+    rig.joints = 1
+    rig.count = 2
+    rig.clips[0] = engine.rig.Clip { name: engine.rig.tag("idle"), start: 0, frames: 2 }
+    rig.clips[1] = engine.rig.Clip { name: engine.rig.tag("walk"), start: 2, frames: 2 }
+    let out = [engine.space.identity(); 3]
+    let n = 0u32
+    let a = start()
+    assert pose(a, rig, baked, mut out, mut n) == 0 && n == 0
+    assert play(mut a, rig, "idle") && a.mixed == 1.0 && !play(mut a, rig, "jump")
+    a.time = 0.5 / 30.0
+    // Two characters after each other, and then no room for a third whole one.
+    assert pose(a, rig, baked, mut out, mut n) == 1 && (out[0].d.y - 1.0).abs() < 0.001
+    assert play(mut a, rig, "walk") && a.mixed == 0.0
+    a.mixed = 0.5
+    a.time = 1.0 / 30.0
+    a.old_time = 0.0
+    assert pose(a, rig, baked, mut out, mut n) == 2 && (out[1].d.y - 10.0).abs() < 0.001
+    assert pose(a, rig, baked, mut out, mut n) == 3 && pose(a, rig, baked, mut out, mut n) == 0 && n == 3
+}
+
+test "a move that plays once ends, and the next one starts from it" {
+    let rig = figure()
+    let a = start()
+    let _ = play(mut a, rig, "idle")
+    assert done(a, rig) && once(mut a, rig, "wave") && !done(a, rig)
+    for _ in 0..59 { step(mut a, rig, 1.0, 1.0 / 60.0) }
+    assert !done(a, rig) && a.mixed == 1.0
+    for _ in 0..5 { step(mut a, rig, 1.0, 1.0 / 60.0) }
+    assert done(a, rig) && a.time == 1.0
+    // Again from the beginning, though it is the same clip.
+    assert once(mut a, rig, "wave") && a.time == 0.0 && a.old == a.now
+    let _ = play(mut a, rig, "idle")
+    let _ = play(mut a, rig, "walk")
+    assert a.mixed < 0.5 && a.now == 1
+}
+
+test "it stands, walks and runs by its speed without flickering" {
+    let rig = figure()
+    let a = start()
+    let changes = 0i32
+    for i in 0..600 {
+        let before = a
+        // Slowly faster, trembling a little.
+        let speed = i.to_f32() / 120.0 + (if i % 2 == 0 { 0.1 } else { 0.0f32 })
+        go(mut a, rig, speed, 2.0, 4.0, 1.0 / 60.0)
+        if before.now != a.now { changes += 1 }
+        assert a.time >= 0.0 && a.time <= length(rig, a.now)
+    }
+    assert changes <= 5 && a.now == 2
+    go(mut a, rig, 0.0, 2.0, 4.0, 1.0 / 60.0)
+    assert a.now == 0
+}
+
+test "each round of the walk puts two feet down" {
+    let rig = figure()
+    let a = start()
+    let steps = 0i32
+    let rounds = 0i32
+    for _ in 0..600 {
+        let before = a
+        go(mut a, rig, 1.5, 2.0, 4.0, 1.0 / 60.0)
+        if landed(before, a, rig) { steps += 1 }
+        if a.time < before.time { rounds += 1 }
+    }
+    assert rounds > 5 && steps >= rounds * 2 && steps <= rounds * 2 + 2
+    assert !landed(a, a, rig)
+}

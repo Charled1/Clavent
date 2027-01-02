@@ -109,6 +109,14 @@ class TaskCalls {
         companion object Key : CoroutineContext.Key<Outward>
     }
 
+    /**
+     * Nothing stands still while this card waits, so time never answers it (ADR-0149): no countdown, no refusal because
+     * the user was away. Whoever asks takes the card back when the question no longer matters.
+     */
+    class Patient : AbstractCoroutineContextElement(Patient) {
+        companion object Key : CoroutineContext.Key<Patient>
+    }
+
     /** Only the user answers this card (ADR-0042 unmarked password field): not full approval, auto mode or a task grant. */
     class UserOnly : AbstractCoroutineContextElement(UserOnly) {
         companion object Key : CoroutineContext.Key<UserOnly>

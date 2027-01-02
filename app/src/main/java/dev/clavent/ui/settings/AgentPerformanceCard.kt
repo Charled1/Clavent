@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.clavent.ClaventApp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyKey
 import dev.clavent.budget.ui.MoneyLine
 import dev.clavent.budget.ui.MoneyNote
@@ -43,6 +44,17 @@ internal fun AgentPerformanceSection(
         value = withContext(Dispatchers.IO) { AgentReport.of(app.agentPerformance.work(), System.currentTimeMillis()) }
     }
     report?.let { AgentPerformanceBlock(it) }
+    val specialists by produceState<List<dev.clavent.mcp.AgentPerformanceStore.Specialist>>(emptyList(), refresh) {
+        value = withContext(Dispatchers.IO) { app.agentPerformance.specialists() }
+    }
+    if (specialists.isNotEmpty()) {
+        MoneySection(stringResource(R.string.specialist_results)) {
+            specialists.forEach { row ->
+                val note = if (row.limited) stringResource(R.string.specialist_limited) else ""
+                MoneyText("${row.id} / ${row.area}  ${row.verified}/${row.observations} $note")
+            }
+        }
+    }
 }
 
 /** The work of the last thirty days as one bar and what it says; how each model did is on the Model page. */
@@ -84,7 +96,7 @@ private fun WorkBar(report: AgentReport) {
         val gap = 2.dp.toPx()
         var x = 0f
         parts.filter { it.third > 0 }.forEach { (color, _, count) ->
-            val width = size.width * count / report.total
+            val width = axis(count, report.total, size.width)
             drawRoundRect(color, Offset(x, 0f), Size((width - gap).coerceAtLeast(gap), size.height), CornerRadius(3.dp.toPx()))
             x += width
         }

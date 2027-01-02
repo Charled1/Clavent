@@ -1,5 +1,6 @@
 ﻿package dev.clavent.invest
 
+import dev.clavent.budget.Money
 import dev.clavent.invest.db.AssetRow
 import dev.clavent.invest.db.DepositRow
 import dev.clavent.invest.db.PriceOrigin
@@ -156,7 +157,7 @@ private val USD_QUOTED_SYMBOLS = setOf("XAU", "XAG")
 fun currencyForNewAsset(
     cls: AssetClass,
     symbol: String,
-): String = if (cls == AssetClass.CRYPTO || symbol.trim().uppercase() in USD_QUOTED_SYMBOLS) "USD" else "TRY"
+): String = if (cls == AssetClass.CRYPTO || symbol.trim().uppercase() in USD_QUOTED_SYMBOLS) "USD" else Money.code
 
 /** A budget investment entry is an outflow. Linking a sale would consume the wrong record. */
 fun validBudgetLink(

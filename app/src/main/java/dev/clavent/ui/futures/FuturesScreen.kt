@@ -353,7 +353,7 @@ fun FuturesScreen(
                             when (tab) {
                                 0 ->
                                     if (stored != null) {
-                                        TodayPage(view, act) {
+                                        TodayPage(view, act, paper) {
                                             stored?.card?.let { card ->
                                                 AgentCard(
                                                     card,
@@ -740,7 +740,7 @@ private const val VISIBLE_PROPOSAL_LIMIT = 100
 /** Store-change bursts collapse into one reload after this quiet period. */
 private const val RELOAD_DEBOUNCE_MS = 400L
 
-private fun clockText(at: Long): String = Instant.ofEpochMilli(at).atZone(TradingDay.ZONE).format(DateTimeFormatter.ofPattern("HH:mm"))
+private fun clockText(at: Long): String = Instant.ofEpochMilli(at).atZone(TradingDay.zone).format(DateTimeFormatter.ofPattern("HH:mm"))
 
 /** Shown when the account sync or the mark-price poller failed: the rows below are the last known values, not live. */
 @Composable

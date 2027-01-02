@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: MPL-2.0
+/// A save file: a checksum, then numbered fields. A game skips fields it does not know and has a value ready
+/// for those it does not find, so old saves open in new versions and new ones in old versions.
+/// Never give a used number a new meaning.
+namespace engine.save;
+
+/// "BLDS", the format's version, the size of the fields and their checksum.
+const HEAD: u64 = 16
+const MAGIC: u32 = 0x53444C42
+const FORMAT: u32 = 1
+
+fn word(mut out: [u8], at: u64, v: u32) {
+    out[at] = (v & 255).to_u8()
+    out[at + 1] = ((v >> 8) & 255).to_u8()
+    out[at + 2] = ((v >> 16) & 255).to_u8()
+    out[at + 3] = (v >> 24).to_u8()
+}
+
+/// The checksum zip files use.
+fn checksum(bytes: [u8]) -> u32 {
+    let c = 0xFFFFFFFFu32
+    for b in bytes {
+        c = c ^ b.to_u32()
+        for _ in 0..8 { c = if c & 1 == 1 { (c >> 1) ^ 0xEDB88320 } else { c >> 1 } }
+    }
+    c ^ 0xFFFFFFFF
+}
+
+/// Where the first field goes.
+pub fn begin() -> u64 { HEAD }
+
+/// Adds a field of whole numbers. Without room for it the whole save fails in `finish`.
+pub fn wholes(mut out: [u8], mut n: u64, key: u32, values: [u32]) {
+    let size = 8 + values.len() * 4
+    if n > out.len() || out.len() - n < size {
+        n = out.len() + 1
+        return
+    }
+    word(mut out, n, key)
+    word(mut out, n + 4, values.len().to_u32())
+    for i in 0..values.len() { word(mut out, n + 8 + i * 4, values[i]) }
+    n += size
+}
+
+pub fn whole(mut out: [u8], mut n: u64, key: u32, value: u32) { wholes(mut out, mut n, key, [value]) }
+
+pub fn number(mut out: [u8], mut n: u64, key: u32, value: f32) { wholes(mut out, mut n, key, [std.f32.to_bits(value)]) }
+
+/// What `finish` returns when the fields did not fit. Not zero, which means a game that keeps nothing.
+pub const TOO_BIG: u32 = 0xFFFFFFFF
+
+/// Writes the start of the file. Returns its size, or `TOO_BIG`.
+pub fn finish(mut out: [u8], n: u64) -> u32 {
+    if n < HEAD || n > out.len() { return TOO_BIG }
+    word(mut out, 0, MAGIC)
+    word(mut out, 4, FORMAT)
+    word(mut out, 8, (n - HEAD).to_u32())
+    let sum = checksum(out[HEAD..n])
+    word(mut out, 12, sum)
+    n.to_u32()
+}
+
+/// Whether the file is whole. Ask this before reading fields.
+pub fn good(file: [u8]) -> bool {
+    file.len() >= HEAD && std.bytes.load_u32_le(file, 0) == MAGIC && std.bytes.load_u32_le(file, 4) == FORMAT
+        && std.bytes.load_u32_le(file, 8).to_u64() == file.len() - HEAD && std.bytes.load_u32_le(file, 12) == checksum(file[HEAD..file.len()])
+}
+
+/// Where the values of a field start, and how many there are.
+fn find(file: [u8], key: u32) -> Option<(u64, u64)> {
+    let at = HEAD
+    while at <= file.len() && file.len() - at >= 8 {
+        let count = std.bytes.load_u32_le(file, at + 4).to_u64()
+        if count > (file.len() - at - 8) / 4 { return .None }
+        if std.bytes.load_u32_le(file, at) == key { return .Some((at + 8, count)) }
+        at += 8 + count * 4
+    }
+    .None
+}
+
+/// How many values a field has.
+pub fn count(file: [u8], key: u32) -> u64 { if find(file, key) is .Some((_, n)) { n } else { 0 } }
+
+/// Value `i` of a field, at most `most`, or `other` if it is not there.
+pub fn read_at(file: [u8], key: u32, i: u64, other: u32, most: u32) -> u32 {
+    let .Some((at, n)) = find(file, key) else { return other }
+    if i >= n { return other }
+    let v = std.bytes.load_u32_le(file, at + i * 4)
+    if v > most { other } else { v }
+}
+
+pub fn read_whole(file: [u8], key: u32, other: u32, most: u32) -> u32 { read_at(file, key, 0, other, most) }
+
+/// A number between `low` and `high`, or `other` if it is missing, outside them or not a number.
+pub fn read_number(file: [u8], key: u32, other: f32, low: f32, high: f32) -> f32 { read_number_at(file, key, 0, other, low, high) }
+
+/// The same for number `i` of a field with many.
+pub fn read_number_at(file: [u8], key: u32, i: u64, other: f32, low: f32, high: f32) -> f32 {
+    let .Some((at, n)) = find(file, key) else { return other }
+    if i >= n { return other }
+    let v = std.f32.from_bits(std.bytes.load_u32_le(file, at + i * 4))
+    if v >= low && v <= high { v } else { other }
+}
+
+test "fields come back, unknown ones are skipped and missing ones have a value ready" {
+    let out = [0u8; 200]
+    let n = begin()
+    number(mut out, mut n, 1, -2.5)
+    wholes(mut out, mut n, 77, [9, 8, 7])
+    whole(mut out, mut n, 2, 42)
+    let size = finish(mut out, n).to_u64()
+    assert size == 16 + 12 + 20 + 12
+    let file = out[0..size]
+    assert good(file)
+    assert read_number(file, 1, 0.0, -10.0, 10.0) == -2.5
+    assert read_whole(file, 2, 0, 100) == 42
+    assert count(file, 77) == 3 && read_at(file, 77, 2, 0, 100) == 7 && read_at(file, 77, 3, 5, 100) == 5
+    assert read_whole(file, 3, 6, 100) == 6
+    // Values a game cannot use do not get in.
+    assert read_number(file, 1, 0.5, 0.0, 10.0) == 0.5
+    assert read_whole(file, 2, 0, 41) == 0
+}
+
+test "a changed, cut or empty file is not good, and a full one is not written" {
+    let out = [0u8; 40]
+    let n = begin()
+    number(mut out, mut n, 1, 1.0)
+    let size = finish(mut out, n).to_u64()
+    assert good(out[0..size])
+    for i in 0..size {
+        out[i] = out[i] ^ 16
+        assert !good(out[0..size])
+        out[i] = out[i] ^ 16
+        assert !good(out[0..i])
+    }
+    number(mut out, mut n, 2, 1.0)
+    number(mut out, mut n, 3, 1.0)
+    assert finish(mut out, n) == TOO_BIG
+}
+
+test "something that is not a number is left out" {
+    let out = [0u8; 40]
+    let n = begin()
+    whole(mut out, mut n, 1, 0x7FC00000)
+    let size = finish(mut out, n).to_u64()
+    assert read_number(out[0..size], 1, 3.0, -100.0, 100.0) == 3.0
+}

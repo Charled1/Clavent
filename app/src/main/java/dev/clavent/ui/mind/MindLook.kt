@@ -1,5 +1,6 @@
 package dev.clavent.ui.mind
 
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MainMoneyLabels
 import dev.clavent.signal.Area
 import dev.clavent.signal.Finding
@@ -84,7 +85,7 @@ internal fun along(
 ): Float {
     val low = all.min()
     val high = all.max()
-    return if (high - low < 1e-9) 0.5f else ((v - low) / (high - low)).toFloat()
+    return if (high - low < 1e-9) 0.5f else axis(v, high - low, 1f, origin = low)
 }
 
 internal fun middle(values: List<Double>): Double = Stats.median(values)

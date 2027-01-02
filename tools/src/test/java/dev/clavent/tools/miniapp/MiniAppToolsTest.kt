@@ -123,7 +123,7 @@ class MiniAppToolsTest {
         assertEquals(Risk.READ, tools.getValue("miniapp_kv_get").risk)
         assertEquals(Risk.WRITE, tools.getValue("miniapp_kv_set").risk)
         assertTrue(tools.values.all { it.group == "miniapp" })
-        assertEquals(9, tools.size)
+        assertEquals(11, tools.size)
     }
 
     @Test fun `install without network hosts asks nothing extra and installs`() {

@@ -44,4 +44,13 @@
     <string name="audit_few">%1$d · limited data</string>
     <string name="audit_avg">%1$d · avg %2$s</string>
     <string name="audit_note">Price at proposal time. A trade can also cite a lesson. Skips use separate simulated fills after a skip, excluding expired proposals. Average R appears from 10 trades. Past results cannot establish cause or predict returns.</string>
+    <string name="field_bar">%1$s\nO %2$s · H %3$s · L %4$s · C %5$s</string>
+    <string name="field_rsi">RSI 14 · %1$s</string>
+    <string name="field_macd">MACD difference · %1$s</string>
+    <string name="field_real">Real</string>
+    <string name="field_paper">Paper</string>
+    <string name="field_entry">entry</string>
+    <string name="field_stop">stop</string>
+    <string name="field_target">target</string>
+    <string name="field_level">Level</string>
 </resources>

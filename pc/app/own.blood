@@ -1,0 +1,151 @@
+namespace clavent
+
+// Adding a service by its address, or a model on this computer, without touching code (PLAN-PC 12). Its key comes from the
+// clipboard, so it never stands on the screen, and it leaves this file only on its way to be locked.
+
+const CHOSEN_MOST: u64 = 20
+const SHOWN_MOST: u64 = 40
+
+pub struct OwnForm {
+    name: str = ""
+    url: str = ""
+    key: str = ""
+    filter: str = ""
+    /// What the service told, and which of them the user wants.
+    found: Vec<str> = []
+    chosen: Vec<str> = []
+    busy: bool = false
+    trouble: str = ""
+}
+
+pub fn Desk.can_find(d: Desk) -> bool { if d.own is .Some(f) { f.name.trim() != "" && !f.busy && guests.address_trouble(f.url) == "" } else { false } }
+pub fn Desk.can_keep_own(d: Desk) -> bool { if d.own is .Some(f) { f.chosen.len() > 0 && !f.busy && f.name.trim() != "" } else { false } }
+
+fn Desk.find_own(mut d: Desk) {
+    if !d.can_find() { return }
+    let .Some(f) = d.own else { return }
+    let n = f.clone()
+    n.busy = true
+    n.trouble = ""
+    d.todo.push(.Errand { what: .Ask { url: n.url.trim().clone(), key: n.key.clone() } })
+    d.own = .Some(n)
+}
+
+fn Desk.listed(mut d: Desk, models: Vec<str>, words: str) {
+    let .Some(f) = d.own else { return }
+    if !f.busy { return }
+    let n = f.clone()
+    n.busy = false
+    n.trouble = words.clone()
+    n.found = models.clone()
+    n.chosen.retain({ m => models.contains(m) })
+    if n.chosen.len() == 0 && models.len() == 1 { n.chosen = models.clone() }
+    d.own = .Some(n)
+}
+
+fn Desk.keep_own(mut d: Desk) {
+    if !d.can_keep_own() { return }
+    let .Some(f) = d.own else { return }
+    let url = f.url.trim().clone()
+    while url.ends_with("/") { url = url[0..url.len() - 1].clone() }
+    let s = guests.Service { id: "${d.fresh()}", name: short(f.name, 40), url, models: f.chosen.clone(), keyed: f.key != "" }
+    let key = f.key.clone()
+    d.own = .None
+    d.services.push(s.clone())
+    d.todo.push(.Services)
+    d.add_service(s, key)
+}
+
+/// Puts a service in the list of programs; `key` is "" when it is already locked away.
+fn Desk.add_service(mut d: Desk, s: guests.Service, key: str) {
+    let cli = guests.service_cli(s)
+    if d.seen_of(cli.id) is .None { d.seen.push(Seen { cli, agent: guests.Agent { program: [], tongue: .Acp } }) }
+    d.todo.push(.Errand { what: .Serve { service: s.clone(), key: key.clone(), opencode: d.opencode() } })
+}
+
+priv fn Desk.opencode(d: Desk) -> Vec<str> { if d.seen_of("opencode") is .Some(i) { d.seen[i].agent.program.clone() } else { [] } }
+
+fn Desk.served(mut d: Desk, id: str, agent: guests.Agent, words: str) {
+    let .Some(i) = d.seen_of("${guests.SERVICE}$id") else { return }
+    d.seen[i].agent = agent.clone()
+    d.seen[i].trouble = words.clone()
+    if words != "" { d.seen[i].asked = true; d.seen[i].is = guests.Ready {}; return }
+    d.todo.push(.Look { cli: d.seen[i].cli.id.clone() })
+}
+
+/// OpenCode was just installed, so the services can work now.
+fn Desk.serve_again(mut d: Desk) { for s in d.services.clone() { d.add_service(s, "") } }
+
+fn Desk.drop_own(mut d: Desk, cli: str) {
+    if d.works_now(cli) { return }
+    d.services.retain({ s => "${guests.SERVICE}${s.id}" != cli })
+    d.seen.retain({ s => s.cli.id != cli })
+    if d.cli == cli { d.cli = ""; d.model = ""; d.picked = false; for s in d.seen { if s.is.signed_in && d.cli == "" { d.cli = s.cli.id.clone() } } }
+    d.todo.push(.Services)
+    d.todo.push(.Errand { what: .Unlock { id: cli[guests.SERVICE.len()..cli.len()].clone() } })
+}
+
+pub fn own_trouble(d: Desk, words: str) -> str {
+    match words {
+        "" => ""
+        "401" | "403" => d.t("Servis anahtarı kabul etmedi.", "The service did not accept the key.")
+        "404" => d.t("Bu adreste model listesi yok. Adres çoğunlukla /v1 ile biter.", "There is no list of models at this address. It usually ends in /v1.")
+        "no answer" => d.t("Cevap yok. Adres doğru mu, yerel program açık mı?", "No answer. Is the address right, and is the local program running?")
+        "no models" => d.t("Servis cevap verdi ama model bildirmedi.", "The service answered but named no model.")
+        "lock" => d.t("Anahtar açılamadı ya da saklanamadı. Sil ve yeniden ekle.", "The key could not be opened or kept. Delete it and add it again.")
+        "opencode" => d.t("Önce OpenCode’u kur; bu modelleri o çalıştırır.", "Install OpenCode first; it runs these models.")
+        _ => d.t("Servis $words numaralı hatayı verdi.", "The service answered with error $words.")
+    }
+}
+
+/// Above the programs: the way to add one. The form takes the whole page.
+fn own_part(a: App, mut v: ui.View<Msg>, room: f32) {
+    let d: view Desk = a.desk
+    let none = ui.ImageId.none()
+    let .Some(f) = d.own else {
+        v.row("ob", ui.Box { gap: 12.0, align: .Center }) { mut v =>
+            pill(mut v, "add", d.t("Model ekle", "Add a model"), true, d.opencode().len() > 0, .AddOwn)
+            v.col("t", ui.Box { w: .Fill }) { mut v => words(mut v, "op", if d.opencode().len() == 0 { own_trouble(d, "opencode") } else { d.t("Başka bir servisi adresiyle ya da bu bilgisayardaki modeli ekle. İşi kurulu OpenCode yapar.", "Add another service by its address, or a model on this computer. The installed OpenCode does the work.") }, 14.5, READ, DIM) }
+        }
+        return
+    }
+    words(mut v, "oh", d.t("OpenAI biçiminde konuşan her servis olur. İşi kurulu OpenCode yapar, her komuttan önce yine sorar.", "Any service that speaks OpenAI's format will do. The installed OpenCode does the work and still asks before every command."), 15.0, READ, DIM)
+    let quick = [("Ollama", "http://localhost:11434/v1"), ("LM Studio", "http://localhost:1234/v1"), ("OpenRouter", "https://openrouter.ai/api/v1"), ("DeepSeek", "https://api.deepseek.com/v1"), ("Groq", "https://api.groq.com/openai/v1")]
+    v.row("quick", ui.Box { gap: 7.0 }) { mut v => for (name, url) in quick { chip(mut v, name, name, f.url == url, none, .OwnUrl { name: name.clone(), url: url.clone() }) } }
+    words(mut v, "nh", d.t("Adı", "Name"), 14.0, FIRM, DIM)
+    let name_box = box_style(mut v, f.name)
+    v.field("oname", d.t("Evdeki model", "The model at home"), f.name, ui.FieldSpec { h: .Fixed(44.0), style: name_box }, { move s => Msg.OwnName { text: s } })
+    words(mut v, "uh", d.t("Adresi", "Address"), 14.0, FIRM, DIM)
+    let url_box = box_style(mut v, f.url)
+    v.field("ourl", "https://…/v1", f.url, ui.FieldSpec { h: .Fixed(44.0), style: url_box }, { move s => Msg.OwnUrl { name: "", url: s } })
+    let wrong = guests.address_trouble(f.url)
+    if wrong == "open" { words(mut v, "ub", d.t("Şifresiz adres yalnız bu bilgisayarda ya da ev ağında olur. Başında https olmalı.", "An address without encryption works only on this computer or your own network. It must begin with https."), 14.0, READ, BAD) }
+    v.row("key", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+        pill(mut v, "take", if f.key == "" { d.t("Anahtarı panodan al", "Take the key from the clipboard") } else { d.t("Başka anahtar al", "Take another key") }, false, true, .TakeKey)
+        words(mut v, "k", if f.key == "" { d.t("Yerel modelde gerekmez.", "A local model needs none.") } else { d.t("Anahtar alındı, ${f.key.len()} harf. Ekranda gösterilmez.", "The key was taken, ${f.key.len()} letters. It is not shown.") }, 14.0, READ, if f.key == "" { DIM } else { GOOD })
+    }
+    v.row("find", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+        pill(mut v, "go", d.t("Modellerini getir", "Get its models"), f.found.len() == 0, d.can_find(), .FindOwn)
+        if f.found.len() == 0 { pill(mut v, "no", d.t("Vazgeç", "Cancel"), false, true, .CloseOwn) }
+        if f.busy { words(mut v, "b", d.t("Soruyorum", "Asking"), 14.5, READ, EYE) }
+    }
+    if f.trouble != "" { words(mut v, "tr", own_trouble(d, f.trouble), 14.5, READ, BAD) }
+    if f.found.len() > 0 {
+        words(mut v, "mh", d.t("Hangilerini kullanacaksın? ${f.chosen.len()} seçili", "Which will you use? ${f.chosen.len()} chosen"), 15.0, BOLD, BONE)
+        if f.found.len() > SHOWN_MOST {
+            let filter_box = box_style(mut v, f.filter)
+            v.field("ofil", d.t("${f.found.len()} modelin içinde ara", "Search among ${f.found.len()} models"), f.filter, ui.FieldSpec { h: .Fixed(44.0), style: filter_box }, { move s => Msg.OwnFilter { text: s } })
+        }
+        let want = f.filter.trim().lower()
+        let show: Vec<str> = f.chosen.clone()
+        for m in f.found { if show.len() < SHOWN_MOST && !f.chosen.contains(m) && (want == "" || m.lower().contains(want)) { show.push(m.clone()) } }
+        for row in lines_of([v.measure_text(m, font(14.5, FIRM)) + 31.0 for m in show], 7.0, room) {
+            v.row("s${row[0]}", ui.Box { gap: 7.0 }) { mut v => for k in row { chip(mut v, show[k], show[k], f.chosen.contains(show[k]), none, .OwnModel { id: show[k].clone() }) } }
+        }
+        v.row("end", ui.Box { gap: 8.0 }) { mut v =>
+            pill(mut v, "keep", d.t("Ekle", "Add"), true, d.can_keep_own(), .KeepOwn)
+            pill(mut v, "no", d.t("Vazgeç", "Cancel"), false, true, .CloseOwn)
+        }
+    }
+    words(mut v, "on", d.t("Anahtar Windows hesabınla kilitlenip bu bilgisayarda durur. Model çalışırken kullanım ve ücret o servisin kurallarına bağlıdır.", "The key is locked with your Windows account and stays on this computer. Use and cost follow that service's own terms."), 14.0, READ, DIM)
+}

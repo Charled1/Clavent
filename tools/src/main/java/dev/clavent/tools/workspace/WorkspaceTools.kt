@@ -140,7 +140,7 @@ private fun createArchive(
 ): File {
     dir.mkdirs()
     val root = dir.parentFile ?: dir
-    val archive = File(dir, "$prefix-${"%019d".format(System.nanoTime())}.zip")
+    val archive = File(dir, "$prefix-${"%019d".format(java.util.Locale.ROOT, System.nanoTime())}.zip")
     ZipOutputStream(archive.outputStream().buffered()).use { zip ->
         for (file in workspaceFiles(root)) {
             val rel = file.relativeTo(root).invariantSeparatorsPath

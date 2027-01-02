@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.ui.MoneyChoice
 import dev.clavent.budget.ui.MoneyLook
 import dev.clavent.budget.ui.MoneyNote
@@ -178,12 +179,14 @@ private fun DrawScope.marks(
     val y = size.height / 2
     val middle = size.width / 2
     val gap = minOf(GAP.toPx(), middle / (maxOf(pros, cons + lost) + 1))
-    drawLine(ink.line, Offset(middle - (cons + lost) * gap, y), Offset(middle + pros * gap, y), 1.5.dp.toPx())
-    repeat(pros) { drawCircle(ink.pro, 6.dp.toPx(), Offset(middle + (it + 1) * gap, y)) }
-    repeat(cons) { ring(Offset(middle - (it + 1) * gap, y), ink) }
+
+    fun x(place: Int) = axis(place, 1, middle + gap, middle)
+    drawLine(ink.line, Offset(x(-cons - lost), y), Offset(x(pros), y), 1.5.dp.toPx())
+    repeat(pros) { drawCircle(ink.pro, 6.dp.toPx(), Offset(x(it + 1), y)) }
+    repeat(cons) { ring(Offset(x(-it - 1), y), ink) }
     repeat(lost) {
-        val x = middle - (cons + it + 1) * gap
-        drawLine(ink.lost, Offset(x - 4.dp.toPx(), y), Offset(x + 4.dp.toPx(), y), 3.dp.toPx(), StrokeCap.Round)
+        val at = x(-cons - it - 1)
+        drawLine(ink.lost, Offset(at - 4.dp.toPx(), y), Offset(at + 4.dp.toPx(), y), 3.dp.toPx(), StrokeCap.Round)
     }
     drawLine(ink.middle, Offset(middle, y - 11.dp.toPx()), Offset(middle, y + 11.dp.toPx()), 1.5.dp.toPx(), StrokeCap.Round)
 }

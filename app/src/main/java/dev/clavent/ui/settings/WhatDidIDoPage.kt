@@ -108,7 +108,7 @@ fun WhatDidIDoPage(resumed: Int) {
                         val result =
                             BulkUndo.undoAll(picked) { name, args ->
                                 ToolRegistry.liveHandler?.call(name, args)
-                                    ?: failed(ErrorCode.UNAVAILABLE, "phone-mcp is not ready")
+                                    ?: failed(ErrorCode.UNAVAILABLE, "Phone tools are not ready")
                             }
                         val done = result.items.filter { it.undone }.map { it.token }.toSet()
                         undoResults = undoResults + result.items.associateBy { it.token }

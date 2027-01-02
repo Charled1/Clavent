@@ -71,7 +71,13 @@ object DshEventMapper {
                 val items =
                     todos.map { Step(it.str("content").orEmpty(), stepState(it.str("status"))) }
                         .filterNot { isRawData(it.text) }
-                listOf(StreamEvent.Steps(items.count { it.state == StepState.DONE }, items.size, items))
+                val replanning = (data["replanning"] as? JsonPrimitive)?.booleanOrNull == true
+                val revision = (data["revision"] as? JsonPrimitive)?.intOrNull ?: 0
+                listOf(StreamEvent.Steps(items.count { it.state == StepState.DONE }, items.size, items, replanning, revision))
+            }
+            "turn/pace" -> {
+                fun num(key: String) = data.long(key)?.toInt() ?: 0
+                listOf(StreamEvent.Pace(num("steps"), num("again"), data.str("tool").orEmpty().removePrefix("mcp__phone__"), num("times")))
             }
             "plan/mode" -> listOfNotNull(data.bool("active")?.let { StreamEvent.PlanMode(it) })
             "job/registered", "job/settled" -> {
@@ -115,7 +121,8 @@ object DshEventMapper {
                             .joinToString(" ")
                             .takeIf { it.isNotBlank() }
                     }
-                listOf(StreamEvent.Done(sessionId, isError, if (isError) message else null, null, emptyList(), tokens))
+                val usd = data.str("costUsd")?.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+                listOf(StreamEvent.Done(sessionId, isError, if (isError) message else null, usd, emptyList(), tokens))
             }
             // Written by the app itself (engine death, provider failure outside a turn).
             "app/error" -> {

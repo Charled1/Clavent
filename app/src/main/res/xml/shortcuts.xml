@@ -7,7 +7,7 @@
         android:shortcutShortLabel="@string/shortcut_new">
         <intent
             android:action="dev.clavent.action.NEW_CHAT"
-            android:targetPackage="dev.clavent"
+            android:targetPackage="dev.clavent.yeni"
             android:targetClass="dev.clavent.MainActivity" />
     </shortcut>
     <shortcut
@@ -17,7 +17,7 @@
         android:shortcutShortLabel="@string/shortcut_voice">
         <intent
             android:action="dev.clavent.action.VOICE"
-            android:targetPackage="dev.clavent"
+            android:targetPackage="dev.clavent.yeni"
             android:targetClass="dev.clavent.quick.QuickChatActivity" />
     </shortcut>
 </shortcuts>

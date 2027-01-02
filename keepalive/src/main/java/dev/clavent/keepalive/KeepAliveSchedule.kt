@@ -76,6 +76,12 @@ enum class KeepAliveJob(
 
     /** Writing a tool by night (ADR-0109): every 10 min while a job of the gap book waits for one; the smith itself gates the hour. */
     OWN_TOOLS(OWN_TOOLS_MS),
+
+    /** A setting an agent changed for a time (ADR-0131): every 10 min while one waits to go back. */
+    AREA_SETTINGS(AREA_SETTINGS_MS),
+
+    /** The paired computer (ADR-0149): every minute, so a question of an agent there does not wait for the page to be opened. */
+    PC(PC_MS),
 }
 
 private const val WATCHDOG_MS = 15_000L
@@ -98,12 +104,15 @@ private const val GOALS_MS = 10 * 60_000L
 private const val OPPORTUNITY_MS = 10 * 60_000L
 private const val EXAM_MS = 10 * 60_000L
 private const val OWN_TOOLS_MS = 10 * 60_000L
+private const val AREA_SETTINGS_MS = 10 * 60_000L
+private const val PC_MS = 60_000L
 
 /** Whether each job's owner condition holds right now; computed by the caller at every heartbeat wake. */
 data class KeepAliveFlags(
     val futures: Boolean = false,
     val priceAlerts: Boolean = false,
     val watchdog: Boolean = false,
+    val pc: Boolean = false,
     val digest: Boolean = false,
     val writtenDigest: Boolean = false,
     val sports: Boolean = false,
@@ -120,6 +129,7 @@ data class KeepAliveFlags(
     val ownTools: Boolean = false,
     val opportunity: Boolean = false,
     val exam: Boolean = false,
+    val areaSettings: Boolean = false,
 )
 
 /**
@@ -200,8 +210,10 @@ class KeepAliveSchedule(
             KeepAliveJob.SITE_API -> flags.siteApi
             KeepAliveJob.GOALS -> flags.goals
             KeepAliveJob.OWN_TOOLS -> flags.ownTools
+            KeepAliveJob.AREA_SETTINGS -> flags.areaSettings
             KeepAliveJob.OPPORTUNITY -> flags.opportunity
             KeepAliveJob.EXAM -> flags.exam
+            KeepAliveJob.PC -> flags.pc
         }
 }
 

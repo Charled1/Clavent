@@ -1,5 +1,7 @@
 package dev.clavent.opportunity
 
+import dev.clavent.budget.Money
+import dev.clavent.country.Home
 import dev.clavent.diag.DiagLog
 import dev.clavent.signal.DateText
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,13 +83,14 @@ data class OppDoc(
     companion object {
         const val HOURS = 2
         val HOUR_RANGE = 1..8
-        const val MONEY = 25_000L
-        const val MONTH = 50_000L
-        val MONEY_RANGE = 0L..50_000L
+        private val pocket: Long get() = Home.now.pocket * Money.one
+        val MONEY: Long get() = pocket * 5
+        val MONTH: Long get() = pocket * 10
+        val MONEY_RANGE: LongRange get() = 0L..MONTH
 
-        /** The net minimum wage of 2026, 28.075,50 TRY, over 225 hours. */
-        const val HOUR = 12_500L
-        val HOUR_VALUES = 5_000L..100_000L
+        /** In Turkey the net minimum wage of 2026, 28.075,50 TRY, over 225 hours; elsewhere a start the user sets right. */
+        val HOUR: Long get() = pocket * 5 / 2
+        val HOUR_VALUES: LongRange get() = pocket..pocket * 20
         const val MAX_LOOKS = 200
         const val MAX_DROPPED = 200
         const val MAX_IDEAS = 100

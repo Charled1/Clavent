@@ -33,7 +33,9 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.budget.Due
+import dev.clavent.budget.Money
 import dev.clavent.money.CycleOutlook
 import dev.clavent.money.PastDay
 import dev.clavent.ui.theme.Cp
@@ -41,7 +43,7 @@ import dev.clavent.ui.theme.Space
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-internal const val KURUS = 100.0
+internal val KURUS: Double get() = Money.one.toDouble()
 
 /** How strongly the uncertain part of a chart is filled. */
 internal const val FAN = 0.22f
@@ -55,7 +57,7 @@ internal class MoneyScale(
     private val high = (values.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
     private val low = minOf(values.minOrNull() ?: 0.0, 0.0)
 
-    fun y(v: Double): Float = (bottom - (v - low) / (high - low) * (bottom - top)).toFloat()
+    fun y(v: Double): Float = axis(v, high - low, top, bottom, low)
 }
 
 /** Text inside a chart; [align] says which part of it stands on [at], and it never leaves the canvas. */
@@ -151,7 +153,7 @@ internal fun CycleChart(
             val lows = data.coming.map { it.low } + data.tried.orEmpty().map { it.mid }
             val scale = MoneyScale(data.past.map { it.balance / KURUS } + data.coming.map { it.high } + lows + balance, 28.dp.toPx(), floor)
 
-            fun x(d: LocalDate) = pad + (size.width - 2 * pad) * ChronoUnit.DAYS.between(data.start, d) / data.length
+            fun x(d: LocalDate) = axis(ChronoUnit.DAYS.between(data.start, d), data.length, size.width - pad, pad)
             val zero = scale.y(0.0)
             drawLine(c.borderStrong, Offset(0f, zero), Offset(size.width, zero), 1.dp.toPx(), pathEffect = dash(3f, 5f))
             val origin = Offset(x(data.today), scale.y(balance))

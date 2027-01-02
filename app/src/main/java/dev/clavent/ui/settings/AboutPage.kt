@@ -40,7 +40,7 @@ fun AboutPage(
         update = { UpdateCheckSection(app) },
         onTour = {
             app.settings.setTourDone(false)
-            app.chat.newChat()
+            app.chat.goHome()
             onNavigate(Destination.CHAT)
         },
         onSetup = { onNavigate(Destination.SETUP) },

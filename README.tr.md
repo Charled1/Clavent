@@ -15,7 +15,7 @@ Yetki telefondadır. Her telefon aracı çağrısı aynı politika denetimlerind
 ## Özellikler
 
 - **Tek ev** — Clavent ortada, alanları ve uygulamaların çevresinde durur; yüzüne dokununca günün açılır. Aynı küçük sohbet balondan, güç tuşundan ve kilit ekranından gelir; beş görünüşten biri seçilir.
-- **Gömülü ajan motoru** — varsayılan sohbet/görev motoru cihaz üzerinde, ayrı bir süreçte çalışır (Node/libnode; ilk sohbet için proot gerekmez). Model sağlayıcıları Ayarlar'dan yapılandırılır; sağlayıcı/model keşfi ve bağlantı testi vardır.
+- **Gömülü ajan motoru** — sohbetler ve arka plan işleri cihaz üzerinde, Clavent'in Blood ile yazılmış kendi beyninde çalışır. Model sağlayıcıları Ayarlar'dan yapılandırılır; sağlayıcı/model keşfi ve bağlantı testi vardır.
 - **Telefon araçları (`phone-mcp`)** — ekran okuma ve etkileşim, bildirimler, uygulamalar, dosyalar, sistem kontrolleri, kişiler/takvim, kamera çekimi ve daha fazlası; risk seviyeleri olan ve etkisi doğrulanan MCP araçları olarak sunulur.
 - **Ekran zekâsı** — erişilebilirlik ağacı okuma, cihaz içi OCR, ajanın ekranı devralmadan çalışabildiği arka plan (sanal) ekranı ve ekran hâlâ uyuyorsa oynatılan kayıtlı navigasyon yolları.
 - **Telefonda onaylar** — riske orantılı onay kartları. İlk kurulumda okumalar serbest koşar, yazmalar sorar, hassas ve tehlikeli eylemler sorar. Sahibi bunu kural bazında, süreli olarak ya da tam onay kipiyle gevşetebilir; her karar denetlenir.
@@ -70,7 +70,7 @@ Derleme makinesinde JDK 21 ve Android SDK gerekir (aşağıdaki komutlar `JAVA_H
 ```bash
 ./gradlew :app:assembleDebug
 ./gradlew :app:assembleRelease
-node --test engine/test/
+native/beyin/build.sh host
 ```
 
 Windows PowerShell'de projenin kendi betiği kullanıcı testi derlemesini kurar:

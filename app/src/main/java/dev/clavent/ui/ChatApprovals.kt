@@ -240,60 +240,9 @@ internal fun DecisionChip(
     )
 }
 
-/**
- * The top bar's mode pill (Stitch 01): a dot plus the mode label ("Sor modu" in ask mode), opening
- * the same ask/autonomous menu as the settings chip. The menu also controls full approval.
- */
-@Composable
-internal fun ChatModePill(app: ClaventApp) {
-    val mode by app.settings.workMode.collectAsState()
-    val full by app.approvals.fullActive.collectAsState()
-    var open by remember { mutableStateOf(false) }
-    val autonomous = mode == WorkMode.AUTONOMOUS
-    Box {
-        ApprovalChatModePill(
-            label =
-                stringResource(
-                    when {
-                        autonomous && full -> R.string.full_approval_label
-                        autonomous -> R.string.work_mode_autonomous
-                        else -> R.string.today_mode_ask
-                    },
-                ),
-        ) { open = true }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            WorkMode.entries.forEach { option ->
-                val optionLabel =
-                    stringResource(
-                        if (option == WorkMode.AUTONOMOUS) {
-                            R.string.work_mode_autonomous
-                        } else {
-                            R.string.work_mode_ask
-                        },
-                    )
-                DropdownMenuItem(
-                    text = { Text(optionLabel) },
-                    trailingIcon = {
-                        if (option == mode) {
-                            Icon(CpIcons.Check, null, Modifier.size(18.dp), tint = Cp.colors.accent)
-                        }
-                    },
-                    onClick = {
-                        app.setWorkMode(option)
-                        open = false
-                    },
-                )
-            }
-            if (autonomous) {
-                FullApprovalMenuItem(app) { open = false }
-            }
-        }
-    }
-}
-
 /** The full-approval toggle inside the mode menu; available only in Autonomous. Hardline still applies. */
 @Composable
-private fun FullApprovalMenuItem(
+internal fun FullApprovalMenuItem(
     app: ClaventApp,
     onClose: () -> Unit,
 ) {

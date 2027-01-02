@@ -4,41 +4,38 @@ import dev.clavent.R
 import dev.clavent.decision.DecisionStats
 import dev.clavent.decision.NEEDS_TOOLS_MARKER
 import dev.clavent.decision.chatOnlyMode
+import dev.clavent.engine.ChatHost
+import dev.clavent.engine.ClientClosedException
 import dev.clavent.engine.DshClient
 import dev.clavent.engine.DshEngine
+import dev.clavent.engine.DshRoute
 import dev.clavent.engine.EngineRelay
 import dev.clavent.engine.EngineStoppedException
 import dev.clavent.engine.EngineUpdate
-import dev.clavent.engine.JsonRpcException
-import dev.clavent.engine.JsonRpcPeer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.io.PipedInputStream
-import java.io.PipedOutputStream
-import java.io.PrintWriter
 import java.util.Collections
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** The chat's dsh branch against a scripted engine: a real [DshClient] over pipes, one pipe pair per engine generation. */
+/** The chat's dsh branch against a scripted engine: a real [DshClient] with one recording ChatHost per generation. */
 class ChatDshRunTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val engine = FakeDshEngine(scope)
@@ -117,8 +114,7 @@ class ChatDshRunTest {
         )
         // D.13: the prompt's message id reaches the chat once.
         assertEquals(1, events.count { it is StreamEvent.UserMessageId })
-        assertEquals(listOf("android/session/permission", "android/session/mode", "session/prompt"), gen.frames.map { it.method() })
-        assertEquals(DshClient.PRESET, gen.frames[0].params()["preset"]!!.jsonPrimitive.content)
+        assertEquals(listOf("open", "session/prompt"), gen.frames.map { it.method() })
         assertFalse(r.busy)
     }
 
@@ -202,7 +198,7 @@ class ChatDshRunTest {
         // Seen on the emulator (PLAN item 9): dsh exits during initialize, client() fails with "channel closed",
         // and no Closed update ever names a client this chat holds. P0-05: the message is kept, not dropped,
         // and the interrupted callback offers Continue / Send again instead of a failure.
-        engine.startFailure = JsonRpcException(JsonRpcPeer.CLOSED, "channel closed")
+        engine.startFailure = ClientClosedException()
         val r = run()
         r.send("hello", emptyList())
         waitFor("parked") { r.isParked() }
@@ -227,7 +223,7 @@ class ChatDshRunTest {
      * then the new one — and must not leave the run parked and busy at once.
      */
     @Test fun sendDuringParkNotificationSupersedesTheKeptTurnInOrder() {
-        engine.startFailure = JsonRpcException(JsonRpcPeer.CLOSED, "channel closed")
+        engine.startFailure = ClientClosedException()
         var fired = false
         var run: ChatDshRun? = null
         val racingSink =
@@ -292,7 +288,7 @@ class ChatDshRunTest {
         waitFor("second engine prompt") { engine.gens.size == 2 && engine.gens[1].prompts().isNotEmpty() }
         val second = engine.gens[1]
         assertEquals(
-            listOf("session/resume", "android/session/permission", "android/session/mode", "session/prompt"),
+            listOf("open", "session/prompt"),
             second.frames.map { it.method() },
         )
         assertEquals("rec-basic", second.frames[0].params()["sessionId"]!!.jsonPrimitive.content)
@@ -313,7 +309,7 @@ class ChatDshRunTest {
         waitFor("restart notice") { R.string.engine_restarting in notices }
         waitFor("second engine prompt") { engine.gens.size == 2 && engine.gens[1].prompts().isNotEmpty() }
         val second = engine.gens[1]
-        assertEquals("session/resume", second.frames.first().method())
+        assertEquals("open", second.frames.first().method())
         assertEquals("rec-basic", second.frames.first().params()["sessionId"]!!.jsonPrimitive.content)
         assertEquals("the pending message is sent again, not lost", "one", promptText(second.prompts().single()))
         assertTrue("the turn goes on", r.busy)
@@ -345,8 +341,8 @@ class ChatDshRunTest {
         val r = run()
         r.send("ghost", emptyList())
         waitFor("start entered") { engine.startsEntered == 1 }
-        r.stop() // the engine is still booting
-        assertEquals(listOf<StreamEvent>(StreamEvent.Done(null, false, null, null, emptyList(), 0)), events.toList())
+        r.stop() // the engine is still booting; the chat has its own name from the first word on
+        assertEquals(listOf<StreamEvent>(StreamEvent.Done("rec-basic", false, null, null, emptyList(), 0)), events.toList())
         gate.complete(Unit) // the boot would finish now
         Thread.sleep(300)
         assertTrue("no ghost prompt after stop", engine.gens.none { it.prompts().isNotEmpty() })
@@ -480,7 +476,7 @@ class ChatDshRunTest {
         r.send("[case:basic] Say hi.", emptyList())
         waitFor("prompt") { engine.gens.firstOrNull()?.prompts()?.isNotEmpty() == true }
         val first = engine.gens.single()
-        assertEquals("session/resume", first.frames.first().method())
+        assertEquals("open", first.frames.first().method())
         // The recorded turn replayed as turn 2, up to and including its user/message.
         val followUp = fixture("turn-basic").map { it.replace("\"turn\":1", "\"turn\":2") }
         val userMessage = followUp.indexOfFirst { it.contains("\"type\":\"user/message\"") }
@@ -491,7 +487,7 @@ class ChatDshRunTest {
         first.die() // crash after the engine logged the message
         waitFor("continue prompt on the new engine") { engine.gens.size == 2 && engine.gens[1].prompts().isNotEmpty() }
         val second = engine.gens[1]
-        assertEquals("session/resume", second.frames.first().method())
+        assertEquals("open", second.frames.first().method())
         assertEquals("rec-basic", second.frames.first().params()["sessionId"]!!.jsonPrimitive.content)
         assertEquals("not sent twice; the turn continues", listOf("CONTINUE"), second.prompts().map(::promptText))
         assertTrue(R.string.engine_restarting in notices)
@@ -524,10 +520,9 @@ class ChatDshRunTest {
         val gen = engine.gens.single()
         val removed = kotlinx.coroutines.runBlocking { r.unqueue("m9") }
         assertTrue(removed)
-        val f = gen.frames.last { it.method() == "session/updateQueue" }
+        val f = gen.frames.last { it.method() == "remove" }
         assertEquals("rec-basic", f.params()["sessionId"]!!.jsonPrimitive.content)
         assertEquals("m9", f.params()["itemId"]!!.jsonPrimitive.content)
-        assertEquals("remove", f.params()["action"]!!.jsonObject["kind"]!!.jsonPrimitive.content)
     }
 
     @Test fun subagentStopAsksForOneAgentAndListAsksForTheConversation() {
@@ -539,9 +534,9 @@ class ChatDshRunTest {
             gen.client.subagentStop("rec-basic", "C")
             assertEquals(emptyList<SubagentRow>(), gen.client.subagentList("rec-basic"))
         }
-        val stop = gen.frames.last { it.method() == "android/subagent/stop" }
+        val stop = gen.frames.last { it.method() == "stopHelper" }
         assertEquals("C", stop.params()["agent"]!!.jsonPrimitive.content)
-        assertEquals("rec-basic", gen.frames.last { it.method() == "android/subagent/list" }.params()["sessionId"]!!.jsonPrimitive.content)
+        assertEquals("rec-basic", gen.frames.last { it.method() == "helpers" }.params()["sessionId"]!!.jsonPrimitive.content)
     }
 
     /** P0-05: the engine dies while the reply is streaming — the partial reply stays and the turn
@@ -595,7 +590,7 @@ class ChatDshRunTest {
         first.die()
         waitFor("continue prompt") { engine.gens.size == 2 && engine.gens[1].prompts().isNotEmpty() }
         val second = engine.gens[1]
-        assertEquals("session/resume", second.frames.first().method())
+        assertEquals("open", second.frames.first().method())
         assertEquals("rec-basic", second.frames.first().params()["sessionId"]!!.jsonPrimitive.content)
         assertEquals("no replay of the original prompt", listOf("CONTINUE"), second.prompts().map(::promptText))
         assertEquals(1, events.count { it is StreamEvent.ToolUse })
@@ -794,7 +789,7 @@ class ChatDshRunTest {
         assertTrue(r.resendTurn())
         waitFor("prompt after resend") { engine.gens.size == 3 && engine.gens[2].prompts().isNotEmpty() }
         val third = engine.gens[2]
-        assertEquals("session/resume", third.frames.first().method())
+        assertEquals("open", third.frames.first().method())
         assertEquals("rec-basic", third.frames.first().params()["sessionId"]!!.jsonPrimitive.content)
         assertEquals("exactly one delivery of the kept message", listOf("one"), third.prompts().map(::promptText))
 
@@ -813,7 +808,7 @@ class ChatDshRunTest {
         val first = engine.gens.single()
         fixture("turn-basic").take(5).forEach(first::send)
 
-        engine.startFailure = JsonRpcException(JsonRpcPeer.CLOSED, "channel closed")
+        engine.startFailure = ClientClosedException()
         first.die()
         waitFor("parked") { r.isParked() }
         waitFor("interrupted callback") { interruptedCount == 1 }
@@ -855,7 +850,7 @@ class ChatDshRunTest {
 
         waitFor("rerun prompt") { gen.prompts().size == 2 }
         assertEquals("the same user message runs again exactly once", listOf(ask, ask), gen.prompts().map(::promptText))
-        val modes = gen.frames.filter { it.method() == "android/session/mode" }.map { it.params()["mode"] }
+        val modes = gen.prompts().map { it.params()["mode"] ?: JsonNull }
         assertEquals(2, modes.size)
         assertTrue(modes[0].toString().contains("chat-only"))
         assertEquals("the rerun sends no mode: full tools are back", JsonNull, modes[1])
@@ -879,56 +874,117 @@ class ChatDshRunTest {
     }
 }
 
-/** One engine generation: answers every request (`session/prompt` with a messageId) and records the frames. */
-class Gen(scope: CoroutineScope) {
-    private val toClientOut = PipedOutputStream()
-    private val toClientIn = PipedInputStream(toClientOut, 1 shl 16)
-    private val fromClientOut = PipedOutputStream()
-    private val fromClientIn = PipedInputStream(fromClientOut, 1 shl 16)
-    private val writer = PrintWriter(toClientOut, true)
-    val peer = JsonRpcPeer(toClientIn, fromClientOut, scope)
-    val client = DshClient(peer)
+/** Record the actual ChatHost calls and replay the existing stream fixtures without a transport. */
+class Gen : ChatHost {
     val frames = CopyOnWriteArrayList<JsonObject>()
+    private lateinit var emit: (String, JsonObject) -> Unit
+    val client = DshClient(this)
 
     @Volatile var dead = false
         private set
     private var prompts = 0
 
-    /** messageId the next session/prompt answers with; default m1, m2, ... */
     @Volatile var messageIds: () -> String = { "m${++prompts}" }
 
-    init {
-        Thread {
-            runCatching {
-                val r = BufferedReader(InputStreamReader(fromClientIn))
-                while (true) {
-                    val line = r.readLine() ?: break
-                    val f = Json.parseToJsonElement(line).jsonObject
-                    frames += f
-                    val id = f["id"] ?: continue
-                    val method = f["method"]?.jsonPrimitive?.content ?: continue
-                    val result = if (method == "session/prompt") """{"messageId":"${messageIds()}"}""" else "{}"
-                    send("""{"jsonrpc":"2.0","id":$id,"result":$result}""")
-                }
+    override fun attach(emit: (String, JsonObject) -> Unit) {
+        this.emit = emit
+    }
+
+    private fun record(
+        method: String,
+        session: String,
+        args: JsonObject = JsonObject(emptyMap()),
+    ) {
+        frames +=
+            buildJsonObject {
+                put("method", method)
+                put(
+                    "params",
+                    buildJsonObject {
+                        put("sessionId", session)
+                        args.forEach { (key, value) -> put(key, value) }
+                    },
+                )
             }
-        }.apply {
-            isDaemon = true
-            start()
-        }
     }
 
-    @Synchronized fun send(line: String) {
-        if (dead) return
-        writer.println(line)
-        writer.flush()
+    override suspend fun open(session: String) = record("open", session)
+
+    override fun prompt(
+        session: String,
+        text: String,
+        route: DshRoute?,
+        images: List<Pair<String, String>>,
+        mode: JsonObject?,
+    ): String {
+        record(
+            "session/prompt",
+            session,
+            buildJsonObject {
+                route?.let {
+                    put("provider", it.provider)
+                    put("model", it.model)
+                }
+                mode?.let { put("mode", it) }
+                put(
+                    "contentBlocks",
+                    buildJsonArray {
+                        add(
+                            buildJsonObject {
+                                put("type", "text")
+                                put("text", text)
+                            },
+                        )
+                        for ((mime, bytes) in images) {
+                            add(
+                                buildJsonObject {
+                                    put("type", "image")
+                                    put("mimeType", mime)
+                                    put("data", bytes)
+                                },
+                            )
+                        }
+                    },
+                )
+            },
+        )
+        return messageIds()
     }
 
-    /** The engine process goes away: its end of both pipes closes. */
-    @Synchronized fun die() {
+    override fun fork(
+        session: String,
+        child: String,
+        message: String,
+    ): Int = error("unexpected fork")
+
+    override fun remove(
+        session: String,
+        message: String,
+    ) = record("remove", session, buildJsonObject { put("itemId", message) })
+
+    override fun helpers(session: String): List<SubagentRow> {
+        record("helpers", session)
+        return emptyList()
+    }
+
+    override fun stopHelper(
+        session: String,
+        id: String,
+    ) = record("stopHelper", session, buildJsonObject { put("agent", id) })
+
+    override fun stop(session: String) = record("stop", session)
+
+    override fun stopAll() = record("stopAll", "")
+
+    fun send(line: String) {
         if (dead) return
+        val params = Json.parseToJsonElement(line).jsonObject["params"]?.jsonObject ?: return
+        emit(params.getValue("sessionId").jsonPrimitive.content, params["event"]?.jsonObject ?: return)
+    }
+
+    fun die() {
         dead = true
-        runCatching { writer.close() }
-        runCatching { fromClientIn.close() }
+        client.close()
     }
 }
 
@@ -950,7 +1006,7 @@ class FakeDshEngine(private val scope: CoroutineScope) : DshEngine {
 
     /** messageIds for each new generation (null: m1, m2, ...). */
     @Volatile var messageIds: (() -> String)? = null
-    override val alive: StateFlow<Boolean> = MutableStateFlow(false)
+
     override val updates: SharedFlow<EngineUpdate> = relay.updates
     override val current: DshClient? @Synchronized get() = gen?.takeIf { !it.dead }?.client
 
@@ -966,7 +1022,7 @@ class FakeDshEngine(private val scope: CoroutineScope) : DshEngine {
 
     @Synchronized private fun start(): DshClient {
         gen?.takeIf { !it.dead }?.let { return it.client }
-        val g = Gen(scope)
+        val g = Gen()
         messageIds?.let { g.messageIds = it }
         relay.attach(g.client, intentional = { g.client in stopped })
         gens += g

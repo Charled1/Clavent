@@ -66,6 +66,8 @@ fun JobStepsCard(
     showApproval: Boolean,
     transcript: List<ChatItem> = tools,
     plan: List<Step> = emptyList(),
+    replanning: Boolean = false,
+    revision: Int = 0,
     since: Long = 0L,
     screen: (@Composable () -> Unit)? = null,
 ) {
@@ -76,6 +78,13 @@ fun JobStepsCard(
     if (running || waiting) {
         val clock = jobClock(running = true)
         Column(Modifier.fillMaxWidth()) {
+            if (replanning || revision > 0) {
+                Text(
+                    if (replanning) stringResource(R.string.plan_replanning) else stringResource(R.string.plan_revised, revision),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Cp.colors.accentText,
+                )
+            }
             WorkNowView(
                 remember(tools, plan, waiting) { workNow(tools, plan, waiting) },
                 if (since > 0) (clock - since) / MS else null,

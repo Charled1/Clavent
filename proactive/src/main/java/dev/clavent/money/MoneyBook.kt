@@ -9,6 +9,7 @@ import dev.clavent.budget.Entry
 import dev.clavent.budget.EntrySource
 import dev.clavent.budget.Kind
 import dev.clavent.budget.MainMoney
+import dev.clavent.budget.Money
 import dev.clavent.budget.Paydays
 import dev.clavent.budget.Pool
 import dev.clavent.budget.PoolPlan
@@ -111,7 +112,7 @@ data class MoneyView(
     }
 
     private companion object {
-        const val LIRA = 100L
+        val LIRA: Long get() = Money.one
     }
 
     /** The next move of the plan the user said yes to. */
@@ -281,7 +282,7 @@ class MoneyBook(
     ): List<String> {
         val fund = doc.fund ?: return emptyList()
         return buildList {
-            if (doc.facts.tax.stale(today)) add("tax")
+            if (doc.facts.tax?.stale(today) != false) add("tax")
             if (doc.facts.inflation?.stale(today) != false) add("inflation")
             if (doc.facts.holidaysChecked?.let { it < today.minusDays(HOLIDAY_DAYS) } != false) add("holidays")
             val newest = fund.prices.maxOfOrNull { it.day }
@@ -333,7 +334,7 @@ class MoneyBook(
         if (spend < 0) return MoneyDone.No("spend must not be negative")
         if (ports.pool(today).cycle?.late == true) return MoneyDone.No("the pay is not in yet; record it first")
         val plan = propose(today, spend)
-        if (plan.saving < 0) return MoneyDone.No("it does not fit: ${-plan.saving / LIRA} lira missing after the known payments")
+        if (plan.saving < 0) return MoneyDone.No("it does not fit: ${-plan.saving / LIRA} ${Money.unit} missing after the known payments")
         val start = ports.pool(today).cycle?.start ?: today
         val moved = entries(today, 1).filter { BudgetPool.isSavingMove(it) && it.date >= start }.sumOf { it.amount }
         store.update { it.copy(plan = plan.saved()) }
@@ -368,7 +369,7 @@ class MoneyBook(
         today: LocalDate,
     ): MoneyDone {
         val clean = code.trim().uppercase(Locale.ROOT)
-        if (!CODE.matches(clean)) return MoneyDone.No("fund_code is a short fund code like the ones on TEFAS")
+        if (!CODE.matches(clean)) return MoneyDone.No("fund_code is a short fund code of a few letters or digits")
         return write { d ->
             val old = d.fund
             when {
@@ -416,7 +417,7 @@ class MoneyBook(
         if (amount == 0L) return MoneyDone.No("amount must not be zero")
         if (day > today) return MoneyDone.No("the day is in the future")
         val held = FundLedger(fund, doc.facts).value(day)
-        if (-amount > held + LIRA) return MoneyDone.No("the fund held only ${held / LIRA} lira on $day; use set first if that is wrong")
+        if (-amount > held + LIRA) return MoneyDone.No("the fund held only ${held / LIRA} ${Money.unit} on $day; use set first if that is wrong")
         return write { d ->
             val own = d.fund ?: return@write d
             val plan = d.plan
@@ -600,7 +601,7 @@ class MoneyBook(
         private const val HOLIDAY_DAYS = 180L
         private const val PRICE_DAYS = 12L
         private const val PRICE_HISTORY = 800L
-        private const val LIRA = 100L
+        private val LIRA: Long get() = Money.one
         private const val LAST_DAY = 31
         private const val TEXT = 80
         private const val NEAR = 4L

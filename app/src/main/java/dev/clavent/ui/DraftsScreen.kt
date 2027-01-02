@@ -59,6 +59,7 @@ fun DraftsScreen(
             DraftActions(
                 onOpen = { view ->
                     view.prompt?.let {
+                        app.chat.openMain()
                         app.chat.send(it)
                         onNavigate(Destination.CHAT)
                     }

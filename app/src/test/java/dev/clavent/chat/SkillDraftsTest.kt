@@ -13,6 +13,35 @@ import java.io.File
 class SkillDraftsTest {
     @get:Rule val tmp = TemporaryFolder()
 
+    @Test fun repairMustHandleBothSignaturesBeforeReplacingTheLiveSkill() {
+        val d = drafts()
+        d.save("weather", "Look up", "Read {{input:city}}")
+        assertEquals(SkillDrafts.Activation.DONE, d.activate("weather", false, shown()))
+        d.save("weather", "Look up", "Read {{input:place}}")
+        assertEquals(SkillDrafts.Activation.BLOCKED, d.activate("weather", true, shown()))
+        assertTrue(File(live, "weather/SKILL.md").readText().contains("input:city"))
+        val repair = "Read {{input:place|city}}"
+        d.save("weather", "Look up", repair)
+        assertEquals(SkillDrafts.Activation.DONE, d.activate("weather", true, shown()))
+        for (field in listOf("city", "place")) assertEquals("Read Athens", SkillInputs.render(repair, mapOf(field to "Athens")) { it })
+        assertNull(SkillInputs.render(repair, mapOf("city" to "A", "place" to "B")) { it })
+    }
+
+    @Test fun fileTransferKeepsDeclarationsOutOfLiveInstructions() {
+        val file = "---\nname: weather\ndescription: Test\nsource: local\nversion: 3\npermissions: [network]\n---\nRead"
+        val first = (SkillImport.parse(file.toByteArray()) as SkillImport.Result.Ok).preview
+        drafts().importPreview(first)
+        val copy = SkillImport.export(drafts().list().single())
+        val next = (SkillImport.parse(copy.toByteArray()) as SkillImport.Result.Ok).preview
+        assertEquals(first.permissions, next.permissions)
+        assertEquals(first.version, next.version)
+        assertEquals(first.declaredSource, next.declaredSource)
+        val second = SkillDrafts(tmp.newFolder())
+        second.importPreview(next)
+        assertFalse(File(second.filesDir, "dsh-home/skills/weather").exists())
+        assertFalse(File(second.filesDir, "skill-drafts/weather/SKILL.md").readText().contains("permissions:"))
+    }
+
     private fun drafts() = SkillDrafts(tmp.root)
 
     /** The hash of the draft the user has on the screen. */

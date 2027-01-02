@@ -269,7 +269,7 @@ class LearningLoop(
         now: Long,
         contextId: String?,
     ) {
-        val time = ZonedDateTime.ofInstant(Instant.ofEpochMilli(now), TradingDay.ZONE)
+        val time = ZonedDateTime.ofInstant(Instant.ofEpochMilli(now), TradingDay.zone)
         if (time.dayOfWeek != DayOfWeek.SUNDAY || time.hour < 20) return
         val week = time.get(WeekFields.ISO.weekOfWeekBasedYear())
         val marker = "weekly review $contextId ${time.year}-W$week"

@@ -64,7 +64,34 @@ object Looks {
             Look.CONTRAST -> contrast
         }
 
-    private val clavent = LookStyle(LightCp, DarkCp, Corners(8, 12, 16, 20, 28, 4), CpTypography)
+    /** Matt navy, bone letters and one soft yellow light: calm at night, the same calm on paper by day. */
+    private val clavent by lazy {
+        LookStyle(
+            light =
+                LightCp.copy(
+                    labelPrimary = Color(0xFF171C33), labelSecondary = Color(0xFF434A63), labelTertiary = Color(0xFF525972), labelCaption = Color(0xFF525972),
+                    bgBase = Color(0xFFF1EEE6), bgLayer1 = Color(0xFFFBFAF5), bgLayer2 = Color(0xFFFBFAF5), bgModule = Color(0xFFE7E3D8),
+                    bubble = Color(0xFFE3E4EE), input = Color(0xFFFBFAF5), selector = Color(0xFFE7E3D8), codeBlock = Color(0xFFF6F4ED),
+                    border = Color(0xFFDDD8CB), brand = Color(0xFF2C3765), accent = Color(0xFF2C3765), onAccent = Color(0xFFF4F0E4),
+                    accentSoft = Color(0xFFE3E4EE), accentText = Color(0xFF2C3765), info = Color(0xFF1F4F7A), success = Color(0xFF1F5F4C),
+                    warn = Color(0xFF6F4700), error = Color(0xFF9E2A20), warnSoft = Color(0xFFF3E6CC), onWarnSoft = Color(0xFF5E3C00),
+                ),
+            dark =
+                DarkCp.copy(
+                    labelPrimary = Color(0xFFE4E0D5), labelSecondary = Color(0xFFC5CADC), labelTertiary = Color(0xFFAFB6CE), labelCaption = Color(0xFFAFB6CE),
+                    bgBase = Color(0xFF1B2138), bgLayer1 = Color(0xFF262D4A), bgLayer2 = Color(0xFF2B3352), bgModule = Color(0xFF313A5E),
+                    bubble = Color(0xFF333C62), input = Color(0xFF262D4A), selector = Color(0xFF313A5E), codeBlock = Color(0xFF11152A),
+                    border = Color(0xFF39426A), brand = Color(0xFF39426A), accent = Color(0xFFE6CF86), onAccent = Color(0xFF11152A),
+                    accentSoft = Color(0xFF3A3B4C), accentText = Color(0xFFE6CF86), info = Color(0xFFA3C4DF), success = Color(0xFF8CCBB8),
+                    warn = Color(0xFFE8BC6E), error = Color(0xFFF5A79D), warnSoft = Color(0xFF4A3A1E), onWarnSoft = Color(0xFFFFF4DC),
+                ),
+            corners = Corners(10, 16, 22, 26, 30, 6),
+            type =
+                CpTypography.each { size, s ->
+                    if (size >= TITLE) s.copy(fontFamily = BrandFonts.title, fontWeight = FontWeight(HEAVY), letterSpacing = (-0.01).em) else s.copy(fontFamily = BrandFonts.text)
+                },
+        )
+    }
 
     /** Coloured light behind clear panels with a lit edge. */
     private val glass by lazy {
@@ -182,6 +209,10 @@ object Looks {
     }
 
     private const val BIG = 18f
+
+    /** From this size on the wide brand letters are used; below it they are hard to read. */
+    private const val TITLE = 20f
+    private const val HEAVY = 700
     private const val READ = 16f
 }
 

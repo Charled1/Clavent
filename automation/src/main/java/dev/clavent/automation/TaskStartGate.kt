@@ -14,3 +14,20 @@ suspend fun startWhenOpen(
     start()
     return true
 }
+
+/** Unsupported sensors fail open. Never start the timeout while waiting for cooling. */
+suspend fun awaitCooling(
+    read: () -> Int?,
+    wait: suspend () -> Unit,
+) {
+    while ((read() ?: return) >= android.os.PowerManager.THERMAL_STATUS_SEVERE) wait()
+}
+
+fun thermalLevel(context: android.content.Context): Int? =
+    if (android.os.Build.VERSION.SDK_INT < 29) {
+        null
+    } else {
+        runCatching {
+            context.getSystemService(android.os.PowerManager::class.java)?.currentThermalStatus
+        }.getOrNull()
+    }

@@ -16,7 +16,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /** Audit C.11: a side effect cut off mid-run is UNKNOWN, and its exact repeat is asked first. */
 class McpHandlerUnknownTest {
@@ -381,6 +383,74 @@ class McpHandlerUnknownTest {
             now++
             attempt()
             assertEquals(3, calls)
+        }
+
+    @get:Rule val temp = TemporaryFolder()
+
+    private fun restarted(tool: PhoneTool) = McpHandler(listOf(tool), PolicyEngine(FakeGuard(), approvals), pendingWrites = PendingWrites(temp.root))
+
+    @Test fun lostWriteSurvivesRestartAndNewTaskUntilExplicitApproval() =
+        runBlocking {
+            var calls = 0
+            val write = Tool("w", Risk.WRITE) { calls++ }
+            var markerPresent = false
+            val interrupted =
+                Tool("w", Risk.WRITE) {
+                    calls++
+                    val marker = temp.root.listFiles()!!.single()
+                    markerPresent = marker.length() == 0L && marker.name.matches(Regex("[a-f0-9]{64}"))
+                    error("lost reply")
+                }
+            assertEquals(Effect.UNKNOWN, restarted(interrupted).call("w", args).effect)
+            assertTrue(markerPresent)
+            repeat(2) { n ->
+                withContext(TaskCalls.Grant("new-$n", setOf("w"))) {
+                    assertEquals(Effect.NEEDS_USER, restarted(write).call("w", args).effect)
+                }
+            }
+            assertEquals(1, calls)
+            assertEquals(Effect.CHANGED, restarted(write).call("w", args).effect)
+            assertTrue(approvals.alwaysAskSeen.last())
+            assertEquals(2, calls)
+            assertTrue(temp.root.listFiles()!!.isEmpty())
+        }
+
+    @Test fun orphanedMarkerBlocksOnlyTheExactWriteAndReadsRemainAvailable() =
+        runBlocking {
+            val key = UnknownLedger.key("", "w", args)
+            temp.newFile(key)
+            var calls = 0
+            val write = Tool("w", Risk.WRITE) { calls++ }
+            assertEquals(Effect.NO_CHANGE, restarted(Tool("r", Risk.READ)).call("r", args).effect)
+            assertEquals(Effect.CHANGED, restarted(write).call("w", other).effect)
+            withContext(TaskCalls.Grant("next", setOf("w"))) {
+                assertEquals(Effect.NEEDS_USER, restarted(write).call("w", args).effect)
+            }
+            assertEquals(1, calls)
+            assertEquals(key, temp.root.listFiles()!!.single().name)
+        }
+
+    @Test fun storageFailurePreventsExecutionAndConcurrentHandlersCannotDuplicate() =
+        runBlocking {
+            var calls = 0
+            val started = CompletableDeferred<Unit>()
+            val finish = CompletableDeferred<Unit>()
+            val write =
+                Tool("w", Risk.WRITE) {
+                    calls++
+                    started.complete(Unit)
+                    finish.await()
+                }
+            val bad = McpHandler(listOf(write), PolicyEngine(FakeGuard(), approvals), pendingWrites = PendingWrites(temp.newFile()))
+            withTimeout(5000) {
+                assertEquals(Effect.FAILED, bad.call("w", args).effect)
+                val first = launch { restarted(write).call("w", args) }
+                started.await()
+                assertEquals(Effect.FAILED, restarted(write).call("w", args).effect)
+                finish.complete(Unit)
+                first.join()
+            }
+            assertEquals(1, calls)
         }
 
     private class Tool(

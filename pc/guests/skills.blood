@@ -1,0 +1,203 @@
+namespace guests
+
+// Skills: a folder with a SKILL.md in it (PLAN-PC 19, ADR-0147). Clavent keeps its own copy, tells every agent the names and
+// what they are for, and hands out the text when an agent wants it. Nothing in such a folder is run by Clavent.
+
+@derive(Eq, std.Json)
+pub struct Skill {
+    id: str
+    name: str
+    about: str = ""
+    /// Where it came from and the version that was taken.
+    from: str = ""
+    commit: str = ""
+    on: bool = true
+}
+
+/// What an agent's tool is told of a skill.
+@derive(Eq, std.Json)
+pub struct Lesson { name: str, about: str, folder: str }
+
+/// What a GitHub address holds: skills by their folder there, and tool servers by what would start them.
+@derive(Eq)
+pub struct Brought { from: str = "", commit: str = "", at: str = "", skills: Vec<Offer> = [], links: Vec<Link> = [] }
+
+@derive(Eq)
+pub struct Offer { path: str, name: str, about: str }
+
+const SKILL_FILES: u64 = 400
+const SKILL_BYTES: u64 = 20_000_000
+const LOOKED_MOST: u64 = 6000
+const ABOUT_MOST: u64 = 600
+
+pub fn load_skills(file: str) -> Vec<Skill> needs { std.sys.Fs } {
+    let saved = std.sys.Fs.read(file) catch { std.sys.IoError { .. } => return [] }
+    std.json.decode_bytes<Vec<Skill>>(saved.view_of()) catch { _ => [] }
+}
+
+/// The name and what it is for, from the lines between the first two `---`.
+pub fn skill_head(words: str) -> (str, str) {
+    let name = ""
+    let about = ""
+    let now = ""
+    let n: u64 = 0
+    for l in words.replace("\u{feff}", "").lines() {
+        n += 1
+        if n == 1 { if l.trim() != "---" { return ("", "") }; continue }
+        if l.trim() == "---" { break }
+        if l.starts_with(" ") || l.starts_with("\t") {
+            if now == "description" { about = "$about ${l.trim()}".trim().clone() }
+            continue
+        }
+        let cut = l.find(":") ?? continue
+        now = l[0..cut].trim().clone()
+        let value = l[cut + 1..l.len()].trim().clone()
+        if value.starts_with(">") || value.starts_with("|") { value = "" }
+        if value.len() > 1 && ((value.starts_with("\"") && value.ends_with("\"")) || (value.starts_with("'") && value.ends_with("'"))) { value = value[1..value.len() - 1].clone() }
+        if now == "name" { name = value } else if now == "description" { about = value }
+    }
+    if about.len() > ABOUT_MOST { about = "${about[0..about.floor_char_boundary(ABOUT_MOST)]}…" }
+    (name, about)
+}
+
+/// "owner/name", the branch and the folder in an address of GitHub, or nothing. Only GitHub, only by its own name.
+pub fn hub_place(address: str) -> Option<(str, str, str)> {
+    let a = address.trim().clone()
+    for start in ["https://github.com/", "http://github.com/", "https://www.github.com/", "github.com/"] { if a.lower().starts_with(start) { a = a[start.len()..a.len()].clone(); break } }
+    if a.contains(":") || a.contains("\\") || a.contains(" ") { return .None }
+    let cut = a.find("?") ?? a.find("#") ?? a.len()
+    a = a[0..cut].clone()
+    let parts: Vec<str> = [p.clone() for p in a.split("/") if p != ""]
+    if parts.len() < 2 { return .None }
+    for p in parts { if p.starts_with("-") || p == ".." || p == "." || !plain_name(p) { return .None } }
+    let name = if parts[1].ends_with(".git") { parts[1][0..parts[1].len() - 4].clone() } else { parts[1].clone() }
+    let branch = ""
+    let from: u64 = 2
+    if parts.len() > 3 && (parts[2] == "tree" || parts[2] == "blob") { branch = parts[3].clone(); from = 4 }
+    let path: Vec<str> = [parts[i].clone() for i in from..parts.len()]
+    if path.len() > 0 && path[path.len() - 1] == "SKILL.md" { let _ = path.pop() ?? "" }
+    .Some(("${parts[0]}/$name", branch, std.text.join(path, "/")))
+}
+
+/// What stands after the last "/".
+priv fn last_name(p: str) -> str { let last = ""; for w in p.split("/") { last = w.clone() }; last }
+
+priv fn plain_name(p: str) -> bool {
+    for c in p.chars() { if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '@' || c == '+') { return false } }
+    p.len() < 200
+}
+
+/// Fetches what the address holds into `at` and looks through it. Nothing of it is run, and links in it are not followed.
+/// `env` is our whole environment. `host` is GitHub; only a test gives another.
+pub fn bring(address: str, at: str, env: Vec<str>, host: str = "https://github.com") -> Brought needs { std.sys.Process, std.sys.Fs } fails { Trouble } {
+    let .Some((repo, branch, path)) = hub_place(address) else { fail Trouble { words: "address" } }
+    std.sys.Fs.make_dir_all(at) catch { std.sys.IoError { .. } => fail Trouble { words: "disk" } }
+    let quiet: Vec<str> = ["GIT_TERMINAL_PROMPT=0"]
+    for e in env { if !e.starts_with("GIT_TERMINAL_PROMPT=") { quiet.push(e.clone()) } }
+    let args: Vec<str> = ["-c", "core.symlinks=false", "-c", "submodule.recurse=false", "clone", "--quiet", "--depth", "1", "--single-branch"]
+    if branch != "" { args.push("--branch"); args.push(branch) }
+    args.push("$host/$repo.git")
+    args.push("$at/depo")
+    let _ = git(at, args, quiet) catch { Trouble { .. } => fail Trouble { words: "clone" } }
+    let commit = git("$at/depo", ["rev-parse", "HEAD"])?
+    let out = Brought { from: "$repo${if path == "" { "" } else { "/$path" }}", commit, at: at.clone() }
+    let root = if path == "" { "$at/depo" } else { "$at/depo/$path" }
+    if !there(root) { fail Trouble { words: "path" } }
+    let open: Vec<(str, u64)> = [("", 0u64)]
+    let looked: u64 = 0
+    while open.len() > 0 && looked < LOOKED_MOST {
+        let (dir, deep) = open.pop() ?? ("", 0u64)
+        for f in std.sys.Fs.list("$root/$dir") catch { std.sys.IoError { .. } => continue } {
+            looked += 1
+            if f.kind is .Dir { if f.name != ".git" && f.name != "node_modules" && deep < 6 { open.push(("$dir${f.name}/", deep + 1)) }; continue }
+            if f.name != "SKILL.md" || !(f.kind is .File) { continue }
+            let (name, about) = skill_head(std.sys.decode_utf8_lossy(std.sys.Fs.read("$root/$dir${f.name}") catch { std.sys.IoError { .. } => continue }))
+            let here = last_name(if dir != "" { dir[0..dir.len() - 1].clone() } else if path != "" { path.clone() } else { repo.clone() })
+            out.skills.push(Offer { path: "${if path == "" { "" } else { "$path/" }}$dir", name: if name == "" { here } else { name }, about })
+        }
+    }
+    out.skills.sort_by({ a, b => a.name.cmp(b.name) })
+    out.links = offered_links(root, out.from)
+    out
+}
+
+/// What would start the tool server of a project: the file MCP's own register uses, or an npm package with a program in it.
+priv fn offered_links(root: str, from: str) -> Vec<Link> needs { std.sys.Fs } {
+    let all: Vec<Link> = []
+    let server = std.sys.Fs.read("$root/server.json") catch { std.sys.IoError { .. } => [] }
+    let title = text(server, "name")
+    let name = short_name(last_name(title))
+    for p in each(server, "packages") {
+        let what = if text(p, "identifier") == "" { text(p, "name") } else { text(p, "identifier") }
+        let version = text(p, "version")
+        let sort = if text(p, "registryType") == "" { text(p, "registry_name") } else { text(p, "registryType") }
+        if what == "" || !plain_name(what.replace("/", "")) || !plain_name(version) { continue }
+        let command: Vec<str> = match sort { "npm" => ["npx", "-y", if version == "" { what.clone() } else { "$what@$version" }], "pypi" => ["uvx", if version == "" { what.clone() } else { "$what==$version" }], _ => [] }
+        if command.len() == 0 { continue }
+        all.push(Link { id: "", name: name.clone(), command, keys: [text(e, "name") for e in each(p, "environmentVariables") if text(e, "name") != "" && (text(e, "isRequired") == "true" || text(e, "isSecret") == "true")], from: from.clone() })
+    }
+    for r in each(server, "remotes") {
+        let url = text(r, "url")
+        if address_trouble(url) != "" { continue }
+        all.push(Link { id: "", name: name.clone(), url, keys: [text(e, "name") for e in each(r, "headers") if text(e, "name") != ""], from: from.clone() })
+    }
+    if all.len() > 0 { return all }
+    let pack = std.sys.Fs.read("$root/package.json") catch { std.sys.IoError { .. } => [] }
+    let id = text(pack, "name")
+    let says_so = "$id ${text(pack, "description")} ${raw(pack, "keywords")}".lower()
+    if id != "" && text(pack, "private") != "true" && raw(pack, "bin") != "" && plain_name(id.replace("/", "")) && (says_so.contains("mcp") || says_so.contains("model context")) {
+        all.push(Link { id: "", name: short_name(last_name(id)), command: ["npx", "-y", "$id@${text(pack, "version")}"], from: from.clone() })
+    }
+    all
+}
+
+/// Copies a skill's folder to where Clavent keeps it. Only plain files go over, and not without end.
+pub fn take_skill(from: str, to: str) needs { std.sys.Fs } fails { Trouble } {
+    let files: Vec<str> = []
+    let open: Vec<str> = [""]
+    let size: u64 = 0
+    try {
+        while open.len() > 0 {
+            let dir = open.pop() ?? ""
+            for f in std.sys.Fs.list("$from/$dir")? {
+                if f.name == ".git" || f.name == "node_modules" { continue }
+                if f.kind is .Dir { open.push("$dir${f.name}/"); continue }
+                if !(f.kind is .File) { continue }
+                size += std.sys.Fs.lstat("$from/$dir${f.name}")?.len
+                files.push("$dir${f.name}")
+                if files.len() > SKILL_FILES || size > SKILL_BYTES { fail Trouble { words: "big" } }
+            }
+        }
+        if !files.contains("SKILL.md") { fail Trouble { words: "none" } }
+        if there("$to.new") { std.sys.Fs.remove_tree("$to.new")? }
+        for f in files {
+            std.sys.Fs.make_dir_all("$to.new/${f[0..f.rfind("/") ?? 0]}")?
+            let _ = std.sys.Fs.copy_file("$from/$f", "$to.new/$f")?
+        }
+        if there(to) { std.sys.Fs.remove_tree(to)? }
+        std.sys.Fs.rename("$to.new", to)?
+    } catch { std.sys.IoError { .. } => fail Trouble { words: "disk" }, Trouble { words } => fail Trouble { words: words.clone() } }
+}
+
+/// The text of a skill, or of another file in its folder, for an agent.
+fn lesson_words(all: Vec<Lesson>, name: str, file: str) -> Option<str> needs { std.sys.Fs } {
+    for l in all {
+        if l.name != name && short_name(l.name) != short_name(name) { continue }
+        let want = if file.trim() == "" { "SKILL.md" } else { file.trim().replace("\\", "/") }
+        if want.contains(":") || want.starts_with("/") || "/$want/".contains("/../") { return .None }
+        let words = std.sys.decode_utf8_lossy(std.sys.Fs.read("${l.folder}/$want") catch { std.sys.IoError { .. } => return .None })
+        if words.len() > 120_000 { words = "${words[0..words.floor_char_boundary(120_000)]}…" }
+        if want != "SKILL.md" { return .Some(words) }
+        let more = ""
+        let n: u64 = 0
+        let open: Vec<str> = [""]
+        while open.len() > 0 && n < 60 {
+            let dir = open.pop() ?? ""
+            for f in std.sys.Fs.list("${l.folder}/$dir") catch { std.sys.IoError { .. } => continue } {
+                if f.kind is .Dir { open.push("$dir${f.name}/") } else if "$dir${f.name}" != "SKILL.md" && n < 60 { n += 1; more.push("\n- $dir${f.name}") }
+            }
+        }
+        return .Some("$words${if more == "" { "" } else { "\n\nOther files of this skill, to read with `file`; they lie in ${l.folder}:$more" }}")
+    }
+    .None
+}

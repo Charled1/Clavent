@@ -1,0 +1,176 @@
+namespace guests
+
+// Real git, in folders that are thrown away.
+
+priv fn run(folder: str, args: Vec<str>) -> str needs { std.sys.Process } { git(folder, args) catch { Trouble { words } => "HATA $words" } }
+
+priv fn set(path: str, words: str) needs { std.sys.Fs } fails { std.sys.IoError } { std.sys.Fs.write(path, words.clone().into_bytes().into_vec())? }
+
+priv fn kept(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } { std.sys.decode_utf8_lossy(std.sys.Fs.read(path)?).replace("\r\n", "\n") }
+
+priv fn spare(name: str) -> str needs { std.sys.Fs, std.sys.Env, std.sys.Clock } fails { std.sys.IoError } {
+    let base = "${std.sys.Env.var("TEMP") ?? "/tmp"}/clavent-$name-${std.sys.Clock.now()}".replace("\\", "/")
+    std.sys.Fs.make_dir_all(base)?
+    base
+}
+
+/// A project with one commit, and room beside it for the copies.
+priv fn project(name: str) -> str needs { std.sys.Process, std.sys.Fs, std.sys.Env, std.sys.Clock } fails { std.sys.IoError } {
+    let base = spare(name)?
+    std.sys.Fs.make_dir_all("$base/proje/iç")?
+    let p = "$base/proje"
+    let _ = run(p, ["init", "--quiet", "-b", "ana"])
+    for (k, v) in [("user.name", "Kullanıcı"), ("user.email", "k@localhost"), ("core.autocrlf", "false"), ("commit.gpgsign", "false")] { let _ = run(p, ["config", k.clone(), v.clone()]) }
+    set("$p/duman.txt", "bir\niki\nüç\ndört\nbeş\n")?
+    set("$p/iç/şey.txt", "eski\n")?
+    let _ = run(p, ["add", "--all"])
+    let _ = run(p, ["commit", "--quiet", "-m", "ilk"])
+    base
+}
+
+test "two agents write in copies, and both land as one commit" {
+    provide { std.sys.Host } {
+        let base = project("iki")?
+        defer { std.sys.Fs.remove_tree(base) catch { std.sys.IoError { .. } => {} } }
+        let p = "$base/proje"
+        let g = ground("$p/iç")
+        assert g.prefix == "iç/" && g.unsaved == 0 && g.repo != ""
+        let from = start_point(g.repo, false, "$base/index", whole_env([]))?
+        for part in ["write", "test"] { copy(g.repo, from, 7, part, "$base/k/7/$part")? }
+        set("$base/k/7/write/iç/şey.txt", "yeni\n")?
+        set("$base/k/7/test/deneme.txt", "sına\n")?
+        // One of them commits by itself; nothing changes for the result.
+        let _ = run("$base/k/7/test", ["add", "--all"])
+        let _ = run("$base/k/7/test", ["-c", "user.name=a", "-c", "user.email=a@a", "commit", "--quiet", "-m", "ajan"])
+        let tips: Vec<Tip> = [Tip { part: part.clone(), commit: keep("$base/k/7/$part")? } for part in ["write", "test"]]
+        let j = join(g.repo, from, tips, "clavent/7/joint")
+        assert j.trouble == "" && j.clash.len() == 0 && j.files.len() == 2
+        assert j.files[0].path == "deneme.txt" && j.files[0].part == "test" && j.files[0].plus == 1
+        assert j.files[1].path == "iç/şey.txt" && j.files[1].part == "write" && j.files[1].minus == 1
+        assert j.files[1].lines.contains("-eski") && j.files[1].lines.contains("+yeni")
+        // The user's folder is as it was until the yes.
+        assert run(p, ["status", "--porcelain"]) == "" && !std.sys.Fs.exists("$p/deneme.txt")?
+        show_at(g.repo, "clavent/7/joint", "$base/k/7/review")?
+        assert kept("$base/k/7/review/deneme.txt")? == "sına\n" && kept("$base/k/7/review/iç/şey.txt")? == "yeni\n"
+        // The user wrote and committed something else meanwhile, and has something unsaved.
+        set("$p/başka.txt", "benim\n")?
+        let _ = run(p, ["add", "--all"])
+        let _ = run(p, ["commit", "--quiet", "-m", "benim"])
+        set("$p/duman.txt", "bir\niki\nüç\ndört\nbeş\naltı\n")?
+        let how = land(g.repo, from, j.commit, "Duman ekle", "Codex")
+        assert how is .Landed { branch: "ana", .. }
+        assert kept("$p/deneme.txt")? == "sına\n" && kept("$p/iç/şey.txt")? == "yeni\n" && kept("$p/başka.txt")? == "benim\n"
+        assert kept("$p/duman.txt")?.contains("altı")
+        assert run(p, ["log", "--format=%s|%an", "-2"]) == "Duman ekle|Kullanıcı\nbenim|Kullanıcı"
+        assert land(g.repo, from, j.commit, "Duman ekle", "") is .Already
+        // Only copies whose work is safe may go.
+        set("$base/k/7/test/sonradan.txt", "x\n")?
+        assert !drop_copy(g.repo, "$base/k/7/test", branch_of(7, "test"), [tips[1].commit.clone()])
+        assert !drop_copy(g.repo, "$base/k/7/write", branch_of(7, "write"), ["baska"])
+        assert drop_copy(g.repo, "$base/k/7/write", branch_of(7, "write"), [tips[0].commit.clone()])
+        assert !std.sys.Fs.exists("$base/k/7/write")? && std.sys.Fs.exists("$base/k/7/test/sonradan.txt")?
+    }
+}
+
+test "two agents at the same place are shown, and no line is lost" {
+    provide { std.sys.Host } {
+        let base = project("catisma")?
+        defer { std.sys.Fs.remove_tree(base) catch { std.sys.IoError { .. } => {} } }
+        let p = "$base/proje"
+        let from = start_point(p, false, "$base/index", whole_env([]))?
+        for part in ["write", "test"] { copy(p, from, 8, part, "$base/k/$part")? }
+        set("$base/k/write/duman.txt", "bir\nAYŞE\nüç\ndört\nbeş\n")?
+        set("$base/k/test/duman.txt", "bir\nFATMA\nüç\ndört\nbeş\n")?
+        let tips: Vec<Tip> = [Tip { part: part.clone(), commit: keep("$base/k/$part")? } for part in ["write", "test"]]
+        let j = join(p, from, tips, "clavent/8/joint")
+        assert j.commit == "" && j.clash.len() == 1
+        assert j.clash[0] == Clash { path: "duman.txt", one: "write", two: "test", lines: ["<AYŞE", ">FATMA"] }
+        assert kept("$p/duman.txt")?.contains("iki") && kept("$base/k/write/duman.txt")?.contains("AYŞE") && kept("$base/k/test/duman.txt")?.contains("FATMA")
+        // One of them alone can still be taken.
+        let only = join(p, from, [Tip { part: "test", commit: tips[1].commit.clone() }], "clavent/8/joint")
+        assert only.files.len() == 1 && only.files[0].part == "test"
+        // The user changed that line too: nothing lands.
+        set("$p/duman.txt", "bir\nZEYNEP\nüç\ndört\nbeş\n")?
+        assert land(p, from, only.commit, "t", "") is .Refused { .. }
+        assert kept("$p/duman.txt")?.contains("ZEYNEP")
+        let _ = run(p, ["commit", "--quiet", "-am", "benim"])
+        if land(p, from, only.commit, "t", "") is .Clash { clash } { assert clash[0].lines == ["<ZEYNEP", ">FATMA"] && clash[0].one == "" } else { assert false }
+        assert kept("$p/duman.txt")?.contains("ZEYNEP") && run(p, ["status", "--porcelain"]) == ""
+    }
+}
+
+test "unsaved work goes along only when asked, and never into the result" {
+    provide { std.sys.Host } {
+        let base = project("kayitsiz")?
+        defer { std.sys.Fs.remove_tree(base) catch { std.sys.IoError { .. } => {} } }
+        let p = "$base/proje"
+        set("$p/duman.txt", "BENİM\niki\nüç\ndört\nbeş\n")?
+        set("$p/yeni.txt", "henüz eklenmedi\n")?
+        let was = run(p, ["status", "--porcelain"])
+        assert ground(p).unsaved == 2
+        let bare = start_point(p, false, "$base/index", whole_env([]))?
+        // The user's own settings count: here a list of what git must never take.
+        set("$base/genel.cfg", "[core]\n\texcludesFile = $base/alma.txt\n")?
+        set("$base/alma.txt", "gizli.txt\n")?
+        set("$p/gizli.txt", "anahtar\n")?
+        let env = whole_env(["GIT_CONFIG_GLOBAL=$base/genel.cfg"])
+        let full = start_point(p, true, "$base/index", env)?
+        assert run(p, ["ls-tree", "--name-only", full.clone()]).contains("yeni.txt") && !run(p, ["ls-tree", "--name-only", full.clone()]).contains("gizli")
+        assert !env.contains("PATH=")
+        std.sys.Fs.remove("$p/gizli.txt")?
+        assert bare != full && run(p, ["status", "--porcelain"]) == was && !std.sys.Fs.exists("$base/index")?
+        copy(p, full, 9, "write", "$base/k")?
+        assert kept("$base/k/yeni.txt")? == "henüz eklenmedi\n" && kept("$base/k/duman.txt")?.starts_with("BENİM")
+        set("$base/k/sonuç.txt", "ajan\n")?
+        let j = join(p, full, [Tip { part: "write", commit: keep("$base/k")? }], "clavent/9/joint")
+        assert j.files.len() == 1 && j.files[0].path == "sonuç.txt"
+        assert land(p, full, j.commit, "t", "") is .Landed { .. }
+        assert run(p, ["status", "--porcelain"]) == was
+    }
+}
+
+test "a folder without git, and a project without a commit, have no ground" {
+    provide { std.sys.Host } {
+        let base = spare("yok")?
+        defer { std.sys.Fs.remove_tree(base) catch { std.sys.IoError { .. } => {} } }
+        assert ground(base) == Ground {}
+        let _ = run(base, ["init", "--quiet"])
+        assert ground(base).repo == ""
+    }
+}
+
+test "one that only looks may not ask to write" {
+    let ask = Ask { id: "1", tool: "Write", summary: "a", detail: "", paths: ["a"] }
+    assert writes(ask)
+    assert writes(Ask { id: "1", tool: "file", summary: "a", detail: "" }) && writes(Ask { id: "1", tool: "edit", summary: "a", detail: "" })
+    assert !writes(Ask { id: "1", tool: "Bash", summary: "ls", detail: "", command: "ls" }) && !writes(Ask { id: "1", tool: "read", summary: "a", detail: "" })
+    let args = claude_arguments(Start { folder: ".", brief: "", read_only: true })
+    assert args.contains("Edit,Write,NotebookEdit") && !claude_arguments(Start { folder: ".", brief: "" }).contains("--disallowedTools")
+}
+
+test "a helper starts from what its caller has, and its change goes back into the caller's copy" {
+    provide { std.sys.Host } {
+        let base = project("yardim")?
+        defer { std.sys.Fs.remove_tree(base) catch { std.sys.IoError { .. } => {} } }
+        let p = "$base/proje"
+        let from = start_point(p, false, "$base/index", whole_env([]))?
+        copy(p, from, 9, "write", "$base/k/write")?
+        set("$base/k/write/duman.txt", "BİR\niki\nüç\ndört\nbeş\n")?
+        let lent = lend(p, "$base/k/write", 9, "h1", "$base/k/h1")?
+        assert kept("$base/k/h1/duman.txt")?.starts_with("BİR")
+        assert give_back("$base/k/write", "$base/k/h1", lent).files.len() == 0
+        set("$base/k/h1/duman.txt", "BİR\niki\nüç\ndört\nBEŞ\n")?
+        set("$base/k/write/ara.txt", "bu arada\n")?
+        let j = give_back("$base/k/write", "$base/k/h1", lent)
+        assert j.trouble == "" && j.commit != "" && j.files.len() == 1 && j.files[0].path == "duman.txt"
+        assert kept("$base/k/write/duman.txt")? == "BİR\niki\nüç\ndört\nBEŞ\n" && kept("$base/k/write/ara.txt")? == "bu arada\n"
+        // Both changed one place: the caller keeps its own.
+        let two = lend(p, "$base/k/write", 9, "h2", "$base/k/h2")?
+        set("$base/k/h2/duman.txt", "x\n")?
+        set("$base/k/write/duman.txt", "y\n")?
+        let c = give_back("$base/k/write", "$base/k/h2", two)
+        assert c.clash.len() == 1 && c.commit == "" && kept("$base/k/write/duman.txt")? == "y\n"
+        assert can_drop("$base/k/h1", [j.tips[0].commit.clone()]) && !can_drop("$base/k/h2", [j.tips[0].commit.clone()])
+        assert kept("$p/duman.txt")?.starts_with("bir")
+    }
+}

@@ -1,0 +1,148 @@
+namespace clavent
+
+// Clavent while nobody looks at it (PLAN-PC 16): what it tells the user, when it keeps the computer awake, and how long a
+// finished job stays.
+
+/// What the user chose for it. `tell` is all, asks or none; `awake` is no, jobs or bots; `days` 0 keeps everything.
+@derive(Eq, std.Json)
+pub struct Keep { stay: bool = true, starts: bool = false, tell: str = "all", awake: str = "jobs", days: u64 = 0 }
+
+fn keep_as(k: Keep, what: str, to: str) -> Keep {
+    let n = k.clone()
+    match what { "stay" => n.stay = to == "yes", "starts" => n.starts = to == "yes", "tell" => n.tell = to.clone(), "awake" => n.awake = to.clone(), _ => { n.days = if to == "90" { 90 } else if to == "30" { 30 } else { 0 } } }
+    n
+}
+
+/// The last thing told about a job, so nothing is told twice.
+pub struct Told { work: u64, what: str }
+
+/// What an agent's program said when it broke, told apart by the words programs use for it.
+priv fn says_one(words: str, all: Vec<str>) -> bool { let low = words.lower(); for w in all { if low.contains(w) { return true } }; false }
+
+/// One line on what to do about a lane that did not finish; "" when there is nothing to do.
+fn Desk.advice(d: Desk, w: Work, l: Lane) -> str {
+    if l.stand is .Half { return d.t("Clavent kapanınca kesildi. Sürdür dersen kaldığı yerden devam eder.", "It was cut off when Clavent closed. Go on continues where it was.") }
+    if !(l.stand is .Ended) { return "" }
+    match l.how {
+        .Done | .Stopped | .Key => ""
+        .Limit => d.t("Sınır yenilenince Sürdür’e bas ya da işi başka ajana ver.", "Press Go on when the limit renews, or give the job to another agent.")
+        .SignedOut => d.t("Modeller sayfasında Giriş yap’a bas, sonra Sürdür.", "Press Sign in on the Models page, then Go on.")
+        .Failed => {
+            let said = ""
+            for s in w.talk { if s.lane == l.id { said = s.text.clone() } }
+            if says_one(said, ["enospc", "no space left", "disk full", "not enough space"]) { return d.t("Disk dolu. Biraz yer aç, sonra Sürdür’e bas.", "The disk is full. Make some room, then press Go on.") }
+            if says_one(said, ["enotfound", "econnre", "etimedout", "network", "fetch failed", "getaddrinfo", "connection error", "stream disconnected", "offline"]) { return d.t("İnternete ulaşamadı. İnternet gelince Sürdür’e bas.", "It could not reach the internet. Press Go on when it is back.") }
+            if says_one(said, ["not installed", "cannot find the file", "enoent"]) { return d.t("Programı bulunamadı. Modeller sayfasında Kur’a ya da Güncelle’ye bas.", "Its program was not found. Press Install or Update on the Models page.") }
+            d.t("Sürdür’e basıp yeniden dene; yine olmazsa işi başka ajana ver.", "Press Go on to try again, or give the job to another agent.")
+        }
+    }
+}
+
+const DAY_MS: u64 = 86_400_000
+
+/// What matters about a job right now: the question that waits, or how it stands.
+fn Desk.stand_of(d: Desk, i: u64) -> (str, str) {
+    let w: view Work = d.works[i]
+    let asks = d.asks_of(i)
+    if asks.len() > 0 { return ("asks ${asks[0].id}", asks[0].head.clone()) }
+    for l in w.lanes { if l.lacks != "" { return if d.installing { ("works", "") } else { ("asks lacks ${l.id}", stand_text(d, l)) } } }
+    let well = true
+    let stopped = false
+    // One that failed is told when the others have ended too.
+    for l in w.lanes { if l.stand is .Working || l.stand is .Asking || l.stand is .Waiting { return ("works", "") } }
+    for l in w.lanes {
+        match l.stand {
+            .Working | .Asking | .Waiting => {}
+            .Half => { well = false }
+            .Ended => { if l.how is .Stopped { stopped = true } else if !(l.how is .Done) { well = false; return ("open ${w.last}", stand_text(d, l)) } }
+        }
+    }
+    // The user stopped it, so they know.
+    if stopped || w.lanes.len() == 0 { return ("still", "") }
+    (if well { "done ${w.last}" } else { "open ${w.last}" }, "")
+}
+
+/// Called again and again; `seen` is whether the user has the window in front. What they saw there is not told.
+pub fn Desk.tell_user(mut d: Desk, seen: bool) {
+    let left = d.told.len() == 0 && !d.telling
+    d.telling = true
+    for i in 0..d.works.len() {
+        let id = d.works[i].id
+        let k = d.told.len()
+        for n in 0..d.told.len() { if d.told[n].work == id { k = n; break } }
+        let known = k < d.told.len()
+        // An old job cannot have news, and there may be hundreds of them.
+        if known && d.now > d.works[i].last + DAY_MS && d.told[k].what != "works" && !d.told[k].what.starts_with("asks") { continue }
+        let (what, more) = d.stand_of(i)
+        if known && d.told[k].what == what { continue }
+        let before = if known { d.told[k].what.clone() } else { "" }
+        if known { d.told[k].what = what.clone() } else { d.told.push(Told { work: id, what: what.clone() }) }
+        // What was there when the window opened is no news, and neither is the end of something that never ran.
+        if left || seen || d.keep.tell == "none" { continue }
+        let asks = what.starts_with("asks")
+        if !asks && (d.keep.tell == "asks" || before == "" || !(before == "works" || before.starts_with("asks"))) { continue }
+        if what == "works" || what == "still" { continue }
+        let title = d.works[i].title.clone()
+        let said = if asks { (d.t("Sana bir soru var", "A question for you"), if more == "" { title.clone() } else { "$title: $more" }) } else if what.starts_with("done") { (d.t("İş bitti", "The job is done"), title.clone()) } else { (d.t("İş yarım kaldı", "The job did not finish"), if more == "" { title.clone() } else { "$title: $more" }) }
+        d.todo.push(.Say { title: said.0, body: cut(said.1, 200), work: id })
+    }
+    let d2: Vec<u64> = [w.id for w in d.works]
+    d.told.retain({ t => d2.contains(t.work) })
+}
+
+pub fn Desk.keeps_awake(d: Desk) -> bool {
+    if d.keep.awake == "no" { return false }
+    if d.busy() > 0 { return true }
+    if d.keep.awake != "bots" || !d.keeper { return false }
+    for b in d.bots { if !b.paused && b.when != "hand" { return true } }
+    false
+}
+
+/// Finished jobs older than the user wants leave the list and the disk. What may still hold work that is nowhere else stays.
+pub fn Desk.let_go(mut d: Desk) {
+    if d.keep.days == 0 { return }
+    let old: Vec<u64> = []
+    for i in 0..d.works.len() {
+        let w: view Work = d.works[i]
+        if w.id == d.open || d.now < w.last + d.keep.days * DAY_MS || w.base != "" { continue }
+        let (what, _) = d.stand_of(i)
+        if what.starts_with("done") || what.starts_with("open") || what == "still" { old.push(w.id) }
+    }
+    for id in old { d.todo.push(.Forget { work: id }); d.works.retain({ w => w.id != id }) }
+}
+
+fn keep_rows(d: Desk, mut v: ui.View<Msg>) {
+    let none = ui.ImageId.none()
+    let k: view Keep = d.keep
+    words(mut v, "sh", d.t("Pencereyi kapatınca", "When I close the window"), 15.0, BOLD, BONE)
+    v.row("st", ui.Box { gap: 7.0 }) { mut v =>
+        chip(mut v, "stay", d.t("Saatin yanında çalışsın", "Keep working beside the clock"), k.stay, none, .Keep { to: keep_as(k, "stay", "yes") })
+        chip(mut v, "end", d.t("Tamamen kapansın", "Close completely"), !k.stay, none, .Keep { to: keep_as(k, "stay", "no") })
+    }
+    words(mut v, "wh", d.t("Windows açılınca", "When Windows starts"), 15.0, BOLD, BONE)
+    v.row("ws", ui.Box { gap: 7.0 }) { mut v =>
+        chip(mut v, "no", d.t("Başlama", "Do not start"), !k.starts, none, .Keep { to: keep_as(k, "starts", "no") })
+        chip(mut v, "yes", d.t("Sessizce başla", "Start quietly"), k.starts, none, .Keep { to: keep_as(k, "starts", "yes") })
+    }
+    words(mut v, "nh", d.t("Ben bakmıyorken haber ver", "Tell me while I am not looking"), 15.0, BOLD, BONE)
+    v.row("ns", ui.Box { gap: 7.0 }) { mut v =>
+        chip(mut v, "all", d.t("Soru, biten ve yarım kalan iş", "Questions and the end of jobs"), k.tell == "all", none, .Keep { to: keep_as(k, "tell", "all") })
+        chip(mut v, "asks", d.t("Yalnız soru", "Only questions"), k.tell == "asks", none, .Keep { to: keep_as(k, "tell", "asks") })
+        chip(mut v, "none", d.t("Hiç", "Nothing"), k.tell == "none", none, .Keep { to: keep_as(k, "tell", "none") })
+    }
+    words(mut v, "ah", d.t("Bilgisayar uyumasın", "Keep the computer awake"), 15.0, BOLD, BONE)
+    v.row("as", ui.Box { gap: 7.0 }) { mut v =>
+        chip(mut v, "jobs", d.t("İş sürerken", "While a job runs"), k.awake == "jobs", none, .Keep { to: keep_as(k, "awake", "jobs") })
+        chip(mut v, "bots", d.t("Saatli botum varken hep", "Always, when a bot has a time"), k.awake == "bots", none, .Keep { to: keep_as(k, "awake", "bots") })
+        chip(mut v, "no", d.t("Karışma", "Leave it alone"), k.awake == "no", none, .Keep { to: keep_as(k, "awake", "no") })
+    }
+}
+
+fn days_rows(d: Desk, mut v: ui.View<Msg>) {
+    let none = ui.ImageId.none()
+    words(mut v, "dh", d.t("Biten işlerin kaydı", "The record of finished jobs"), 15.0, BOLD, BONE)
+    v.row("ds", ui.Box { gap: 7.0 }) { mut v =>
+        for (n, tr, en) in [(0u64, "Hep dursun", "Keep them"), (90u64, "90 gün", "90 days"), (30u64, "30 gün", "30 days")] { chip(mut v, "d$n", d.t(tr, en), d.keep.days == n, none, .Keep { to: keep_as(d.keep, "days", "$n") }) }
+    }
+    words(mut v, "dn", d.t("Süresi dolan kayıt Clavent açılırken silinir. Projendeki dosyalara dokunmaz; kendi kopyasında duran işler de kalır.", "An old record is deleted when Clavent starts. The files of your project are not touched, and jobs in their own copy stay."), 14.0, READ, DIM)
+}

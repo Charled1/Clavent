@@ -181,7 +181,7 @@ object HabitDetector {
                 key = proposalKey(kind, target.groupKey),
                 kind = kind,
                 subject = target.groupKey,
-                time = "%02d:%02d".format(snapped / MINUTES_PER_HOUR, snapped % MINUTES_PER_HOUR),
+                time = "%02d:%02d".format(java.util.Locale.ROOT, snapped / MINUTES_PER_HOUR, snapped % MINUTES_PER_HOUR),
                 weekdaysOnly = weekdayShare >= WEEKDAY_SHARE,
                 occurrences = inliers.size,
                 distinctDays = inlierDays.size,

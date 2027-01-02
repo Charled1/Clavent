@@ -11,6 +11,15 @@ import java.util.zip.ZipOutputStream
 
 /** Stitch 44: a picked SKILL.md is parsed and checked before it may become a draft; nothing runs. */
 class SkillImportTest {
+    @Test fun portableDraftPreviewsMetadataOnly() {
+        val draft = SkillDrafts.Draft("my-test", "Read", "Read a file", "abc123")
+        val preview = (SkillImport.parse(SkillImport.export(draft).toByteArray()) as SkillImport.Result.Ok).preview
+        assertEquals("Clavent", preview.declaredSource)
+        assertEquals(draft.hash, preview.version)
+        assertEquals("unspecified", preview.permissions)
+        assertEquals(draft.body, preview.body)
+    }
+
     private fun md(
         name: String = "pdf-ozetleyici",
         description: String? = "Seçilen PDF dosyasını metne çevirir.",

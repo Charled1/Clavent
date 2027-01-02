@@ -39,6 +39,9 @@ class ProviderErrorTest {
         assertEquals(ProviderErrorKind.SERVER, ProviderError.classify("500 Internal Server Error"))
         assertEquals(ProviderErrorKind.SERVER, ProviderError.classify("502 Bad Gateway"))
         assertEquals(ProviderErrorKind.SERVER, ProviderError.classify("503 Service Unavailable"))
+        // Google's own words for a busy model carry no number.
+        assertEquals(ProviderErrorKind.SERVER, ProviderError.classify("This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."))
+        assertEquals(ProviderErrorKind.SERVER, ProviderError.classify("Overloaded"))
     }
 
     @Test fun timeoutClassifies() {

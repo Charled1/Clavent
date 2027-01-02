@@ -8,10 +8,12 @@
     <ID>ComplexCondition:SportsWatch.kt$SportsWatch$g.sport == Sport.FOOTBALL &amp;&amp; (fav != null || every || watched)</ID>
     <ID>CyclomaticComplexMethod:EspnParse.kt$EspnParse$fun summary(text: String): MatchSummary</ID>
     <ID>CyclomaticComplexMethod:EspnParse.kt$EspnParse$private fun game( e: JsonElement, league: League, ): Game?</ID>
+    <ID>CyclomaticComplexMethod:LiveFootballParse.kt$LiveFootballParse$private fun game( m: JsonElement, date: LocalDate, ): Game?</ID>
     <ID>CyclomaticComplexMethod:SportsTools.kt$SetTool$override suspend fun run( args: Args, ctx: ToolContext, ): ToolResult</ID>
     <ID>CyclomaticComplexMethod:SportsWatch.kt$SportsWatch$@Synchronized fun step(games: List&lt;Game&gt;): List&lt;Alert&gt;</ID>
     <ID>CyclomaticComplexMethod:SportsWatch.kt$SportsWatch$private fun football( g: Game, prev: Game, fav: FavTeam?, ): List&lt;Alert&gt;</ID>
     <ID>CyclomaticComplexMethod:SportsWatch.kt$SportsWatch$private fun periods( g: Game, prev: Game?, fav: FavTeam?, every: Boolean, ): List&lt;Alert&gt;</ID>
+    <ID>CyclomaticComplexMethod:VaultMappedSource.kt$MappedGameParser$private fun game( mapping: SportsSourceMapping, zone: ZoneId, item: JsonElement, binding: CapabilityBinding, date: LocalDate, ): Game?</ID>
     <ID>LongMethod:EspnParse.kt$EspnParse$private fun game( e: JsonElement, league: League, ): Game?</ID>
     <ID>LongMethod:SportsTools.kt$SetTool$override suspend fun run( args: Args, ctx: ToolContext, ): ToolResult</ID>
   </CurrentIssues>

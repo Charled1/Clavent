@@ -31,6 +31,9 @@ class HealthGoalsTest {
             repo.upsert(Measurement(metric = HealthMetric.STEPS, takenAt = at("2026-12-03T22:00"), reading = Reading(4000.0), source = "x"))
             repo.upsert(Measurement(metric = HealthMetric.STEPS, takenAt = at("2026-12-04T22:00"), reading = Reading(6000.0), source = "x"))
             assertEquals(5500.0, GoalMath.suggest(HealthMetric.STEPS, repo, now, zone)) // average 5000 + 500
+            // This morning's few steps are no day yet.
+            repo.upsert(Measurement(metric = HealthMetric.STEPS, takenAt = at("2026-12-05T09:00"), reading = Reading(300.0), source = "x"))
+            assertEquals(5500.0, GoalMath.suggest(HealthMetric.STEPS, repo, now, zone))
             assertEquals(420.0, GoalMath.suggest(HealthMetric.SLEEP, repo, now, zone))
             assertNull(GoalMath.suggest(HealthMetric.PULSE, repo, now, zone))
         }

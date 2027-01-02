@@ -42,9 +42,9 @@ class HomeFactsTest {
     private fun facts(hidden: Boolean = false) = HomeFacts(res, hidden, ZoneOffset.UTC) { "%02d:%02d".format(it.hour, it.minute) }
 
     @Test fun `the budget says what is left today, or the main balance, and nothing while amounts are hidden`() {
-        assertEquals("Bugün 840 TL kaldı", facts().budget(DayFacts(budgetLeft = "840", mainMoney = "9.000")))
-        assertEquals("Günlük sınırı 60 TL aştın", facts().budget(DayFacts(budgetLeft = "−60")))
-        assertEquals("Ana paran 9.000 TL", facts().budget(DayFacts(mainMoney = "9.000")))
+        assertEquals("Bugün 840\u00A0TL kaldı", facts().budget(DayFacts(budgetLeft = "840", mainMoney = "9.000")))
+        assertEquals("Günlük sınırı 60\u00A0TL aştın", facts().budget(DayFacts(budgetLeft = "−60")))
+        assertEquals("Ana paran 9.000\u00A0TL", facts().budget(DayFacts(mainMoney = "9.000")))
         assertNull(facts().budget(DayFacts()))
         assertNull(facts(hidden = true).budget(DayFacts(budgetLeft = "840")))
     }

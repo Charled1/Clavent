@@ -82,4 +82,10 @@ class ChatItemBuilderTest {
         assertTrue(items.isEmpty())
         assertNull(items.firstOrNull())
     }
+
+    @Test fun `a message that moved to another model shows once`() {
+        var n = 0
+        val built = buildChatItems(listOf(StreamEvent.UserText("selam", "a"), StreamEvent.UserText("selam", "b"), StreamEvent.Text("Merhaba"), StreamEvent.UserText("selam", "c"))) { "k${n++}" }
+        assertEquals(listOf("b", null, "c"), built.map { (it as? ChatItem.User)?.messageId })
+    }
 }

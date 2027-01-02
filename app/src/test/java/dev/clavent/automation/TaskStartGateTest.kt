@@ -14,6 +14,15 @@ import org.junit.Test
 
 /** A task due while Clavent is paused starts only after Resume, so its run timeout does not tick during the pause. */
 class TaskStartGateTest {
+    @Test fun heatDefersUntilCoolAndMissingSensorDoesNotBlock() =
+        kotlinx.coroutines.runBlocking {
+            val readings = listOf(4, 3, 2).iterator()
+            var waits = 0
+            awaitCooling({ readings.next() }) { waits++ }
+            awaitCooling({ null }) { error("unsupported") }
+            org.junit.Assert.assertEquals(2, waits)
+        }
+
     @Test fun `an open gate starts at once`() =
         runBlocking {
             var started = false

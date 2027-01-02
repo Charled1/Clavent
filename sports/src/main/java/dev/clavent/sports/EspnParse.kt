@@ -142,7 +142,7 @@ object EspnParse {
                 runCatching { game(event, league) }.getOrNull()?.takeIf { g ->
                     g.id.isNotBlank() &&
                         listOf(g.home, g.away).all {
-                            it.teamId.isNotBlank() && it.name.isNotBlank() && (g.state == GameState.PRE || it.score != null)
+                            it.teamId.isNotBlank() && it.name.isNotBlank() && (g.state == GameState.PRE || g.off != null || it.score != null)
                         }
                 }
             }
@@ -159,8 +159,9 @@ object EspnParse {
         val comp = e["competitions"].arr().firstOrNull() ?: return null
         val status = e["status"] ?: comp["status"]
         val type = status["type"]
+        val off = Off.of(type["name"].str())
         val state =
-            when (type["state"].str()) {
+            when (if (off != null) "post" else type["state"].str()) {
                 "pre" -> GameState.PRE
                 "in" -> GameState.LIVE
                 "post" -> GameState.POST
@@ -213,26 +214,28 @@ object EspnParse {
             start = start,
             state = state,
             clock = clock,
-            home = side(home, state),
-            away = side(away, state),
+            home = side(home, state, off),
+            away = side(away, state, off),
             periods = periods,
             events = events,
             tv = tv,
             period = status["period"].str()?.toIntOrNull() ?: 0,
             breakAfter = state == GameState.LIVE && type["name"].str() in BREAKS,
+            off = off,
         )
     }
 
     private fun side(
         c: JsonElement,
         state: GameState,
+        off: Off?,
     ): Side {
         val t = c["team"]
         return Side(
             teamId = t["id"].str().orEmpty(),
             name = t["displayName"].str().orEmpty(),
             abbr = t["abbreviation"].str().orEmpty(),
-            score = if (state == GameState.PRE) null else (c["score"].str() ?: c["score"]["displayValue"].str())?.toIntOrNull()?.takeIf { it >= 0 },
+            score = if (state == GameState.PRE || (off != null && off != Off.SUSPENDED)) null else (c["score"].str() ?: c["score"]["displayValue"].str())?.toIntOrNull()?.takeIf { it >= 0 },
         )
     }
 

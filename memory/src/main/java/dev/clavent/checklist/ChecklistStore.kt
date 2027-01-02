@@ -70,16 +70,21 @@ class ChecklistStore(private val secrets: ProviderSecrets) {
             }
         val old = current.firstOrNull { it.id == existingId }
         if (expectedUpdatedAt != null && old?.updatedAt != expectedUpdatedAt) throw StaleChecklistException()
+        // A new list never pushes an old one out: nothing the user wrote disappears without a word.
+        if (old == null && current.size >= MAX_LISTS) throw ChecklistFullException()
         val version = ChecklistVersion(cleanContent, now, source)
+        // Ticking a line is no new version: ten ticks would push the real history out.
+        val before = old?.versions.orEmpty()
+        val kept = if (before.isNotEmpty() && unmarked(before.last().content) == unmarked(cleanContent)) before.dropLast(1) else before
         val item =
             Checklist(
                 id = old?.id ?: UUID.randomUUID().toString().take(8),
                 title = cleanTitle,
                 content = cleanContent,
-                versions = (old?.versions.orEmpty() + version).takeLast(MAX_VERSIONS),
+                versions = (kept + version).takeLast(MAX_VERSIONS),
                 updatedAt = now,
             )
-        val next = (current.filterNot { it.id == item.id } + item).sortedByDescending(Checklist::updatedAt).take(MAX_LISTS)
+        val next = (current.filterNot { it.id == item.id } + item).sortedByDescending(Checklist::updatedAt)
         val encoded = json.encodeToString(next)
         secrets.put(KEY, encoded)
         secrets.put(BACKUP_KEY, encoded)
@@ -107,15 +112,20 @@ class ChecklistStore(private val secrets: ProviderSecrets) {
         return listOf(instruction.trim(), item.content).filter(String::isNotBlank).joinToString("\n\n")
     }
 
+    private fun unmarked(content: String) = content.replace(MARK, "[ ]")
+
     companion object {
+        private val MARK = Regex("""\[[xX]]""")
         const val KEY = "checklists_v1"
         const val BACKUP_KEY = "checklists_v1_backup"
-        const val MAX_LISTS = 30
+        const val MAX_LISTS = 200
         const val MAX_VERSIONS = 10
         const val MAX_TITLE = 100
         const val MAX_CONTENT = 12_000
     }
 }
+
+class ChecklistFullException : IllegalStateException("no room for another list")
 
 class StaleChecklistException : IllegalStateException("checklist changed in another editor")
 

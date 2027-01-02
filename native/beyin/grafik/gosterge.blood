@@ -1,0 +1,107 @@
+/// Fiyat göstergeleri. Isınma bölümünde sonuç NaN olur. İşlem sırası Kotlin'deki başvuru koduyla aynıdır:
+/// emir kapısı da bu sayıları okur, iki taraf bit bit eşit çıkmalı.
+namespace grafik
+
+fn yok() -> f64 { 0.0 / 0.0 }
+fn var_mi(x: f64) -> bool { x == x }
+fn enb(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
+fn enk(a: f64, b: f64) -> f64 { if a < b { a } else { b } }
+fn mutlak(a: f64) -> f64 { if a < 0.0 { -a } else { a } }
+
+/// İlk değer düz ortalama. `v` içinde `bas` konumundan önceki değerler okunmaz.
+fn ema(v: [f64], bas: u64, n: u64, mut o: [f64]) {
+    for i in 0..o.len() { o[i] = yok() }
+    if n == 0 || v.len() < bas + n { return }
+    let k = 2.0 / (n.to_f64() + 1.0)
+    let t = 0.0f64
+    for i in bas..bas + n { t += v[i] }
+    let p = t / n.to_f64()
+    o[bas + n - 1] = p
+    for i in bas + n..v.len() {
+        p = v[i] * k + p * (1.0 - k)
+        o[i] = p
+    }
+}
+
+fn rsi_deger(kazanc: f64, kayip: f64) -> f64 {
+    if kayip == 0.0 { if kazanc == 0.0 { 50.0 } else { 100.0 } } else { 100.0 - 100.0 / (1.0 + kazanc / kayip) }
+}
+
+fn rsi(v: [f64], n: u64, mut o: [f64]) {
+    for i in 0..o.len() { o[i] = yok() }
+    if n == 0 || v.len() <= n { return }
+    let m = n.to_f64()
+    let a = 0.0f64
+    let b = 0.0f64
+    for i in 1..n + 1 {
+        let d = v[i] - v[i - 1]
+        if d > 0.0 { a += d } else { b -= d }
+    }
+    a = a / m
+    b = b / m
+    o[n] = rsi_deger(a, b)
+    for i in n + 1..v.len() {
+        let d = v[i] - v[i - 1]
+        a = (a * (m - 1.0) + enb(d, 0.0)) / m
+        b = (b * (m - 1.0) + enb(-d, 0.0)) / m
+        o[i] = rsi_deger(a, b)
+    }
+}
+
+/// Her mum için üç sayı: çizgi, sinyal, fark. Sinyal yoksa üçü de NaN.
+fn macd(v: [f64], hizli: u64, yavas: u64, sinyal: u64, mut o: [f64]) {
+    for i in 0..o.len() { o[i] = yok() }
+    let n = v.len()
+    let uzun = if hizli > yavas { hizli } else { yavas }
+    if uzun == 0 || sinyal == 0 || n < uzun { return }
+    let f = Vec.filled<f64>(n, 0.0)
+    let s = Vec.filled<f64>(n, 0.0)
+    let g = Vec.filled<f64>(n, 0.0)
+    ema(v, 0, hizli, mut f)
+    ema(v, 0, yavas, mut s)
+    for i in 0..n { f[i] = f[i] - s[i] }
+    ema(f, uzun - 1, sinyal, mut g)
+    for i in 0..n {
+        if var_mi(g[i]) {
+            o[i * 3] = f[i]
+            o[i * 3 + 1] = g[i]
+            o[i * 3 + 2] = f[i] - g[i]
+        }
+    }
+}
+
+/// `v`: her mum için en yüksek, en düşük, kapanış.
+fn atr(v: [f64], n: u64, mut o: [f64]) {
+    for i in 0..o.len() { o[i] = yok() }
+    let adet = v.len() / 3
+    if n == 0 || adet < n + 1 { return }
+    let m = n.to_f64()
+    let t = 0.0f64
+    let p = 0.0f64
+    for i in 1..adet {
+        let h = v[i * 3]
+        let l = v[i * 3 + 1]
+        let c = v[i * 3 - 1]
+        let r = enb(enb(h - l, mutlak(h - c)), mutlak(l - c))
+        if i <= n {
+            t += r
+            if i == n { p = t / m; o[i] = p }
+        } else {
+            p = (p * (m - 1.0) + r) / m
+            o[i] = p
+        }
+    }
+}
+
+/// `tur`: 1 EMA, 2 RSI, 3 MACD, 4 ATR. Boyutlar tutmazsa 0 döner ve hiçbir şey yazılmaz.
+pub fn gosterge(tur: i32, v: [f64], a: u32, b: u32, c: u32, mut o: [f64]) -> i32 {
+    let n = v.len()
+    let gereken = if tur == 3 { n * 3 } else if tur == 4 { n / 3 } else { n }
+    if o.len() != gereken || (tur == 4 && n % 3 != 0) { return 0 }
+    if tur == 1 { ema(v, 0, a.to_u64(), mut o) }
+    else if tur == 2 { rsi(v, a.to_u64(), mut o) }
+    else if tur == 3 { macd(v, a.to_u64(), b.to_u64(), c.to_u64(), mut o) }
+    else if tur == 4 { atr(v, a.to_u64(), mut o) }
+    else { return 0 }
+    1
+}

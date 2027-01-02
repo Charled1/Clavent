@@ -65,19 +65,6 @@ private class ProviderListTool(
         val payload =
             buildJsonObject {
                 putJsonArray("providers") {
-                    addJsonObject {
-                        put("id", DshRoute.DEFAULT.provider)
-                        put("name", "DeepSeek (account)")
-                        put("has_key", true)
-                        put("model_count", 1)
-                        putJsonArray("roles") {
-                            if (main == DshRoute.DEFAULT.provider) add(JsonPrimitive("main"))
-                        }
-                        putJsonArray("capabilities") {}
-                        putJsonObject("budget") {
-                            budgetJson(providers.budget(DshRoute.DEFAULT.provider), usage, DshRoute.DEFAULT.provider, today)
-                        }
-                    }
                     defs.forEach { spec ->
                         addJsonObject {
                             put("id", spec.id)
@@ -323,15 +310,5 @@ private fun resolveProvider(
     providers: DshProviders,
     id: String,
 ): ProviderSpec? {
-    if (id == DshRoute.DEFAULT.provider) {
-        return ProviderSpec(
-            DshRoute.DEFAULT.provider,
-            "DeepSeek (account)",
-            "https://api.deepseek.com",
-            ProviderSpec.API_CHAT,
-            listOf(DshRoute.DEFAULT.model),
-            false,
-        )
-    }
     return providers.catalog().definitions().firstOrNull { it.id == id }
 }

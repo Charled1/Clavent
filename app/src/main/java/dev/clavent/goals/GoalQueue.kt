@@ -93,7 +93,7 @@ internal class GoalQueue(
             val battery = app.getSystemService(BatteryManager::class.java)
             val level = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: 0
             val power = battery?.isCharging == true || level >= WakeBudget.DEFAULT_BATTERY_FLOOR
-            return !app.hold.held && !app.chat.busy.value && app.tasks.running.value == null &&
+            return !app.hold.held && !app.chatWorks() && app.tasks.running.value == null &&
                 !QuietHours.active(app.getSharedPreferences(QuietHours.PREFS, Context.MODE_PRIVATE)) && power
         }
 

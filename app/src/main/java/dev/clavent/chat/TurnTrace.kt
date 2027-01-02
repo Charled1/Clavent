@@ -1,5 +1,6 @@
 package dev.clavent.chat
 
+import dev.clavent.trace.TracePace
 import dev.clavent.trace.TraceRecorder
 import dev.clavent.trace.TraceStep
 
@@ -39,6 +40,11 @@ internal class TurnTrace(
     ) {
         val id = traceId ?: return
         trace?.step(id, TraceStep(System.currentTimeMillis(), kind, name, detail, durationMs, isError))
+    }
+
+    fun pace(e: StreamEvent.Pace) {
+        val id = traceId ?: return
+        trace?.pace(id, TracePace(e.steps, e.again, e.tool, e.times))
     }
 
     /** A tool started: stamps its start time and steps "tool_start" into the open trace. */

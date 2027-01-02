@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clavent.R
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.live.liveHand
 import dev.clavent.live.liveYou
 import dev.clavent.ui.theme.Cp
@@ -155,11 +156,10 @@ private fun VoiceWave(
             else -> Cp.colors.labelTertiary
         }
     Canvas(Modifier.fillMaxWidth().height(40.dp)) {
-        val step = size.width / BARS
         val thick = 4.dp.toPx()
         heard.forEachIndexed { i, level ->
-            val half = level * (size.height - thick) / 2 + 0.5f
-            val x = step * (i + 0.5f)
+            val half = axis(level, 1, size.height / 2 - thick / 2 + 0.5f, 0.5f)
+            val x = axis(i + 0.5f, BARS, size.width)
             drawLine(colour, Offset(x, center.y - half), Offset(x, center.y + half), thick, StrokeCap.Round)
         }
     }

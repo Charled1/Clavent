@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import dev.clavent.brain.ChartGeometry.axis
 import dev.clavent.health.HealthDay
 import dev.clavent.health.HealthMetric
 import dev.clavent.health.HealthRepo
@@ -78,7 +79,7 @@ private fun weekPoint(
 ): WeekPoint? {
     val column = DAYS - 1 - ChronoUnit.DAYS.between(day, today).toInt()
     if (column !in 0 until DAYS) return null
-    return WeekPoint(column, (column + COLUMN_START + COLUMN_SPAN * part) / DAYS, value)
+    return WeekPoint(column, axis(column + COLUMN_START + COLUMN_SPAN * part, DAYS, 1f), value)
 }
 
 /** The stretches a line may be drawn through; a day without a record ends one. */
@@ -127,7 +128,7 @@ internal fun WeekLines(
         val lo = all.min()
         val hi = all.max().let { if (it == lo) lo + 1 else it }
 
-        fun y(v: Double) = size.height - ((v - lo) / (hi - lo)).toFloat() * size.height
+        fun y(v: Double) = axis(v, hi - lo, 0f, size.height, lo)
         lines.forEach { line ->
             line.usual?.let {
                 val top = y(it.high)

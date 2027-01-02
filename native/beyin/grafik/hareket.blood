@@ -1,0 +1,299 @@
+/// Hareketin hesabı: noktaların biçimi, evrenin yerleşimi ve tek sayılık eğriler. Kabuk yalnız boyar.
+namespace grafik
+
+const TAM: f64 = 6.283185307179586
+const ALTIN: f64 = 2.399963229728653
+const NOKTA: u64 = 96
+
+fn sikis(x: f64, a: f64, b: f64) -> f64 { enb(a, enk(b, x)) }
+fn kalan(x: f64, b: f64) -> f64 { x - (x / b).floor() * b }
+/// `a` ile `b` arasında yumuşak geçiş.
+fn gecis(x: f64, a: f64, b: f64) -> f64 {
+    let t = sikis((x - a) / (b - a), 0.0, 1.0)
+    t * t * (3.0 - 2.0 * t)
+}
+
+fn goz(x: f64) -> f64 {
+    if x < 1000.0 { 1.0 - gecis(x, 0.0, 550.0) }
+    else if x < 1400.0 { 0.55 * gecis(x, 1000.0, 1250.0) }
+    else if x < 1800.0 { 0.55 * (1.0 - gecis(x, 1400.0, 1600.0)) }
+    else { gecis(x, 1800.0, 2150.0) }
+}
+
+/// Tek sayılık eğriler; süreler milisaniye. Bilinmeyen tür sıfırdır.
+pub fn egri(tur: i32, x: f64, y: f64) -> f64 {
+    if tur == 1 { return x.sin() }
+    if tur == 2 { return x.cos() }
+    // Atılan ışığın aldığı yol.
+    if tur == 3 { return gecis(x, 0.0, 620.0) }
+    // Yıldız ortadan sırayla çıkar, boyunu biraz aşar.
+    if tur == 4 {
+        let t = sikis((x - y * 42.0) / 640.0, 0.0, 1.0) - 1.0
+        return 1.0 + 2.4 * t * t * t + 1.4 * t * t
+    }
+    // Işığın vardığı uygulama bir kez zıplar.
+    if tur == 5 {
+        let t = (x - 620.0) / 460.0
+        return if t <= 0.0 || t >= 1.0 { 0.0 } else { (t * TAM * 0.5).sin() }
+    }
+    // İki nokta arasındaki yayın yana payı.
+    if tur == 6 { return 0.64 * x * (1.0 - x) }
+    // Bir karede hedefe yaklaşma payı.
+    if tur == 7 { return 1.0 - (-x / 150.0).exp() }
+    // Uyanış: göz, ışık, gün, kanat, sözler.
+    if tur == 8 { return goz(x) }
+    if tur == 9 { return 0.38 + 0.62 * (1.0 - gecis(x, 0.0, 550.0) + gecis(x, 1800.0, 2150.0)) }
+    if tur == 10 { return gecis(x, 1800.0, 2900.0) }
+    if tur == 11 {
+        let t = sikis((x - 2150.0) / 750.0, 0.0, 1.0)
+        return (t * 3.0 * TAM).sin() * 11.0 * (1.0 - t)
+    }
+    if tur == 12 { return gecis(x, 2700.0, 3600.0) }
+    0.0
+}
+
+@derive(Copy) struct Nokta { x: f64, y: f64, isik: f64 }
+
+/// Bir biçimin `i` noktası: 0 düşünen küre, 1 arayan halkalar, 2 okunan sayfa, 3 yazılan satırlar, 4 telefon, 5 bekleyen halka.
+fn bicim(tur: u64, i: u64, t: f64) -> Nokta {
+    let s = i.to_f64()
+    let n = NOKTA.to_f64()
+    if tur == 0 {
+        let y = 1.0 - 2.0 * (s + 0.5) / n
+        let r = (1.0 - y * y).sqrt()
+        let a = s * ALTIN + t * 0.6
+        let nefes = 0.84 + 0.08 * (t * 1.6 + s * 0.35).sin()
+        return Nokta { x: r * a.cos() * nefes, y: y * nefes, isik: (r * a.sin() + 1.0) * 0.5 }
+    }
+    if tur == 1 {
+        let r = kalan((i % 4).to_f64() / 4.0 + t * 0.25, 1.0)
+        let a = (i / 4).to_f64() * TAM * 4.0 / n
+        return Nokta { x: r * 0.95 * a.cos(), y: r * 0.95 * a.sin(), isik: 1.0 - r * 0.9 }
+    }
+    if tur == 2 {
+        let sat = i / 12
+        let kisa = if sat % 4 == 3 { 0.6 } else { 1.0 }
+        return Nokta { x: -0.75 + 1.5 * (i % 12).to_f64() / 11.0 * kisa, y: -0.7 + 1.4 * sat.to_f64() / 7.0, isik: 1.0 - mutlak(sat.to_f64() - kalan(t * 3.0, 8.0)) }
+    }
+    if tur == 3 {
+        let yer = s * 4.0 / n
+        let sat = yer.floor()
+        let boy = yer - sat
+        let ileri = yer > kalan(t * 0.35, 1.25) * 4.0
+        let dalga = if ileri { 0.0 } else { 0.06 * (boy * 26.0 + sat).sin() }
+        return Nokta { x: -0.8 + 1.6 * boy * (if sat == 3.0 { 0.6 } else { 1.0 }), y: -0.54 + sat * 0.36 + dalga, isik: if ileri { 0.0 } else { 0.85 } }
+    }
+    if tur == 4 {
+        if i < 64 {
+            let d = (i / 2).to_f64() * 10.4 / 64.0
+            if d < 0.88 { return Nokta { x: d - 0.44, y: -0.86, isik: 0.7 } }
+            if d < 2.6 { return Nokta { x: 0.44, y: d - 1.74, isik: 0.7 } }
+            if d < 3.48 { return Nokta { x: 3.04 - d, y: 0.86, isik: 0.7 } }
+            return Nokta { x: -0.44, y: 4.34 - d, isik: 0.7 }
+        }
+        let yayil = kalan(t * 0.8, 1.0)
+        let r = 0.34 * yayil * (if i % 2 == 0 { 1.0 } else { 0.55 })
+        let a = (i - 64).to_f64() * TAM / 32.0
+        return Nokta { x: 0.08 + r * a.cos(), y: 0.22 + r * a.sin(), isik: 1.0 - yayil * 0.8 }
+    }
+    let a = (i / 2).to_f64() * 2.0 * TAM / n
+    Nokta { x: 0.78 * a.cos(), y: 0.78 * a.sin(), isik: 0.7 + 0.3 * (t * 1.8).sin() }
+}
+
+/// Girdi: biçim, önceki biçim, değişimin payı (0..1), saniye. Çıktı: her nokta için x, y, ışık.
+fn bulut(g: [f64], mut o: [f64]) -> i32 {
+    if g.len() != 4 || o.len() != NOKTA * 3 || !(g[0] >= 0.0 && g[0] < 6.0) || !(g[1] >= 0.0 && g[1] < 6.0) || !(g[3] >= 0.0) { return 0 }
+    let sol = 1.0 - sikis(g[2], 0.0, 1.0)
+    let oldu = 1.0 - sol * sol * sol
+    for i in 0..NOKTA {
+        let p = bicim(taban(g[0]), i, g[3])
+        let isik = sikis(p.isik, 0.0, 1.0)
+        if oldu < 1.0 {
+            let e = bicim(taban(g[1]), i, g[3])
+            let once = sikis(e.isik, 0.0, 1.0)
+            o[i * 3] = e.x + (p.x - e.x) * oldu
+            o[i * 3 + 1] = e.y + (p.y - e.y) * oldu
+            o[i * 3 + 2] = once + (isik - once) * oldu
+        } else {
+            o[i * 3] = p.x
+            o[i * 3 + 1] = p.y
+            o[i * 3 + 2] = isik
+        }
+    }
+    1
+}
+
+/// mulberry32: yerleşimin tek rastlantısı; aynı tohum hep aynı resmi verir.
+fn zar(mut s: [u32]) -> f64 {
+    s[0] = s[0].wrapping_add(0x6D2B79F5)
+    let d = s[0]
+    let t = (d ^ (d >> 15)).wrapping_mul(d | 1)
+    let ek = (t ^ (t >> 7)).wrapping_mul(t | 61)
+    t = t.wrapping_add(ek) ^ t
+    (t ^ (t >> 14)).to_f64() / 4294967296.0
+}
+
+fn uzak(x: f64, y: f64) -> f64 { (x * x + y * y).sqrt() }
+
+/// Uygulamaların Clavent'in çevresindeki yeri (dp): altın açıyla başlar, kimse kimseye ve alanlara değmeyene dek iter.
+/// Girdi: en, boy, adet, sonra alanların ortadan farkı. Çıktı: her biri için x, y, kenara oran; sonda en yakın iki uygulamanın arası.
+fn yerlesim(g: [f64], mut o: [f64]) -> i32 {
+    if g.len() < 3 || (g.len() - 3) % 2 != 0 { return 0 }
+    let n = taban(g[2])
+    if n > 200 || o.len() != n * 3 + 1 { return 0 }
+    let cx = enb(g[0], 280.0) * 0.5
+    let cy = enb(g[1], 180.0) * 0.5
+    let rx = enb(70.0, cx - 30.0)
+    let ry = enb(90.0, cy - 30.0)
+    let alan = (g.len() - 3) / 2
+    let kx = if alan > 0 { enk(142.0, rx * 0.92) } else { enk(104.0, rx * 0.74) }
+    let ky = if alan > 0 { enk(142.0, ry * 0.66) } else { enk(94.0, ry * 0.50) }
+    let ara = if n > 16 { 54.0 } else { 62.0 }
+    let tohum = Vec.filled<u32>(1, 20261212 + n.to_u32() * 131)
+    let p = Vec.filled<f64>(n * 2, 0.0)
+    for i in 0..n {
+        let a = i.to_f64() * 2.399963 + (zar(mut tohum) - 0.5) * 0.10
+        let uz = 0.32 + 0.68 * ((i.to_f64() + 0.5) / n.to_f64()).sqrt()
+        let t = uz * (0.97 + zar(mut tohum) * 0.06)
+        p[i * 2] = cx + a.cos() * t * rx
+        p[i * 2 + 1] = cy + a.sin() * t * ry
+    }
+    for tur in 0..260 {
+        let ic = 0.0f64
+        for i in 0..n {
+            for j in i + 1..n {
+                let dx = p[j * 2] - p[i * 2]
+                let dy = p[j * 2 + 1] - p[i * 2 + 1]
+                let d = uzak(dx, dy)
+                if d >= ara { continue }
+                if d < 0.01 {
+                    d = 0.01
+                    dx = (i.to_f64() * 2.399963).cos() * 0.01
+                    dy = (i.to_f64() * 2.399963).sin() * 0.01
+                }
+                let it = (ara - d) * 0.32 / d
+                p[i * 2] -= dx * it
+                p[i * 2 + 1] -= dy * it
+                p[j * 2] += dx * it
+                p[j * 2 + 1] += dy * it
+                ic = enb(ic, ara - d)
+            }
+        }
+        for i in 0..n {
+            for k in 0..alan {
+                // Alanın altında adı da durur.
+                let dx = p[i * 2] - cx - g[3 + k * 2]
+                let dy = p[i * 2 + 1] - cy - g[4 + k * 2] - 8.0
+                let d = enb(uzak(dx, dy), 0.01)
+                if d >= 58.0 { continue }
+                p[i * 2] += dx / d * (58.0 - d)
+                p[i * 2 + 1] += dy / d * (58.0 - d)
+                ic = enb(ic, 58.0 - d)
+            }
+        }
+        for i in 0..n {
+            let e = uzak((p[i * 2] - cx) / rx, (p[i * 2 + 1] - cy) / ry)
+            if e > 1.0 { p[i * 2] = cx + (p[i * 2] - cx) / e; p[i * 2 + 1] = cy + (p[i * 2 + 1] - cy) / e }
+            let c = uzak((p[i * 2] - cx) / kx, (p[i * 2 + 1] - cy) / ky)
+            if c < 1.0 { let b = enb(c, 0.01); p[i * 2] = cx + (p[i * 2] - cx) / b; p[i * 2 + 1] = cy + (p[i * 2 + 1] - cy) / b }
+        }
+        if tur > 80 && ic < 0.05 { break }
+    }
+    let yakini = 1000000.0f64
+    for i in 0..n {
+        o[i * 3] = p[i * 2]
+        o[i * 3 + 1] = p[i * 2 + 1]
+        o[i * 3 + 2] = uzak((p[i * 2] - cx) / rx, (p[i * 2 + 1] - cy) / ry)
+        for j in i + 1..n { yakini = enk(yakini, uzak(p[j * 2] - p[i * 2], p[j * 2 + 1] - p[i * 2 + 1])) }
+    }
+    o[n * 3] = yakini
+    1
+}
+
+/// Alanların halkası: adet, yarıçap. Alt orta boş kalır.
+fn halka(g: [f64], mut o: [f64]) -> i32 {
+    if g.len() != 2 || o.len() != taban(g[0]) * 2 { return 0 }
+    let n = taban(g[0])
+    for i in 0..n {
+        let a = (if n == 1 { -90.0 } else { 128.0 + 284.0 * i.to_f64() / (n - 1).to_f64() }) * TAM / 360.0
+        o[i * 2] = a.cos() * g[1]
+        o[i * 2 + 1] = a.sin() * g[1]
+    }
+    1
+}
+
+/// Yıldızların arasındaki toz: x, y (0..1), yarıçap, parıltının yeri.
+fn toz(mut o: [f64]) -> i32 {
+    if o.len() % 4 != 0 { return 0 }
+    let tohum = Vec.filled<u32>(1, 99)
+    for i in 0..o.len() / 4 {
+        o[i * 4] = 0.02 + zar(mut tohum) * 0.96
+        o[i * 4 + 1] = 0.02 + zar(mut tohum) * 0.96
+        o[i * 4 + 2] = 0.5 + zar(mut tohum) * 1.3
+        o[i * 4 + 3] = zar(mut tohum) * 6.28
+    }
+    1
+}
+
+/// Ad uygulamanın üstünde mi daha az yer örter? Girdi: x, y, harf, en, boy, sonra engeller (orta x, orta y, yarım en, yarım boy).
+fn ad_ustte(g: [f64], mut o: [f64]) -> i32 {
+    if g.len() < 5 || (g.len() - 5) % 4 != 0 || o.len() != 1 { return 0 }
+    let yarim = 8.0 + g[2] * 3.5
+    let x = if g[3] > 2.0 * yarim { sikis(g[0], yarim, g[3] - yarim) } else { g[3] * 0.5 }
+    let ort = [0.0f64, 0.0f64]
+    for k in 0..2 {
+        let y = if k == 0 { g[1] - 43.0 } else { g[1] + 43.0 }
+        ort[k] = enb(enb(10.0 - y, y + 10.0 - g[4]), 0.0) * 2.0 * yarim
+        for i in 0..(g.len() - 5) / 4 {
+            let b = 5 + i * 4
+            let en = yarim + g[b + 2] - mutlak(g[b] - x)
+            let boy = 10.0 + g[b + 3] - mutlak(g[b + 1] - y)
+            if en > 0.0 && boy > 0.0 { ort[k] += en * boy }
+        }
+    }
+    let ust = if ort[0] == ort[1] { g[1] < g[4] * 0.5 } else { ort[0] < ort[1] }
+    o[0] = if ust { 1.0 } else { 0.0 }
+    1
+}
+
+/// Ajanın dokunduğu yerin işareti. Girdi: x, y, ekran eni, payı (0..1), yoğunluk. Çıktı: görünürlük, halka, simgenin x, y ve eğimi.
+fn dokunus(g: [f64], mut o: [f64]) -> i32 {
+    if g.len() != 5 || o.len() != 5 { return 0 }
+    let p = sikis(g[3], 0.0, 1.0)
+    let yan = if g[0] < g[2] * 0.5 { 1.0 } else { -1.0 }
+    let dik = if g[1] > 96.0 * g[4] { -1.0 } else { 1.0 }
+    let yol = enb(1.0 - p * 3.0, 0.0)
+    o[0] = 1.0 - p * p
+    o[1] = g[4] * (7.0 + 22.0 * p)
+    o[2] = g[0] + yan * g[4] * (26.0 + 22.0 * yol * yol)
+    o[3] = g[1] + dik * g[4] * (28.0 + 10.0 * yol + 7.0 * p)
+    o[4] = -yan * (6.0 + 12.0 * yol)
+    1
+}
+
+/// Canlı konuşmanın şeridinden dokunulan yere ip. Girdi: baş x, y, hedef x, y, ekran eni, yarıçap.
+/// Çıktı: kulvarın x'i, iki kavis noktasının y'si, kavisin sonu, dönüşün başı (y), ipin bittiği x.
+fn ip(g: [f64], mut o: [f64]) -> i32 {
+    if g.len() != 6 || o.len() != 6 || !(g[4] >= 2.0 * g[5]) { return 0 }
+    let yan = if g[2] > g[4] * 0.5 { -1.0 } else { 1.0 }
+    let orta = g[3] + (g[1] - g[3]) * 0.55
+    o[0] = sikis(g[2] + yan * g[5] * 2.4, g[5], g[4] - g[5])
+    o[1] = g[1] - (g[1] - orta) * 0.6
+    o[2] = orta + (g[1] - orta) * 0.5
+    o[3] = orta
+    o[4] = g[3] + (if g[1] > g[3] { 1.4 } else { -1.4 }) * g[5]
+    o[5] = g[2] + yan * g[5]
+    1
+}
+
+/// Sayı dizisi veren hareketler. 1: yazıldı, 0: girdi ya da yer uymuyor.
+pub fn hareket(tur: i32, g: [f64], mut o: [f64]) -> i32 {
+    if tur == 1 { return bulut(g, mut o) }
+    if tur == 2 { return yerlesim(g, mut o) }
+    if tur == 3 { return halka(g, mut o) }
+    if tur == 4 { return toz(mut o) }
+    if tur == 5 { return ad_ustte(g, mut o) }
+    if tur == 6 { return dokunus(g, mut o) }
+    if tur == 7 { return ip(g, mut o) }
+    0
+}

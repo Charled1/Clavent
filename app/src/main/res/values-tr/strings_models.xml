@@ -42,8 +42,8 @@
     <string name="ma_told_nothing">Kararı bana bırak</string>
     <string name="ma_more">Ayrıntılar</string>
     <string name="ma_service">%1$s servisinde çalışır.</string>
-    <string name="ma_reads">Bir seferde %1$s token okur.</string>
-    <string name="ma_writes">Bir cevapta en çok %1$s token yazar.</string>
+    <string name="ma_reads">Bir seferde %1$s kullanım birimi okur.</string>
+    <string name="ma_writes">Bir cevapta en çok %1$s kullanım birimi yazar.</string>
     <string name="ma_seen">Servise en son %1$s tarihinde sordum.</string>
     <string name="ma_scan">Servise yeniden sor</string>
     <string name="ma_scan_all">Servislere yeniden sor</string>

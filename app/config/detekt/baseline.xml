@@ -16,20 +16,17 @@
     <ID>ComplexCondition:SportsPage.kt$on &amp;&amp; !hub.prefs.personal &amp;&amp; sport == Sport.FOOTBALL &amp;&amp; !hub.liveFootballKeyPresent()</ID>
     <ID>ComplexCondition:StrategyDetailPage.kt$strategy.active &amp;&amp; line.race == null &amp;&amp; error != null &amp;&amp; line.needed != null</ID>
     <ID>ComplexCondition:TrialPages.kt$t.state == TrialState.UNCLEAR &amp;&amp; !t.extended &amp;&amp; ui.doc.trial == null &amp;&amp; ui.doc.on</ID>
-    <ID>ComplexCondition:VoiceModeScreen.kt$!closed &amp;&amp; !talking &amp;&amp; !cardListening &amp;&amp; (!queue.isEmpty || listenAfter)</ID>
-    <ID>ComplexCondition:VoiceModeScreen.kt$!talking &amp;&amp; !cardListening &amp;&amp; (!queue.isEmpty || listenAfter)</ID>
-    <ID>ComplexCondition:VoiceModeScreen.kt$started &amp;&amp; busy &amp;&amp; !talking &amp;&amp; vstate == VoiceState.IDLE &amp;&amp; !cardListening &amp;&amp; pending.isEmpty() &amp;&amp; !stopListening</ID>
-    <ID>ComplexCondition:VoiceModeScreen.kt$started &amp;&amp; busy &amp;&amp; occupied &amp;&amp; showScreen &amp;&amp; displayId != null &amp;&amp; !locked()</ID>
     <ID>CyclomaticComplexMethod:ApprovalWords.kt$internal fun approvalWords(p: ApprovalCenter.Pending): ApprovalWords</ID>
     <ID>CyclomaticComplexMethod:Bubble.kt$Bubble$@SuppressLint("ClickableViewAccessibility") internal fun show()</ID>
     <ID>CyclomaticComplexMethod:ChatDshRun.kt$ChatDshRun$private suspend fun deliver( messages: List&lt;Outgoing&gt;, steer: Boolean, )</ID>
+    <ID>CyclomaticComplexMethod:ChatRun.kt$ChatRun$fun send( text: String, images: List&lt;Pair&lt;String, String&gt;&gt;, attachments: List&lt;String&gt;, speak: Boolean, goesOn: Boolean = false, )</ID>
     <ID>CyclomaticComplexMethod:ChatRunEvents.kt$internal fun ChatRun.finishTurn(e: StreamEvent.Done)</ID>
     <ID>CyclomaticComplexMethod:ChatRunEvents.kt$internal fun ChatRun.onStreamEvent( e: StreamEvent, toolKeys: HashMap&lt;String, String&gt;, )</ID>
     <ID>CyclomaticComplexMethod:ClaventApp.kt$ClaventApp$override fun onCreate()</ID>
     <ID>CyclomaticComplexMethod:ClaventHands.kt$ClaventHands$private suspend fun follow( chat: LiveChat, text: String, others: List&lt;String&gt;, report: (LiveStep) -&gt; Unit, ): LiveOutcome</ID>
     <ID>CyclomaticComplexMethod:DecisionHub.kt$DecisionHub$override suspend fun screen( pkg: String?, nodes: List&lt;UiNode&gt;, goal: String?, afterAction: Boolean, ): ScreenVerdict?</ID>
     <ID>CyclomaticComplexMethod:DecisionHub.kt$DecisionHub$suspend fun beforeTurn( message: String, previousReply: String?, routes: List&lt;NavPath&gt;, /** The previous turn used tools: never chat-only (A2). */ midTask: Boolean = false, ): TurnDecision</ID>
-    <ID>CyclomaticComplexMethod:EngineConnection.kt$EngineConnection$private suspend fun start(): DshClient</ID>
+    <ID>CyclomaticComplexMethod:EngineWire.kt$internal fun wireChat(app: ClaventApp): ChatSession</ID>
     <ID>CyclomaticComplexMethod:FuturesActions.kt$internal suspend fun acceptCard( app: ClaventApp, activity: ComponentActivity?, card: Card, context: Context, useTestnet: Boolean, ): ExecResult?</ID>
     <ID>CyclomaticComplexMethod:FuturesActions.kt$private suspend fun executePositionAction( app: ClaventApp, activity: ComponentActivity?, card: Card.PositionAction, context: Context, useTestnet: Boolean, ): ExecResult?</ID>
     <ID>CyclomaticComplexMethod:InvestTab.kt$internal fun recordedHistory( assets: List&lt;AssetRow&gt;, trades: List&lt;TradeRow&gt;, deposits: List&lt;DepositRow&gt;, prices: List&lt;PriceRow&gt;, ): List&lt;InvestmentPoint&gt;</ID>
@@ -37,11 +34,12 @@
     <ID>CyclomaticComplexMethod:KeepAliveService.kt$KeepAliveService$override fun onCreate()</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:Markdown.kt$Markdown$fun inline( src: String, codeBg: Color, link: Color, ): AnnotatedString</ID>
-    <ID>CyclomaticComplexMethod:McpHandler.kt$McpHandler$private suspend fun admitted( tool: PhoneTool, name: String, args: JsonObject, ): ToolResult</ID>
+    <ID>CyclomaticComplexMethod:McpHandler.kt$McpHandler$private suspend fun admitted( tool: PhoneTool, name: String, args: JsonObject, ticket: Long, ): ToolResult</ID>
     <ID>CyclomaticComplexMethod:OrderExecutorTest.kt$OrderExecutorTest$private fun http( fillPrice: Double = 10.36, fillQty: Double = 2.41, stopCode: Int = 200, dual: Boolean = false, positionsJson: String = """ [{ "symbol":"LINKUSDT","positionAmt":"-2.41","entryPrice":"10.36","unRealizedProfit":"0", "positionSide":"BOTH" }] """.trimIndent(), openOrdersJson: String = "[]", algoOrdersJson: String = """ [{ "algoId":301,"orderType":"STOP_MARKET","symbol":"LINKUSDT","side":"BUY", "triggerPrice":"10.20","closePosition":true,"reduceOnly":false,"algoStatus":"NEW" }] """.trimIndent(), closePrice: Double = 10.0, withdrawEnabled: Boolean = false, leverage: Int = 10, marginType: String = "CROSSED", closeFailures: Int = 0, fillStatus: String = "FILLED", cancelFailures: Set&lt;Long&gt; = emptySet(), lostEntryResponse: Boolean = false, leverageCode: Int = 200, entryRejectCode: Int = 0, mark: () -&gt; String = { "10.36" }, stopFailures: Int = 0, order: () -&gt; Pair&lt;Double, String&gt; = { fillQty to fillStatus }, onDelete: () -&gt; Unit = {}, /** The position is gone once a reducing order went through, as on the exchange. */ flatAfterClose: Boolean = false, ): FakeFuturesHttp</ID>
     <ID>CyclomaticComplexMethod:QuickChatActivity.kt$QuickChatActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:SaveSelectionActivity.kt$SaveSelectionActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:SpeechStream.kt$internal suspend fun streamSpeech( call: CapabilityCall, text: String, consume: suspend (ByteArray) -&gt; Unit, ): CapabilityResult&lt;Unit&gt;</ID>
+    <ID>CyclomaticComplexMethod:SportsNotifier.kt$SportsWatcher$suspend fun tick(): Long</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:KeepAliveService.kt$KeepAliveService$val (full, prefs, facts, services, notice) = state</ID>
     <ID>ExplicitItLambdaParameter:LiveSummaryPage.kt${ i, it -&gt; MoneyLine(it.label, last = i == done.lastIndex) }</ID>
     <ID>ExplicitItLambdaParameter:LiveSummaryPage.kt${ i, it -&gt; MoneyLine(it.label, stringResource(why(it.effect)), last = i == open.lastIndex) }</ID>
@@ -50,37 +48,40 @@
     <ID>ForEachOnRange:MindTab.kt$1..10</ID>
     <ID>ForEachOnRange:WaterDaySheet.kt$(1..offered).chunked(PER_ROW)</ID>
     <ID>ForEachOnRange:WordSentence.kt$layout.getLineForOffset(word.first)..layout.getLineForOffset(word.last)</ID>
-    <ID>InstanceOfCheckForException:ChatDshRun.kt$ChatDshRun$e is JsonRpcException</ID>
-    <ID>InstanceOfCheckForException:EngineConnection.kt$EngineConnection$e !is TimeoutCancellationException</ID>
-    <ID>InstanceOfCheckForException:EngineConnection.kt$EngineConnection$e is CancellationException</ID>
-    <ID>InstanceOfCheckForException:EngineConnection.kt$EngineConnection$e is EngineStoppedException</ID>
-    <ID>InstanceOfCheckForException:EngineConnection.kt$EngineConnection$e is TimeoutCancellationException</ID>
     <ID>LargeClass:AccountSyncTest.kt$AccountSyncTest</ID>
     <ID>LargeClass:Bubble.kt$Bubble</ID>
     <ID>LargeClass:BuildGateTest.kt$BuildGateTest</ID>
     <ID>LargeClass:FuturesToolsTest.kt$FuturesToolsTest</ID>
     <ID>LargeClass:OrderExecutorTest.kt$OrderExecutorTest</ID>
     <ID>LargeClass:TaskQueueTest.kt$TaskQueueTest</ID>
+    <ID>LongMethod:AgentFace.kt$@Suppress("CyclomaticComplexMethod") private fun DrawScope.wear( gear: Gear, coat: Color, )</ID>
     <ID>LongMethod:BrowserActivity.kt$BrowserActivity$@SuppressLint("SetJavaScriptEnabled") override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:Bubble.kt$Bubble$@SuppressLint("ClickableViewAccessibility") internal fun show()</ID>
+    <ID>LongMethod:ChatRun.kt$ChatRun$fun send( text: String, images: List&lt;Pair&lt;String, String&gt;&gt;, attachments: List&lt;String&gt;, speak: Boolean, goesOn: Boolean = false, )</ID>
     <ID>LongMethod:ChatRunEvents.kt$internal fun ChatRun.finishTurn(e: StreamEvent.Done)</ID>
     <ID>LongMethod:ChatRunEvents.kt$internal fun ChatRun.onStreamEvent( e: StreamEvent, toolKeys: HashMap&lt;String, String&gt;, )</ID>
     <ID>LongMethod:ClaventApp.kt$ClaventApp$override fun onCreate()</ID>
     <ID>LongMethod:ClaventHands.kt$ClaventHands$private suspend fun follow( chat: LiveChat, text: String, others: List&lt;String&gt;, report: (LiveStep) -&gt; Unit, ): LiveOutcome</ID>
-    <ID>LongMethod:EngineConnection.kt$EngineConnection$private suspend fun start(): DshClient</ID>
+    <ID>LongMethod:EngineWire.kt$internal fun wireChat(app: ClaventApp): ChatSession</ID>
     <ID>LongMethod:FuturesActions.kt$internal suspend fun acceptCard( app: ClaventApp, activity: ComponentActivity?, card: Card, context: Context, useTestnet: Boolean, ): ExecResult?</ID>
     <ID>LongMethod:FuturesToolsTest.kt$FuturesToolsTest$private fun http(): FakeFuturesHttp</ID>
     <ID>LongMethod:KeepAliveLoops.kt$private suspend fun KeepAliveService.dispatchKeepAliveJob( app: ClaventApp, job: KeepAliveJob, workers: LoopWorkers, schedule: KeepAliveSchedule, )</ID>
     <ID>LongMethod:KeepAliveService.kt$KeepAliveService$override fun onCreate()</ID>
     <ID>LongMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:Markdown.kt$Markdown$fun inline( src: String, codeBg: Color, link: Color, ): AnnotatedString</ID>
-    <ID>LongMethod:McpHandler.kt$McpHandler$private suspend fun admitted( tool: PhoneTool, name: String, args: JsonObject, ): ToolResult</ID>
+    <ID>LongMethod:McpHandler.kt$McpHandler$private suspend fun admitted( tool: PhoneTool, name: String, args: JsonObject, ticket: Long, ): ToolResult</ID>
     <ID>LongMethod:MemoryScreen.kt$@Suppress("LongParameterList") // The screen's own small states, each set from one of the words. private fun seenActs( app: ClaventApp, ask: (Asked) -&gt; Unit, pickApps: () -&gt; Unit, show: (String) -&gt; Unit, say: (String) -&gt; Unit, scope: CoroutineScope, digesting: (Boolean) -&gt; Unit, ): SeenActs</ID>
     <ID>LongMethod:OrderExecutorTest.kt$OrderExecutorTest$private fun http( fillPrice: Double = 10.36, fillQty: Double = 2.41, stopCode: Int = 200, dual: Boolean = false, positionsJson: String = """ [{ "symbol":"LINKUSDT","positionAmt":"-2.41","entryPrice":"10.36","unRealizedProfit":"0", "positionSide":"BOTH" }] """.trimIndent(), openOrdersJson: String = "[]", algoOrdersJson: String = """ [{ "algoId":301,"orderType":"STOP_MARKET","symbol":"LINKUSDT","side":"BUY", "triggerPrice":"10.20","closePosition":true,"reduceOnly":false,"algoStatus":"NEW" }] """.trimIndent(), closePrice: Double = 10.0, withdrawEnabled: Boolean = false, leverage: Int = 10, marginType: String = "CROSSED", closeFailures: Int = 0, fillStatus: String = "FILLED", cancelFailures: Set&lt;Long&gt; = emptySet(), lostEntryResponse: Boolean = false, leverageCode: Int = 200, entryRejectCode: Int = 0, mark: () -&gt; String = { "10.36" }, stopFailures: Int = 0, order: () -&gt; Pair&lt;Double, String&gt; = { fillQty to fillStatus }, onDelete: () -&gt; Unit = {}, /** The position is gone once a reducing order went through, as on the exchange. */ flatAfterClose: Boolean = false, ): FakeFuturesHttp</ID>
     <ID>LongMethod:QuickChatActivity.kt$QuickChatActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:SaveSelectionActivity.kt$SaveSelectionActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>LongMethod:ToolRegistry.kt$ToolRegistry$fun handler( context: Context, approvals: Approvals, disabledGroups: () -&gt; Set&lt;String&gt; = { emptySet() }, extra: List&lt;PhoneTool&gt; = emptyList(), financeExempt: () -&gt; Set&lt;String&gt; = { emptySet() }, agent: AgentScreen? = null, decisions: DecisionHub? = null, navPaths: NavPaths? = null, /** App passwords (ADR-0042); null leaves `password_fill` out. */ secrets: ProviderSecrets? = null, /** Opens the lock screen for a live turn or task (ADR-0042); null keeps the locked-phone refusal. */ unlocker: (suspend () -&gt; Boolean)? = null, taskCall: (String, String, ToolResult, Boolean) -&gt; Unit = { _, _, _, _ -&gt; }, /** ADR-0053: lock-screen assistant sessions wait for the owner; null = no gate. */ ownerGate: (suspend (PhoneTool) -&gt; Boolean)? = null, audit: (String) -&gt; Unit = {}, /** Spec 2026-12-06: an approved screen action found the screen changed (the card area shows it). */ onScreenChanged: (ScreenChange) -&gt; Unit = {}, /** Chat providers reused by media_generate_image (ADR-0056 P4); empty leaves that tool keyless. */ mediaProviders: () -&gt; List&lt;MediaProvider&gt; = { emptyList() }, /** Explicit user memories for semantic search (ADR-0056 B4); empty leaves that tool with nothing to search. */ memoryItems: () -&gt; List&lt;Pair&lt;String, String&gt;&gt; = { emptyList() }, screenImagesAllowed: () -&gt; Boolean = { false }, /** Recent screen-memory entries for semantic screen search; empty leaves that tool with nothing to search. */ screenMemoryEntries: () -&gt; List&lt;ScreenSemanticEntry&gt; = { emptyList() }, ): McpHandler</ID>
+    <ID>LongMethod:SuggestionNotifier.kt$SuggestionNotifier$@Synchronized fun onPublish(current: List&lt;Suggestion&gt;)</ID>
+    <ID>LongMethod:ToolRegistry.kt$ToolRegistry$fun handler( context: Context, approvals: Approvals, disabledGroups: () -&gt; Set&lt;String&gt; = { emptySet() }, extra: List&lt;PhoneTool&gt; = emptyList(), financeExempt: () -&gt; Set&lt;String&gt; = { emptySet() }, agent: AgentScreen? = null, decisions: DecisionHub? = null, navPaths: NavPaths? = null, /** App passwords (ADR-0042); null leaves `password_fill` out. */ secrets: ProviderSecrets? = null, /** Opens the lock screen for a live turn or task (ADR-0042); null keeps the locked-phone refusal. */ unlocker: (suspend () -&gt; Boolean)? = null, taskCall: (String, String, ToolResult, Boolean) -&gt; Unit = { _, _, _, _ -&gt; }, /** ADR-0053: lock-screen assistant sessions wait for the owner; null = no gate. */ ownerGate: (suspend (PhoneTool) -&gt; Boolean)? = null, audit: (String) -&gt; Unit = {}, /** Spec 2026-12-06: an approved screen action found the screen changed (the card area shows it). */ onScreenChanged: (ScreenChange) -&gt; Unit = {}, /** Chat providers reused by media_generate_image (ADR-0056 P4); empty leaves that tool keyless. */ mediaProviders: () -&gt; List&lt;MediaProvider&gt; = { emptyList() }, /** Explicit user memories for semantic search (ADR-0056 B4); empty leaves that tool with nothing to search. */ memoryItems: () -&gt; List&lt;Pair&lt;String, String&gt;&gt; = { emptyList() }, screenImagesAllowed: () -&gt; Boolean = { false }, /** Recent screen-memory entries for semantic screen search; empty leaves that tool with nothing to search. */ screenMemoryEntries: () -&gt; List&lt;ScreenSemanticEntry&gt; = { emptyList() }, /** Every touch of the second screen's chain, right or wrong (its own bar switches it off). */ chainTouched: (Boolean) -&gt; Unit = {}, ): McpHandler</ID>
+    <ID>LongParameterList:AgentFace.kt$( leftX: Float, leftY: Float, rightX: Float, rightY: Float, by: Float, color: Color, )</ID>
+    <ID>LongParameterList:AgentFace.kt$( x: Float, y: Float, w: Float, h: Float, r: Float, color: Color, )</ID>
+    <ID>LongParameterList:AgentFace.kt$( x: Float, y: Float, w: Float, h: Float, r: Float, color: Color, width: Float, )</ID>
+    <ID>LongParameterList:AreaSettings.kt$( key: String, owner: String, about: String, range: IntRange, read: () -&gt; Int, write: (Int) -&gt; Unit, reach: SettingReach = SettingReach.FREE, )</ID>
     <ID>LongParameterList:BackupCrypto.kt$BackupCrypto$( mode: Int, key: SecretKeySpec, iv: ByteArray, head: ByteArray, input: InputStream, out: OutputStream, )</ID>
+    <ID>LongParameterList:CandleChart.kt$( scene: ChartScene, i: Int, tints: List&lt;Color&gt;, onTag: Color, names: List&lt;String&gt;, times: Map&lt;Double, String&gt;, say: ChartWords, text: (String, Color) -&gt; TextLayoutResult, )</ID>
     <ID>LongParameterList:CycleChart.kt$CycleLine$( val start: LocalDate, val today: LocalDate, val next: LocalDate, val past: List&lt;PastDay&gt;, val now: CycleOutlook, val trial: CycleOutlook?, val dues: List&lt;Due&gt;, )</ID>
     <ID>LongParameterList:CycleTab.kt$MoneyActions$( val open: (String) -&gt; Unit, val answer: (id: String, yes: Boolean, amount: Long?) -&gt; Unit, val refuse: (String) -&gt; Unit, val slip: (Slip, take: Boolean) -&gt; Unit, /** The pay came, but another amount: the entry sheet asks for it. */ val writePay: () -&gt; Unit, val moved: (PlanMove) -&gt; Unit, val paid: (Due) -&gt; Unit, val keep: (FoundPayment) -&gt; Unit, val raise: (RaisedPayment) -&gt; Unit, val limit: (category: String, amount: Long?) -&gt; Unit, val confirmPlan: (spend: Long) -&gt; Unit, val dropPlan: () -&gt; Unit, val fund: () -&gt; Unit, val addGoal: () -&gt; Unit, val editPayments: () -&gt; Unit, val inbox: () -&gt; Unit, val ask: (prompt: String) -&gt; Unit, )</ID>
     <ID>LongParameterList:DashboardReads.kt$( prefs: DashPrefs, match: String?, pressure: () -&gt; String?, spend: () -&gt; String?, money: () -&gt; String?, futures: suspend () -&gt; String?, )</ID>
@@ -91,7 +92,7 @@
     <ID>LongParameterList:LearnedPage.kt$LearnedView.Companion$( views: List&lt;RuleChangeView&gt;, changes: List&lt;RuleChange&gt;, positions: List&lt;Position&gt;, proposals: List&lt;Proposal&gt;, rules: List&lt;LearnedRule&gt;, lessons: List&lt;Lesson&gt;, contextId: String?, portfolio: Long, changedAt: (FuturesSetting) -&gt; Long, now: Long, )</ID>
     <ID>LongParameterList:LearnedThreshold.kt$( card: Card.Threshold, settings: FuturesSettings, store: FuturesStore, activeContext: String?, activity: ComponentActivity?, context: Context, )</ID>
     <ID>LongParameterList:ModelChoicePage.kt$( section: ChoiceSection, ui: ModelChoiceUi, acts: ModelChoiceActs, all: Boolean, at: String?, onAt: (String) -&gt; Unit, onAll: () -&gt; Unit, )</ID>
-    <ID>LongParameterList:ModelDesk.kt$ModelsNow$( val definitions: List&lt;ProviderSpec&gt;, val profiles: Profiles, val main: DshRoute, val light: DshRoute?, val vision: DshRoute?, val backups: List&lt;DshRoute&gt;, val picks: CapabilityPicks, )</ID>
+    <ID>LongParameterList:ModelDesk.kt$ModelsNow$( val definitions: List&lt;ProviderSpec&gt;, val profiles: Profiles, val main: DshRoute, val light: DshRoute?, val vision: DshRoute?, val backups: List&lt;DshRoute&gt;, val picks: CapabilityPicks, val helpers: DshRoute? = null, )</ID>
     <ID>LongParameterList:MovesTab.kt$( entries: List&lt;Entry&gt;, today: LocalDate, selected: LocalDate?, all: Boolean, search: String, category: String?, labels: Map&lt;String, String&gt; = emptyMap(), )</ID>
     <ID>LongParameterList:NormalView.kt$( low: TextLayoutResult, high: TextLayoutResult, own: TextLayoutResult, left: Float, right: Float, top: Float, )</ID>
     <ID>LongParameterList:OppPagesTest.kt$OppPagesTest$( id: String, title: String, from: LocalDate, days: Long, state: TrialState, end: TrialEnd, came: Int, vararg lines: Line, )</ID>
@@ -106,6 +107,7 @@
     <ID>LongParameterList:VadeliView.kt$VadeliActions$( val open: (String) -&gt; Unit, val approve: (Proposal) -&gt; Unit, val skip: (Proposal) -&gt; Unit, val withdraw: (Proposal) -&gt; Unit, val close: (Position) -&gt; Unit, val coin: (ScanCoin) -&gt; Unit, val ask: (String) -&gt; Unit, /** Goes to the account that is not chosen; to the real one only behind the phone's lock. */ val otherAccount: () -&gt; Unit = {}, )</ID>
     <ID>LongParameterList:VadeliView.kt$VadeliView$( val now: Long, /** Null before the first answer of the exchange and while it cannot be reached. */ val account: AccountState?, /** An exchange key is saved for the chosen account. */ val connected: Boolean, /** The account that is not chosen has its key saved. */ val otherKey: Boolean = false, /** Binance's practice account: real orders, invented money. */ val demo: Boolean, val rules: RuleSet, val positions: List&lt;Position&gt;, val proposals: List&lt;Proposal&gt;, marks: Map&lt;String, Double&gt;, val scans: List&lt;FeedItem.Scan&gt;, val auto: Boolean, val scanning: Boolean, /** When the virtual portfolio began. */ val portfolio: Long, )</ID>
     <ID>NestedBlockDepth:AndroidOwnSandbox.kt$AndroidOwnSandbox$override suspend fun run( job: OwnJob, ask: suspend (OwnAsk) -&gt; OwnAnswer, ): OwnEnd</ID>
+    <ID>NestedBlockDepth:AreaChatCard.kt$@Composable private fun rememberAreaCard( app: ClaventApp, area: String, work: TurnWork, ): AreaCardUi?</ID>
     <ID>NestedBlockDepth:Attachments.kt$Attachments$fun import(uri: Uri): Attachment</ID>
     <ID>NestedBlockDepth:ChatRun.kt$ChatRun$fun loadTranscript(id: String)</ID>
     <ID>NestedBlockDepth:OrderExecutorTest.kt$OrderExecutorTest$private fun http( fillPrice: Double = 10.36, fillQty: Double = 2.41, stopCode: Int = 200, dual: Boolean = false, positionsJson: String = """ [{ "symbol":"LINKUSDT","positionAmt":"-2.41","entryPrice":"10.36","unRealizedProfit":"0", "positionSide":"BOTH" }] """.trimIndent(), openOrdersJson: String = "[]", algoOrdersJson: String = """ [{ "algoId":301,"orderType":"STOP_MARKET","symbol":"LINKUSDT","side":"BUY", "triggerPrice":"10.20","closePosition":true,"reduceOnly":false,"algoStatus":"NEW" }] """.trimIndent(), closePrice: Double = 10.0, withdrawEnabled: Boolean = false, leverage: Int = 10, marginType: String = "CROSSED", closeFailures: Int = 0, fillStatus: String = "FILLED", cancelFailures: Set&lt;Long&gt; = emptySet(), lostEntryResponse: Boolean = false, leverageCode: Int = 200, entryRejectCode: Int = 0, mark: () -&gt; String = { "10.36" }, stopFailures: Int = 0, order: () -&gt; Pair&lt;Double, String&gt; = { fillQty to fillStatus }, onDelete: () -&gt; Unit = {}, /** The position is gone once a reducing order went through, as on the exchange. */ flatAfterClose: Boolean = false, ): FakeFuturesHttp</ID>
@@ -126,7 +128,6 @@
     <ID>SpreadOperator:ToolRegistry.kt$ToolRegistry$(res, *args)</ID>
     <ID>SpreadOperator:WorkingNotifier.kt$WorkingNotifier$(id, *args.toTypedArray())</ID>
     <ID>SwallowedException:AndroidPageProbe.kt$AndroidPageProbe$e: TimeoutCancellationException</ID>
-    <ID>SwallowedException:ChatComposer.kt$e: ActivityNotFoundException</ID>
     <ID>SwallowedException:ChatDshRun.kt$ChatDshRun$e: EngineStoppedException</ID>
     <ID>SwallowedException:DshApprovalsTest.kt$DshApprovalsTest$e: Exception</ID>
     <ID>SwallowedException:JobStepsCard.kt$e: Exception</ID>
@@ -140,7 +141,6 @@
     <ID>TooGenericExceptionCaught:ChatRun.kt$ChatRun$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ChatSession.kt$ChatSession$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ClaventApp.kt$ClaventApp$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:EngineConnection.kt$EngineConnection$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ExamHost.kt$ExamHost$e: Exception</ID>
     <ID>TooGenericExceptionCaught:GoalHost.kt$GoalHost$e: Exception</ID>
     <ID>TooGenericExceptionCaught:GoalLinks.kt$GoalLinks$e: Exception</ID>
@@ -158,8 +158,8 @@
     <ID>TooGenericExceptionCaught:PendingEntryWatch.kt$PendingEntryWatch$error: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:ProposalReminderReceiver.kt$ProposalReminderReceiver$error: Exception</ID>
     <ID>TooGenericExceptionCaught:RuleUndoReceiver.kt$RuleUndoReceiver$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:SocialHost.kt$SocialReceiver$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SpeechStream.kt$StreamSession.&lt;no name provided&gt;$e: RuntimeException</ID>
-    <ID>TooGenericExceptionCaught:ThinkLevelBook.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:TrialNotifier.kt$TrialNotifier$e: Exception</ID>
     <ID>TooGenericExceptionCaught:TrialNotifier.kt$TrialReceiver$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WaterDayActivity.kt$WaterDayActivity$e: Exception</ID>
@@ -169,9 +169,6 @@
     <ID>TooGenericExceptionCaught:WeekNotifier.kt$WeekReceiver$e: Exception</ID>
     <ID>TooGenericExceptionThrown:ChatDshRunTest.kt$ChatDshRunTest.&lt;no name provided&gt;$throw RuntimeException("sink boom")</ID>
     <ID>UnusedParameter:ProactiveGateTest.kt$ProactiveGateTest.FakeAsk$pkg: String?</ID>
-    <ID>UnusedPrivateProperty:JsonRpcPeerTest.kt$FakeEngine$private val pump = Thread { runCatching { val r = BufferedReader(InputStreamReader(fromClientIn)) while (true) frames.put(r.readLine() ?: break) } }.apply { isDaemon = true start() }</ID>
-    <ID>UnusedPrivateProperty:MediaVideoToolTest.kt$MediaVideoToolTest$private val mp4Bytes = byteArrayOf(0, 0, 0, 24, 'f'.code.toByte(), 't'.code.toByte(), 'y'.code.toByte(), 'p'.code.toByte()) + ByteArray(64) { 3 }</ID>
-    <ID>UnusedPrivateProperty:TaskEngineTest.kt$TaskEngineTest.FakeProc$private val writer = Thread { while (alive) outbox.poll(20, TimeUnit.MILLISECONDS)?.let { runCatching { engine.send(it) } } }.apply { isDaemon = true start() }</ID>
     <ID>UnusedPrivateProperty:TaskQueueTest.kt$TaskQueueTest$val initial = store.enqueueAll( (0 until TaskQueue.MAX_PENDING - 1).map { request("queued-$it") }, )</ID>
     <ID>UseCheckOrError:HealthRowTest.kt$HealthRowTest.&lt;no name provided&gt;$throw IllegalStateException("key gone")</ID>
     <ID>UseCheckOrError:TeamBoardTest.kt$TeamBoardTest.Recording$throw IllegalStateException("NetworkOnMainThreadException")</ID>

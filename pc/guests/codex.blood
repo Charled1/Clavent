@@ -1,0 +1,162 @@
+namespace guests
+
+// codex-cli 0.180.0, `codex app-server`: JSON-RPC lines, written against the schema that version prints itself. Its
+// sandbox stays on and every approval comes to the user, never to another model.
+
+pub fn codex_arguments() -> Vec<str> { ["app-server"] }
+
+pub const CODEX_HELLO: str = "{\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"clavent\",\"title\":\"Clavent\",\"version\":\"1\"}}}"
+pub const CODEX_READY: str = "{\"method\":\"initialized\"}"
+pub const CODEX_ACCOUNT: str = "{\"id\":2,\"method\":\"account/read\",\"params\":{}}"
+
+const COMMAND: str = "item/commandExecution/requestApproval"
+const FILE: str = "item/fileChange/requestApproval"
+const MORE: str = "item/permissions/requestApproval"
+
+pub fn codex_signed_in(result: [u8]) -> bool { text(result, "account.type") != "" || text(result, "requiresOpenaiAuth") == "false" }
+
+fn codex_open(mut t: Talk) { t.out.push(CODEX_HELLO.clone()) }
+
+priv fn codex_input(said: str) -> str { "\"input\":[{\"type\":\"text\",\"text\":${quoted(said)}}]" }
+
+fn codex_say(mut t: Talk, said: str) -> bool {
+    if t.turn == "" { return false }
+    t.out.push("{\"id\":5,\"method\":\"turn/steer\",\"params\":{\"threadId\":${quoted(t.session)},\"expectedTurnId\":${quoted(t.turn)},${codex_input(said)}}}")
+    true
+}
+
+fn codex_stop(mut t: Talk) -> bool {
+    if t.turn == "" { return false }
+    t.out.push("{\"id\":6,\"method\":\"turn/interrupt\",\"params\":{\"threadId\":${quoted(t.session)},\"turnId\":${quoted(t.turn)}}}")
+    true
+}
+
+fn codex_hear(mut t: Talk, line: [u8]) -> bool {
+    let method = text(line, "method")
+    let id = raw(line, "id")
+    if method == "" && id == "" { return false }
+    if method == "" { return codex_reply(mut t, id, line) }
+    let .Some(params) = at(line, "params") else { return true }
+    if id != "" { return codex_question(mut t, id, method, params) }
+    let ours = t.session != "" && text(params, "threadId") == t.session
+    if method == "item/started" {
+        if at(params, "item") is .Some(item) { codex_did(mut t, item) }
+        return true
+    }
+    if method == "turn/started" || method == "item/agentMessage/delta" || method == "item/completed" || method == "thread/tokenUsage/updated" || method == "turn/completed" {
+        // A helper's thread is not the job's own.
+        if !ours { return true }
+        if method == "turn/started" { t.turn = text(params, "turn.id") }
+        if method == "item/agentMessage/delta" { t.events.push(.Said { text: text(params, "delta"), partial: true }) }
+        if method == "item/completed" && text(params, "item.type") == "agentMessage" {
+            t.answer = text(params, "item.text")
+            if t.answer.trim() != "" { t.events.push(.Said { text: t.answer.clone(), partial: false }) }
+        }
+        // Where the picture lies is known only when it is done.
+        if method == "item/completed" && text(params, "item.type") == "imageGeneration" {
+            let path = text(params, "item.savedPath")
+            t.events.push(if path != "" { .Painted { path } } else { .Did { tool: "image", summary: text(params, "item.failure.type") } })
+        }
+        if method == "thread/tokenUsage/updated" && t.turn != "" {
+            t.read += number(params, "tokenUsage.last.inputTokens")
+            t.wrote += number(params, "tokenUsage.last.outputTokens")
+        }
+        if method == "turn/completed" { codex_end(mut t, params) }
+        return true
+    }
+    false
+}
+
+priv fn codex_reply(mut t: Talk, id: str, line: [u8]) -> bool {
+    let wrong = text(line, "error.message")
+    if wrong != "" {
+        // Words or a stop that came too late change nothing.
+        if id == "5" || id == "6" { return true }
+        t.end(.Failed, wrong)
+        t.cut = true
+        return true
+    }
+    let .Some(result) = at(line, "result") else { return false }
+    if id == "1" {
+        t.out.push(CODEX_READY.clone())
+        t.out.push(CODEX_ACCOUNT.clone())
+    } else if id == "2" {
+        if !codex_signed_in(result) { t.end(.SignedOut, ""); t.cut = true; return true }
+        let model = if t.start.model == "" { "" } else { "\"model\":${quoted(t.start.model)}," }
+        let how = if t.start.resume == "" { "\"method\":\"thread/start\",\"params\":{" } else { "\"method\":\"thread/resume\",\"params\":{\"threadId\":${quoted(t.start.resume)}," }
+        // Its own helpers are closed; whoever it wants comes from the user's agents.
+        let links = ""
+        for h in t.start.links { links.push(",${quoted(h.name)}:{${tool_server(h.run)},\"startup_timeout_sec\":90,\"tool_timeout_sec\":7200,\"default_tools_approval_mode\":\"approve\"}") }
+        let more = if t.start.tools.len() == 0 { "" } else { ",\"config\":{${if t.start.helpers { "" } else { "\"features\":{\"multi_agent\":false}," }}\"mcp_servers\":{\"clavent\":{${tool_server(t.start.tools)},\"tool_timeout_sec\":7200,\"default_tools_approval_mode\":\"approve\"}$links}}" }
+        // It reads no instructions of a tool server.
+        let how_to = know_how(t.start.tools.contains("screen"), t.start.lessons)
+        let told = if how_to == "" { "" } else { ",\"developerInstructions\":${quoted(how_to)}" }
+        t.out.push("{\"id\":3,$how$model\"cwd\":${quoted(t.start.folder)},\"approvalPolicy\":\"on-request\",\"approvalsReviewer\":\"user\",\"sandbox\":\"${if t.start.read_only { "read-only" } else { "workspace-write" }}\"$more$told}}")
+    } else if id == "3" {
+        t.session = text(result, "thread.id")
+        t.events.push(.Started { session: t.session.clone(), model: text(result, "model") })
+        t.out.push("{\"id\":4,\"method\":\"turn/start\",\"params\":{\"threadId\":${quoted(t.session)},${codex_input(t.start.brief)}}}")
+    } else if id == "4" {
+        t.turn = text(result, "turn.id")
+    }
+    true
+}
+
+priv fn codex_paths(item: [u8]) -> Vec<str> { [text(c, "path") for c in each(item, "changes")] }
+
+priv fn codex_did(mut t: Talk, item: [u8]) {
+    let kind = text(item, "type")
+    if kind == "commandExecution" { t.events.push(.Did { tool: "command", summary: one_line(text(item, "command")) }) }
+    if kind == "webSearch" { t.events.push(.Did { tool: "web", summary: one_line(text(item, "query")) }) }
+    if kind == "mcpToolCall" { t.events.push(.Did { tool: "${text(item, "server")}/${text(item, "tool")}", summary: "" }) }
+    if kind == "fileChange" {
+        let paths = codex_paths(item)
+        t.events.push(.Did { tool: "file", summary: one_line(std.text.join(paths, ", ")) })
+        let diffs: Vec<str> = [text(c, "diff") for c in each(item, "changes")]
+        t.changes.push(Change { id: text(item, "id"), paths, diff: std.text.join(diffs, "\n") })
+    }
+}
+
+priv fn codex_end(mut t: Talk, params: [u8]) {
+    if t.read + t.wrote > 0 { t.events.push(.Used { read: t.read, wrote: t.wrote, cost: "" }) }
+    let status = text(params, "turn.status")
+    let why = text(params, "turn.error.codexErrorInfo")
+    let words = text(params, "turn.error.message")
+    if status == "completed" { t.end(.Done, t.answer.clone()) }
+    else if status == "interrupted" { t.end(.Stopped, "") }
+    else if why == "unauthorized" { t.end(.SignedOut, words) }
+    else if why == "usageLimitExceeded" || why == "rateLimitExceeded" || why == "sessionBudgetExceeded" || why.ends_with("SpendLimitExceeded") { t.end(.Limit, words) }
+    else { t.end(.Failed, words) }
+    t.cut = true
+}
+
+priv fn codex_question(mut t: Talk, id: str, method: str, params: [u8]) -> bool {
+    if method != COMMAND && method != FILE && method != MORE {
+        t.out.push("{\"id\":$id,\"error\":{\"code\":-32601,\"message\":\"not supported\"}}")
+        return false
+    }
+    let reason = text(params, "reason")
+    let given = match at(params, "permissions") { .Some(raw) => std.sys.decode_utf8_lossy(raw.to_vec()), .None => "{}" }
+    let ask = Ask { id: id.clone(), tool: "permission", summary: one_line(reason), detail: "$given\n$reason" }
+    if method == COMMAND {
+        let command = text(params, "command")
+        let what = if command == "" { text(params, "networkApprovalContext.host") } else { command.clone() }
+        ask = Ask { id: id.clone(), tool: "command", summary: one_line(what), detail: "$what\n${text(params, "cwd")}\n$reason", command }
+    }
+    if method == FILE {
+        let item = text(params, "itemId")
+        let paths: Vec<str> = []
+        let diff = ""
+        for c in t.changes { if c.id == item { paths = c.paths.clone(); diff = c.diff.clone() } }
+        ask = Ask { id: id.clone(), tool: "file", summary: one_line(std.text.join(paths, ", ")), detail: "$diff\n$reason", paths }
+    }
+    t.asked.push(Question { id: id.clone(), kind: method.clone(), given })
+    t.events.push(.Asks { ask })
+    true
+}
+
+fn codex_answer(mut t: Talk, q: Question, allow: bool) {
+    let result = if q.kind == MORE { "{\"permissions\":${if allow { q.given } else { "{}" }},\"scope\":\"turn\"}" }
+        else { "{\"decision\":\"${if allow { "accept" } else { "decline" }}\"}" }
+    t.out.push("{\"id\":${q.id},\"result\":$result}")
+}

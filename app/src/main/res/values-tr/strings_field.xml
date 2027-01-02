@@ -44,4 +44,13 @@
     <string name="audit_few">%1$d · az veri</string>
     <string name="audit_avg">%1$d · ort. %2$s</string>
     <string name="audit_note">Fiyat öneri anına aittir. Aynı işlem bir derse de atıf yapabilir. Atlananlar, atlama sonrası ayrı simülasyonlardır. Süresi dolanlar bu satıra girmez. Ortalama R en az 10 işlemde görünür. Geçmiş sonuçlar neden veya gelecek getiri göstermez.</string>
+    <string name="field_bar">%1$s\nA %2$s · Y %3$s · D %4$s · K %5$s</string>
+    <string name="field_rsi">RSI 14 · %1$s</string>
+    <string name="field_macd">MACD farkı · %1$s</string>
+    <string name="field_real">Gerçek</string>
+    <string name="field_paper">Sanal</string>
+    <string name="field_entry">giriş</string>
+    <string name="field_stop">stop</string>
+    <string name="field_target">hedef</string>
+    <string name="field_level">Seviye</string>
 </resources>

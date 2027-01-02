@@ -216,7 +216,7 @@ internal fun recordedHistory(
     return prices.groupBy { it.at.toLocalDate() }.toSortedMap().mapNotNull { (day, rows) ->
         if (deposits.any { it.closed && day >= it.start && day <= it.end }) return@mapNotNull null
         val quotes = rows.sortedBy { it.at }.associateBy { it.assetId }
-        val rate = quotes[rates?.id]?.takeIf { it.currency == "TRY" && it.price.signum() > 0 }?.price
+        val rate = quotes[rates?.id]?.takeIf { it.currency == Money.code && it.price.signum() > 0 }?.price
         var cost = BigDecimal.ZERO
         var value = BigDecimal.ZERO
         for ((id, history) in tradesByAsset) {
@@ -241,7 +241,7 @@ private fun askPending(
     entry: EntryRow,
 ) = askAssistant(
     context,
-    context.getString(R.string.invest_pending_prompt, entry.date.toString(), Money.format(entry.amount), entry.id),
+    context.getString(R.string.invest_pending_prompt, entry.date.toString(), Money.full(entry.amount), entry.id),
 )
 
 /** The deviation suggestion's chat: the class, its share and its target, honestly worded. */

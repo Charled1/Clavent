@@ -131,6 +131,15 @@ class MiniAppStoreTest {
         assertTrue(File(appDir(), "versions").isDirectory)
     }
 
+    @Test fun `a light app needs only its own source, and not both kinds`() {
+        writeSource(indexHtml = null)
+        val source = File(workspaceApps, "fatura/app.mini").apply { writeText("function view() { text(1) }") }
+        store.installer.commitInstall(store.installer.prepareInstall("fatura", "fatura", null, lookup))
+        assertTrue(File(appDir(), "app.mini").isFile)
+        File(source.parentFile, "index.html").writeText("<html></html>")
+        assertTrue(rejectionOf { store.installer.prepareInstall("fatura", "fatura", null, lookup) }.contains("either app.mini or index.html"))
+    }
+
     @Test fun `a source without index html is refused and nothing is installed`() {
         writeSource(indexHtml = null)
         val reason = rejectionOf { store.installer.prepareInstall("fatura", "fatura", null, lookup) }

@@ -2,14 +2,14 @@
 <!-- The pay cycle, the fund and the bank inbox (ADR-0101). -->
 <resources>
     <string name="money_notice_buy">Bugün fon alma günü</string>
-    <string name="money_notice_buy_text">%1$s TL %2$s fonuna geçsin, lazım olana kadar kazansın. Bankandan al, sonra burada işaretle.</string>
+    <string name="money_notice_buy_text">%1$s %2$s fonuna geçsin, lazım olana kadar kazansın. Bankandan al, sonra burada işaretle.</string>
     <string name="money_notice_redeem">Bugün fondan bozdurma günü</string>
-    <string name="money_notice_redeem_text">%2$s fonundan %1$s TL önündeki günlere yeter.</string>
-    <string name="money_notice_redeem_for">%2$s fonundan %1$s TL önündeki günlere ve şunlara yeter: %3$s.</string>
+    <string name="money_notice_redeem_text">%2$s fonundan %1$s önündeki günlere yeter.</string>
+    <string name="money_notice_redeem_for">%2$s fonundan %1$s önündeki günlere ve şunlara yeter: %3$s.</string>
     <string name="money_notice_pay">Maaşın yattı mı?</string>
     <string name="money_notice_pay_text">Maaş günün geldi, kayıt yok. Ne kadar yattığını yaz, planı hazırlayalım.</string>
     <string name="money_notice_came">Maaşın yatmış görünüyor</string>
-    <string name="money_notice_came_text">%1$s TL geldi. Bütçeye ekleyelim mi?</string>
+    <string name="money_notice_came_text">%1$s geldi. Bütçeye ekleyelim mi?</string>
     <string name="money_notice_plan">Maaş günü planın hazır</string>
     <string name="money_notice_plan_text">Ne kadar harcarsan ne kadar kalır, bak ve onayla.</string>
     <string name="money_lookup_task">Bütçe: sayıları tazele</string>
@@ -287,6 +287,17 @@
     <string name="money_quick_pick">Kategorisi belli değil</string>
     <string name="money_quick_read">%1$s, %2$s</string>
     <string name="money_quick_choose">Kategori seç</string>
-    <string name="money_quick_leaves">Sonra günde %1$s kalır.</string>
     <string name="money_quick_missing">Bundan sonra ödemelere %1$s eksik kalır.</string>
+    <!-- Going past today is allowed; the days after it pay -->
+    <string name="money_head_today">Bugün %1$s daha var, sonraki günlerde günde %2$s</string>
+    <plurals name="money_head_over">
+        <item quantity="one">Bugünü %1$s aştın. Kalan %2$d günde günde %3$s</item>
+        <item quantity="other">Bugünü %1$s aştın. Kalan %2$d günde günde %3$s</item>
+    </plurals>
+    <string name="money_if_today">Bugün %1$s kalır, öteki günler %2$s olarak durur.</string>
+    <plurals name="money_if_over">
+        <item quantity="one">Bugünü %1$s aşar. Kalan %2$d günde %3$s yerine %4$s olur.</item>
+        <item quantity="other">Bugünü %1$s aşar. Kalan %2$d günde %3$s yerine %4$s olur.</item>
+    </plurals>
+    <string name="money_quick_last">Bugün %1$s kalır.</string>
 </resources>

@@ -31,6 +31,8 @@ kotlin {
 dependencies {
     // PhoneTool types, Args/SimpleTool, Kv and RunResult in :mcp; DiagLog in :policy.
     implementation(project(":mcp"))
+    // The indicators and the chart scene, worked out in Blood.
+    api(project(":brain"))
     implementation(project(":policy"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)

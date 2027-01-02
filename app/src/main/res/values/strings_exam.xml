@@ -30,7 +30,7 @@
     <string name="exam_version">Version</string>
     <string name="exam_model">Model</string>
     <string name="exam_time">Time</string>
-    <string name="exam_tokens">Tokens spent</string>
+    <string name="exam_tokens">Usage units spent</string>
     <string name="exam_key_right">right</string>
     <string name="exam_key_second">right at the second try</string>
     <string name="exam_key_wrong">wrong</string>
