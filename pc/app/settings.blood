@@ -29,6 +29,7 @@ priv fn general_tab(a: App, mut v: ui.View<Msg>, room: f32) {
     for row in lines_of([v.measure_text(x.1, font(14.5, FIRM)) + 31.0 for x in all], 7.0, room) { v.row("m${row[0]}", ui.Box { gap: 7.0 }) { mut v => for k in row { chip(mut v, "c$k", all[k].1, d.main_cli == all[k].0, none, .MainCli { id: all[k].0.clone() }) } } }
     plan_rows(d, mut v)
     keep_rows(d, mut v)
+    lock_rows(d, mut v)
 }
 
 priv fn plan_rows(d: Desk, mut v: ui.View<Msg>) {

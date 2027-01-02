@@ -51,7 +51,7 @@ priv fn save(root: str, work: u64, n: Note) needs { std.sys.Fs } fails { std.sys
 }
 
 @derive(std.Json)
-priv struct Settings { screen: bool = true, decides: str = "", lang: str = "", main_cli: str = "", full: bool = false, plan: bool = false, keep: Keep = Keep {} }
+priv struct Settings { screen: bool = true, decides: str = "", lang: str = "", main_cli: str = "", full: bool = false, plan: bool = false, keep: Keep = Keep {}, book: Book = Book {} }
 
 priv fn load_settings(root: str) -> Settings needs { std.sys.Fs } {
     let saved = std.sys.Fs.read("$root/ayarlar.json") catch { std.sys.IoError { .. } => return Settings {} }
@@ -141,6 +141,7 @@ pub fn main() -> u8 {
         a.desk.plan_first = kept.plan
         a.desk.lang = kept.lang.clone()
         a.desk.keep = kept.keep.clone()
+        a.desk.book = kept.book.clone()
         a.desk.windows_tr = a.desk.tr
         if kept.lang != "" { a.desk.tr = kept.lang == "tr" }
         a.desk.main_cli = kept.main_cli.clone()
@@ -316,7 +317,7 @@ pub fn main() -> u8 {
                             let _ = wanted.try_send(Look { id: "gh", agent: guests.Agent { program: [], tongue: .Acp }, latest: "", setup })
                         }
                         .See { what } => { let _ = sights.try_send(what.clone()) }
-                        .Settings => guests.whole_file("$root/ayarlar.json", std.json.encode<Settings>(Settings { screen: a.desk.screen, decides: a.desk.decides.clone(), lang: a.desk.lang.clone(), main_cli: a.desk.main_cli.clone(), full: a.desk.full, plan: a.desk.plan_always, keep: a.desk.keep.clone() })) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
+                        .Settings => guests.whole_file("$root/ayarlar.json", std.json.encode<Settings>(Settings { screen: a.desk.screen, decides: a.desk.decides.clone(), lang: a.desk.lang.clone(), main_cli: a.desk.main_cli.clone(), full: a.desk.full, plan: a.desk.plan_always, keep: a.desk.keep.clone(), book: a.desk.book.clone() })) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
                         .Services => guests.whole_file("$root/modeller.json", std.json.encode<Vec<guests.Service>>(a.desk.services)) catch { std.sys.IoError { .. } => a.desk.unsaved = true }
                         .Look { cli } => if a.desk.seen_of(cli) is .Some(i) { let _ = wanted.try_send(Look { id: cli.clone(), agent: a.desk.seen[i].agent.clone(), latest: "" }) }
                         .Bots => guests.whole_file("$root/botlar.json", std.json.encode<Vec<Bot>>(a.desk.bots)) catch { std.sys.IoError { .. } => a.desk.unsaved = true }

@@ -15,6 +15,7 @@ import dev.clavent.mcp.ToolResult
 import dev.clavent.settings.SettingBook.Outcome
 import dev.clavent.sports.MemoryKv
 import dev.clavent.sports.SportsPrefs
+import dev.clavent.ui.chat.cardOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -128,6 +129,33 @@ class SettingBookTest {
         // The user went lower by hand: that is the new ceiling.
         s.goals.setPerDay(2)
         assertTrue((b.set("goal_turns_day", "3", "x") as Outcome.Refused).needsUser)
+    }
+
+    @Test fun `taste moves only when the user asked, and every key has words of its own`() {
+        val b = book()
+        assertTrue(why(b.set("theme", "dark", "x")).contains("only when the user asks"))
+        assertEquals(AppSettings.Theme.SYSTEM, s.theme.value)
+        val done = b.set("theme", "dark", "Koyu istedin", asked = true) as Outcome.Done
+        assertEquals(AppSettings.Theme.DARK, s.theme.value)
+        assertEquals("${done.change.id} names the change", b.changes().first().id, done.change.id)
+    }
+
+    @Test fun `the step of the chat names the change, and only its own tool does`() {
+        val b = book()
+        val said = tool(b, "crew_setting_change", "key" to "digest_evening", "value" to "false", "reason" to "Tatil").text
+        val id = b.changes().first().id
+        assertEquals(id, SettingChanged.read("mcp__phone__crew_setting_change", said))
+        assertNull(SettingChanged.read("web_fetch", said))
+        assertNull(SettingChanged.read("crew_setting_change", "REFUSED: no"))
+        val card = b.cardOf(id)!!
+        assertEquals(listOf("true", "false", "Tatil", "false"), listOf(card.old, card.new, card.reason, card.now))
+        assertTrue(card.undoable && !card.locked)
+        b.lock("digest_evening", true)
+        assertTrue(b.cardOf(id)!!.let { it.locked && !it.undoable })
+        b.lock("digest_evening", false)
+        b.undo(b.changes().first { it.id == id })
+        assertEquals("true", b.cardOf(id)!!.now)
+        assertNull(b.cardOf("00000000"))
     }
 
     @Test fun `a paused or missing agent changes nothing by itself`() {

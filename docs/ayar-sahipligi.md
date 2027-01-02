@@ -4,7 +4,8 @@ Her ayarı kim değiştirir (#50, 2. bölüm; ADR-0131). `SettingOwnersTest` bu 
 buraya yazılmadan testler geçmez.
 
 - **ajan**: alanın ajanı kullanıcı sınırı içinde değiştirir. Geçerli değerler, sınırın yönü ve sahibi `AreaSettings.kt` içindedir;
-  değişiklik `SettingBook` kaydına girer, geri alınır, kilitlenir.
+  değişiklik `SettingBook` kaydına girer, geri alınır, kilitlenir. Kişisel tercihleri (tema, üslup, sesli okuma) yalnız
+  kullanıcı isteyince değiştirir (ADR-0154).
 - **araç**: alanın kendi aracı değiştirir; kuralı ve geri alması yanında yazar.
 - **kullanıcı**: yalnız ekrandan. Ajanın aracı bu anahtarı tanımaz.
 - **durum**: ayar değil, uygulamanın kendi kaydı.
@@ -18,9 +19,9 @@ Yükseltme: hiçbir anahtarın adı ya da varsayılanı değişmedi; 1.14.0'ın 
 | Ayar | Kim | Anahtar, araç ya da neden |
 |---|---|---|
 | `setWorkMode` | kullanıcı | onay kuralı |
-| `setTheme` | kullanıcı | görünüm, ses ya da kişisel tercih |
+| `setTheme` | ajan | `theme` |
 | `setLook` | kullanıcı | görünüm, ses ya da kişisel tercih |
-| `setSpeakReplies` | kullanıcı | görünüm, ses ya da kişisel tercih |
+| `setSpeakReplies` | ajan | `speak_replies` |
 | `setFuturesOpen` | kullanıcı | gerçek para |
 | `setOtpOffer` | kullanıcı | güvenlik |
 | `setSetupWizardDone` | durum |  |
@@ -53,9 +54,9 @@ Yükseltme: hiçbir anahtarın adı ya da varsayılanı değişmedi; 1.14.0'ın 
 | `setDshModel` | kullanıcı | kullanıcının modeli |
 | `setDshEffort` | ajan | `thinking` |
 | `setFinanceExempt` | kullanıcı | güvenlik |
-| `setPersonality` | kullanıcı | görünüm, ses ya da kişisel tercih |
+| `setPersonality` | ajan | `tone` |
 | `setAutoArchive` | ajan | `auto_archive` |
-| `setSendOnSilence` | kullanıcı | görünüm, ses ya da kişisel tercih |
+| `setSendOnSilence` | ajan | `send_on_silence` |
 | `setAutoLearn` | kullanıcı | gizlilik |
 | `setUseSavedMemory` | kullanıcı | gizlilik |
 | `setAutoLearnSilently` | kullanıcı | gizlilik |

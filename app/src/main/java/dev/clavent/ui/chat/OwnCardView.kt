@@ -190,7 +190,7 @@ private fun toneColor(tone: String) =
     }
 
 @Composable
-private fun Change(p: CardPart) {
+internal fun Change(p: CardPart) {
     val c = Cp.colors
     val spoken = stringResource(R.string.own_card_change_spoken, p.label, p.from, p.to)
     Column(Modifier.clearAndSetSemantics { contentDescription = spoken }) {

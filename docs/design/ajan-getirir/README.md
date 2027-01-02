@@ -58,6 +58,6 @@ yazma, gönderme ve ücretli parça önce hedefini yeniden bakar. Sonucu belirsi
 1. PC: FFmpeg eksikken video. Kur, kapat aç, yalnız birleştirme bir kez sürer.
 2. Telefon: takvim izni eksikken boş saat; süresiz ve kalıcı bekleme. **Yapıldı** (ADR-0152). Dosya, SMS, arama, rehber ve
    takvime yazma da aynı kartı onaydan önce gösterir. Ön sayfa takvim iznini Ayarlar'a yollamadan kendisi ister.
-3. Bir ayar (tarayıcı bekleme süresi) ve bütçe planı aynı kartla.
+3. Bir ayar ve bütçe planı aynı kartla. **Yapıldı**: bütçe planı (ADR-0134), ayarlar telefonda ve PC'de (ADR-0154).
 4. Kasa: Binance, video anahtarı, posta.
 5. Öteki bölümler, her biri gerçek bir eksikten işin bitişine kadar.

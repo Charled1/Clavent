@@ -26,6 +26,6 @@ Cihaz denemeleri [DENEME.md](DENEME.md) içinde. Yayın ve birleştirme ayrı i�
 PC sürümü `pc/` altında ve tamamen Blood ile yazılıyor; telefonla birlikte yayımlanacak. Sıra ve geçme ölçütleri [PLAN-PC.md](PLAN-PC.md) içinde.
 
 - Adım 15 (telefonu bağla) yazıldı.
-- Adım 21 sürüyor: eksik FFmpeg (ADR-0151) ve sohbette izin kartı ile geri sayımsız onay (ADR-0152) ve ajanın kendi kartı, telefonda ve PC'de (ADR-0153). Sırada ayar defteri.
+- Adım 21 sürüyor: eksik FFmpeg (ADR-0151) ve sohbette izin kartı ile geri sayımsız onay (ADR-0152) ve ajanın kendi kartı, telefonda ve PC'de (ADR-0153), sohbette eski → yeni ayar kartı (ADR-0154). Sırada kasa kartları.
 - Adım 16 yazıldı (ADR-0150); simge, bildirim, gerçek uyku ve 8 saat açık kalma son denemede bakılacak.
 - Adım 22 Sol'ün ajan mantığı incelemesinden geldi. Adım 17 (kurulum dosyası) en son.

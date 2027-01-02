@@ -35,6 +35,8 @@ private const val RESEARCH = "arastirmaci"
 private const val SPORT = "spiker"
 private const val REMIND = "hatirlatici"
 private const val CRITIC = "denetci"
+private const val WRITER = "yazar"
+private const val PICTURES = "gorselci"
 
 private fun flag(
     key: String,
@@ -68,7 +70,8 @@ private val EFFORT = listOf("minimal", "low", "medium", AUTO, "high", "xhigh", "
 
 /**
  * Every technical setting an agent looks after (docs/ayar-sahipligi.md). Accounts, permissions, approval rules, what
- * data is read or sent, spending caps, look and language are not here on purpose: those stay with the user's own hand.
+ * data is read or sent, spending caps and language are not here on purpose: those stay with the user's own hand. What is only
+ * taste is [SettingReach.ASKED]: the agent sets it when the user says so, never of its own.
  */
 internal fun areaSettings(
     s: AppSettings,
@@ -97,6 +100,16 @@ internal fun areaSettings(
             "thinking", CRITIC, "How long the main model thinks; $AUTO is the model's own.", EFFORT,
             { s.dshEffort.value.ifBlank { AUTO } }, { s.setDshEffort(if (it == AUTO) "" else it) }, SettingReach.LESS,
         ),
+        AreaSetting(
+            "theme", PICTURES, "Light or dark, or as the phone is.", AppSettings.Theme.entries.map { it.name.lowercase() },
+            { s.theme.value.name.lowercase() }, { s.setTheme(AppSettings.Theme.valueOf(it.uppercase())) }, SettingReach.ASKED,
+        ),
+        AreaSetting(
+            "tone", WRITER, "How replies sound, from the next message on.", AppSettings.PERSONALITIES.map { it.first },
+            { s.personality.value }, s::setPersonality, SettingReach.ASKED,
+        ),
+        flag("speak_replies", WRITER, "Replies to spoken messages are read aloud.", { s.speakReplies.value }, s::setSpeakReplies, SettingReach.ASKED),
+        flag("send_on_silence", WRITER, "A spoken message is sent when the user falls silent.", { s.sendOnSilence.value }, s::setSendOnSilence, SettingReach.ASKED),
         flag("water_reminder", REMIND, "The phone asks about water by itself.", { health().waterAsk() }, { health().setWaterAsk(it) }),
         flag("sports_lock_card", SPORT, "The live match on the lock screen.", { sports().lockCard() }, { sports().setLockCard(it) }),
     ) +

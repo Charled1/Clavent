@@ -17,6 +17,7 @@ import dev.clavent.health.ui.HealthChatCard
 import dev.clavent.memory.UserMemory
 import dev.clavent.ui.chat.OwnCardView
 import dev.clavent.ui.chat.ReplyMemory
+import dev.clavent.ui.chat.SettingChangeCard
 import dev.clavent.ui.home.AreaChatCard
 import dev.clavent.ui.home.openArea
 import dev.clavent.ui.nav.Destination
@@ -113,6 +114,7 @@ internal fun ChatMessage(
             a.own?.let { card ->
                 OwnCardView(card, if (busy || !last) null else ({ t: String -> app.chat.send(t) }), onFill) { openArea(context, it, onNavigate) }
             }
+            a.settings.forEach { SettingChangeCard(app, it) }
             a.areas.forEach { AreaChatCard(app, it, a.work, onNavigate) }
         }
     }

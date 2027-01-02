@@ -16,6 +16,9 @@ enum class SettingReach {
 
     /** Only towards less than the user chose; more costs money or wakes, so the user answers a card for it. */
     LESS,
+
+    /** The user's own taste: anywhere, but only when the user asked for it in the chat. */
+    ASKED,
 }
 
 /** One technical setting an area's agent looks after. [values] run from least to most, which is what [SettingReach.LESS] compares. */
@@ -161,6 +164,7 @@ class SettingBook(
                 hours != null && hours !in HOURS -> Outcome.Refused("hours must be ${HOURS.first} to ${HOURS.last}")
                 value == old -> Outcome.Refused("$key is already $old (no change)")
                 !asked && !crew().works(s.owner, clock()) -> Outcome.Refused("${s.owner} is paused or not on the crew")
+                !asked && s.reach == SettingReach.ASKED -> Outcome.Refused("$key is the user's own taste; change it only when the user asks")
                 !asked && undoneByUser(page, key, value) -> Outcome.Refused("the user put this value back; leave it unless the user asks")
                 ceiling != null && !allowed && s.above(value, ceiling) ->
                     Outcome.Refused("$key above $ceiling needs the user's own yes", needsUser = true)

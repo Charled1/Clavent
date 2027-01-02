@@ -12,6 +12,7 @@ import dev.clavent.chat.ChatItem
 import dev.clavent.chat.OwnCard
 import dev.clavent.chat.StreamEvent
 import dev.clavent.chat.buildChatItems
+import dev.clavent.chat.rowResult
 import dev.clavent.mcp.ToolArgumentException
 import dev.clavent.mcp.ToolContext
 import dev.clavent.policy.TaskCalls
@@ -181,6 +182,25 @@ class OwnCardTest {
             Box(Modifier.width(360.dp).page().padding(Space.page)) { Column { cards.forEach { OwnCardView(it, {}, {}, {}) } } }
         }
     }
+
+    @Test fun `a changed setting stands under the reply, also when its id is digits alone`() {
+        val kept = rowResult("crew_setting_change", "theme: light -> dark, read back and in force.\nSETTING_CHANGE n12345678")
+        val ask = ChatItem.User("u", "koyu yap")
+        val step = ChatItem.Tool("s", "crew_setting_change", "", kept)
+        assertEquals(listOf("12345678"), turnCards(listOf(ask, step, ChatItem.Assistant("r", "Yaptım."))).getValue("r").settings)
+    }
+
+    @Test fun looksOfASetting() =
+        captureRoboImage(File("src/test/screenshots/setting-change.png")) {
+            ClaventTheme(AppSettings.Theme.DARK) {
+                Box(Modifier.width(360.dp).page().padding(Space.page)) {
+                    Column {
+                        SettingChangeView(SettingChangeUi("digest_morning_time", "08:00", "07:15", "Artık daha erken kalkıyorsun.", "07:15", locked = false, undoable = true), {}, {})
+                        SettingChangeView(SettingChangeUi("theme", "light", "dark", "Koyu istedin.", "light", locked = true, undoable = false), {}, {})
+                    }
+                }
+            }
+        }
 
     @Test fun looks() = shot("own-card", trip)
 

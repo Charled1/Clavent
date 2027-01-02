@@ -3,6 +3,7 @@ package dev.clavent.ui.chat
 import dev.clavent.budget.BudgetDraftTool
 import dev.clavent.chat.ChatItem
 import dev.clavent.chat.OwnCard
+import dev.clavent.settings.SettingChanged
 import dev.clavent.tools.area.AreaCardTool
 import dev.clavent.tools.comms.PermissionGate
 
@@ -64,6 +65,8 @@ internal data class TurnCards(
     val draft: Int? = null,
     /** The card the agent laid out itself; it stands alone unless an area was asked for by name. */
     val own: OwnCard? = null,
+    /** Settings it changed, by the id the book keeps them under. */
+    val settings: List<String> = emptyList(),
 )
 
 /** Reply key to what its turn dealt with, in the order it came to them: the cards belong under the reply that ends the turn. */
@@ -78,7 +81,8 @@ internal fun turnCards(items: List<ChatItem>): Map<String, TurnCards> {
         val own = steps.lastOrNull { !it.isError && OwnCard.read(it.name, it.result) != null }?.let { OwnCard.read(it.name, it.result) }
         val told = if (own == null) steps else steps.filter { it.bare() == AreaCardTool.NAME }
         val areas = areasOf(told, if (own == null) work else TurnWork()).filter { draft == null || it != "budget" }
-        reply?.takeIf { areas.isNotEmpty() || draft != null || own != null }?.let { out[it] = TurnCards(areas, work, draft, own) }
+        val settings = steps.filter { !it.isError }.mapNotNull { SettingChanged.read(it.name, it.result) }.takeLast(MOST)
+        reply?.takeIf { areas.isNotEmpty() || draft != null || own != null || settings.isNotEmpty() }?.let { out[it] = TurnCards(areas, work, draft, own, settings) }
         steps.clear()
         reply = null
     }

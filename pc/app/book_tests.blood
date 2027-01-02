@@ -1,0 +1,78 @@
+namespace clavent
+
+// Settings an agent changes: what it may, that it can be taken back, and that a lock holds.
+
+priv fn change(mut d: Desk, key: str, to: str, asked: str = "false") -> str {
+    let lane = d.works[0].lanes[0].id
+    d.todo.clear()
+    d.heard(.Uses { lane, use: guests.Use { id: "u", tool: "setting_change", steps: "{\"key\":\"$key\",\"value\":\"$to\",\"reason\":\"Böyle istedin\",\"asked_by_user\":$asked}" } })
+    said_back(d)
+}
+
+priv fn said_back(d: Desk) -> str {
+    for t in d.todo { if t is .Hand { what } { if what is .Reply { words, .. } { return words.clone() } } }
+    ""
+}
+
+test "a change is told with its old value, goes back, and is not tried again" {
+    let d = card_desk()
+    d.tr = true
+    assert change(mut d, "notifications", "asks").contains("Changed from all to asks") && d.keep.tell == "asks"
+    let at = d.works[0].talk.len() - 1
+    assert d.works[0].talk[at].set == ["notifications", "all", "asks", "Böyle istedin"] && d.works[0].talk[at].text == "Bildirimler: Hepsi → Yalnız sorular. Böyle istedin"
+    d.on(.SetBack { at })
+    d.on(.SetBack { at })
+    assert d.keep.tell == "all" && d.book.back.len() == 1
+    assert change(mut d, "notifications", "asks").contains("took exactly this back") && d.keep.tell == "all"
+    assert change(mut d, "notifications", "asks", "true").contains("Changed")
+    d.on(.SetBack { at: d.works[0].talk.len() - 1 })
+    d.now += HOLD_MS + 1
+    assert change(mut d, "notifications", "asks").contains("Changed")
+}
+
+test "taking back never writes over what the user chose since" {
+    let d = card_desk()
+    change(mut d, "notifications", "asks")
+    let at = d.works[0].talk.len() - 1
+    d.on(.Keep { to: keep_as(d.keep, "tell", "none") })
+    d.on(.SetBack { at })
+    assert d.keep.tell == "none" && d.book.back.len() == 0
+}
+
+test "a locked setting stays, whoever asks, and is kept with the settings" {
+    let d = card_desk()
+    d.on(.SetLock { key: "notifications", yes: true })
+    assert d.todo[d.todo.len() - 1] is .Settings
+    assert change(mut d, "notifications", "none", "true").contains("locked") && d.keep.tell == "all"
+    let again = std.json.decode<Book>(std.json.encode<Book>(d.book))?
+    assert again == d.book && again.locked == ["notifications"]
+    d.on(.SetLock { key: "notifications", yes: false })
+    assert change(mut d, "notifications", "none").contains("Changed")
+}
+
+test "more by itself waits for a yes, less does not, and deleting is the user's" {
+    let d = card_desk()
+    d.full = false
+    assert change(mut d, "start_with_windows", "yes") == "" && d.gate.cards.len() == 1 && !d.keep.starts
+    d.on(.Allow { card: d.gate.cards[0].id, yes: false })
+    assert !d.keep.starts && said_back(d).contains("did not want")
+    change(mut d, "start_with_windows", "yes")
+    d.on(.Allow { card: d.gate.cards[0].id, yes: true })
+    assert d.keep.starts
+    assert change(mut d, "start_with_windows", "no").contains("Changed") && !d.keep.starts
+    assert change(mut d, "keep_finished_days", "30", "true").contains("delete") && d.keep.days == 0
+    d.keep.days = 30
+    assert change(mut d, "keep_finished_days", "0").contains("Changed")
+}
+
+test "approval, keys and accounts are no settings of an agent, and a bot has none" {
+    let d = card_desk()
+    for key in ["full", "approval", "screen", "trusted", "decides", "links", "phone"] { assert change(mut d, key, "yes", "true").contains("no such setting") }
+    assert change(mut d, "language", "de").contains("one of") && change(mut d, "language", d.set_now("language")).contains("already")
+    let lane = d.works[0].lanes[0].id
+    d.todo.clear()
+    d.heard(.Uses { lane, use: guests.Use { id: "u", tool: "settings_look", steps: "{}" } })
+    assert said_back(d).contains("notifications = all")
+    d.works[0].bot = "b"
+    assert change(mut d, "notifications", "none").contains("only in the user's own talk") && d.keep.tell == "all"
+}
