@@ -213,9 +213,9 @@ class LiveFootballSource(
         private const val MAX_SUMMARIES = 6
         const val SERVICE_ID = "live-football-api"
         private const val NO_KEY_MESSAGE =
-            "live-football-api key is not set; the user can add one in Settings (API keys)"
+            "live-football-api key is not set; ask for it with key_ask, place service.live-football-api"
         private const val AUTH_MESSAGE =
-            "live-football-api key was rejected; the user should check it in Settings (API keys)"
+            "live-football-api key was rejected; ask for a new one with key_ask, place service.live-football-api, again true"
         private const val RATE_MESSAGE = "live-football-api is rate limited right now; try again later"
         private const val CREDITS_MESSAGE =
             "live-football-api credits or the daily limit are exhausted; the user can check in Settings (API keys)"

@@ -234,7 +234,7 @@ fn Desk.keep_plan(mut d: Desk) {
 
 /// Waiting for the user: questions, and plans nobody has answered.
 fn Desk.plans_wait(d: Desk) -> u64 {
-    let n = d.quests.len()
+    let n = d.quests.len() + d.vault.len()
     for w in d.works { if w.planning() && w.plan is .Some(_) { let busy = false; for l in w.lanes { if l.stand is .Working || l.stand is .Asking { busy = true } }; if !busy { n += 1 } } }
     n
 }

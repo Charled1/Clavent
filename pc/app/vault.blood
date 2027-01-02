@@ -1,0 +1,114 @@
+namespace clavent
+
+// A key the work lacks is given in the talk (ADR-0155). The agent brings the card; the key goes from the clipboard to the locked
+// file and to nobody else. The agent's call waits without a limit, and goes on once the key is tried and good.
+
+const GOOGLE_KEY: str = "google"
+
+/// `place` is GOOGLE_KEY or the id of a tool server, `keys` the names of what it needs. `values` stay here only until they are locked away.
+pub struct VaultAsk { lane: u64, id: str, place: str, name: str, keys: Vec<str>, values: Vec<str> = [], busy: bool = false, trouble: str = "" }
+
+priv fn Desk.vault_list(d: Desk) -> str {
+    let all: Vec<str> = ["google: voice and music of Google, ${if d.keys.contains(GOOGLE_KEY) { "has a key" } else { "no key" }}"]
+    for l in d.links { if l.keys.len() > 0 { all.push("${l.name}: tool server, needs ${std.text.join(l.keys, ", ")}") } }
+    "Places:\n${std.text.join(all, "\n")}\nPrograms such as Claude or Codex sign in by themselves; that is in Settings, Programs."
+}
+
+fn Desk.vault_use(mut d: Desk, lane: u64, use: guests.Use) {
+    let .Some((i, j)) = d.lane_at(lane) else { return }
+    if !d.may_card(i, j) { d.reply(lane, use.id, "A key is asked for only in the user's own talk with you."); return }
+    let args = use.steps.clone().into_bytes()
+    let place = guests.text(args.view_of(), "place").trim().clone()
+    if place == "" { d.reply(lane, use.id, d.vault_list()); return }
+    if place.lower() == GOOGLE_KEY {
+        if d.keys.contains(GOOGLE_KEY) && guests.raw(args.view_of(), "again") != "true" { d.reply(lane, use.id, "Google already has a key. Go on, or call again with again true when it no longer works."); return }
+        d.vault_ask(i, lane, use.id, GOOGLE_KEY, "Google", [GOOGLE_KEY.clone()])
+        return
+    }
+    for l in d.links { if l.name.lower() == place.lower() && l.keys.len() > 0 { d.vault_ask(i, lane, use.id, l.id.clone(), l.name.clone(), l.keys.clone()); return } }
+    d.reply(lane, use.id, "There is no such place. ${d.vault_list()}")
+}
+
+fn Desk.vault_ask(mut d: Desk, i: u64, lane: u64, id: str, place: str, name: str, keys: Vec<str>) {
+    d.vault.push(VaultAsk { lane, id: id.clone(), place: place.clone(), name: name.clone(), keys: keys.clone() })
+    d.note(i, Note { at: d.now, kind: "asks", lane, a: d.t("$name anahtarı", "$name key") })
+    d.todo.push(.Down)
+}
+
+priv fn Desk.vault_at(d: Desk, lane: u64, id: str) -> Option<u64> { for k in 0..d.vault.len() { if d.vault[k].lane == lane && d.vault[k].id == id { return .Some(k) } }; .None }
+
+/// What was on the clipboard, for the setting at `at`. With the last of them it is tried.
+fn Desk.vault_taken(mut d: Desk, lane: u64, id: str, at: u64, text: str) {
+    let .Some(k) = d.vault_at(lane, id) else { return }
+    if d.vault[k].busy || at >= d.vault[k].keys.len() { return }
+    let key = text.trim().clone()
+    if !guests.is_key(key) { d.vault[k].trouble = "form"; return }
+    d.vault[k].trouble = ""
+    while d.vault[k].values.len() < d.vault[k].keys.len() { d.vault[k].values.push("") }
+    d.vault[k].values[at] = key.clone()
+    if d.vault[k].values.contains("") { return }
+    let values = std.mem.take(mut d.vault[k].values)
+    let place = d.vault[k].place.clone()
+    if place == GOOGLE_KEY { d.vault[k].busy = true; d.on(.GoogleTaken { text: key }); return }
+    let link: Option<guests.Link> = .None
+    for l in d.links { if l.id == place { link = .Some(l.clone()) } }
+    let .Some(l) = link else { d.vault[k].trouble = "gone"; return }
+    d.vault[k].busy = true
+    d.put_link(l, values)
+}
+
+/// A place was tried: `words` is "" when the key is good. It may also have been given in Settings.
+fn Desk.vault_heard(mut d: Desk, place: str, words: str) {
+    let all = std.mem.take(mut d.vault)
+    for a in all {
+        if a.place != place || (words != "" && !a.busy) { d.vault.push(VaultAsk { lane: a.lane, id: a.id.clone(), place: a.place.clone(), name: a.name.clone(), keys: a.keys.clone(), values: a.values.clone(), busy: a.busy, trouble: a.trouble.clone() }); continue }
+        if words != "" { d.vault.push(VaultAsk { lane: a.lane, id: a.id.clone(), place: a.place.clone(), name: a.name.clone(), keys: a.keys.clone(), trouble: words.clone() }); continue }
+        let .Some((i, _)) = d.lane_at(a.lane) else { continue }
+        d.note(i, Note { at: d.now, kind: "answer", lane: a.lane, a: "yes" })
+        d.note(i, Note { at: d.now, kind: "keyed", lane: a.lane, a: a.name.clone() })
+        d.reply(a.lane, a.id, if a.place == GOOGLE_KEY { "The user gave the key; it was tried and it works. Go on with what they asked for." } else { "The user gave its settings and it starts. Agents have its tools from their next job on." })
+    }
+}
+
+fn Desk.vault_no(mut d: Desk, lane: u64, id: str) {
+    let .Some(k) = d.vault_at(lane, id) else { return }
+    let .Some(a) = (try d.vault.remove(k)).ok() else { return }
+    let .Some((i, _)) = d.lane_at(lane) else { return }
+    d.note(i, Note { at: d.now, kind: "answer", lane, a: "no" })
+    d.reply(lane, id, "The user does not want to give a key for ${a.name} now. Do not ask again in this talk; say what cannot be done without it.")
+}
+
+// What it looks like.
+
+fn vault_card(d: Desk, mut v: ui.View<Msg>, a: VaultAsk) {
+    let google = a.place == GOOGLE_KEY
+    let box = v.style(panel(CARD, 18.0, 16.0, 15.0))
+    v.col("vault${a.id}", ui.Box { gap: 9.0, style: box }) { mut v =>
+        words(mut v, "h", d.t("${a.name} anahtarını buraya koy", "Put your ${a.name} key here"), 16.5, BOLD, BONE)
+        words(mut v, "p", if google { d.t("aistudio.google.com/apikey sayfasında anahtarı kopyala, sonra aşağıya bas.", "Copy the key at aistudio.google.com/apikey, then press below.") } else { d.t("Kopyala, sonra aşağıya bas.", "Copy it, then press below.") }, 14.5, READ, DIM)
+        for k in 0..a.keys.len() {
+            let got = k < a.values.len() && a.values[k] != ""
+            v.row("k$k", ui.Box { gap: 10.0, align: .Center }) { mut v =>
+                pill(mut v, "take", if google { d.t("Panodan al ve dene", "Take it from the clipboard and try") } else { d.t("${a.keys[k]} değerini panodan al", "Take ${a.keys[k]} from the clipboard") }, !got, !a.busy, .VaultTake { lane: a.lane, id: a.id.clone(), at: k })
+                if got { words(mut v, "s", d.t("Alındı", "Taken"), 14.0, READ, GOOD) }
+            }
+        }
+        let said = if a.busy { d.t("Deniyorum", "Trying it") } else { match a.trouble {
+            "" => ""
+            "form" => d.t("Panoda anahtara benzeyen bir şey yok.", "There is nothing like a key on the clipboard.")
+            "gone" => d.t("Bu araç artık listede yok.", "This tool is no longer on the list.")
+            "lock" => d.t("Anahtar saklanamadı.", "The key could not be kept.")
+            "no answer" | "curl" => d.t("Cevap gelmedi, anahtar saklanmadı. İnternetine bakıp yeniden dene.", "There was no answer, so the key was not kept. Check your connection and try again.")
+            _ => if google { d.t("Google bu anahtarı kabul etmedi. Saklanmadı.", "Google did not accept this key. It was not kept.") } else { d.t("Bununla çalışmadı. Değerleri yeniden kopyalayıp dene.", "It did not work with this. Copy the values again and try.") }
+        } }
+        if said != "" { words(mut v, "s", said, 14.5, READ, if a.busy { DIM } else { BAD }) }
+        words(mut v, "n", d.t("Anahtar bu bilgisayarda Windows hesabınla kilitlenir. Ajan görmez, sohbete yazılmaz.", "The key is locked on this computer with your Windows account. The agent does not see it, and it is not written in the talk."), 14.0, READ, DIM)
+        if !a.busy { pill(mut v, "no", d.t("Vazgeç", "Cancel"), false, true, .VaultNo { lane: a.lane, id: a.id.clone() }) }
+    }
+}
+
+/// What is left of it in the talk.
+fn keyed_line(d: Desk, mut v: ui.View<Msg>, name: str) {
+    let box = v.style(panel(CARD, 14.0, 14.0, 10.0))
+    v.col("keyed", ui.Box { w: .Hug, style: box }) { mut v => words(mut v, "t", d.t("$name bağlandı", "$name is connected"), 15.0, BOLD, GOOD) }
+}

@@ -127,12 +127,12 @@ private fun coveredReply(
  * Without a live-football-api key the keyed source cannot answer; say so instead of failing quietly.
  * A connected mapping can still answer its leagues, so the key message only blocks when nothing is mapped.
  */
-private fun noKeyReply(hub: SportsHub): ToolResult? =
-    if (hub.prefs.personal || hub.liveFootballKeyPresent() || hub.hasMappedSource()) {
-        null
-    } else {
-        ToolResult("live-football-api key is not set; the user can add one in Settings (API keys).", Effect.FAILED)
-    }
+private fun noKeyReply(hub: SportsHub): ToolResult? = if (hub.lacksKey()) ToolResult(NO_KEY, Effect.FAILED) else null
+
+private const val NO_KEY = "live-football-api key is not set; key_ask with place service.live-football-api asks for it in the chat."
+
+/** True while no source of football can answer without the user's key. */
+fun SportsHub.lacksKey(): Boolean = !prefs.personal && !liveFootballKeyPresent() && !hasMappedSource()
 
 private fun off(s: Sport) = ToolResult("${s.key} is switched off (Ayarlar › Spor). Ask the user before turning it on with sports_set.", Effect.NO_CHANGE)
 

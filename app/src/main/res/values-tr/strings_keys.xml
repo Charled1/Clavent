@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_key_ask">Anahtar kartını göster</string>
+    <string name="key_place_binance">Binance</string>
+    <string name="key_place_binance_demo">Binance deneme hesabı</string>
+    <string name="key_place_mail">E-posta</string>
+    <string name="key_card_title">%1$s anahtarını buraya koy</string>
+    <string name="key_card_mail_title">E-postanı bağla</string>
+    <string name="key_card_key">API anahtarı</string>
+    <string name="key_card_secret">Gizli anahtar</string>
+    <string name="key_card_binance_rules">Okuma ve vadeli izni açık olsun. Para çekme kapalı kalsın.</string>
+    <string name="key_card_save">Dene ve kilitle</string>
+    <string name="key_card_where">Anahtarı nereden alacağım?</string>
+    <string name="key_card_cancel">Vazgeç</string>
+    <string name="key_card_note">Anahtar yalnız bu telefonda kilitlenir. Ben görmem, sohbete yazılmaz.</string>
+    <string name="key_card_note_host">Anahtar bu telefonda kilitlenir ve yalnız %1$s adresine gönderilir. Ben görmem, sohbete yazılmaz.</string>
+    <string name="key_card_no">Bu anahtar olmadı</string>
+    <string name="key_card_refused">Karşı taraf bu anahtarı kabul etmedi. Saklamadım. Eksiksiz kopyaladığına ve süresinin dolmadığına bak.</string>
+    <string name="key_card_pem">Bu bir özel anahtar dosyası (Ed25519 ya da RSA). Saklamadım. Binance’te yeni anahtar açarken “System generated” seç.</string>
+    <string name="key_card_shape">Gizli anahtar 64 harf ve rakamdan oluşur, bu öyle değil. Saklamadım. İki alanı karıştırmış olabilirsin.</string>
+    <string name="key_card_withdraw">Bu anahtar para çekebiliyor</string>
+    <string name="key_card_withdraw_text">Saklamadım ve sildim. Biri ele geçirirse paranı alabilirdi. Binance’te para çekme iznini kapat, sonra yeniden dene.</string>
+    <string name="key_card_no_futures">Bu anahtarın vadeli izni kapalı</string>
+    <string name="key_card_no_futures_text">Saklamadım. Binance’te vadeli iznini aç, sonra yeniden dene.</string>
+    <string name="key_card_silent">Anahtarı deneyemedim</string>
+    <string name="key_card_silent_text">Cevap gelmedi, bu yüzden saklamadım. İnternetine bakıp yeniden dene.</string>
+    <string name="key_card_gone">Bu servis artık listede yok. Anahtarı saklamadım.</string>
+    <string name="key_card_fix">Binance’te düzelt</string>
+    <string name="key_card_again">Yeni anahtar gir</string>
+    <string name="key_card_done">%1$s bağlandı</string>
+    <string name="key_card_done_binance">Okuma ve vadeli. Para çekemez.</string>
+</resources>

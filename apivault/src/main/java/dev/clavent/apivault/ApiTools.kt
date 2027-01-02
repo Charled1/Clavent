@@ -302,7 +302,7 @@ private class ApiCallTool(
         return when (safe.kind) {
             ApiErrorKind.NO_KEY ->
                 ToolResult(
-                    "NEEDS_USER: no key is stored for this service; ask the user to add one in Settings › API keys.",
+                    "NEEDS_USER: no key is stored for this service; call key_ask with place service.$service.",
                     Effect.NEEDS_USER,
                 )
             else -> base.copy(text = base.text + extra)

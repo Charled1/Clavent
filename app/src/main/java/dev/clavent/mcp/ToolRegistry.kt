@@ -36,11 +36,15 @@ import dev.clavent.tools.apps.OpenScreens
 import dev.clavent.tools.apps.ScreenOpening
 import dev.clavent.tools.apps.appTools
 import dev.clavent.tools.calendar.CalendarTool
+import dev.clavent.tools.comms.PermissionDeclines
 import dev.clavent.tools.comms.PermissionGate
 import dev.clavent.tools.comms.commsTools
 import dev.clavent.tools.contacts.ContactListTool
 import dev.clavent.tools.contacts.ContactsTool
 import dev.clavent.tools.files.fileTools
+import dev.clavent.tools.keys.KeyAskTool
+import dev.clavent.tools.keys.KeyGate
+import dev.clavent.tools.keys.KeyPlaces
 import dev.clavent.tools.media.MediaProvider
 import dev.clavent.tools.media.ScreenSemanticEntry
 import dev.clavent.tools.media.mediaTools
@@ -167,6 +171,8 @@ object ToolRegistry {
         screenMemoryEntries: () -> List<ScreenSemanticEntry> = { emptyList() },
         /** Every touch of the second screen's chain, right or wrong (its own bar switches it off). */
         chainTouched: (Boolean) -> Unit = {},
+        /** ADR-0155: where the app keeps keys, so a missing one is asked for in the chat; null leaves `key_ask` out. */
+        keyPlaces: KeyPlaces? = null,
     ): McpHandler {
         val apps = InstalledApps(context)
         val session = ScreenSession(decisions, screenImagesAllowed, apps::label)
@@ -251,7 +257,7 @@ object ToolRegistry {
                 ) { res, arg ->
                     if (arg == null) context.getString(res) else context.getString(res, arg)
                 } +
-                extra + apiTools(context, secrets, audit) + appOpenScreenTools(context)
+                extra + listOfNotNull(keyPlaces?.let(::KeyAskTool)) + apiTools(context, secrets, audit) + appOpenScreenTools(context)
         all = tools
         val handler =
             McpHandler(
@@ -264,7 +270,10 @@ object ToolRegistry {
                     unlocker = unlocker,
                     ownerGate = ownerGate,
                     appAccess = AppAccessStore.shared(context)::level,
-                    lacking = { PermissionGate.lacking(context, it.name, it.risk == Risk.READ) },
+                    lacking = { tool, args ->
+                        PermissionGate.lacking(context, tool.name, tool.risk == Risk.READ)
+                            ?: keyPlaces?.let { KeyGate.lacking(it, PermissionDeclines.of(context), tool.name, args) }
+                    },
                 ),
                 pendingWrites = PendingWrites(File(context.noBackupFilesDir, "pending-writes")),
                 retryText = { context.getString(R.string.retry_unknown_title) to context.getString(R.string.retry_unknown_detail) },

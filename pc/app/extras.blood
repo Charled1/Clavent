@@ -233,8 +233,15 @@ fn Desk.grow_answer(mut d: Desk, id: str, yes: bool) {
     if g.link is .Some(l) {
         let n = l.clone()
         n.id = "${d.fresh()}"
+        if l.keys.len() > 0 { if d.lane_at(g.lane) is .Some((i, _)) {
+            // It cannot start without them, so it is tried once they are there.
+            d.links.push(n.clone())
+            d.todo.push(.Links)
+            d.vault_ask(i, g.lane, g.id, n.id, n.name, n.keys)
+            return
+        } }
         d.put_link(n, [])
-        d.reply(g.lane, g.id, if l.keys.len() > 0 { "It is added. The user still has to give its settings in Clavent, under Settings. Agents have it from their next job on." } else { "It is added. Agents have it from their next job on." })
+        d.reply(g.lane, g.id, "It is added. Agents have it from their next job on.")
         return
     }
     d.take_skill(g.at, g.path, g.name, g.about, g.from, g.commit, g.lane, g.id)
@@ -263,6 +270,7 @@ fn Desk.extras_left(mut d: Desk, lane: u64) {
     d.link_asks.retain({ a => a.lane != lane })
     for g in d.grow_asks { if g.lane == lane && g.at != "" { d.todo.push(.Away { what: .Sweep { at: g.at.clone() } }) } }
     d.grow_asks.retain({ g => g.lane != lane })
+    d.vault.retain({ a => a.lane != lane })
     d.hub_asks.retain({ a => a.lane != lane })
     d.trials_left(lane)
 }

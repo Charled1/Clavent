@@ -3,14 +3,15 @@ package dev.clavent.chat
 import dev.clavent.mcp.resultEffect
 import dev.clavent.mcp.resultNeedsCheck
 import dev.clavent.tools.comms.PermissionGate
+import dev.clavent.tools.keys.KeyGate
 
 internal enum class Receipt { RETURNED, FAILED, UNKNOWN }
 
 /** Stands in for a result that came back well but is not kept: invisible, and not blank, so the step reads as done. */
 internal const val RESULT_WITHHELD = "\u2060"
 
-/** Nothing was done and nothing is unclear: only a permission was missing, and the answer says so (ADR-0152). */
-internal fun ChatItem.Tool.waitsForPermission(): Boolean = result?.let(PermissionGate::onlyMissing) == true
+/** Nothing was done and nothing is unclear: only a permission or a key was missing, and the answer says so (ADR-0152, ADR-0155). */
+internal fun ChatItem.Tool.waitsForPermission(): Boolean = result?.let { PermissionGate.onlyMissing(it) || KeyGate.onlyMissing(it) } == true
 
 /** The same result must have the same meaning in the card and the recovery prompt. */
 internal fun ChatItem.Tool.receipt(): Receipt {

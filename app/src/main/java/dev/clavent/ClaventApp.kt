@@ -456,6 +456,9 @@ open class ClaventApp : Application() {
     /** The mailboxes the agent may read (ADR-0116). */
     val mail: Mailboxes by lazy { Mailboxes(secrets) }
 
+    /** ADR-0155: where a key from the card in the chat goes. */
+    internal val keys by lazy { dev.clavent.keys.AppKeys(this) }
+
     /** The GitHub sign-in (ADR-0129). */
     val github: GithubAccount by lazy { GithubAccount(secrets) }
 

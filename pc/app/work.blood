@@ -88,7 +88,7 @@ pub struct Gave { at: u64, from: u64, to: str, job: str, why: str }
 
 /// `lane` is 0 for the user's own words.
 /// `card` is the card the agent laid out, and `text` then the same in a sentence.
-pub struct Said { lane: u64, text: str, card: str = "", set: Vec<str> = [] }
+pub struct Said { lane: u64, text: str, card: str = "", set: Vec<str> = [], keyed: str = "" }
 
 pub struct Work {
     id: u64
@@ -204,6 +204,7 @@ pub fn Work.hear(mut w: Work, n: Note) {
         }
         "card" => w.talk.push(Said { lane: n.lane, text: n.b.clone(), card: n.a.clone() })
         "set" => w.talk.push(Said { lane: n.lane, text: n.who.clone(), set: [n.a.clone(), n.b.clone(), n.c.clone(), n.part.clone()] })
+        "keyed" => w.talk.push(Said { lane: n.lane, text: "", keyed: n.a.clone() })
         "did" => w.lanes[i].did(if n.b == "" { n.a } else { n.b })
         "asks" => { w.lanes[i].stand = .Asking; w.lanes[i].doing = short(n.a, 120) }
         "answer" => if w.lanes[i].stand is .Asking { w.lanes[i].stand = .Working }

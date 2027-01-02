@@ -443,9 +443,9 @@ private fun mappedFailure(
     val message =
         when (kind) {
             ApiErrorKind.NO_KEY ->
-                "${mapping.serviceId} key is not set; the user can add one in Settings (API keys)"
+                "${mapping.serviceId} key is not set; ask for it with key_ask, place service.${mapping.serviceId}"
             ApiErrorKind.AUTH_FAILED ->
-                "${mapping.serviceId} rejected the request; check it in Settings (API keys)"
+                "${mapping.serviceId} rejected the key; ask for a new one with key_ask, place service.${mapping.serviceId}, again true"
             ApiErrorKind.RATE_LIMITED, ApiErrorKind.TOO_SOON ->
                 "${mapping.serviceId} is rate limited right now; try again later"
             ApiErrorKind.CREDITS_EXHAUSTED, ApiErrorKind.DAILY_LIMIT ->
