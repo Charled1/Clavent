@@ -36,6 +36,7 @@ import dev.clavent.tools.apps.OpenScreens
 import dev.clavent.tools.apps.ScreenOpening
 import dev.clavent.tools.apps.appTools
 import dev.clavent.tools.calendar.CalendarTool
+import dev.clavent.tools.comms.PermissionGate
 import dev.clavent.tools.comms.commsTools
 import dev.clavent.tools.contacts.ContactListTool
 import dev.clavent.tools.contacts.ContactsTool
@@ -263,6 +264,7 @@ object ToolRegistry {
                     unlocker = unlocker,
                     ownerGate = ownerGate,
                     appAccess = AppAccessStore.shared(context)::level,
+                    lacking = { PermissionGate.lacking(context, it.name, it.risk == Risk.READ) },
                 ),
                 pendingWrites = PendingWrites(File(context.noBackupFilesDir, "pending-writes")),
                 retryText = { context.getString(R.string.retry_unknown_title) to context.getString(R.string.retry_unknown_detail) },

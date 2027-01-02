@@ -62,7 +62,7 @@ class HomePageTest {
         theme: AppSettings.Theme = AppSettings.Theme.DARK,
         tall: Int = 844,
     ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
-        ClaventTheme(theme) { Box(Modifier.width(392.dp).height(tall.dp).page()) { HomePageView(ui, HomePageActions()) } }
+        ClaventTheme(theme) { Box(Modifier.width(392.dp).height(tall.dp).page()) { HomePageView(ui, HomePageActions(seeCalendar = {})) } }
     }
 
     @Test fun homeDark() = shot("home-dark")
@@ -95,6 +95,13 @@ class HomePageTest {
                     ),
             ),
         )
+
+    @Test fun `a closed calendar is opened from the page itself`() {
+        val asked = mutableListOf<String>()
+        val closed = day.copy(state = DayState.Unknown)
+        screen.click(screen.render { HomePageView(closed, HomePageActions(seeCalendar = { asked += "calendar" })) }, "Takvim izni ver")
+        assertEquals(listOf("calendar"), asked)
+    }
 
     /** A first day: no calendar access, nothing done, nothing known. */
     @Test fun homeFirstDay() = shot("home-first-day", HomeUi(LocalTime.of(9, 14), "Günaydın", DayState.Unknown, areas = day.areas.map { it.copy(fact = null) }), tall = 560)

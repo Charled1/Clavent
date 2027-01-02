@@ -22,10 +22,19 @@ Durum: kabul · 2027-01-02 · Kullanıcı kararı
 ## Sınırlar
 - Uygulama onay kartı açıkken ölürse kart saklanmaz: iş yarım kalmış sayılır, "Devam et" denince onay yeniden sorulur. Eski bir
   "evet" böylece hiç kullanılmaz.
-- SMS, arama kaydı ve rehber izni ile takvime **yazma** izni hâlâ eski pencereyle istenir.
+- Sohbet dışından gelen çağrı (kart çizecek yeri olmayan) eski pencereyle ya da aracın kendi cevabıyla sürer.
+
+## Ek: izin onaydan önce sorulur
+- Dosya, SMS, arama kaydı, rehber ve takvime yazma da aynı kartı kullanır (`PermissionGate.kindOf`).
+- `PolicyEngine` eksik izni **onaydan önce** söyler: yapılamayacak iş için "evet" istenmez. İzin onayın yerine geçmez; iş
+  sürünce onay yine sorulur.
+- Okuyan dosya aracı için okuma izni yeter; kart ikisini birden ister.
 
 ## Denendi (emülatör, sahte model, 2 Ocak 2027)
 - Soru → kart → uygulama kapatılıp açıldı → kart duruyor → Android izni → aynı soru kendiliğinden cevaplandı, bir kez.
 - Android'de "izin verme" → kart uygulamanın ayar sayfasını gösterdi. "Saatleri ben söyleyeyim" yazı alanını doldurdu, o gün bir daha sorulmadı.
 - Dosya yazma onayı 70 saniyeden uzun bekledi. Kart açıkken uygulama kapatıldı: hiçbir şey yazılmadı, "Devam et" ile yeniden soruldu.
 - Gerçek telefonda ve TalkBack ile denenmedi.
+- Dosya izni yokken dosya yazma: önce izin kartı, Android izni, iş kendiliğinden sürdü, **sonra** yazma onayı; evetten sonra dosya yazıldı.
+- Ön sayfadaki "Takvim izni ver" Android'in sorusunu açtı; izin gelince sayfa günü kendisi yeniledi.
+- SMS, arama, rehber ve takvime yazma kartları yalnız testle denendi.

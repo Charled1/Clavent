@@ -55,6 +55,7 @@ import dev.clavent.ui.chat.UniverseArea
 import dev.clavent.ui.chat.attentionCards
 import dev.clavent.ui.chat.content
 import dev.clavent.ui.chat.displayResultText
+import dev.clavent.ui.chat.rememberCalendarAsk
 import dev.clavent.ui.chat.rememberCardOpener
 import dev.clavent.ui.chat.rememberSaying
 import dev.clavent.ui.chat.threadTimeline
@@ -218,6 +219,7 @@ internal fun HomeScreen(
     val act =
         HomePageActions(
             calendar = { openCalendar(context) },
+            seeCalendar = rememberCalendarAsk(),
             jobs = { onNavigate(Destination.AUTOMATION) },
             area = { key -> openArea(context, key, onNavigate) },
             edit = { editing = true },

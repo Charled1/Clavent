@@ -10,7 +10,7 @@ Bu planı yazarken hiçbir ajan Clavent'e bağlanmadı, bu depoda hiçbir şey d
 ## Kodlayan ajan için kısa kurallar
 
 1. Adımları sırayla yap. Her adım ayrı dal ve ayrı PR'dır; geçme ölçütü gerçekten koşmadan sonraki adıma geçme.
-2. [DEVAM.md](DEVAM.md) içindeki kurallar burada da geçer: çalışma `2.0` dalında, `main`'e birleştirme ve yayın proje sahibinin, `Charled1/marrow` deposuna yazma, yeni kütüphaneden önce proje sahibine sor, depoya anahtar ya da kişisel veri koyma.
+2. [DEVAM.md](DEVAM.md) içindeki kurallar burada da geçer: çalışma `main` üstünde küçük PR'larla, sürüm numarası ve yayın proje sahibinin, `Charled1/marrow` deposuna yazma, yeni kütüphaneden önce proje sahibine sor, depoya anahtar ya da kişisel veri koyma.
 3. Telefon sürümünden hiçbir özellik düşmez. Ortak bir modüle dokunan adımda telefonun testleri de koşar.
 4. Claude, ChatGPT, Google ya da başka bir hesabın giriş dosyasını okuma, kopyalama, taşıma. Giriş her zaman o programın kendi işidir.
 5. Testler ücretli model çağırmaz. Sahte ajan programı kullan (1. adım). Gerçek ajanla deneme ayrı, elle ve küçük yapılır.
@@ -392,7 +392,7 @@ data class Bot(
 | 3 | CI'da Windows makinesi | Başta yalnız `:guests:test` Linux'ta. Windows testi kendi PC'nde | 9. adım |
 | 4 | Anahtarların yeri | Windows'un kendi kasası (DPAPI). Bunun için küçük bir kitaplık gerekebilir | 12. adım |
 | 5 | Uyan ajan yoksa varsayılan | "Bana sor" | 7. adım |
-| 6 | Program imzası | Dağıtmadan önce. İmzasız dosyada Windows uyarır; ücretine bakmadım | 17. adım |
+| 6 | Program imzası | Dağıtmadan önce. İlk sürüm imzasız çıkar (proje sahibi, 2 Ocak 2027); Windows uyarır. Sonra ücretsiz imza için SignPath denenir | kapandı |
 | 8 | Windows pencerelerini okuma yolu | Önce kitaplıksız: Windows'un kendi .NET bileşenini kullanan küçük bir yardımcı program. Yetmezse JNA, o zaman onay gerekir | 18. adım |
 | 9 | Karar modeli hangi servisten | Yerel model ya da senin seçtiğin servis, varsayılan kapalı | 18. adım |
 | 7 | Anthropic ticari şartları ve yazılı soru | Dağıtmadan önce oku, sor, kararını ver | 17. adım |
@@ -532,6 +532,8 @@ Bu noktada bütün CLI'larla kullanılabilir bir kod masası vardır. Botlar ve 
 
 **17. Kurulum dosyası**
 - Tek `.exe`, Java gerekmez; kurulum dosyasının aracı bu adımda seçilir. İmza, güncelleme, Ayarlar'da sürüm ve yenilikler, gizlilik metni, kararlar 6 ve 7. Sonra Mac ve Linux.
+- Bütün adımlar bitince telefonun `.apk`'sı ile Windows'un `.exe`'si aynı GitHub sürümünde çıkar; Windows uyarısı sürüm notunda açıkça yazar. İmza sonradan: SignPath (koşulları o gün bakılır).
+- En son, yayından hemen önce (proje sahibi, 2 Ocak 2027): README 2.0'a göre yenilenir (telefon ve Windows, gerçek görüntüler), ardından 30 saniyelik tanıtım videosu. Görüntülerde kişisel veri olmaz.
 - **Geçer:** hiç geliştirme aracı olmayan temiz bir Windows'ta kurulur, kurulu Claude Code ya da Codex'i bulur, ilk işi bitirir, kaldırınca programı siler ve kullanıcının işlerini sorar.
 
 ## 14. Kabul tablosu

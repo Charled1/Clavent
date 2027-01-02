@@ -17,7 +17,7 @@ Yerel Windows denemesinde 119 Blood testi ve 25 protokol kontrolü geçti. Seçi
 
 Cihaz denemeleri [DENEME.md](DENEME.md) içinde. Yayın ve birleştirme ayrı işlerdir.
 
-**Kurallar:** Çalışma 2 Ocak 2027'den beri bu açık deponun `2.0` dalında sürer. `main`'e birleştirme ve yayın proje sahibinindir: orada sürüm numarası artınca paket kendiliğinden yayımlanır. PC planının yeşil adımlarını ajan `2.0` dalına birleştirebilir. `Charled1/marrow` deposuna yazma. Depo herkese açıktır; kişi adı, e-posta, cihaz adresi ve klasör adı koyma. Gerçek parayla işlem, gerçek paylaşım ve gerçek PR denemesi yok. Durdur, onay soruları ve Vadeli'nin zarar sınırı kalır. Bugünkü özelliklerden hiçbiri düşmez. Yeni kütüphane eklemeden önce proje sahibine sor. Depoya anahtar ya da kişisel veri koyma.
+**Kurallar:** 2.0 çalışması `main` içindedir ve küçük PR'larla üstüne sürer. Yeşil adımları ajan birleştirebilir. Sürüm numarası bütün adımlar bitmeden artmaz: `main`'de artınca paket kendiliğinden yayımlanır. Bitince `.apk` ve `.exe` aynı sürümde çıkar (proje sahibi, 2 Ocak 2027). `Charled1/marrow` deposuna yazma. Depo herkese açıktır; kişi adı, e-posta, cihaz adresi ve klasör adı koyma. Gerçek parayla işlem, gerçek paylaşım ve gerçek PR denemesi yok. Durdur, onay soruları ve Vadeli'nin zarar sınırı kalır. Bugünkü özelliklerden hiçbiri düşmez. Yeni kütüphane eklemeden önce proje sahibine sor. Depoya anahtar ya da kişisel veri koyma.
 
 `derle` ve `ekran` dalları yalnız eski özel depoda koşar: deneme imzası oradadır. `derle` dalına gönderilen kod derlenir ve denenir; aynı anda tek kişi göndersin, yenisi eskisini iptal eder.
 
@@ -25,7 +25,7 @@ Cihaz denemeleri [DENEME.md](DENEME.md) içinde. Yayın ve birleştirme ayrı i�
 
 PC sürümü `pc/` altında ve tamamen Blood ile yazılıyor; telefonla birlikte yayımlanacak. Sıra ve geçme ölçütleri [PLAN-PC.md](PLAN-PC.md) içinde.
 
-- Adım 15 (telefonu bağla) yazıldı ve `2.0` dalında.
-- Adım 21 sürüyor: eksik FFmpeg (ADR-0151) ve sohbette takvim izni ile geri sayımsız onay (ADR-0152).
+- Adım 15 (telefonu bağla) yazıldı.
+- Adım 21 sürüyor: eksik FFmpeg (ADR-0151) ve sohbette izin kartı ile geri sayımsız onay (ADR-0152).
 - Adım 16 yazıldı (ADR-0150); simge, bildirim, gerçek uyku ve 8 saat açık kalma son denemede bakılacak.
 - Adım 22 Sol'ün ajan mantığı incelemesinden geldi. Adım 17 (kurulum dosyası) en son.

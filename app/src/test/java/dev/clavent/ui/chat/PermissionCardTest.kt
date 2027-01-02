@@ -10,13 +10,16 @@ import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.clavent.chat.ChatItem
 import dev.clavent.chat.turnEvidence
+import dev.clavent.policy.TaskCalls
 import dev.clavent.settings.AppSettings
+import dev.clavent.tools.comms.PermissionDeclines
 import dev.clavent.tools.comms.PermissionGate
 import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.page
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -24,9 +27,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** ADR-0152: the permission is asked where the question was asked, and the question goes on. */
 @RunWith(RobolectricTestRunner::class)
@@ -36,7 +43,7 @@ class PermissionCardTest {
     private fun said(
         background: Boolean = false,
         declined: Boolean = false,
-    ) = PermissionGate.cardText("calendar", "the calendar", background, declined)
+    ) = PermissionGate.cardText("calendar", background, declined)
 
     private fun step(
         key: String,
@@ -46,7 +53,7 @@ class PermissionCardTest {
     private val asked = listOf(ChatItem.User("u", "Yarın ne zaman boşum?"), step("t", said()), ChatItem.Assistant("a", "Takvimini göremiyorum."))
 
     @Test fun `the last question waits for the calendar until it is read`() {
-        assertEquals(Manifest.permission.READ_CALENDAR, waitingPermission(asked))
+        assertEquals("calendar", waitingPermission(asked))
         assertFalse(wentOn(asked))
         val answered = asked + step("t2", "FREE the whole time.") + ChatItem.Assistant("a2", "Yarın bütün gün boşsun.")
         assertNull(waitingPermission(answered))
@@ -75,7 +82,7 @@ class PermissionCardTest {
         val heard = mutableListOf<String>()
         val harness = ComposeRenderHarness()
         try {
-            val activity = harness.render { PermissionCard(PermissionStep.ASK, { heard += "yes" }, { heard += "myself" }, { heard += "no" }) }
+            val activity = harness.render { PermissionCard("calendar", PermissionStep.ASK, { heard += "yes" }, { heard += "myself" }, { heard += "no" }) }
             listOf("Takvim izni ver", "Saatleri ben söyleyeyim", "Vazgeç").forEach { harness.click(activity, it) }
         } finally {
             harness.dispose()
@@ -83,16 +90,58 @@ class PermissionCardTest {
         assertEquals(listOf("yes", "myself", "no"), heard)
     }
 
-    private fun shot(name: String) =
-        captureRoboImage(File("src/test/screenshots/$name.png")) {
-            ClaventTheme(AppSettings.Theme.DARK) {
-                Box(Modifier.width(360.dp).page().padding(Space.page)) {
-                    Column { PermissionStep.entries.forEach { PermissionCard(it, {}, {}, {}) } }
-                }
+    private fun shot(
+        name: String,
+        kind: String = "calendar",
+    ) = captureRoboImage(File("src/test/screenshots/$name.png")) {
+        ClaventTheme(AppSettings.Theme.DARK) {
+            Box(Modifier.width(360.dp).page().padding(Space.page)) {
+                Column { PermissionStep.entries.forEach { PermissionCard(kind, it, {}, {}, {}) } }
             }
         }
+    }
 
     @Test fun looks() = shot("permission-card")
+
+    @Test fun looksForFiles() = shot("permission-card-files", "files")
+
+    private val context get() = RuntimeEnvironment.getApplication()
+
+    private fun lacks(
+        tool: String,
+        reading: Boolean,
+        where: CoroutineContext,
+    ) = runBlocking(where) { PermissionGate.lacking(context, tool, reading) }
+
+    @Test fun `a chat hears what is missing before it asks whether it may`() {
+        val cards = mapOf("file_write" to "files", "calendar_add" to "calendar_write", "sms_read" to "sms", "call_log_read" to "calls", "contact_find" to "contacts")
+        cards.forEach { (tool, kind) -> assertEquals(kind, PermissionGate.cardOf(lacks(tool, false, TaskCalls.Patient()).orEmpty())) }
+        assertNull(lacks("budget_add", false, TaskCalls.Patient()))
+        // Somebody else calls, who has no chat to draw it in: the tool answers for itself.
+        assertNull(lacks("sms_read", true, EmptyCoroutineContext))
+    }
+
+    @Test fun `reading needs less than writing, and a day's no holds`() {
+        shadowOf(context).grantPermissions(Manifest.permission.READ_EXTERNAL_STORAGE)
+        assertNull(lacks("file_read", true, TaskCalls.Patient()))
+        assertEquals("files", PermissionGate.cardOf(lacks("file_write", false, TaskCalls.Patient()).orEmpty()))
+        PermissionDeclines.of(context).decline(PermissionGate.permissions("files"))
+        assertTrue(lacks("file_write", false, TaskCalls.Patient()).orEmpty().startsWith("PERMISSION_DECLINED"))
+    }
+
+    @Test fun `every card has its own words`() {
+        listOf("calendar", "calendar_write", "sms", "calls", "contacts", "files").forEach { kind ->
+            val harness = ComposeRenderHarness()
+            try {
+                val heard = mutableListOf<String>()
+                val label = mapOf("sms" to "SMS izni ver", "calls" to "Arama kaydı izni ver", "contacts" to "Rehber izni ver", "files" to "Dosya izni ver")[kind] ?: "Takvim izni ver"
+                harness.click(harness.render { PermissionCard(kind, PermissionStep.ASK, { heard += kind }, {}, {}) }, label)
+                assertEquals(listOf(kind), heard)
+            } finally {
+                harness.dispose()
+            }
+        }
+    }
 
     @Test
     @Config(fontScale = 2f, qualifiers = "tr-w360dp-h1600dp")
