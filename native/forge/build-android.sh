@@ -9,7 +9,13 @@ target=aarch64-linux-android
 ndk="$ANDROID_HOME/ndk/$ndk_version"
 if [ ! -d "$ndk" ]; then
   manager=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
-  (yes || true) | "$manager" "ndk;$ndk_version" > /dev/null
+  # A download that breaks off leaves nothing or half of it behind: clear it and try again.
+  for round in 1 2 3; do
+    (yes 2> /dev/null || true) | "$manager" "ndk;$ndk_version" > /dev/null && [ -f "$ndk/source.properties" ] && break
+    rm -rf "${ndk:?}"
+    [ "$round" = 3 ] && exit 1
+    sleep 10
+  done
 fi
 rustup toolchain install "$rust_version" --profile minimal --target "$target"
 
