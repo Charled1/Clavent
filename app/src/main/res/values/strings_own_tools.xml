@@ -67,7 +67,6 @@
     <string name="own_shut_pay">payment</string>
     <string name="own_shut_delete">deleting</string>
     <string name="own_notice">I wrote a tool called “%1$s”. I will not use it until you approve it.</string>
-    <string name="own_notice_open">Look and decide</string>
     <string name="own_card">Shall I use %1$s?</string>
     <string name="say_own_now">Using a tool of my own</string>
     <string name="say_own_did">Used a tool of my own</string>

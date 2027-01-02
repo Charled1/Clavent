@@ -1,6 +1,9 @@
 package dev.clavent.ui.chat
 
 import android.Manifest
+import android.app.AppOpsManager
+import android.os.Process
+import android.provider.Settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -14,6 +17,7 @@ import dev.clavent.policy.TaskCalls
 import dev.clavent.settings.AppSettings
 import dev.clavent.tools.comms.PermissionDeclines
 import dev.clavent.tools.comms.PermissionGate
+import dev.clavent.tools.screen.PhoneAccessibilityService
 import dev.clavent.ui.ComposeRenderHarness
 import dev.clavent.ui.ScreenshotTestApplication
 import dev.clavent.ui.theme.ClaventTheme
@@ -105,6 +109,10 @@ class PermissionCardTest {
 
     @Test fun looksForFiles() = shot("permission-card-files", "files")
 
+    @Test
+    @Config(qualifiers = "tr-w360dp-h1100dp")
+    fun looksForTheScreen() = shot("permission-card-screen", "screen")
+
     private val context get() = RuntimeEnvironment.getApplication()
 
     private fun lacks(
@@ -127,6 +135,33 @@ class PermissionCardTest {
         assertEquals("files", PermissionGate.cardOf(lacks("file_write", false, TaskCalls.Patient()).orEmpty()))
         PermissionDeclines.of(context).decline(PermissionGate.permissions("files"))
         assertTrue(lacks("file_write", false, TaskCalls.Patient()).orEmpty().startsWith("PERMISSION_DECLINED"))
+    }
+
+    @Test fun `what Android has no question for is asked with the same card, and its page opens from there`() {
+        // Robolectric's default is allowed; a real phone starts without it.
+        shadowOf(context.getSystemService(AppOpsManager::class.java))
+            .setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName, AppOpsManager.MODE_IGNORED)
+        val cards = mapOf("notif_read" to "notifications", "screen_read" to "screen", "screen_do" to "screen", "usage_stats" to "usage")
+        cards.forEach { (tool, kind) -> assertEquals(kind, PermissionGate.cardOf(lacks(tool, true, TaskCalls.Patient()).orEmpty())) }
+        assertEquals(Settings.ACTION_ACCESSIBILITY_SETTINGS, PermissionGate.pageOf("screen"))
+        assertNull(PermissionGate.pageOf("files"))
+        // Turned on, also while another tool holds it for a moment: nothing to ask.
+        Settings.Secure.putString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "${context.packageName}/${PhoneAccessibilityService::class.java.name}")
+        Settings.Secure.putString(context.contentResolver, "enabled_notification_listeners", "${context.packageName}/x.Listener")
+        assertNull(lacks("screen_read", true, TaskCalls.Patient()))
+        assertNull(lacks("notif_wait", true, TaskCalls.Patient()))
+    }
+
+    @Test fun `a setting still off shows how to free it, and both pages can be opened`() {
+        val heard = mutableListOf<String>()
+        val harness = ComposeRenderHarness()
+        try {
+            val activity = harness.render { PermissionCard("usage", PermissionStep.BLOCKED, { heard += "yes" }, {}, { heard += "no" }, { heard += "app" }) }
+            listOf("Ayar sayfasını aç", "Uygulama sayfasını aç", "Vazgeç").forEach { harness.click(activity, it) }
+        } finally {
+            harness.dispose()
+        }
+        assertEquals(listOf("yes", "app", "no"), heard)
     }
 
     @Test fun `every card has its own words`() {

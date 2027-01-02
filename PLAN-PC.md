@@ -532,6 +532,13 @@ Bu noktada bütün CLI'larla kullanılabilir bir kod masası vardır. Botlar ve 
 
 **17. Kurulum dosyası**
 - Tek `.exe`, Java gerekmez; kurulum dosyasının aracı bu adımda seçilir. İmza, güncelleme, Ayarlar'da sürüm ve yenilikler, gizlilik metni, kararlar 6 ve 7. Sonra Mac ve Linux.
+- **Clavent kendini günceller** (proje sahibi, 2 Ocak 2027). İlk yayımlanan `.exe` bunu içerir, yoksa kullananlar eski sürümde kalır.
+  - Açılışta ve günde bir kez bu deponun GitHub sürümlerine bakar; yeni sürümü arka planda indirir.
+  - İndirilen dosyanın SHA-256 özeti sürümdekiyle aynı değilse dosya silinir, kurulmaz. Yalnız bu depodan indirir.
+  - Süren iş ya da bekleyen onay varken kurulmaz. Uygulama kapanınca ya da "Yeniden başlat" denince geçer; işler, ayarlar ve anahtarlar kalır.
+  - Yeni sürüm açılmazsa bir önceki geri gelir.
+  - Ayarlar'da sürüm, yenilikler ve otomatik güncellemeyi kapatma vardır.
+  - Kabul: eski sürümden yeniye gerçek geçiş, bozuk indirme, yarıda kesilen indirme ve açılmayan sürüm denenir.
 - Bütün adımlar bitince telefonun `.apk`'sı ile Windows'un `.exe`'si aynı GitHub sürümünde çıkar; Windows uyarısı sürüm notunda açıkça yazar. İmza sonradan: SignPath (koşulları o gün bakılır).
 - En son, yayından hemen önce (proje sahibi, 2 Ocak 2027): README 2.0'a göre yenilenir (telefon ve Windows, gerçek görüntüler), ardından 30 saniyelik tanıtım videosu. Görüntülerde kişisel veri olmaz.
 - **Geçer:** hiç geliştirme aracı olmayan temiz bir Windows'ta kurulur, kurulu Claude Code ya da Codex'i bulur, ilk işi bitirir, kaldırınca programı siler ve kullanıcının işlerini sorar.

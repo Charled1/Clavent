@@ -30,6 +30,13 @@ Durum: kabul · 2027-01-02 · Kullanıcı kararı
   sürünce onay yine sorulur.
 - Okuyan dosya aracı için okuma izni yeter; kart ikisini birden ister.
 
+## Ek 2: Android'in sormadığı izinler
+- Bildirimler, ekran (erişilebilirlik) ve kullanım süresi için Android'in soru penceresi yoktur; yalnız kendi ayar sayfasında açılır.
+  Kart aynıdır, düğmesi o sayfayı doğrudan açar. Kullanıcı dönünce izin açıksa iş kendiliğinden sürer.
+- Dönüldüğünde hâlâ kapalıysa kart "kısıtlanmış ayar"ın nasıl açılacağını söyler ve uygulama sayfasını da açabilir.
+- Ekran hizmetini başka bir araç kısa süre tutuyorsa kart çıkmaz: kullanıcının açacağı bir şey yoktur.
+- Kullanım süresinde Shizuku hazırsa araç izni eskisi gibi kendisi açar, önce sorarak.
+
 ## Denendi (emülatör, sahte model, 2 Ocak 2027)
 - Soru → kart → uygulama kapatılıp açıldı → kart duruyor → Android izni → aynı soru kendiliğinden cevaplandı, bir kez.
 - Android'de "izin verme" → kart uygulamanın ayar sayfasını gösterdi. "Saatleri ben söyleyeyim" yazı alanını doldurdu, o gün bir daha sorulmadı.

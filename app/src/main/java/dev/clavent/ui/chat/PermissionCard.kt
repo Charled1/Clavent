@@ -58,6 +58,8 @@ internal class PermissionWords(
     @param:StringRes val allow: Int,
     @param:StringRes val blocked: Int,
     @param:StringRes val text: Int = R.string.perm_card_work,
+    /** For what is turned on in Android's settings: [blocked] is then what to look for when it is still off. */
+    val page: Boolean = false,
 )
 
 private fun wordsOf(kind: String): PermissionWords =
@@ -67,6 +69,10 @@ private fun wordsOf(kind: String): PermissionWords =
         "calls" -> PermissionWords(R.string.perm_calls_title, R.string.perm_calls_ready, R.string.perm_calls_allow, R.string.perm_calls_blocked)
         "contacts" -> PermissionWords(R.string.perm_contacts_title, R.string.perm_contacts_ready, R.string.perm_contacts_allow, R.string.perm_contacts_blocked)
         "files" -> PermissionWords(R.string.perm_files_title, R.string.perm_files_ready, R.string.perm_files_allow, R.string.perm_files_blocked)
+        "notifications" ->
+            PermissionWords(R.string.perm_notifs_title, R.string.perm_notifs_ready, R.string.perm_page_open, R.string.perm_page_still, R.string.perm_notifs_text, page = true)
+        "screen" -> PermissionWords(R.string.perm_screen_title, R.string.perm_screen_ready, R.string.perm_page_open, R.string.perm_page_still, R.string.perm_screen_text, page = true)
+        "usage" -> PermissionWords(R.string.perm_usage_title, R.string.perm_usage_ready, R.string.perm_page_open, R.string.perm_page_still, R.string.perm_usage_text, page = true)
         else -> PermissionWords(R.string.perm_card_title, R.string.perm_card_ready, R.string.perm_card_allow, R.string.perm_card_blocked, R.string.perm_card_text)
     }
 
@@ -96,13 +102,15 @@ internal fun WaitingPermission(
     val kind = remember(items) { waitingPermission(items) }
     if (kind == null || busy) return
     val perms = PermissionGate.permissions(kind)
+    val page = PermissionGate.pageOf(kind)
     val ctx = LocalContext.current
     val declines = remember { PermissionDeclines.of(app) }
 
-    fun given() = perms.all { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    fun given() = PermissionGate.given(ctx, kind)
 
     var has by remember(kind) { mutableStateOf(given()) }
     var blocked by rememberSaveable(kind) { mutableStateOf(false) }
+    var sent by rememberSaveable(kind) { mutableStateOf(false) }
     var gone by remember(kind) { mutableStateOf(!blocked && declines.declinedToday(perms)) }
 
     fun goOn() {
@@ -114,8 +122,16 @@ internal fun WaitingPermission(
         declines.decline(perms)
         gone = true
     }
-    // Given on the app's page meanwhile.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { has = given() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        // Given on the app's page meanwhile.
+        has = given()
+        if (sent) {
+            // Back from the page this card opened: that was the answer.
+            sent = false
+            blocked = !has
+            if (has) goOn()
+        }
+    }
     val ask =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
             val yes = answers.isNotEmpty() && answers.values.all { it }
@@ -142,6 +158,7 @@ internal fun WaitingPermission(
         onYes = {
             when {
                 has -> goOn()
+                page != null -> sent = openPage(ctx, page)
                 blocked -> openAppPage(ctx)
                 else -> ask.launch(perms.toTypedArray())
             }
@@ -151,6 +168,7 @@ internal fun WaitingPermission(
             onFill(line)
         },
         onNo = ::no,
+        onApp = { openAppPage(ctx) },
     )
 }
 
@@ -177,6 +195,12 @@ private fun openAppPage(ctx: Context) {
     runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null))) }
 }
 
+/** Android's own page for it; the app's page on a phone that lacks that one. */
+private fun openPage(
+    ctx: Context,
+    page: String,
+): Boolean = runCatching { ctx.startActivity(Intent(page)) }.onFailure { openAppPage(ctx) }.isSuccess
+
 @Composable
 internal fun PermissionCard(
     kind: String,
@@ -184,6 +208,7 @@ internal fun PermissionCard(
     onYes: () -> Unit,
     onMyself: () -> Unit,
     onNo: () -> Unit,
+    onApp: () -> Unit = {},
 ) {
     val words = wordsOf(kind)
     Column(
@@ -208,7 +233,7 @@ internal fun PermissionCard(
             stringResource(
                 when (step) {
                     PermissionStep.ASK -> words.allow
-                    PermissionStep.BLOCKED -> R.string.perm_card_open
+                    PermissionStep.BLOCKED -> if (words.page) words.allow else R.string.perm_card_open
                     PermissionStep.READY -> R.string.perm_card_go_on
                 },
             ),
@@ -219,6 +244,7 @@ internal fun PermissionCard(
             Column {
                 // Hours can be said in a sentence; messages and files cannot.
                 if (kind == "calendar") WorkGo(stringResource(R.string.perm_card_myself), "permission-myself", onMyself)
+                if (words.page && step == PermissionStep.BLOCKED) WorkGo(stringResource(R.string.perm_card_open), "permission-app", onApp)
                 WorkGo(stringResource(R.string.perm_card_no), "permission-no", onNo)
             }
         }

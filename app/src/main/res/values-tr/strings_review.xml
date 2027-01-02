@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_tool">“%1$s” adında bir alet yazdım. Kullanayım mı?</string>
+    <string name="review_doors">Ulaştığı yerler: %1$s.</string>
+    <string name="review_no_doors">Yalnız kendisine verileni kullanır, telefonundaki hiçbir kayda ulaşmaz.</string>
+    <string name="review_inside">İçine bak</string>
+    <string name="review_read">Tamamını oku</string>
+    <string name="review_tool_done">“%1$s” artık kullanımda.</string>
+    <string name="review_skill">“%1$s” adında bir beceri yazdım. Kullanayım mı?</string>
+    <string name="review_skill_is">Bir beceri, benim izleyeceğim yazılı bir yoldur. Yeni bir izin vermez; onayın gereken işleri yine sorarım.</string>
+    <string name="review_skill_done">“%1$s” becerisi artık kullanımda.</string>
+    <string name="review_skill_exists">Bu adda bir beceri zaten var. “Değiştir” dersen eskisinin yerine geçer.</string>
+    <string name="review_skill_blocked">Bu beceri bende olmayan ya da izin verilmeyen bir araç istiyor, o yüzden açamıyorum.</string>
+    <string name="review_busy">Şu an çalışıyorum. Bitince yeniden dokun.</string>
+</resources>

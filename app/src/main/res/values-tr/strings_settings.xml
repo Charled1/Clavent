@@ -302,7 +302,6 @@
     <string name="skill_draft_changed">Taslak sen okurken değişti, açmadım. Önce yeni metni oku.</string>
     <string name="skill_draft_replace">%1$s adlı bir beceri zaten var. Bu taslakla değiştirilsin mi?</string>
     <string name="skill_draft_replace_confirm">Değiştir</string>
-    <string name="skill_draft_open">Aç</string>
     <string name="skill_import">Dosyadan içe aktar</string>
     <string name="skill_import_title_prefix">Beceri içe aktar:</string>
     <string name="skill_import_untrusted">%1$s · güvenilmeyen kaynak</string>

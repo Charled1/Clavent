@@ -29,7 +29,7 @@ class SkillProposeTool(private val drafts: SkillDrafts) : PhoneTool {
         """
         Propose a new skill (a SKILL.md the engine can load). It is saved as a draft only: it does nothing until the user
         reviews and activates it in Settings › Connections › Computer and skills › Drafts. Writing into skill folders directly is refused.
-        A draft with the same name replaces the earlier draft. After proposing, tell the user to review it in Settings.
+        A draft with the same name replaces the earlier draft. After proposing, the app shows the user a card in the chat that decides it.
         Policy: runs directly (the draft is inert until the user activates it).
         """.trimIndent()
     override val inputSchema: JsonObject = built.first
@@ -48,7 +48,12 @@ class SkillProposeTool(private val drafts: SkillDrafts) : PhoneTool {
             val name = a.reqStr("name")
             when (drafts.save(name, a.reqStr("description"), a.reqStr("body"))) {
                 SkillDrafts.Saved ->
-                    ToolResult("Draft \"$name\" saved. It is not active: ask the user to review and activate it in Settings › Connections › Computer and skills › Drafts.", Effect.CHANGED)
+                    ToolResult(
+                        "Draft \"$name\" saved. It is not active: the app shows a card in the chat where the user reads it and says yes or no " +
+                            "(also in Settings › Connections › Computer and skills › Drafts). Say in one sentence what it is for and end your turn; " +
+                            "once the user says yes you are told to go on.",
+                        Effect.CHANGED,
+                    )
                 SkillDrafts.Rejected.NAME -> ToolResult("Not saved: name must be 1-40 letters, digits, - or _.", Effect.FAILED)
                 SkillDrafts.Rejected.DESCRIPTION -> ToolResult("Not saved: description must be one non-empty line of at most ${SkillDrafts.MAX_DESCRIPTION} characters.", Effect.FAILED)
                 SkillDrafts.Rejected.BODY -> ToolResult("Not saved: body must be non-empty and at most ${SkillDrafts.MAX_BODY} characters.", Effect.FAILED)

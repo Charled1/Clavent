@@ -219,8 +219,9 @@ internal class OwnToolProposeTool(
         if (store.find(tool.id)?.live != original) return ToolResult("Active version changed during trials. Try again.", Effect.FAILED)
         store.propose(tool.copy(tries = tries, examples = samples))?.let { return ToolResult("Not proposed: $it.", Effect.FAILED) }
         return ToolResult(
-            "All ${tries.size} samples passed. \"${tool.name}\" (id ${tool.id}) now waits for the user's approval in Settings › Thinking › My own tools; " +
-                "it cannot be used before that. Tell the user in one sentence.",
+            "All ${tries.size} samples passed. \"${tool.name}\" (id ${tool.id}) now waits for the user's approval on a card the app shows in the chat " +
+                "(also in Settings › Thinking › My own tools); it cannot be used before that. Say in one sentence what it does and end your turn; " +
+                "once the user says yes you are told to go on.",
             Effect.CHANGED,
         )
     }

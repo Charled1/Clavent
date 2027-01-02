@@ -1,9 +1,6 @@
 package dev.clavent.ui.settings
 
-import android.app.AppOpsManager
-import android.content.Context
 import android.content.Intent
-import android.os.Process
 import android.provider.Settings
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
@@ -26,6 +23,7 @@ import dev.clavent.budget.ui.MoneyText
 import dev.clavent.selfadb.SelfAdbState
 import dev.clavent.shizuku.ShizukuShell
 import dev.clavent.shizuku.ShizukuState
+import dev.clavent.tools.system.usageAccessGranted
 import dev.clavent.ui.theme.Cp
 import dev.clavent.ui.theme.Space
 import dev.clavent.ui.theme.searchAnchor
@@ -116,15 +114,6 @@ private fun selfAdbCardStatusRes(state: SelfAdbState): Int =
         SelfAdbState.PAIRED -> R.string.setup_selfadb_status_paired
         SelfAdbState.FAILED -> R.string.setup_selfadb_status_failed
     }
-
-/** Whether Android granted this app usage-stats access (the check the usage tool and the atlas make). */
-internal fun usageAccessGranted(context: Context): Boolean {
-    val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
-    return runCatching {
-        ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName) ==
-            AppOpsManager.MODE_ALLOWED
-    }.getOrDefault(false)
-}
 
 @Composable
 internal fun UsageAccessRow(resumed: Int) {

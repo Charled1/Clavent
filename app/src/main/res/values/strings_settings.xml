@@ -302,7 +302,6 @@
     <string name="skill_draft_changed">The draft changed while you were reading it, so I did not activate it. Read the new text first.</string>
     <string name="skill_draft_replace">A skill named %1$s already exists. Replace it with this draft?</string>
     <string name="skill_draft_replace_confirm">Replace</string>
-    <string name="skill_draft_open">Open</string>
     <string name="skill_import">Import from a file</string>
     <string name="skill_import_title_prefix">Import skill:</string>
     <string name="skill_import_untrusted">%1$s · untrusted source</string>

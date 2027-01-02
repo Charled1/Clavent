@@ -114,6 +114,14 @@ object UsageSummary {
     }
 }
 
+/** Whether Android granted this app usage-stats access. */
+fun usageAccessGranted(context: Context): Boolean {
+    val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
+    return runCatching {
+        ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName) == AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
+}
+
 class UsageStatsTool(private val context: Context) : SimpleTool(
     "usage_stats",
     "apps",
@@ -131,7 +139,7 @@ class UsageStatsTool(private val context: Context) : SimpleTool(
     ): ToolResult {
         val range = args.str("range")?.takeIf { it in UsageSummary.RANGES } ?: "today"
         val limit = (args.int("limit") ?: 10).coerceIn(1, 30)
-        if (!granted() && !grantWithShizuku(ctx)) {
+        if (!usageAccessGranted(context) && !grantWithShizuku(ctx)) {
             return ToolResult(
                 "NO_PERMISSION: usage access is off. Ask the user to turn on Clavent in Settings › Usage access " +
                     "(Shizuku was not available or the user declined).",
@@ -157,16 +165,11 @@ class UsageStatsTool(private val context: Context) : SimpleTool(
         return ToolResult(untrusted("usage", UsageSummary.render(rows, range, limit, zone)), Effect.NO_CHANGE)
     }
 
-    private fun granted(): Boolean {
-        val ops = context.getSystemService(AppOpsManager::class.java)
-        return ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName) == AppOpsManager.MODE_ALLOWED
-    }
-
     /** Only with Shizuku and the user's yes; never silently (ADR-0048). */
     private suspend fun grantWithShizuku(ctx: ToolContext): Boolean {
         if (ShizukuShell.refresh() != ShizukuState.READY) return false
         if (!ctx.requestApproval(context.getString(R.string.usage_access_title), context.getString(R.string.usage_access_detail))) return false
         runCatching { ShizukuShell.exec("cmd appops set ${context.packageName} GET_USAGE_STATS allow", 10_000) }
-        return granted()
+        return usageAccessGranted(context)
     }
 }

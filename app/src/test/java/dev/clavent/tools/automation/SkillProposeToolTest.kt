@@ -32,7 +32,7 @@ class SkillProposeToolTest {
     fun `a proposal is saved as a draft and the model is told the user activates it`() {
         val r = call("name" to "weekly", "description" to "Weekly report", "body" to "Do it.")
         assertEquals(Effect.CHANGED, r.effect)
-        assertTrue(r.text, r.text.contains("Settings"))
+        assertTrue(r.text, r.text.contains("card in the chat"))
         assertTrue(File(tmp.root, "skill-drafts/weekly/SKILL.md").isFile)
         assertTrue(!File(tmp.root, "dsh-home/skills/weekly").exists())
     }
