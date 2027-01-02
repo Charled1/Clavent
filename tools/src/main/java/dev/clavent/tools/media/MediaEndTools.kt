@@ -130,7 +130,7 @@ class MediaEndSaveTool(
         mediaEndProblem(end, provider.baseUrl)?.let { throw ToolArgumentException(it) }
         return when {
             key == null ->
-                ToolResult("FAILED: no API key for ${provider.displayName}; the user adds it in Settings.", Effect.NEEDS_USER)
+                ToolResult("FAILED: no API key for ${provider.displayName}; call key_ask with place model.${provider.id}.", Effect.NEEDS_USER)
             model == null -> throw ToolArgumentException("test_model is required when models only holds a pattern")
             !end.serves(provider.id, end.kind, model) -> throw ToolArgumentException("models does not cover test_model $model")
             gate.overBudget(provider.id) -> ToolResult("FAILED: ${gate.budgetExceededText()}", Effect.NEEDS_USER)

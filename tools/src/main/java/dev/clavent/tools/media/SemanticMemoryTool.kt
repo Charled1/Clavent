@@ -269,7 +269,7 @@ class SemanticMemorySearchTool(
             orderedMediaProviders(available, providerId, MediaProviderHealth.KIND_EMBEDDINGS, health)
         if (providerId != null && ordered.first().key.isNullOrBlank()) {
             return ToolResult(
-                "FAILED: no API key for ${ordered.first().displayName}; add it in Settings > Model services.",
+                "FAILED: no API key for ${ordered.first().displayName}; call key_ask with place model.${ordered.first().id}.",
                 Effect.NEEDS_USER,
             )
         }
@@ -298,7 +298,7 @@ class SemanticMemorySearchTool(
         if (ranked == null || selected == null || model == null) {
             if (ordered.none { !it.key.isNullOrBlank() }) {
                 return ToolResult(
-                    "FAILED: no API key for ${ordered.first().displayName}; add it in Settings > Model services.",
+                    "FAILED: no API key for ${ordered.first().displayName}; call key_ask with place model.${ordered.first().id}.",
                     Effect.NEEDS_USER,
                 )
             }
@@ -429,7 +429,7 @@ class ScreenMemorySearchTool(
             orderedMediaProviders(available, providerId, MediaProviderHealth.KIND_EMBEDDINGS, health)
         if (providerId != null && ordered.first().key.isNullOrBlank()) {
             return ToolResult(
-                "FAILED: no API key for ${ordered.first().displayName}; add it in Settings > Model services.",
+                "FAILED: no API key for ${ordered.first().displayName}; call key_ask with place model.${ordered.first().id}.",
                 Effect.NEEDS_USER,
             )
         }
@@ -460,7 +460,7 @@ class ScreenMemorySearchTool(
         if (ranked == null || selected == null || model == null) {
             if (ordered.none { !it.key.isNullOrBlank() }) {
                 return ToolResult(
-                    "FAILED: no API key for ${ordered.first().displayName}; add it in Settings > Model services.",
+                    "FAILED: no API key for ${ordered.first().displayName}; call key_ask with place model.${ordered.first().id}.",
                     Effect.NEEDS_USER,
                 )
             }

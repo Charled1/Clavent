@@ -188,7 +188,7 @@ class SportsToolsTest {
         val todayTool = noKeyTools.first { it.name == "sports_today" }
         val noKey = runBlocking { todayTool.execute(JsonObject(emptyMap()), Ctx(true)) }
         assertEquals(Effect.FAILED, noKey.effect)
-        assertTrue(noKey.text, noKey.text.contains("API keys"))
+        assertTrue(noKey.text, noKey.text.contains("key_ask"))
         assertEquals(callsBefore, src.calls.size)
     }
 }

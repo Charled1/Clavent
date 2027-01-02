@@ -28,7 +28,7 @@ private class MailAccountsTool(private val boxes: Mailboxes) : SimpleTool(
     "mail_accounts",
     "messages",
     Risk.READ,
-    "The mailboxes the user connected, with their ids for mail_search. Only the user can connect one (Ayarlar → Bağlantılar → E-posta; app_open_screen \"mail\"); " +
+    "The mailboxes the user connected, with their ids for mail_search. Only the user can connect one; key_ask with place mail shows the card for it. " +
         "never ask for a mail password in the chat. You can read mails, not send, delete or mark them.",
     {},
 ) {
@@ -195,7 +195,7 @@ private class MailFileTool(
     }
 }
 
-private const val NONE = "No mailbox is connected. The user connects one in Ayarlar → Bağlantılar → E-posta (app_open_screen \"mail\"); do not ask for the password in the chat."
+private const val NONE = "No mailbox is connected. Call key_ask with place mail: the user connects one on that card. Do not ask for the password in the chat."
 
 private suspend fun orSaid(run: suspend () -> ToolResult): ToolResult =
     try {

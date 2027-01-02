@@ -1,0 +1,96 @@
+namespace clavent
+
+// A key given in the talk: it goes to the vault and not to the agent, and the same call goes on.
+
+priv fn key_call(mut d: Desk, args: str) { let lane = d.works[0].lanes[0].id; d.todo.clear(); d.heard(.Uses { lane, use: guests.Use { id: "k", tool: "key_ask", steps: args.clone() } }) }
+
+priv fn key_take(mut d: Desk, at: u64, text: str) { let lane = d.works[0].lanes[0].id; d.on(.VaultTaken { lane, id: "k", at, text: text.clone() }) }
+
+/// Everything said to the agents or written down.
+priv fn spoken(d: Desk) -> str {
+    let out = ""
+    for t in d.todo { match t { .Hand { what } => if what is .Reply { words, .. } { out.push("$words\n") }, .Save { note, .. } => out.push("${std.json.encode<Note>(note)}\n"), _ => {} } }
+    out
+}
+
+test "the Google key is tried, kept away from the agent, and the call goes on once" {
+    let d = card_desk()
+    d.tr = true
+    d.keys = []
+    key_call(mut d, "{\"place\":\"Google\"}")
+    assert d.vault.len() == 1 && d.works[0].lanes[0].stand is .Asking && d.plans_wait() == 1
+    key_take(mut d, 0, "iki kelime")
+    assert d.vault[0].trouble == "form" && !d.vault[0].busy
+    key_take(mut d, 0, " gizli-anahtar-1 \n")
+    assert d.vault[0].busy && d.vault[0].values.len() == 0
+    let sent = false
+    for t in d.todo { if t is .Errand { what } { if what is .Google { key } { sent = key == "gizli-anahtar-1" } } }
+    assert sent
+    // Google says no: nothing is kept, and the user may try another.
+    d.heard(.Google { words: "refused" })
+    assert d.vault.len() == 1 && d.vault[0].trouble == "refused" && !d.vault[0].busy && !spoken(d).contains("works")
+    key_take(mut d, 0, "gizli-anahtar-2")
+    d.heard(.Google { words: "" })
+    assert d.vault.len() == 0 && d.keys.contains("google") && d.works[0].lanes[0].stand is .Working
+    let at = d.works[0].talk.len() - 1
+    assert d.works[0].talk[at].keyed == "Google"
+    let all = spoken(d)
+    assert all.contains("it works") && !all.contains("gizli-anahtar")
+    d.todo.clear()
+    d.heard(.Google { words: "" })
+    assert spoken(d) == ""
+    // Nothing is missing any more.
+    key_call(mut d, "{\"place\":\"google\"}")
+    assert d.vault.len() == 0 && spoken(d).contains("already has a key")
+}
+
+test "a tool server an agent added gets its settings on the card, and starts only then" {
+    let d = card_desk()
+    let lane = d.works[0].lanes[0].id
+    d.heard(.Uses { lane, use: guests.Use { id: "k", tool: "add_tool_server", steps: "{\"name\":\"hava\",\"command\":\"npx -y hava@1\",\"keys\":[\"HAVA_KEY\",\"HAVA_USER\"]}" } })
+    d.todo.clear()
+    d.on(.Allow { card: d.gate.cards[0].id, yes: true })
+    assert d.links.len() == 1 && d.vault.len() == 1 && d.tried.len() == 0 && !spoken(d).contains("is added")
+    key_take(mut d, 0, "deger-bir-1")
+    assert !d.vault[0].busy && d.tried.len() == 0
+    key_take(mut d, 1, "deger-iki-2")
+    assert d.vault[0].busy && d.tried.len() == 1
+    let id = d.links[0].id.clone()
+    d.heard(.LinkTried { id: id.clone(), tools: [], words: "exit" })
+    assert d.vault[0].trouble == "exit" && d.vault[0].values.len() == 0
+    key_take(mut d, 0, "deger-bir-1")
+    key_take(mut d, 1, "deger-iki-3")
+    d.heard(.LinkTried { id, tools: ["a"], words: "" })
+    assert d.vault.len() == 0 && spoken(d).contains("it starts") && !spoken(d).contains("deger-")
+}
+
+test "no is no, a stopped agent leaves no card, and only the user's own talk asks" {
+    let d = card_desk()
+    d.keys = []
+    let lane = d.works[0].lanes[0].id
+    key_call(mut d, "{\"place\":\"google\"}")
+    d.on(.VaultNo { lane, id: "k" })
+    assert d.vault.len() == 0 && spoken(d).contains("Do not ask again")
+    key_take(mut d, 0, "gizli-anahtar-1")
+    assert !d.google_busy
+    key_call(mut d, "{\"place\":\"google\"}")
+    d.heard(.Event { lane, event: .Ended { how: .Stopped, text: "" } })
+    assert d.vault.len() == 0
+    let e = card_desk()
+    e.keys = []
+    e.works[0].bot = "b"
+    key_call(mut e, "{\"place\":\"google\"}")
+    assert e.vault.len() == 0 && spoken(e).contains("own talk")
+    key_call(mut d, "{}")
+    assert spoken(d).contains("google: voice and music")
+}
+
+test "the card is drawn in all its states" {
+    let d = card_desk()
+    d.keys = []
+    key_call(mut d, "{\"place\":\"google\"}")
+    for (busy, trouble) in [(false, ""), (true, ""), (false, "form"), (false, "refused")] { d.vault[0].busy = busy; d.vault[0].trouble = trouble.clone(); seen_well(App { desk: d.clone(), trust: guests.Trust { file: "" } }) }
+    d.vault[0].busy = true
+    d.heard(.Google { words: "" })
+    seen_well(App { desk: d.clone(), trust: guests.Trust { file: "" } })
+}

@@ -76,8 +76,8 @@ class PolicyEngine(
     private val appAccess: (String?, AppAction) -> AccessLevel = { _, _ -> AccessLevel.ALLOW },
     /** ADR-0053: a chat session opened on the lock screen; false = the owner did not confirm, the call stops. */
     private val ownerGate: (suspend (PhoneTool) -> Boolean)? = null,
-    /** ADR-0152: what Android has not allowed yet, in the words the agent gets; told before the user is asked about the call. */
-    private val lacking: suspend (PhoneTool) -> String? = { null },
+    /** ADR-0152, ADR-0155: the permission or key the call lacks, in the words the agent gets; told before the user is asked about the call. */
+    private val lacking: suspend (PhoneTool, JsonObject) -> String? = { _, _ -> null },
 ) {
     suspend fun check(
         tool: PhoneTool,
@@ -94,7 +94,7 @@ class PolicyEngine(
             return Decision.NeedsUser(Refusal.OWNER_UNVERIFIED.message(tool.name))
         }
         if (tool.needsUnlock && guard.isLocked() && unlocker?.invoke() != true) return Decision.NeedsUser("The phone is locked; ask the user to unlock it.")
-        lacking(tool)?.let { return Decision.NeedsUser(it) }
+        lacking(tool, args)?.let { return Decision.NeedsUser(it) }
         // Shell input acts on the screen as much as a tap does (Orion t10: it slipped past the financial-app rule). Orion's own
         // Futures screen is not locked (user 2026-12-06): every real order, close or setting there needs the fingerprint.
         bankInFront(tool, args)?.let { return it }

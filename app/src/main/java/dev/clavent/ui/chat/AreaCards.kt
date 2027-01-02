@@ -6,6 +6,7 @@ import dev.clavent.chat.OwnCard
 import dev.clavent.settings.SettingChanged
 import dev.clavent.tools.area.AreaCardTool
 import dev.clavent.tools.comms.PermissionGate
+import dev.clavent.tools.keys.KeyGate
 
 /** Which area's records a tool reads or writes. Memory and health are left out: one is asked in every other turn, the other has its own card. */
 private val OF_TOOLS =
@@ -39,7 +40,7 @@ private const val MOST = 3
 internal fun areaOf(item: ChatItem.Tool): String? {
     val result = item.result?.takeUnless { item.isError } ?: return null
     // Nothing was read yet: the card that asks stands there instead.
-    if (PermissionGate.cardOf(result) != null) return null
+    if (PermissionGate.cardOf(result) != null || KeyGate.onlyMissing(result)) return null
     val tool = item.name.substringAfterLast("__")
     if (tool == AreaCardTool.NAME) return AreaCardTool.read(result)
     return OF_TOOLS.entries.firstOrNull { tool.startsWith(it.key) }?.value
@@ -67,8 +68,10 @@ internal data class TurnCards(
     val own: OwnCard? = null,
     /** Settings it changed, by the id the book keeps them under. */
     val settings: List<String> = emptyList(),
+    /** Places a key was given for in this turn; one that still waits has its own card. */
+    val keys: List<String> = emptyList(),
 ) {
-    fun any() = areas.isNotEmpty() || draft != null || own != null || settings.isNotEmpty()
+    fun any() = areas.isNotEmpty() || draft != null || own != null || settings.isNotEmpty() || keys.isNotEmpty()
 }
 
 /** Reply key to what its turn dealt with, in the order it came to them: the cards belong under the reply that ends the turn. */
@@ -76,6 +79,7 @@ internal fun turnCards(items: List<ChatItem>): Map<String, TurnCards> {
     val out = mutableMapOf<String, TurnCards>()
     val steps = mutableListOf<ChatItem.Tool>()
     var reply: String? = null
+    var given = emptyList<String>()
 
     fun flush() {
         val work = workOf(steps)
@@ -84,17 +88,23 @@ internal fun turnCards(items: List<ChatItem>): Map<String, TurnCards> {
         val told = if (own == null) steps else steps.filter { it.bare() == AreaCardTool.NAME }
         val areas = areasOf(told, if (own == null) work else TurnWork()).filter { draft == null || it != "budget" }
         val settings = settingsOf(steps)
-        val cards = TurnCards(areas, work, draft, own, settings)
+        val cards = TurnCards(areas, work, draft, own, settings, given)
         reply?.takeIf { cards.any() }?.let { out[it] = cards }
         steps.clear()
         reply = null
+        given = emptyList()
+    }
+
+    fun replied(key: String) {
+        // The reply before this one said what it was waiting for; this one came after the key.
+        if (reply != null) given = keysOf(steps)
+        reply = key
     }
     items.forEach { item ->
-        when (item) {
-            is ChatItem.User -> if (!item.queued) flush()
-            is ChatItem.Assistant -> if (!item.interim) reply = item.key
-            is ChatItem.Tool -> steps += item
-            else -> Unit
+        when {
+            item is ChatItem.User && !item.queued -> flush()
+            item is ChatItem.Assistant && !item.interim -> replied(item.key)
+            item is ChatItem.Tool -> steps += item
         }
     }
     flush()
@@ -104,6 +114,8 @@ internal fun turnCards(items: List<ChatItem>): Map<String, TurnCards> {
 internal fun areaCards(items: List<ChatItem>): Map<String, List<String>> = turnCards(items).mapValues { it.value.areas }
 
 private fun settingsOf(steps: List<ChatItem.Tool>): List<String> = steps.filter { !it.isError }.mapNotNull { SettingChanged.read(it.name, it.result) }.takeLast(MOST)
+
+private fun keysOf(steps: List<ChatItem.Tool>): List<String> = steps.mapNotNull { it.result?.let(KeyGate::cardOf)?.place }.distinct()
 
 private fun draftOf(step: ChatItem.Tool): Int? = step.result?.takeIf { !step.isError && step.bare() == BudgetDraftTool.NAME }?.let(BudgetDraftTool::read)
 

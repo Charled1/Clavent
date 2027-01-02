@@ -17,7 +17,7 @@ pub fn claude_arguments(start: Start) -> Vec<str> {
         // Clavent asks the user itself, so the program need not.
         for h in start.links { more.push(",${quoted(h.name)}:{\"type\":\"stdio\",${tool_server(h.run)},\"timeout\":7200000,\"alwaysLoad\":true}"); open.push(",mcp__${h.name}") }
         a.push("--mcp-config"); a.push("{\"mcpServers\":{\"clavent\":{\"type\":\"stdio\",${tool_server(start.tools)},\"timeout\":7200000,\"alwaysLoad\":true}$more}}")
-        a.push("--allowedTools"); a.push("mcp__clavent__give_to_agent,mcp__clavent__agent_result,mcp__clavent__screen_windows,mcp__clavent__screen_read,mcp__clavent__screen_act,mcp__clavent__screen_picture,mcp__clavent__skill,mcp__clavent__add_skill,mcp__clavent__add_tool_server,mcp__clavent__github_read,mcp__clavent__github_write,mcp__clavent__ask_user,mcp__clavent__give_plan,mcp__clavent__plan_step,mcp__clavent__try_on_phone,mcp__clavent__card_show,mcp__clavent__settings_look,mcp__clavent__setting_change$open")
+        a.push("--allowedTools"); a.push("mcp__clavent__give_to_agent,mcp__clavent__agent_result,mcp__clavent__screen_windows,mcp__clavent__screen_read,mcp__clavent__screen_act,mcp__clavent__screen_picture,mcp__clavent__skill,mcp__clavent__add_skill,mcp__clavent__add_tool_server,mcp__clavent__github_read,mcp__clavent__github_write,mcp__clavent__ask_user,mcp__clavent__give_plan,mcp__clavent__plan_step,mcp__clavent__try_on_phone,mcp__clavent__card_show,mcp__clavent__settings_look,mcp__clavent__setting_change,mcp__clavent__key_ask$open")
         if !start.helpers { a.push("--disallowedTools"); a.push("Agent,Task,Workflow,ListAgents,SendMessage") }
     }
     // Its own plan mode and questions would end nowhere.

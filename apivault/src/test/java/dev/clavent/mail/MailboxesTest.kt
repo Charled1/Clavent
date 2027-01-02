@@ -178,7 +178,7 @@ class MailboxesTest {
 
     @Test
     fun `without a mailbox the agent is told where the user connects one`() {
-        assertTrue("app_open_screen" in tool(boxes(), "mail_accounts").text)
+        assertTrue("key_ask" in tool(boxes(), "mail_accounts").text)
         assertEquals(Effect.FAILED, tool(boxes(), "mail_search").effect)
     }
 

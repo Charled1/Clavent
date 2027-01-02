@@ -45,7 +45,7 @@ object StepWords {
             say(StepWord.SCREEN_KEY, "screen_key")
             say(StepWord.SCREEN_WAIT, "screen_wait")
             say(StepWord.SCREEN_GIVE, "screen_handoff")
-            say(StepWord.OPEN_PAGE, "app_open_screen")
+            say(StepWord.OPEN_PAGE, "app_open_screen", "key_ask")
             say(StepWord.APP_CLOSE, "app_force_stop")
             say(StepWord.APP_UPDATE, "app_update_install")
             say(StepWord.MESSAGE_WAIT, "notif_wait")

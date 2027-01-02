@@ -18,7 +18,7 @@ object AutoPolicy {
     /** Tools Autonomous mode may approve without a card. Every registered tool is in here or in [CARD_REQUIRED]. */
     val AUTO_OK =
         setOf(
-            "agent_list", "agent_run", "app_force_stop", "app_info", "app_list", "app_open", "app_open_screen",
+            "agent_list", "agent_run", "key_ask", "app_force_stop", "app_info", "app_list", "app_open", "app_open_screen",
             "approval_status", "approve", "archive_create", "archive_extract", "area_card", "brightness_set",
             "browser_click", "browser_fill", "browser_open", "browser_read", "budget_add", "budget_outlook", "budget_plan", "budget_fund", "budget_inbox",
             "budget_balance", "budget_draft", "budget_edit", "budget_export", "budget_goal_create", "budget_goal_delete",

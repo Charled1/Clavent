@@ -109,7 +109,7 @@ private fun stateOf(box: Mailbox): Int =
 
 /** Address, password and, where nobody knows it but the owner, the server. The password is kept in no saved state. */
 @Composable
-private fun MailForm(
+internal fun MailForm(
     start: String,
     acts: MailActs,
     onDone: () -> Unit,

@@ -107,7 +107,7 @@ class LiveFootballSourceTest {
             val s = source(exec, key = false)
             val games = s.games(superLig, day)
             assertTrue(games.isFailure)
-            assertTrue(games.exceptionOrNull()!!.message.orEmpty().contains("API keys"))
+            assertTrue(games.exceptionOrNull()!!.message.orEmpty().contains("key_ask"))
             assertTrue(s.standings(superLig).isFailure)
             assertEquals(emptyList<Team>(), s.teams(superLig).getOrThrow())
             assertTrue(exec.calls.isEmpty())
@@ -169,7 +169,7 @@ class LiveFootballSourceTest {
             assertTrue(failure.isFailure)
             val message = failure.exceptionOrNull()!!.message.orEmpty()
             assertFalse(message.contains(secret))
-            assertTrue(message.contains("API keys"))
+            assertTrue(message.contains("key_ask"))
         }
 
     @Test

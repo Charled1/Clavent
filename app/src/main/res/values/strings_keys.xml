@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_key_ask">Show the key card</string>
+    <string name="key_place_binance">Binance</string>
+    <string name="key_place_binance_demo">Binance demo account</string>
+    <string name="key_place_mail">E-mail</string>
+    <string name="key_card_title">Put your %1$s key here</string>
+    <string name="key_card_mail_title">Connect your e-mail</string>
+    <string name="key_card_key">API key</string>
+    <string name="key_card_secret">Secret key</string>
+    <string name="key_card_binance_rules">Turn on reading and futures. Leave withdrawals off.</string>
+    <string name="key_card_save">Try it and lock it</string>
+    <string name="key_card_where">Where do I get a key?</string>
+    <string name="key_card_cancel">Cancel</string>
+    <string name="key_card_note">The key is locked on this phone only. I do not see it, and it is not written in the chat.</string>
+    <string name="key_card_note_host">The key is locked on this phone and sent only to %1$s. I do not see it, and it is not written in the chat.</string>
+    <string name="key_card_no">This key did not work</string>
+    <string name="key_card_refused">The service did not accept this key. I did not keep it. Check that you copied all of it and that it has not expired.</string>
+    <string name="key_card_pem">This is a private key file (Ed25519 or RSA). I did not keep it. Choose “System generated” when you make a new key at Binance.</string>
+    <string name="key_card_shape">A secret key has 64 letters and digits; this one does not. I did not keep it. You may have mixed up the two fields.</string>
+    <string name="key_card_withdraw">This key can withdraw money</string>
+    <string name="key_card_withdraw_text">I did not keep it. Anyone who got hold of it could take your money. Turn off withdrawals at Binance, then try again.</string>
+    <string name="key_card_no_futures">This key has futures turned off</string>
+    <string name="key_card_no_futures_text">I did not keep it. Turn on futures at Binance, then try again.</string>
+    <string name="key_card_silent">I could not try the key</string>
+    <string name="key_card_silent_text">There was no answer, so I did not keep it. Check your connection and try again.</string>
+    <string name="key_card_gone">This service is no longer on the list. I did not keep the key.</string>
+    <string name="key_card_fix">Fix it at Binance</string>
+    <string name="key_card_again">Enter a new key</string>
+    <string name="key_card_done">%1$s is connected</string>
+    <string name="key_card_done_binance">Reading and futures. It cannot withdraw money.</string>
+</resources>

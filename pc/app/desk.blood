@@ -13,6 +13,10 @@ pub enum Msg {
     Show { page: Page }
     /// A change an agent made to a setting: taken back, or locked against agents.
     SetBack { at: u64 }
+    /// The card for a key: take it from the clipboard, what was there, and "not now".
+    VaultTake { lane: u64, id: str, at: u64 }
+    VaultTaken { lane: u64, id: str, at: u64, text: str }
+    VaultNo { lane: u64, id: str }
     SetLock { key: str, yes: bool }
     Open { work: u64 }
     Write { text: str }
@@ -389,6 +393,7 @@ pub struct Desk {
     /// Settings the agents look after, and changes that wait for a yes.
     book: Book = Book {}
     set_asked: Vec<SetAsk> = []
+    vault: Vec<VaultAsk> = []
     full: bool = false
     links: Vec<guests.Link> = []
     skills: Vec<guests.Skill> = []
@@ -626,6 +631,9 @@ pub fn Desk.on(mut d: Desk, m: Msg) {
         .CardChange { at } => d.card_change(at)
         .CardSource { url } => d.card_source(url)
         .SetBack { at } => d.set_back(at)
+        .VaultTake { .. } => {}
+        .VaultTaken { lane, id, at, text } => d.vault_taken(lane, id, at, text)
+        .VaultNo { lane, id } => d.vault_no(lane, id)
         .SetLock { key, yes } => d.set_lock(key, yes)
         .QuestPick { id, at, text } => d.quest_pick(id, at, text)
         .QuestOwn { id, at, text } => if d.quest_at(id) is .Some(k) { if at < d.quests[k].asks.len() { d.quests[k].asks[at].own = text.clone() } }
@@ -803,7 +811,7 @@ pub fn Desk.heard(mut d: Desk, h: Heard) {
             // It may have come while the window was closed. One window goes on, not every one.
             if d.keeper { if ffmpeg { d.go_on_with(FFMPEG) } else { d.fetch_if_free() } }
         }
-        .Google { words } => { d.google_busy = false; d.google_trouble = if words == "gone" { "" } else { words.clone() }; if words == "gone" { d.keys.retain({ k => k != "google" }) } else if words == "" && !d.keys.contains("google") { d.keys.push("google") } }
+        .Google { words } => { d.google_busy = false; d.google_trouble = if words == "gone" { "" } else { words.clone() }; if words == "gone" { d.keys.retain({ k => k != "google" }) } else if words == "" && !d.keys.contains("google") { d.keys.push("google") }; d.vault_heard(GOOGLE_KEY, words) }
         .Small { .. } => {}
         .Checked { health } => d.health = health.clone()
         .PhoneKeys { keys } => { for k in keys { d.phone.keys.retain({ o => o.id != k.id }); d.phone.keys.push(k.clone()) }; d.todo.push(.Line) }
@@ -812,8 +820,8 @@ pub fn Desk.heard(mut d: Desk, h: Heard) {
         .Hub { account } => { d.hub_busy = false; d.hub = account.clone() }
         .HubCloned { at, words } => { d.hub_fetching = ""; d.hub_trouble = words.clone(); if words == "" { d.on(.Folder { path: at.clone() }); d.on(.Open { work: 0 }) } }
         .HubDone { lane, call, words } => d.reply(lane, call, words)
-        .Uses { lane, use } => if guests.among(use.tool, "ask_user|give_plan|plan_step") { d.plan_use(lane, use) } else if use.tool == "card_show" { d.card_use(lane, use) } else if guests.among(use.tool, "settings_look|setting_change") { d.set_use(lane, use) } else if use.tool == "github_read" || use.tool == "github_write" { d.hub_use(lane, use) } else if use.tool == "try_on_phone" { d.phone_use(lane, use) } else if use.tool == "link" { d.link_use(lane, use) } else if use.tool == "add_skill" || use.tool == "add_tool_server" { d.grows(lane, use) } else { d.uses(lane, use) }
-        .LinkTried { id, tools, words } => for k in 0..d.tried.len() { if d.tried[k].id == id { d.tried[k].busy = false; d.tried[k].tools = tools.clone(); d.tried[k].trouble = words.clone() } }
+        .Uses { lane, use } => if guests.among(use.tool, "ask_user|give_plan|plan_step") { d.plan_use(lane, use) } else if use.tool == "card_show" { d.card_use(lane, use) } else if guests.among(use.tool, "settings_look|setting_change") { d.set_use(lane, use) } else if use.tool == "key_ask" { d.vault_use(lane, use) } else if use.tool == "github_read" || use.tool == "github_write" { d.hub_use(lane, use) } else if use.tool == "try_on_phone" { d.phone_use(lane, use) } else if use.tool == "link" { d.link_use(lane, use) } else if use.tool == "add_skill" || use.tool == "add_tool_server" { d.grows(lane, use) } else { d.uses(lane, use) }
+        .LinkTried { id, tools, words } => { for k in 0..d.tried.len() { if d.tried[k].id == id { d.tried[k].busy = false; d.tried[k].tools = tools.clone(); d.tried[k].trouble = words.clone() } }; d.vault_heard(id, words) }
         .Brought { lane, id, name, what, words } => d.was_brought(lane, id, name, what, words)
         .SkillTaken { skill, words, text, lane, call } => d.skill_taken(skill, words, text, lane, call)
         .BackedUp { path } => { d.backup = if path == "" { "no" } else { path.clone() }; if path != "" { d.todo.push(.Reveal { path: path.clone() }) } }

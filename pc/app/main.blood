@@ -256,6 +256,7 @@ pub fn main() -> u8 {
                 }
                 if m is .TakeKey { a.desk.on(.KeyTaken { text: ui.engine.host_clipboard_read(shell) ?? "" }) }
                 if m is .LinkKey { at } { a.desk.on(.LinkKeyTaken { at, text: ui.engine.host_clipboard_read(shell) ?? "" }) }
+                if m is .VaultTake { lane, id, at } { a.desk.on(.VaultTaken { lane, id: id.clone(), at, text: ui.engine.host_clipboard_read(shell) ?? "" }) }
                 if m is .TakeGoogle { a.desk.on(.GoogleTaken { text: ui.engine.host_clipboard_read(shell) ?? "" }) }
                 if m is .PasteBot { a.desk.on(.Pasted { text: ui.engine.host_clipboard_read(shell) ?? "" }) }
                 if m is .Show { page } { if page is .Bug && a.desk.windows == "" { a.desk.windows = windows_version() } }

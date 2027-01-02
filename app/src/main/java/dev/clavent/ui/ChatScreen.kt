@@ -340,6 +340,7 @@ fun ChatScreen(
                 val healthCards = remember(derivations) { dev.clavent.health.ui.healthCards(items) }
                 val areaCards = remember(derivations) { dev.clavent.ui.chat.turnCards(items) }
                 val waits = remember(derivations) { dev.clavent.ui.chat.waitingPermission(items) != null }
+                val keyAsk = remember(derivations) { dev.clavent.ui.chat.waitingKey(items) }
                 LazyColumn(
                     if (showWelcome) Modifier.fillMaxSize() else Modifier.fillMaxHeight().readable(),
                     state = list,
@@ -453,6 +454,11 @@ fun ChatScreen(
                     if (waits && !busy) {
                         item(key = "permission", contentType = "permission") {
                             dev.clavent.ui.chat.WaitingPermission(app, items) { editText = it }
+                        }
+                    }
+                    if (keyAsk != null && !busy) {
+                        item(key = "key-card", contentType = "key-card") {
+                            dev.clavent.ui.chat.WaitingKey(app, keyAsk, items)
                         }
                     }
                     if (tail) {

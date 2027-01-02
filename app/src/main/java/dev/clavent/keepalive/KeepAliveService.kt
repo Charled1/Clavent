@@ -427,6 +427,7 @@ class KeepAliveService : Service() {
                 onScreenChanged = app.approvals::screenChanged,
                 screenImagesAllowed = app.routes::imagesAllowed,
                 mediaProviders = app.dshProviders::mediaProviders,
+                keyPlaces = app.keys,
             )
         // Deterministic connectors (ADR-0004, G3/U6): steps go through the same handler, so PolicyEngine gates them.
         riskOf.set(handler::riskOf)

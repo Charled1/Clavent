@@ -115,7 +115,10 @@ test "an agent may ask for a skill or a server, and no leaves nothing behind" {
     assert d.gate.cards.len() == 1 && d.gate.cards[0].ask.detail.contains("HAVA_KEY") && d.links.len() == 0
     press(mut d, true)
     assert d.links.len() == 1 && d.links[0].keys == ["HAVA_KEY"]
-    assert told_all(mut d) == ["links", "lock 0", "try", "reply d It is added. The"]
+    // It waits for the key in the talk, and the agent hears back once that is given or refused.
+    assert told_all(mut d).contains("links") && d.vault.len() == 1 && d.vault[0].name == "hava" && d.vault[0].keys == ["HAVA_KEY"]
+    d.on(.VaultNo { lane: 10, id: "d" })
+    assert d.vault.len() == 0 && told_all(mut d) == ["reply d The user does no"]
     let leaky = guests.Use { id: "e", tool: "add_tool_server", steps: "{\"name\":\"kotu\",\"command\":\"npx x --key sk-abcdefghijklmnopqrstuvwxyz0123456789\"}" }
     d.heard(.Uses { lane: 10, use: leaky })
     assert d.gate.cards.len() == 0 && told_all(mut d) == ["reply e There is a key i"]
